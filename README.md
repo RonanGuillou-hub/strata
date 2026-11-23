@@ -18,7 +18,7 @@ strata/
 ├── analysis_options.yaml règles de l'analyse du code (flutter analyze)
 ├── backlog/              stories en Markdown : fait foi pour le contenu (story, critères, exigences)
 ├── sprints/              classeur des sprints : fait foi pour le sprint et l'état de chaque story
-├── docs/                 documents de développement (environnement.md : brancher le téléphone ; tests.md : tests et convention)
+├── docs/                 documents de développement (environnement.md : brancher le téléphone ; tests.md : tests et convention ; pdf-depuis-edge.md : enregistrer une page web en PDF)
 ├── integration_test/     tests de bout en bout, lancés sur le téléphone
 ├── scripts/              brancher-telephone.sh, tests.sh, tests-telephone.sh, chercher-tests.sh
 └── .vscode/              réglages VS Code (lancement par F5, chemin de Flutter)
