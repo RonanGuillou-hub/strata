@@ -17,3 +17,5 @@ Règles :
 - **Bases séparées** (T-04 CA-6) : « Strata dev », « Strata profil » et « Strata » ont chacune leur base ; les tests de bout en bout utilisent `strata_test.db` (`--dart-define=STRATA_BASE=strata_test.db`, posé par `scripts/tests-telephone.sh`). Voir le README, « Applications séparées sur le téléphone ».
 
 **Faire évoluer le schéma sans perdre de données** : augmenter `versionSchema` dans `base_strata.dart` et ajouter dans `migrationsStrata` les instructions SQL qui font passer de la version précédente à la nouvelle (une base neuve passe par les mêmes étapes). Puis mettre à jour le dictionnaire du cahier des charges (`iFastLearn/outils/cdc_donnees.py`) et réexporter `docs/donnees.json` (`python outils/export_donnees.py ~/claude-code/strata/docs/donnees.json`, depuis iFastLearn) : le test T-04 CA-1 compare la base à ce fichier. Éprouver toute mise à jour du schéma dans « Strata dev », sur une base remplie, avant d'installer la nouvelle version de « Strata ».
+
+**Voir la base** : `scripts/copier-base.sh [dev|test]` la copie de « Strata dev » vers `bases/`, à ouvrir dans VS Code avec l'extension SQLite Viewer.

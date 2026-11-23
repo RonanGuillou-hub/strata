@@ -38,3 +38,6 @@ import/
 # Sorties des spikes : contiennent du texte de cours
 spikes/sortie/
 spikes/rapport_*.txt
+
+# Bases copiées depuis le téléphone (scripts/copier-base.sh) : texte de cours et révisions
+bases/

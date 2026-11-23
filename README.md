@@ -21,7 +21,7 @@ strata/
 ├── docs/                 documents de développement (environnement.md : brancher le téléphone ; tests.md : tests et convention ; pdf-depuis-edge.md : enregistrer une page web en PDF ; spikes/ : conclusions des spikes ; donnees.json : dictionnaire des données exporté du cahier des charges)
 ├── integration_test/     tests de bout en bout, lancés sur le téléphone
 ├── spikes/               prototypes jetables des spikes (exclus de l'analyse)
-├── scripts/              brancher-telephone.sh, tests.sh, tests-telephone.sh, chercher-tests.sh
+├── scripts/              brancher-telephone.sh, tests.sh, tests-telephone.sh, chercher-tests.sh, copier-base.sh
 └── .vscode/              réglages VS Code (lancement par F5, chemin de Flutter)
 ```
 
@@ -104,6 +104,8 @@ const nomFichierBase = String.fromEnvironment('STRATA_BASE', defaultValue: 'stra
 
 **Pourquoi pas un `if (kDebugMode)` dans le code ?** Flutter le permet, mais une erreur dans ce test toucherait directement les vraies données. Avec la séparation par Android, aucune erreur de code ne peut atteindre la base de « Strata » : le système l'interdit.
 
+**Voir une base dans VS Code :** `scripts/copier-base.sh` (ou `scripts/copier-base.sh test`) arrête « Strata dev », copie sa base dans `bases/` (ignoré par git : texte de cours et révisions), puis un clic sur le fichier l'ouvre avec l'extension **SQLite Viewer** (`qwtel.sqlite-viewer`, recommandée dans `.vscode/extensions.json`). La copie passe par `adb … run-as`, qu'Android n'accepte que pour une application de développement : la base de « Strata » ne se copie pas, c'est une protection de plus.
+
 **Installer ou mettre à jour la version d'usage réel :**
 
 ```bash
@@ -155,6 +157,12 @@ Règle choisie le 23 novembre 2026, appliquée à partir du sprint 1 :
 - **Une branche par story**, partie de `main`, nommée `type/story-description` avec les types des messages de commit : `feat/US-01-creer-un-cours`, `spike/T-09-consigne`, `fix/T-01-reconnexion`. L'intégration continue la teste à chaque envoi sur GitHub.
 - **Fusion dans `main` par une demande de fusion** (pull request) sur GitHub, quand la story est acceptée et que les tests de la branche sont verts ; la branche est ensuite supprimée. La demande de fusion se crée depuis la page du dépôt sur GitHub (bouton « Compare & pull request » qui apparaît après l'envoi de la branche).
 - **Un tag par sprint**, posé sur `main` après la rétrospective, qui clôt le sprint : `sprint-0`, `sprint-1`… Un tag publié ne se déplace pas (seule exception : `sprint-0`, posé sur la revue avant que la règle ne change). Un **tag** est une étiquette fixe sur un commit : il permet de retrouver le code tel qu'il était à la fin du sprint (`git checkout sprint-0`).
+
+Clôture d'une story, dans cet ordre, pour ne jamais commiter sur `main` :
+1. les tests de la demande de fusion sont verts et l'utilisateur accepte la story ;
+2. son état passe à « terminée » dans le classeur des sprints, **sur la branche**, qui est renvoyée (les tests se relancent) ;
+3. fusion par « Merge pull request », puis « Delete branch » ;
+4. en local : `git switch main && git pull`, puis `git branch -d <branche>`.
 
 Pas de branche par sprint : la story est l'unité de livraison, et le tag marque la fin du sprint.
 
