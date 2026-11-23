@@ -43,3 +43,6 @@ spikes/rapport_*.txt
 
 # Bases copiées depuis le téléphone (scripts/copier-base.sh) : texte de cours et révisions
 bases/
+
+# Fichiers compilés de Python
+__pycache__/
