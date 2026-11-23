@@ -50,6 +50,15 @@ Déjà faite le 23 novembre 2026. À refaire seulement sur un nouveau PC ou un n
 
 Pendant que le téléphone est rattaché à WSL, Windows ne le voit plus (pas d'accès à ses fichiers dans l'Explorateur) ; il continue de se recharger.
 
+## Voir un écran dans VS Code (aperçu de widgets)
+
+L'aperçu de widgets (Widget Preview) affiche dans VS Code, sans téléphone, les écrans marqués `@Preview` dans le code.
+
+- Ouvrir la vue « Flutter Widget Preview » de la barre latérale, ou `Ctrl+Maj+P` › « Flutter: Show Widget Preview » ; le premier affichage prend environ 30 secondes.
+- Le panneau ne montre que les aperçus du **fichier ouvert** dans l'éditeur : « No previews detected » veut souvent dire qu'on regarde un autre fichier.
+- Après un changement de configuration de Flutter (`flutter config`), recharger la fenêtre : `Ctrl+Maj+P` › « Developer: Reload Window ».
+- Dans le nom d'un aperçu, écrire l'apostrophe typographique ’ : une apostrophe droite fait planter la génération (Flutter 3.50.1).
+
 ## En cas de problème
 
 | Message ou symptôme | Cause | Remède |

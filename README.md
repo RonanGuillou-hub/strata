@@ -4,8 +4,47 @@ Application Android de révision « apprendre par étapes » (Flutter, Android 1
 
 ## Organisation
 
-- `backlog/` : source texte des user stories et de leurs critères d'acceptation ; chaque critère devient un test.
-- Le code Flutter sera créé au sprint 0.
+État au 23 novembre 2026 : le projet Flutter est créé (T-02 en cours), mais aucun écran de Strata n'est encore codé ; `lib/main.dart` est l'application de démonstration de Flutter.
+
+```
+strata/
+├── lib/                  code de l'application (Dart)
+├── test/                 tests automatiques
+├── android/              enveloppe Android générée par Flutter (identifiant fr.strata.strata, version minimale d'Android)
+├── pubspec.yaml          carte d'identité du projet : nom, version, bibliothèques, polices
+├── analysis_options.yaml règles de l'analyse du code (flutter analyze)
+├── backlog/              stories en Markdown : fait foi pour le contenu (story, critères, exigences)
+├── sprints/              classeur des sprints : fait foi pour le sprint et l'état de chaque story
+├── docs/                 documents de développement (environnement.md : brancher le téléphone)
+├── scripts/              scripts utiles (brancher-telephone.sh)
+└── .vscode/              réglages VS Code (lancement par F5, chemin de Flutter)
+```
+
+Les dossiers `.dart_tool/`, `build/`, `.idea/` et `.widget_preview/` sont fabriqués par Flutter et VS Code, et ignorés par git.
+
+Chaque critère d'acceptation du backlog devient au moins un test, dont le nom porte la référence (`US-12 CA-2`).
+
+### Couches prévues dans `lib/` (T-02, à confirmer)
+
+```
+lib/
+├── main.dart     démarrage de l'application
+├── theme/        couleurs, polices et styles du design system Strata
+├── donnees/      base SQLite : les 14 tables, lecture et écriture
+├── regles/       règles métier sans écran : séance, série du jour, FSRS, plafond, maîtrisé / à consolider
+└── ecrans/       les 9 écrans du cahier des charges
+```
+
+Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe.
+
+### Où voir les interfaces
+
+| Quoi | Où |
+|---|---|
+| Écrans prévus (contenu, enchaînement) | cahier des charges, partie 4 : 9 écrans et schéma de navigation (`../iFastLearn/docs/`) |
+| Style visé (couleurs, polices, logo) | design system Strata (artifact claude.ai, lien dans `../iFastLearn/REPRISE.md`), aligné sur la charte `../iFastLearn/docs/Strata – Identité visuelle (logo et charte).pdf` ; logos dans `../iFastLearn/identite/` |
+| Code d'un écran | `lib/` (plus tard `lib/ecrans/`) |
+| Écran en vrai | sur le téléphone, F5 dans VS Code ; une modification apparaît en une seconde environ |
 
 ## Environnement technique
 
@@ -29,7 +68,7 @@ Un SDK (kit de développement) regroupe les outils et bibliothèques pour progra
 Réglages :
 - `~/.bashrc` définit `ANDROID_HOME`, `JAVA_HOME` et ajoute Flutter, `sdkmanager` et `adb` au `PATH` (bloc « Flutter et Android (Strata) ») ;
 - `flutter config --jdk-dir ~/development/jdk-21` : le Java du système n'est qu'un JRE (Java d'exécution, sans compilateur) ;
-- `flutter config --no-enable-web --no-enable-linux-desktop` : seule la cible Android est active ; statistiques d'usage de Flutter désactivées ;
+- `flutter config --no-enable-linux-desktop --enable-web` : l'application ne vise qu'Android ; la cible web reste active seulement pour l'aperçu de widgets de VS Code (Widget Preview), qui affiche les écrans marqués `@Preview` dans un panneau ; statistiques d'usage de Flutter désactivées ;
 - licences Android acceptées.
 
 Installation (pour refaire le poste) :

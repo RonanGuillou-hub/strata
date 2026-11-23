@@ -29,13 +29,16 @@ Repli : si le critère 1 ou 4 ne tient pas, passer au câble USB avec `usbipd-wi
 Épic 0 · Taille S
 Décisions : DT-02 · Exigences : ENF-05, ENF-06 · Dépend de : T-01
 
-**Objectif.** Créer le projet avec sa structure en couches (données, règles, écrans), l'analyse automatique du code, et le thème du design system Strata.
+**Objectif.** Créer le projet avec sa structure en couches (données, règles, écrans), l'analyse automatique du code, et le thème du design system Strata, qui suit la charte « Strata – Identité visuelle (logo et charte) ».
 
 **Critères d'acceptation**
 1. Étant donné le projet, quand on lance l'analyse du code (`flutter analyze`), alors elle ne signale aucun problème.
-2. Étant donné l'écran d'accueil vide, quand il s'affiche, alors il reprend les couleurs du design system (fond F4F7FA, texte 15233A, couleur principale 0B7A84) et ses polices (Bricolage Grotesque pour les titres, Atkinson Hyperlegible pour le texte).
+2. Étant donné l'écran d'accueil vide, quand il s'affiche, alors il reprend les couleurs du design system (fond FFFFFF, texte 333333, couleur principale marine 001749, accent ambre FFB000, réussite vert vif 2BB34A), ses polices (Didact Gothic pour les titres, Atkinson Hyperlegible pour le texte) et le logo retenu.
 3. Étant donné le téléphone sans connexion, quand l'application démarre, alors les polices s'affichent quand même : elles sont incluses dans l'application, pas téléchargées (ENF-01).
 4. Étant donné l'application, quand elle s'affiche, alors tous ses textes sont en français (ENF-06).
+5. Étant donné l'application installée, quand on regarde l'écran d'accueil du téléphone, alors son icône est le bouton d'application retenu : tuile vert vif, rond blanc, toque et strates au centre, sans texte.
+
+Le logo retenu est celui du cahier des charges : toque ambre sur trois strates marine, suivie du mot « Strata » (PNG 622 × 190, `iFastLearn/identite/strata-logo-retenu-*.png`). L'icône, choisie par l'utilisateur le 23 novembre 2026, est le bouton à tuile verte : `iFastLearn/identite/strata-bouton-application.svg`, vectoriel. Century Gothic, police de la charte, est remplacée par Didact Gothic, libre : une police commerciale ne peut pas être incluse dans l'application.
 
 ---
 
