@@ -16,8 +16,9 @@ strata/
 ├── analysis_options.yaml règles de l'analyse du code (flutter analyze)
 ├── backlog/              stories en Markdown : fait foi pour le contenu (story, critères, exigences)
 ├── sprints/              classeur des sprints : fait foi pour le sprint et l'état de chaque story
-├── docs/                 documents de développement (environnement.md : brancher le téléphone)
-├── scripts/              scripts utiles (brancher-telephone.sh)
+├── docs/                 documents de développement (environnement.md : brancher le téléphone ; tests.md : tests et convention)
+├── integration_test/     tests de bout en bout, lancés sur le téléphone
+├── scripts/              brancher-telephone.sh, tests.sh, tests-telephone.sh, chercher-tests.sh
 └── .vscode/              réglages VS Code (lancement par F5, chemin de Flutter)
 ```
 
@@ -37,7 +38,7 @@ lib/
 └── ecrans/       les écrans du cahier des charges (pour l'instant accueil.dart)
 ```
 
-Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android). Tests : `flutter test`.
+Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android). Tests : `scripts/tests.sh` (avec la couverture) et `scripts/tests-telephone.sh` (bout en bout) ; voir [`docs/tests.md`](docs/tests.md).
 
 Icône de l'application : bouton à tuile vert vif (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
 

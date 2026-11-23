@@ -1,0 +1,49 @@
+# Tests de Strata
+
+Mis en place par T-03. Règle du projet : **test d'abord**. Chaque critère d'acceptation du backlog devient au moins un test automatique, écrit avant le code.
+
+## Trois sortes de tests
+
+| Sorte | Ce qu'elle vérifie | Où | Où elle tourne |
+|---|---|---|---|
+| Test unitaire | une règle ou un fichier, sans écran (`test(…)`) | `test/regles/`, `test/donnees/`, `test/socle/` | sur le PC, en quelques millisecondes |
+| Test d'écran | un écran dessiné en mémoire, sans téléphone (`testWidgets(…)`) | `test/ecrans/` | sur le PC |
+| Test de bout en bout | la vraie application, lancée sur le téléphone (`testWidgets(…)` avec `integration_test`) | `integration_test/` | sur le téléphone relié |
+
+`test/` reprend la découpe de `lib/` (theme, ecrans, regles, donnees) ; `test/socle/` vérifie les fichiers du projet (polices, icône, version d'Android, convention de nommage).
+
+## Convention de nommage
+
+Le nom de chaque test commence par la référence de ce qu'il couvre, puis « : » et une phrase :
+
+```
+US-12 CA-2 : la séance s'arrête après 20 cartes
+T-02 DT-02 : l'application demande Android 13 ou plus récent (API 33)
+```
+
+- Story : `T-xx` (épic 0) ou `US-xx`.
+- Puis le critère `CA-x`, ou l'exigence ou la décision visée : `DT-xx`, `ENF-xx`, `RG-xx`.
+- Apostrophe typographique ’ dans les noms (l’accueil) : le nom est entre apostrophes droites dans le code.
+
+Le test `T-03 CA-2` (`test/socle/convention_test.dart`) fait échouer la suite si un test ne respecte pas la convention.
+
+Trouver les tests d'une référence :
+
+```bash
+scripts/chercher-tests.sh "US-12 CA-2"
+```
+
+## Commandes
+
+| But | Commande |
+|---|---|
+| Tests unitaires et d'écran, avec la couverture du code | `scripts/tests.sh` |
+| Un seul fichier | `flutter test test/ecrans/accueil_test.dart` |
+| Tests de bout en bout sur le téléphone (déverrouillé) | `scripts/tests-telephone.sh` |
+| Analyse du code | `flutter analyze` |
+
+La **couverture du code** est la part des lignes de `lib/` exécutées au moins une fois par les tests. `scripts/tests.sh` l'affiche par fichier et au total ; le détail est dans `coverage/lcov.info` (ignoré par git). Elle sert à repérer du code oublié par les tests, pas d'objectif chiffré.
+
+Les tests de bout en bout restent lancés à la main sur le téléphone ; l'intégration continue (T-05) lance l'analyse et les tests unitaires et d'écran (point ouvert PO-03).
+
+Première mesure (23 novembre 2026) : 6 tests unitaires et d'écran, couverture 91,2 % ; 1 test de bout en bout, vert sur le Galaxy A55 (construction et installation : 1 min 15 environ).
