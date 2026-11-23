@@ -147,3 +147,18 @@ Décisions : DT-07, DT-08, DT-13 · Règles : RG-08 à RG-13 · Critère de réu
 4. Étant donné la fin du prototype, quand il s'arrête, alors la consigne retenue est enregistrée comme première valeur de la table `consigne` par une mise à jour du schéma de la base (sans perte de données, T-04 CA-4), et ses résultats sont écrits dans `docs/spikes/T-09-consigne.md`. Les règles des motifs de rejet (`motif_rejet.regle_consigne`, texte provisoire posé par T-04) sont affinées de la même façon.
 
 Le prototype n'est pas livré (DT-08).
+
+---
+
+## T-10 Écran de lancement
+Épic 0 · Taille S
+Exigences : ENF-04 · Dépend de : T-02, T-04
+
+**Objectif.** Au lancement, montrer la marque Strata (logo et « Apprendre par étapes ») pendant l'ouverture de la base, puis l'accueil. Demandé par l'utilisateur le 23 novembre 2026.
+
+Android 12 et plus imposent leur propre écran de démarrage (icône centrée sur une couleur de fond) : l'écran de lancement de Strata est dessiné par l'application juste après lui.
+
+**Critères d'acceptation**
+1. Étant donné l'application fermée, quand je la lance, alors l'écran de démarrage d'Android montre l'icône de l'application sur fond blanc, puis l'écran de lancement montre le logo Strata et « Apprendre par étapes », centrés, aux couleurs et polices de la charte.
+2. Étant donné la base ouverte, quand l'écran de lancement est affiché depuis au moins une demi-seconde, alors l'accueil s'affiche ; l'écran ne dure jamais plus longtemps que l'ouverture de la base, à cette demi-seconde près (ENF-04).
+3. Étant donné un téléphone à haute densité d'écran, quand l'écran de lancement s'affiche, alors le logo est net (source vectorielle ou haute résolution du logo retenu).
