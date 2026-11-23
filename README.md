@@ -18,8 +18,9 @@ strata/
 ├── analysis_options.yaml règles de l'analyse du code (flutter analyze)
 ├── backlog/              stories en Markdown : fait foi pour le contenu (story, critères, exigences)
 ├── sprints/              classeur des sprints : fait foi pour le sprint et l'état de chaque story
-├── docs/                 documents de développement (environnement.md : brancher le téléphone ; tests.md : tests et convention ; pdf-depuis-edge.md : enregistrer une page web en PDF)
+├── docs/                 documents de développement (environnement.md : brancher le téléphone ; tests.md : tests et convention ; pdf-depuis-edge.md : enregistrer une page web en PDF ; spikes/ : conclusions des spikes ; donnees.json : dictionnaire des données exporté du cahier des charges)
 ├── integration_test/     tests de bout en bout, lancés sur le téléphone
+├── spikes/               prototypes jetables des spikes (exclus de l'analyse)
 ├── scripts/              brancher-telephone.sh, tests.sh, tests-telephone.sh, chercher-tests.sh
 └── .vscode/              réglages VS Code (lancement par F5, chemin de Flutter)
 ```
@@ -33,14 +34,84 @@ Chaque critère d'acceptation du backlog devient au moins un test, dont le nom p
 ```
 lib/
 ├── main.dart     démarrage de l'application
+├── configuration.dart  valeurs fixes de la première version (plafond de cartes…), écrites une seule fois
 ├── app.dart      l'application : thème, français, premier écran
 ├── theme/        couleurs (couleurs_strata.dart) et thème (theme_strata.dart) du design system
-├── donnees/      base SQLite : les 14 tables, lecture et écriture (vide, arrive avec T-04)
+├── donnees/      base SQLite (sqflite) : schéma des 14 tables, valeurs de départ, ouverture et mises à jour (T-04)
 ├── regles/       règles métier sans écran : séance, série du jour, FSRS, plafond (vide pour l'instant)
 └── ecrans/       les écrans du cahier des charges (pour l'instant accueil.dart)
 ```
 
 Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android). Tests : à chaque envoi sur GitHub, l'intégration continue (`.github/workflows/tests.yml`) lance l'analyse et les tests unitaires et d'écran ; en local, `scripts/tests.sh` (avec la couverture) et `scripts/tests-telephone.sh` (bout en bout) ; voir [`docs/tests.md`](docs/tests.md).
+
+### Applications séparées sur le téléphone : développement et usage réel
+
+Pour que le développement ne touche jamais aux vraies données (T-04 CA-6) :
+
+| Version | Construite par | Application | Base |
+|---|---|---|---|
+| Développement | F5 dans VS Code, `flutter run` | « Strata dev » (`fr.strata.strata.debug`) | sa propre `strata.db` |
+| Tests de bout en bout | `scripts/tests-telephone.sh` | « Strata dev » | `strata_test.db`, recréée à chaque lancement |
+| Mesure des performances | `flutter run --profile` | « Strata profil » (`fr.strata.strata.profile`) | sa propre `strata.db` |
+| Usage réel | `flutter build apk --release`, puis installation à la main (DT-04) | « Strata » (`fr.strata.strata`) | la base des révisions réelles |
+
+#### Comment se fait le basculement entre développement et usage réel
+
+**Le code Dart ne choisit rien** : il ne demande jamais « suis-je en développement ? ». Deux réglages extérieurs au code font le travail, et le même code s'adapte sans le savoir.
+
+**1. La commande choisit le type de construction, qui fixe l'application (réglage Android).**
+
+Flutter construit l'application selon trois types : **debug** (par défaut : F5, `flutter run`, tests), **profile** (`flutter run --profile`) et **release** (`flutter build apk --release`). Dans [`android/app/build.gradle.kts`](android/app/build.gradle.kts), debug et profile reçoivent un suffixe d'identifiant et un nom à eux ; release garde l'identifiant et le nom d'origine :
+
+```kotlin
+defaultConfig {
+    applicationId = "fr.strata.strata"
+    resValue("string", "app_name", "Strata")              // nom par défaut : la version d'usage réel
+}
+buildTypes {
+    debug {
+        applicationIdSuffix = ".debug"                    // fr.strata.strata.debug
+        resValue("string", "app_name", "Strata dev")
+    }
+    getByName("profile") {
+        applicationIdSuffix = ".profile"                  // fr.strata.strata.profile
+        resValue("string", "app_name", "Strata profil")
+    }
+    release { … }                                         // fr.strata.strata, « Strata »
+}
+```
+
+Le nom affiché sous l'icône vient de `@string/app_name` (`AndroidManifest.xml`). Pour Android, deux identifiants différents sont **deux applications distinctes**, installées côte à côte, chacune avec son espace privé (`/data/user/0/<identifiant>/`) qu'aucune autre ne peut lire.
+
+**2. Le code ouvre la base de l'application qui tourne.**
+
+`ouvrirBase()` (`lib/donnees/base_strata.dart`) demande à Android où sont ses bases (`getDatabasesPath()`). Android répond avec le dossier de l'application en cours : le même code ouvre donc la base de « Strata dev » ou celle de « Strata », selon l'application dans laquelle il s'exécute.
+
+**3. Une constante fixée à la construction choisit le fichier de base des tests (réglage Dart).**
+
+```dart
+const nomFichierBase = String.fromEnvironment('STRATA_BASE', defaultValue: 'strata.db');
+```
+
+`String.fromEnvironment` lit une valeur passée **au moment de la construction** par `--dart-define` ; elle est figée dans l'application. Seul `scripts/tests-telephone.sh` passe `--dart-define=STRATA_BASE=strata_test.db` (et `--no-uninstall` : sans lui, `flutter test` désinstallerait ensuite `fr.strata.strata`, la version d'usage réel). Partout ailleurs, c'est `strata.db`.
+
+| Lancé par | Type | Application | Dossier | Fichier de base |
+|---|---|---|---|---|
+| `scripts/tests-telephone.sh` | debug | Strata dev | `fr.strata.strata.debug` | `strata_test.db` |
+| F5, `flutter run` | debug | Strata dev | `fr.strata.strata.debug` | `strata.db` |
+| `flutter run --profile` | profile | Strata profil | `fr.strata.strata.profile` | `strata.db` |
+| `flutter build apk --release` | release | Strata | `fr.strata.strata` | `strata.db` |
+
+**Pourquoi pas un `if (kDebugMode)` dans le code ?** Flutter le permet, mais une erreur dans ce test toucherait directement les vraies données. Avec la séparation par Android, aucune erreur de code ne peut atteindre la base de « Strata » : le système l'interdit.
+
+**Installer ou mettre à jour la version d'usage réel :**
+
+```bash
+flutter build apk --release
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+`-r` remplace l'application en gardant ses données ; Android refuse la mise à jour si l'APK n'est pas signé par la même clé que la version installée. Une nouvelle version de « Strata » applique les mises à jour du schéma aux vraies données : les éprouver d'abord dans « Strata dev », sur une base remplie.
 
 Icône de l'application : bouton à tuile vert vif (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
 
