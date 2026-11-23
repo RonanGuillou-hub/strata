@@ -158,13 +158,40 @@ Règle choisie le 23 novembre 2026, appliquée à partir du sprint 1 :
 - **Fusion dans `main` par une demande de fusion** (pull request) sur GitHub, quand la story est acceptée et que les tests de la branche sont verts ; la branche est ensuite supprimée. La demande de fusion se crée depuis la page du dépôt sur GitHub (bouton « Compare & pull request » qui apparaît après l'envoi de la branche).
 - **Un tag par sprint**, posé sur `main` après la rétrospective, qui clôt le sprint : `sprint-0`, `sprint-1`… Un tag publié ne se déplace pas (seule exception : `sprint-0`, posé sur la revue avant que la règle ne change). Un **tag** est une étiquette fixe sur un commit : il permet de retrouver le code tel qu'il était à la fin du sprint (`git checkout sprint-0`).
 
-Clôture d'une story, dans cet ordre, pour ne jamais commiter sur `main` :
-1. les tests de la demande de fusion sont verts et l'utilisateur accepte la story ;
-2. son état passe à « terminée » dans le classeur des sprints, **sur la branche**, qui est renvoyée (les tests se relancent) ;
-3. fusion par « Merge pull request », puis « Delete branch » ;
-4. en local : `git switch main && git pull`, puis `git branch -d <branche>`.
-
 Pas de branche par sprint : la story est l'unité de livraison, et le tag marque la fin du sprint.
+
+#### Mode opératoire : fusionner une branche dans `main`
+
+Une **demande de fusion** (pull request) demande que les commits d'une branche entrent dans `main`. Toujours dans cet ordre, pour ne jamais commiter sur `main` :
+
+**1. Ouvrir la demande de fusion.** Après l'envoi de la branche, page du dépôt sur GitHub → bandeau « Compare & pull request » (ou le lien `…/pull/new/<branche>` affiché par `git push`).
+- Vérifier le sens : **base: `main` ← compare: `<branche>`** (la branche entre dans `main`, pas l'inverse) ; « ✓ Able to merge » signifie pas de conflit.
+- Titre : celui proposé, au format des messages de commit (`type(story): description`) ; description : une phrase.
+- « Create pull request ».
+
+**2. Relire ce qui va entrer dans `main`**, dans les onglets de la demande :
+- **Commits** : les commits de la branche ;
+- **Files changed** : chaque fichier, lignes ajoutées en vert, retirées en rouge (le classeur `.xlsx` est binaire : GitHub montre seulement qu'il a changé) ;
+- **Conversation** : la description et, en bas, l'état des vérifications.
+
+**3. Attendre les tests.** En bas de « Conversation », la ligne « Tests » passe du jaune (en cours) au ✓ vert, en un peu plus d'une minute. Ils tournent à chaque envoi, même pour de la documentation. ✗ rouge : ne pas fusionner, corriger sur la branche et renvoyer.
+
+**4. Pour une story : l'accepter, puis la passer à « terminée » sur la branche.** L'utilisateur accepte la story (sur le téléphone s'il y a un écran) ; son état passe à « terminée » dans le classeur des sprints, commité **sur la branche** et renvoyé ; les tests se relancent, attendre à nouveau le vert. Pour une branche sans story à clore (documentation, backlog), sauter cette étape.
+
+**5. Fusionner.** Sur le bouton vert, vérifier avec la petite flèche que l'option est **« Create a merge commit »** (pas « Squash and merge » ni « Rebase and merge », qui réécrivent les commits), puis « Merge pull request » → « Confirm merge ». GitHub crée sur `main` un **commit de fusion** à deux parents (le dernier commit de `main` et celui de la branche) : il referme la boucle visible dans le graphe et porte le nom de la branche.
+
+**6. Supprimer la branche sur GitHub** : bouton « Delete branch », qui apparaît juste après la fusion. Seule l'étiquette disparaît : les commits restent dans `main`, et « Restore branch » permettrait de la recréer. La demande de fusion reste consultable (onglet « Pull requests », filtre « Closed »).
+
+**7. Mettre le poste à jour :**
+
+```bash
+git switch main                # revenir sur main
+git pull                       # récupérer le commit de fusion créé par GitHub
+git branch -d <branche>        # supprimer la branche locale (refusé si elle n'est pas entièrement fusionnée)
+git fetch --prune              # oublier l'étiquette de la branche supprimée sur GitHub
+```
+
+**8. Vérifier le graphe** : dans VS Code, vue Contrôle de code source (`Ctrl+Maj+G`), section « Graph » ; ou `git log --graph --oneline --decorate --all`. Une nouvelle boucle se referme sur « Merge pull request #n ».
 
 ## Environnement technique
 

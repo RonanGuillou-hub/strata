@@ -1,6 +1,6 @@
 # Backlog Strata
 
-**Version 1.5, 23 novembre 2026.** Version 1.1 : décisions PO-01, PO-04 et PO-05 reportées au cahier des charges 0.20. Version 1.2 (20 novembre 2026, validée par l'utilisateur) : le sprint et l'état des stories sont suivis dans le classeur des sprints, plus dans ces fichiers. Version 1.3 : T-02 suit la charte d'identité visuelle (couleurs, Didact Gothic, logo retenu, icône de l'application à tuile verte). Version 1.4 : T-04 CA-3 ajoute la ligne de paramètres et laisse la table `consigne` vide ; T-09 CA-4 y ajoute la première consigne par une mise à jour du schéma. Version 1.5 : T-04 CA-6, la version de développement et les tests de bout en bout n'écrivent pas dans la base d'usage réel.
+**Version 1.6, 23 novembre 2026.** Version 1.1 : décisions PO-01, PO-04 et PO-05 reportées au cahier des charges 0.20. Version 1.2 (20 novembre 2026, validée par l'utilisateur) : le sprint et l'état des stories sont suivis dans le classeur des sprints, plus dans ces fichiers. Version 1.3 : T-02 suit la charte d'identité visuelle (couleurs, Didact Gothic, logo retenu, icône de l'application à tuile verte). Version 1.4 : T-04 CA-3 ajoute la ligne de paramètres et laisse la table `consigne` vide ; T-09 CA-4 y ajoute la première consigne par une mise à jour du schéma. Version 1.5 : T-04 CA-6, la version de développement et les tests de bout en bout n'écrivent pas dans la base d'usage réel. Version 1.6 : T-10, écran de lancement (demande de l'utilisateur), prévue au sprint 2.
 
 Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut construire. Il découle du cahier des charges (version 0.20), dont il reprend les identifiants : EF pour les exigences fonctionnelles, RG pour les règles de gestion, ENF pour les exigences non fonctionnelles, DT pour les décisions techniques. Le document Word du backlog, rangé dans `iFastLearn/docs/`, est généré à partir de ces fichiers.
 
@@ -8,7 +8,7 @@ Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut 
 
 | Fichier | Épic | Contenu |
 |---|---|---|
-| [0-socle-technique.md](0-socle-technique.md) | 0. Socle technique | T-01 à T-09 : environnement, tests, base, intégration continue, spikes |
+| [0-socle-technique.md](0-socle-technique.md) | 0. Socle technique | T-01 à T-10 : environnement, tests, base, intégration continue, spikes, écran de lancement |
 | [A-preparer-un-module.md](A-preparer-un-module.md) | A. Préparer un module | US-01 à US-06 |
 | [B-verifier-les-cartes.md](B-verifier-les-cartes.md) | B. Vérifier les cartes | US-07 à US-10 |
 | [C-reviser.md](C-reviser.md) | C. Réviser | US-11 à US-16 |
