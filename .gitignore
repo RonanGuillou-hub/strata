@@ -31,3 +31,6 @@ Thumbs.db
 ~$*
 # Widget Preview related
 .widget_preview/
+
+# Ressources de cours (PDF, notebooks) : jamais dans le dépôt
+import/
