@@ -1,0 +1,181 @@
+// Schéma de la base Strata, version 1 : les 14 tables du dictionnaire des données (cahier des charges, partie 6).
+// Le test T-04 CA-1 le compare à docs/donnees.json, exporté du dictionnaire : tout écart fait échouer les tests.
+//
+// Conventions (cahier, 6.2 ; DT-10, DT-11) :
+// - clé primaire <table>_id ; un identifiant externe porte le nom de la clé qu'il désigne ;
+// - dates-heures en texte ISO 8601, en temps universel, remplies par défaut par SQLite ;
+//   seule seance.date_jour est une date locale (AAAA-MM-JJ) ;
+// - booléens en entiers 0 ou 1, listes fixes contrôlées par CHECK.
+//
+// Les bornes du plafond viennent de configuration.dart. Si elles changeaient, une base existante garderait les
+// anciennes : il faudrait aussi une mise à jour du schéma (base_strata.dart).
+
+import '../configuration.dart';
+
+/// Valeur par défaut d'une date-heure : maintenant, en temps universel, au format ISO 8601 (2026-11-23T14:05:09.123Z).
+const maintenant = "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))";
+
+String _booleen(String nom, {bool defaut = false}) =>
+    '$nom INTEGER NOT NULL DEFAULT ${defaut ? 1 : 0} CHECK ($nom IN (0, 1))';
+
+String _liste(String nom, List<String> valeurs, {String? defaut, bool obligatoire = true}) =>
+    '$nom TEXT${obligatoire ? ' NOT NULL' : ''}${defaut != null ? " DEFAULT '$defaut'" : ''} '
+    "CHECK ($nom IN (${valeurs.map((v) => "'$v'").join(', ')}))";
+
+const _suivi = 'date_creation TEXT NOT NULL DEFAULT $maintenant,\n'
+    '  date_modification TEXT NOT NULL DEFAULT $maintenant';
+const _creationSeule = 'date_creation TEXT NOT NULL DEFAULT $maintenant';
+final _archivage = '${_booleen('archive')},\n  date_archivage TEXT';
+
+const _etatsProgression = ['bloque', 'debloque', 'maitrise', 'a_consolider'];
+
+/// Instructions de création du schéma, version 1, dans l'ordre des dépendances.
+final schemaV1 = <String>[
+  '''CREATE TABLE cours (
+  cours_id INTEGER PRIMARY KEY,
+  nom TEXT NOT NULL UNIQUE,
+  description TEXT,
+  origine TEXT,
+  langue TEXT,
+  $_archivage,
+  $_suivi
+)''',
+  '''CREATE TABLE module (
+  module_id INTEGER PRIMARY KEY,
+  cours_id INTEGER NOT NULL REFERENCES cours (cours_id),
+  nom TEXT NOT NULL,
+  rang INTEGER NOT NULL,
+  ${_liste('etat_preparation', ['en_preparation', 'genere', 'valide'], defaut: 'en_preparation')},
+  ${_liste('etat_progression', _etatsProgression, defaut: 'bloque')},
+  date_validation TEXT,
+  date_deblocage TEXT,
+  date_premiere_maitrise TEXT,
+  $_archivage,
+  $_suivi,
+  UNIQUE (cours_id, rang)
+)''',
+  '''CREATE TABLE type_ressource (
+  type_ressource_id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  libelle TEXT NOT NULL,
+  ${_booleen('structure')},
+  $_archivage,
+  $_suivi
+)''',
+  '''CREATE TABLE ressource (
+  ressource_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  type_ressource_id INTEGER NOT NULL REFERENCES type_ressource (type_ressource_id),
+  titre TEXT NOT NULL,
+  nom_fichier TEXT,
+  adresse TEXT,
+  contenu TEXT NOT NULL,
+  $_suivi
+)''',
+  // Une ressource retirée en préparation est effacée avec ses sections (EF-04).
+  '''CREATE TABLE section (
+  section_id INTEGER PRIMARY KEY,
+  ressource_id INTEGER NOT NULL REFERENCES ressource (ressource_id) ON DELETE CASCADE,
+  rang INTEGER NOT NULL,
+  titre TEXT,
+  contenu TEXT NOT NULL,
+  $_creationSeule
+)''',
+  '''CREATE TABLE type_carte (
+  type_carte_id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  libelle TEXT NOT NULL,
+  ${_liste('juge_par', ['application', 'apprenant'])},
+  poids INTEGER NOT NULL,
+  $_archivage,
+  $_suivi
+)''',
+  '''CREATE TABLE motif_rejet (
+  motif_rejet_id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  libelle TEXT NOT NULL,
+  definition TEXT NOT NULL,
+  regle_consigne TEXT NOT NULL,
+  $_archivage,
+  $_suivi
+)''',
+  '''CREATE TABLE consigne (
+  consigne_id INTEGER PRIMARY KEY,
+  numero_version TEXT NOT NULL UNIQUE,
+  contenu TEXT NOT NULL,
+  $_archivage,
+  $_suivi
+)''',
+  '''CREATE TABLE generation (
+  generation_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  consigne_id INTEGER NOT NULL REFERENCES consigne (consigne_id),
+  service_ia TEXT NOT NULL,
+  date_debut TEXT NOT NULL DEFAULT $maintenant,
+  date_fin TEXT,
+  ${_liste('issue', ['en_cours', 'terminee', 'interrompue', 'echouee'], defaut: 'en_cours')},
+  nb_cartes_produites INTEGER,
+  nb_doublons_ecartes INTEGER,
+  $_suivi
+)''',
+  // RG-18 : le motif est obligatoire pour une carte rejetée, et vide sinon.
+  '''CREATE TABLE carte (
+  carte_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  ressource_id INTEGER NOT NULL REFERENCES ressource (ressource_id),
+  section_id INTEGER REFERENCES section (section_id),
+  generation_id INTEGER NOT NULL REFERENCES generation (generation_id),
+  type_carte_id INTEGER NOT NULL REFERENCES type_carte (type_carte_id),
+  question TEXT NOT NULL,
+  reponse TEXT NOT NULL,
+  propositions TEXT,
+  ${_liste('decision', ['a_verifier', 'acceptee', 'rejetee'], defaut: 'a_verifier')},
+  motif_rejet_id INTEGER REFERENCES motif_rejet (motif_rejet_id),
+  date_decision TEXT,
+  ${_liste('etat_memorisation', ['nouvelle', 'apprentissage', 'revision', 'reapprentissage'], defaut: 'nouvelle')},
+  date_echeance TEXT,
+  date_revision TEXT,
+  stabilite REAL,
+  difficulte REAL,
+  etape INTEGER,
+  $_suivi,
+  CHECK ((decision = 'rejetee') = (motif_rejet_id IS NOT NULL))
+)''',
+  '''CREATE TABLE seance (
+  seance_id INTEGER PRIMARY KEY,
+  cours_id INTEGER NOT NULL REFERENCES cours (cours_id),
+  date_jour TEXT NOT NULL CHECK (date_jour GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  date_debut TEXT NOT NULL DEFAULT $maintenant,
+  date_fin TEXT,
+  nb_cartes_prevues INTEGER NOT NULL,
+  nb_cartes_revisees INTEGER NOT NULL DEFAULT 0,
+  ${_booleen('comptee')},
+  $_suivi
+)''',
+  '''CREATE TABLE revision (
+  revision_id INTEGER PRIMARY KEY,
+  carte_id INTEGER NOT NULL REFERENCES carte (carte_id),
+  seance_id INTEGER NOT NULL REFERENCES seance (seance_id),
+  ${_liste('resultat', ['a_revoir', 'difficile', 'bien', 'facile'])},
+  reponse_choisie TEXT,
+  duree_secondes INTEGER NOT NULL,
+  $_creationSeule
+)''',
+  '''CREATE TABLE changement_etat (
+  changement_etat_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  seance_id INTEGER REFERENCES seance (seance_id),
+  ${_liste('ancien_etat', _etatsProgression)},
+  ${_liste('nouvel_etat', _etatsProgression)},
+  retention REAL NOT NULL,
+  $_creationSeule
+)''',
+  // Une seule ligne de paramètres (parametres_id = 1).
+  '''CREATE TABLE parametres (
+  parametres_id INTEGER PRIMARY KEY CHECK (parametres_id = 1),
+  plafond_cartes INTEGER NOT NULL DEFAULT $plafondCartesDepart
+    CHECK (plafond_cartes BETWEEN $plafondCartesMin AND $plafondCartesMax),
+  ${_booleen('cle_verifiee')},
+  $_suivi
+)''',
+];

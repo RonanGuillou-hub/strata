@@ -1,0 +1,205 @@
+// T-04 : base de données SQLite (DT-11, DT-15). Tests lancés sur le PC grâce à sqflite_common_ffi.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/configuration.dart';
+import 'package:strata/donnees/base_strata.dart';
+
+/// Dictionnaire des données du cahier des charges (partie 6), exporté par iFastLearn/outils/export_donnees.py.
+final dictionnaire = (jsonDecode(File('docs/donnees.json').readAsStringSync()) as Map<String, dynamic>)['tables']
+    as List<dynamic>;
+
+/// Type SQLite attendu pour chaque nature de champ du dictionnaire.
+String typeAttendu(String nature) {
+  if (nature.startsWith('Identifiant') || nature == 'Entier' || nature == 'Booléen') return 'INTEGER';
+  if (nature == 'Réel') return 'REAL';
+  return 'TEXT'; // texte, listes, code de langue, dates (DT-10 : texte ISO 8601)
+}
+
+void main() {
+  sqfliteFfiInit();
+  late Directory dossier;
+  late String chemin;
+
+  setUp(() {
+    dossier = Directory.systemTemp.createTempSync('strata_base_');
+    chemin = p.join(dossier.path, 'strata.db');
+  });
+  tearDown(() => dossier.deleteSync(recursive: true));
+
+  Future<Database> ouvrir({int version = versionSchema, Map<int, List<String>> migrations = migrationsStrata}) =>
+      ouvrirBase(fabrique: databaseFactoryFfi, chemin: chemin, version: version, migrations: migrations);
+
+  test('T-04 CA-1 : la base neuve a les 14 tables du dictionnaire, avec leurs champs, types et obligations', () async {
+    final base = await ouvrir();
+    final tables = (await base.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'"))
+        .map((t) => t['name'])
+        .toSet();
+    expect(tables, dictionnaire.map((t) => t['nom']).toSet());
+    expect(tables, hasLength(14));
+
+    for (final table in dictionnaire) {
+      final colonnes = {for (final c in await base.rawQuery('PRAGMA table_info(${table['nom']})')) c['name']: c};
+      final champs = (table['champs'] as List).cast<Map<String, dynamic>>();
+      expect(colonnes.keys.toSet(), champs.map((c) => c['nom']).toSet(), reason: 'champs de ${table['nom']}');
+      for (final champ in champs) {
+        final colonne = colonnes[champ['nom']]!;
+        final lieu = '${table['nom']}.${champ['nom']}';
+        expect(colonne['type'], typeAttendu(champ['nature'] as String), reason: 'type de $lieu');
+        final estCle = champ['nom'] == '${table['nom']}_id';
+        expect(colonne['pk'], estCle ? 1 : 0, reason: 'clé primaire de $lieu');
+        if (!estCle) {
+          expect(colonne['notnull'], champ['obligatoire'] == true ? 1 : 0, reason: 'obligation de $lieu');
+        }
+      }
+    }
+    await base.close();
+  });
+
+  test('T-04 CA-1 : chaque identifiant externe désigne la clé de la table visée', () async {
+    final base = await ouvrir();
+    for (final table in dictionnaire) {
+      final liens = {
+        for (final l in await base.rawQuery('PRAGMA foreign_key_list(${table['nom']})')) l['from']: '${l['table']}.${l['to']}'
+      };
+      final attendus = {
+        for (final c in (table['champs'] as List).cast<Map<String, dynamic>>().where((c) => c.containsKey('reference')))
+          c['nom']: '${c['reference']}.${c['reference']}_id'
+      };
+      expect(liens, attendus, reason: 'identifiants externes de ${table['nom']}');
+    }
+    await base.close();
+  });
+
+  test('T-04 CA-1 : la base refuse un identifiant externe qui ne désigne rien et une valeur hors liste', () async {
+    final base = await ouvrir();
+    await expectLater(base.insert('module', {'cours_id': 999, 'nom': 'Orphelin', 'rang': 1}),
+        throwsA(isA<DatabaseException>()));
+    final cours = await base.insert('cours', {'nom': 'Cours'});
+    await expectLater(
+        base.insert('module', {'cours_id': cours, 'nom': 'M1', 'rang': 1, 'etat_progression': 'inconnu'}),
+        throwsA(isA<DatabaseException>()));
+    await base.close();
+  });
+
+  test('T-04 CA-2 : date_creation est remplie automatiquement, en temps universel (DT-10)', () async {
+    final base = await ouvrir();
+    final avant = DateTime.now().toUtc().subtract(const Duration(seconds: 1));
+    final id = await base.insert('cours', {'nom': 'Machine learning'});
+    final ligne = (await base.query('cours', where: 'cours_id = ?', whereArgs: [id])).single;
+    final creation = DateTime.parse(ligne['date_creation'] as String);
+    expect(creation.isUtc, isTrue);
+    expect(creation.isAfter(avant), isTrue);
+    expect(creation.isBefore(DateTime.now().toUtc().add(const Duration(seconds: 1))), isTrue);
+    expect(ligne['date_modification'], ligne['date_creation']);
+    expect(ligne['archive'], 0);
+
+    // Toutes les tables : date_creation (et date_modification si elle existe) ont une valeur par défaut.
+    for (final table in dictionnaire) {
+      for (final c in await base.rawQuery('PRAGMA table_info(${table['nom']})')) {
+        if (c['name'] == 'date_creation' || c['name'] == 'date_modification') {
+          expect(c['dflt_value'], isNotNull, reason: '${table['nom']}.${c['name']}');
+        }
+      }
+    }
+    await base.close();
+  });
+
+  test('T-04 CA-3 : les tables de référence et les paramètres ont leurs valeurs de départ, la consigne est vide',
+      () async {
+    final base = await ouvrir();
+    List<Object?> codes(List<Map<String, Object?>> lignes) => lignes.map((l) => l['code']).toList();
+
+    final types = await base.query('type_ressource', orderBy: 'code');
+    expect(codes(types), ['notebook', 'pdf']);
+    expect(types.every((t) => t['structure'] == 1), isTrue);
+
+    final cartes = await base.query('type_carte', orderBy: 'code');
+    expect(cartes.map((c) => [c['code'], c['juge_par'], c['poids']]), [
+      ['qcm', 'application', 2],
+      ['question_ouverte', 'apprenant', 1],
+    ]);
+
+    final motifs = await base.query('motif_rejet', orderBy: 'code');
+    expect(codes(motifs), ['en_double', 'fausse', 'hors_sujet', 'mal_formulee']);
+    expect(motifs.every((m) => (m['definition'] as String).isNotEmpty && (m['regle_consigne'] as String).isNotEmpty),
+        isTrue);
+
+    final parametres = await base.query('parametres');
+    expect(parametres, hasLength(1));
+    expect(parametres.single['plafond_cartes'], 30);
+    expect(parametres.single['cle_verifiee'], 0);
+
+    expect(await base.query('consigne'), isEmpty);
+    await base.close();
+  });
+
+  test('T-04 CA-3 : le plafond de cartes de départ et ses bornes viennent de la configuration (RG-44)', () async {
+    final base = await ouvrir();
+    expect((await base.query('parametres')).single['plafond_cartes'], plafondCartesDepart);
+    for (final hors in [plafondCartesMin - 1, plafondCartesMax + 1]) {
+      await expectLater(base.update('parametres', {'plafond_cartes': hors}), throwsA(isA<DatabaseException>()),
+          reason: 'plafond $hors');
+    }
+    for (final borne in [plafondCartesMin, plafondCartesMax]) {
+      expect(await base.update('parametres', {'plafond_cartes': borne}), 1);
+    }
+    await base.close();
+  });
+
+  test('T-04 CA-4 : une nouvelle version du schéma met la base à jour sans perte de données', () async {
+    final v1 = await ouvrir(version: 1, migrations: const {});
+    final cours = await v1.insert('cours', {'nom': 'Cours existant'});
+    await v1.insert('module', {'cours_id': cours, 'nom': 'Module 1', 'rang': 1});
+    await v1.close();
+
+    final v2 = await ouvrir(version: 2, migrations: {
+      2: ["ALTER TABLE cours ADD COLUMN couleur TEXT NOT NULL DEFAULT 'marine'"],
+    });
+    expect(await v2.getVersion(), 2);
+    final ligne = (await v2.query('cours')).single;
+    expect(ligne['nom'], 'Cours existant');
+    expect(ligne['couleur'], 'marine');
+    expect(await v2.query('module'), hasLength(1));
+    expect(await v2.query('motif_rejet'), hasLength(4));
+    await v2.close();
+  });
+
+  test('T-04 CA-4 : une base neuve passe par toutes les mises à jour du schéma', () async {
+    final base = await ouvrir(version: 2, migrations: {
+      2: ["ALTER TABLE cours ADD COLUMN couleur TEXT NOT NULL DEFAULT 'marine'"],
+    });
+    expect(await base.getVersion(), 2);
+    final colonnes = (await base.rawQuery('PRAGMA table_info(cours)')).map((c) => c['name']);
+    expect(colonnes, contains('couleur'));
+    await base.close();
+  });
+
+  test('T-04 ENF-03 : une écriture interrompue ne laisse ni demi-écriture ni base abîmée', () async {
+    final base = await ouvrir();
+    final cours = await base.insert('cours', {'nom': 'Cours enregistré'});
+
+    // Écriture coupée au milieu d'une transaction : rien n'est gardé.
+    await expectLater(
+        base.transaction((txn) async {
+          await txn.insert('module', {'cours_id': cours, 'nom': 'Module 1', 'rang': 1});
+          throw StateError('application fermée brutalement');
+        }),
+        throwsStateError);
+
+    // Fermeture pendant une transaction ouverte, sans validation : rien n'est gardé.
+    await base.execute('BEGIN');
+    await base.insert('cours', {'nom': 'Cours jamais validé'});
+    await base.close();
+
+    final rouverte = await ouvrir();
+    expect((await rouverte.rawQuery('PRAGMA integrity_check')).single.values.single, 'ok');
+    expect((await rouverte.query('cours')).map((c) => c['nom']), ['Cours enregistré']);
+    expect(await rouverte.query('module'), isEmpty);
+    await rouverte.close();
+  });
+}
