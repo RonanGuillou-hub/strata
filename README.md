@@ -4,14 +4,15 @@ Application Android de révision « apprendre par étapes » (Flutter, Android 1
 
 ## Organisation
 
-État au 23 novembre 2026 : le projet Flutter est créé (T-02 en cours), mais aucun écran de Strata n'est encore codé ; `lib/main.dart` est l'application de démonstration de Flutter.
+État au 23 novembre 2026 : socle de T-02 en place. L'application démarre sur un accueil vide aux couleurs de Strata (logo, polices de la charte), en français ; les fonctions arrivent story par story.
 
 ```
 strata/
 ├── lib/                  code de l'application (Dart)
 ├── test/                 tests automatiques
 ├── android/              enveloppe Android générée par Flutter (identifiant fr.strata.strata, version minimale d'Android)
-├── pubspec.yaml          carte d'identité du projet : nom, version, bibliothèques, polices
+├── assets/               polices (avec leurs licences OFL), logo, sources de l'icône
+├── pubspec.yaml          carte d'identité du projet : nom, version, bibliothèques, polices, icône
 ├── analysis_options.yaml règles de l'analyse du code (flutter analyze)
 ├── backlog/              stories en Markdown : fait foi pour le contenu (story, critères, exigences)
 ├── sprints/              classeur des sprints : fait foi pour le sprint et l'état de chaque story
@@ -24,18 +25,21 @@ Les dossiers `.dart_tool/`, `build/`, `.idea/` et `.widget_preview/` sont fabriq
 
 Chaque critère d'acceptation du backlog devient au moins un test, dont le nom porte la référence (`US-12 CA-2`).
 
-### Couches prévues dans `lib/` (T-02, à confirmer)
+### Couches de `lib/`
 
 ```
 lib/
 ├── main.dart     démarrage de l'application
-├── theme/        couleurs, polices et styles du design system Strata
-├── donnees/      base SQLite : les 14 tables, lecture et écriture
-├── regles/       règles métier sans écran : séance, série du jour, FSRS, plafond, maîtrisé / à consolider
-└── ecrans/       les 9 écrans du cahier des charges
+├── app.dart      l'application : thème, français, premier écran
+├── theme/        couleurs (couleurs_strata.dart) et thème (theme_strata.dart) du design system
+├── donnees/      base SQLite : les 14 tables, lecture et écriture (vide, arrive avec T-04)
+├── regles/       règles métier sans écran : séance, série du jour, FSRS, plafond (vide pour l'instant)
+└── ecrans/       les écrans du cahier des charges (pour l'instant accueil.dart)
 ```
 
-Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe.
+Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android). Tests : `flutter test`.
+
+Icône de l'application : bouton à tuile vert vif (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
 
 ### Où voir les interfaces
 
