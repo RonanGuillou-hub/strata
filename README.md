@@ -53,6 +53,40 @@ Icône de l'application : bouton à tuile vert vif (`assets/icone/`), générée
 | Code d'un écran | `lib/` (plus tard `lib/ecrans/`) |
 | Écran en vrai | sur le téléphone, F5 dans VS Code ; une modification apparaît en une seconde environ |
 
+### Messages de commit
+
+Depuis le 23 novembre 2026, chaque message de commit suit la convention **Conventional Commits** (« messages de commit conventionnels ») : un type qui dit la nature du changement, la story entre parenthèses, puis une description courte en français.
+
+```
+type(story): description
+```
+
+| Type | Pour |
+|---|---|
+| `feat` | une fonction ou un ajout visible |
+| `fix` | une correction d'anomalie |
+| `docs` | la documentation seule (README, conclusions des spikes, procédures) |
+| `test` | des tests ajoutés ou corrigés |
+| `ci` | l'intégration continue (GitHub Actions) |
+| `chore` | l'entretien : dépendances, configuration, classeur des sprints |
+| `refactor` | du code réorganisé sans changer ce qu'il fait |
+| `spike` | un prototype jetable (type propre à ce projet) |
+
+Exemples : `feat(US-01): créer un cours`, `fix(T-01): reconnexion du téléphone après redémarrage`, `docs(T-06): conclusion du spike OneDrive`. Sans story, on omet les parenthèses : `chore: mise à jour de Flutter`.
+
+Le corps du message, après une ligne vide, détaille le changement en français. Un commit qui mêle plusieurs natures prend le type dominant, ou se découpe en plusieurs commits. Les commits antérieurs à la convention ne sont pas réécrits.
+
+### Branches et tags
+
+Règle choisie le 23 novembre 2026, appliquée à partir du sprint 1 :
+
+- **`main` reste toujours dans un état qui marche** : on n'y travaille pas directement.
+- **Une branche par story**, partie de `main`, nommée `type/story-description` avec les types des messages de commit : `feat/US-01-creer-un-cours`, `spike/T-09-consigne`, `fix/T-01-reconnexion`. L'intégration continue la teste à chaque envoi sur GitHub.
+- **Fusion dans `main` par une demande de fusion** (pull request) sur GitHub, quand la story est acceptée et que les tests de la branche sont verts ; la branche est ensuite supprimée. La demande de fusion se crée depuis la page du dépôt sur GitHub (bouton « Compare & pull request » qui apparaît après l'envoi de la branche).
+- **Un tag par sprint**, posé sur `main` après la revue : `sprint-0`, `sprint-1`… Un **tag** est une étiquette fixe sur un commit : il permet de retrouver le code tel qu'il était à la fin du sprint (`git checkout sprint-0`).
+
+Pas de branche par sprint : la story est l'unité de livraison, et le tag marque la fin du sprint.
+
 ## Environnement technique
 
 Poste de développement : Windows avec Ubuntu 24.04 dans WSL (le sous-système Linux de Windows), et VS Code connecté à WSL. Tout est installé dans le dossier personnel, sans droits administrateur. État au 23 novembre 2026 (T-01).
