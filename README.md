@@ -1,5 +1,7 @@
 # Strata
 
+[![Tests](https://github.com/RonanGuillou-hub/strata/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/RonanGuillou-hub/strata/actions/workflows/tests.yml)
+
 Application Android de révision « apprendre par étapes » (Flutter, Android 13 ou plus récent, SQLite, planification FSRS).
 
 ## Organisation
@@ -38,7 +40,7 @@ lib/
 └── ecrans/       les écrans du cahier des charges (pour l'instant accueil.dart)
 ```
 
-Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android). Tests : `scripts/tests.sh` (avec la couverture) et `scripts/tests-telephone.sh` (bout en bout) ; voir [`docs/tests.md`](docs/tests.md).
+Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android). Tests : à chaque envoi sur GitHub, l'intégration continue (`.github/workflows/tests.yml`) lance l'analyse et les tests unitaires et d'écran ; en local, `scripts/tests.sh` (avec la couverture) et `scripts/tests-telephone.sh` (bout en bout) ; voir [`docs/tests.md`](docs/tests.md).
 
 Icône de l'application : bouton à tuile vert vif (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
 

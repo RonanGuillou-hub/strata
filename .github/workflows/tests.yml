@@ -1,0 +1,35 @@
+# Intégration continue de Strata (T-05) : à chaque envoi sur GitHub, analyse du code,
+# puis tests unitaires et d'écran avec la couverture. Les tests de bout en bout restent
+# lancés à la main sur le téléphone (point ouvert PO-03, voir docs/tests.md).
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Analyse et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Flutter (même version que le poste de développement)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Récupérer les dépendances
+        run: flutter pub get
+
+      - name: Analyser le code
+        run: flutter analyze
+
+      - name: Lancer les tests unitaires et d'écran, avec la couverture
+        # Le rapporteur « github » nomme chaque test en échec dans le résumé de l'exécution.
+        run: scripts/tests.sh --reporter github
