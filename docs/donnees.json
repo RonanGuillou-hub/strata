@@ -1,0 +1,925 @@
+{
+  "source": "iFastLearn/outils/cdc_donnees.py (cahier des charges, partie 6)",
+  "tables": [
+    {
+      "nom": "cours",
+      "role": "Un cours, découpé en modules.",
+      "champs": [
+        {
+          "nom": "cours_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique du cours."
+        },
+        {
+          "nom": "nom",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Nom du cours."
+        },
+        {
+          "nom": "description",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Présentation libre du cours."
+        },
+        {
+          "nom": "origine",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "D'où vient le cours : organisme, site, livre…"
+        },
+        {
+          "nom": "langue",
+          "nature": "Code de langue",
+          "obligatoire": false,
+          "description": "Langue du contenu, repérée à la première génération."
+        },
+        {
+          "nom": "archive",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La ligne est-elle archivée ?"
+        },
+        {
+          "nom": "date_archivage",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date du dernier archivage."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "module",
+      "role": "Une partie du cours, étudiée dans un ordre donné.",
+      "champs": [
+        {
+          "nom": "module_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique du module."
+        },
+        {
+          "nom": "cours_id",
+          "nature": "Identifiant externe → cours",
+          "obligatoire": true,
+          "description": "Cours auquel le module appartient.",
+          "reference": "cours"
+        },
+        {
+          "nom": "nom",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Nom du module."
+        },
+        {
+          "nom": "rang",
+          "nature": "Entier",
+          "obligatoire": true,
+          "description": "Place du module dans l'ordre du cours (1, 2, 3…)."
+        },
+        {
+          "nom": "etat_preparation",
+          "nature": "Liste : en_preparation, genere, valide",
+          "obligatoire": true,
+          "description": "Où en est la préparation.",
+          "valeurs": [
+            "en_preparation",
+            "genere",
+            "valide"
+          ]
+        },
+        {
+          "nom": "etat_progression",
+          "nature": "Liste : bloque, debloque, maitrise, a_consolider",
+          "obligatoire": true,
+          "description": "Où en est la progression.",
+          "valeurs": [
+            "bloque",
+            "debloque",
+            "maitrise",
+            "a_consolider"
+          ]
+        },
+        {
+          "nom": "date_validation",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date de la validation du module."
+        },
+        {
+          "nom": "date_deblocage",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date du déblocage."
+        },
+        {
+          "nom": "date_premiere_maitrise",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Première fois que le module est devenu maîtrisé."
+        },
+        {
+          "nom": "archive",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La ligne est-elle archivée ?"
+        },
+        {
+          "nom": "date_archivage",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date du dernier archivage."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "type_ressource",
+      "role": "Table de référence : les types de ressources.",
+      "champs": [
+        {
+          "nom": "type_ressource_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique du type."
+        },
+        {
+          "nom": "code",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Code du type : pdf et notebook dans la première version ; plus tard page_web, texte, mot, sujet, recherche_web…"
+        },
+        {
+          "nom": "libelle",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Nom affiché (par exemple « Document PDF »)."
+        },
+        {
+          "nom": "structure",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La ressource se découpe-t-elle en sections ?"
+        },
+        {
+          "nom": "archive",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La ligne est-elle archivée ?"
+        },
+        {
+          "nom": "date_archivage",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date du dernier archivage."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "ressource",
+      "role": "Ce à partir de quoi les cartes d'un module sont produites.",
+      "champs": [
+        {
+          "nom": "ressource_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique de la ressource."
+        },
+        {
+          "nom": "module_id",
+          "nature": "Identifiant externe → module",
+          "obligatoire": true,
+          "description": "Module auquel la ressource appartient.",
+          "reference": "module"
+        },
+        {
+          "nom": "type_ressource_id",
+          "nature": "Identifiant externe → type_ressource",
+          "obligatoire": true,
+          "description": "Nature de la ressource.",
+          "reference": "type_ressource"
+        },
+        {
+          "nom": "titre",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Nom affiché ; par défaut, le nom du fichier."
+        },
+        {
+          "nom": "nom_fichier",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Nom du fichier d'origine (PDF, notebook)."
+        },
+        {
+          "nom": "adresse",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Adresse internet, pour un site (plus tard)."
+        },
+        {
+          "nom": "contenu",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Texte extrait du fichier ; plus tard, le mot ou le sujet saisi."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "section",
+      "role": "Une partie d'une ressource structurée (document, site), d'où viennent les cartes.",
+      "champs": [
+        {
+          "nom": "section_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique de la section."
+        },
+        {
+          "nom": "ressource_id",
+          "nature": "Identifiant externe → ressource",
+          "obligatoire": true,
+          "description": "Ressource dont la section fait partie.",
+          "reference": "ressource"
+        },
+        {
+          "nom": "rang",
+          "nature": "Entier",
+          "obligatoire": true,
+          "description": "Place de la section dans la ressource."
+        },
+        {
+          "nom": "titre",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Titre de la section, s'il existe."
+        },
+        {
+          "nom": "contenu",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Contenu de la section, affiché à côté de la carte."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "type_carte",
+      "role": "Table de référence : les types de cartes.",
+      "champs": [
+        {
+          "nom": "type_carte_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique du type."
+        },
+        {
+          "nom": "code",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Code du type : qcm, question_ouverte ; plus tard phrase_a_trous, definition, code…"
+        },
+        {
+          "nom": "libelle",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Nom affiché."
+        },
+        {
+          "nom": "juge_par",
+          "nature": "Liste : application, apprenant",
+          "obligatoire": true,
+          "description": "Qui juge la réponse.",
+          "valeurs": [
+            "application",
+            "apprenant"
+          ]
+        },
+        {
+          "nom": "poids",
+          "nature": "Entier",
+          "obligatoire": true,
+          "description": "Poids de la carte dans la rétention."
+        },
+        {
+          "nom": "archive",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La ligne est-elle archivée ?"
+        },
+        {
+          "nom": "date_archivage",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date du dernier archivage."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "motif_rejet",
+      "role": "Table de référence : les motifs de rejet d'une carte.",
+      "champs": [
+        {
+          "nom": "motif_rejet_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique du motif."
+        },
+        {
+          "nom": "code",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Code : fausse, hors_sujet, en_double, mal_formulee."
+        },
+        {
+          "nom": "libelle",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Nom affiché."
+        },
+        {
+          "nom": "definition",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Définition affichée à l'auteur (RG-18)."
+        },
+        {
+          "nom": "regle_consigne",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Règle ajoutée à la consigne de génération quand ce motif a été utilisé dans les modules précédents."
+        },
+        {
+          "nom": "archive",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La ligne est-elle archivée ?"
+        },
+        {
+          "nom": "date_archivage",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date du dernier archivage."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "carte",
+      "role": "Une question et sa réponse, produites par la génération puis vérifiées.",
+      "champs": [
+        {
+          "nom": "carte_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique de la carte."
+        },
+        {
+          "nom": "module_id",
+          "nature": "Identifiant externe → module",
+          "obligatoire": true,
+          "description": "Module de la carte.",
+          "reference": "module"
+        },
+        {
+          "nom": "ressource_id",
+          "nature": "Identifiant externe → ressource",
+          "obligatoire": true,
+          "description": "Ressource d'où vient la carte.",
+          "reference": "ressource"
+        },
+        {
+          "nom": "section_id",
+          "nature": "Identifiant externe → section",
+          "obligatoire": false,
+          "description": "Section d'où vient la carte.",
+          "reference": "section"
+        },
+        {
+          "nom": "generation_id",
+          "nature": "Identifiant externe → generation",
+          "obligatoire": true,
+          "description": "Génération qui a produit la carte.",
+          "reference": "generation"
+        },
+        {
+          "nom": "type_carte_id",
+          "nature": "Identifiant externe → type_carte",
+          "obligatoire": true,
+          "description": "Type de la carte.",
+          "reference": "type_carte"
+        },
+        {
+          "nom": "question",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Question posée."
+        },
+        {
+          "nom": "reponse",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Réponse attendue."
+        },
+        {
+          "nom": "propositions",
+          "nature": "Liste de textes",
+          "obligatoire": false,
+          "description": "Choix proposés, bonne réponse comprise."
+        },
+        {
+          "nom": "decision",
+          "nature": "Liste : a_verifier, acceptee, rejetee",
+          "obligatoire": true,
+          "description": "Décision de l'auteur.",
+          "valeurs": [
+            "a_verifier",
+            "acceptee",
+            "rejetee"
+          ]
+        },
+        {
+          "nom": "motif_rejet_id",
+          "nature": "Identifiant externe → motif_rejet",
+          "obligatoire": false,
+          "description": "Motif du rejet.",
+          "reference": "motif_rejet",
+          "condition": "Si rejetée"
+        },
+        {
+          "nom": "date_decision",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date de la dernière décision."
+        },
+        {
+          "nom": "etat_memorisation",
+          "nature": "Liste : nouvelle, apprentissage, revision, reapprentissage",
+          "obligatoire": true,
+          "description": "Étape de la carte dans la répétition espacée.",
+          "valeurs": [
+            "nouvelle",
+            "apprentissage",
+            "revision",
+            "reapprentissage"
+          ]
+        },
+        {
+          "nom": "date_echeance",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date de la prochaine révision."
+        },
+        {
+          "nom": "date_revision",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date de la dernière révision."
+        },
+        {
+          "nom": "stabilite",
+          "nature": "Réel",
+          "obligatoire": false,
+          "description": "Solidité du souvenir, en jours, calculée par l'algorithme de répétition espacée."
+        },
+        {
+          "nom": "difficulte",
+          "nature": "Réel",
+          "obligatoire": false,
+          "description": "Difficulté de la carte pour l'apprenant (de 1 à 10), calculée par l'algorithme."
+        },
+        {
+          "nom": "etape",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Étape d'apprentissage en cours (usage interne de l'algorithme)."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "generation",
+      "role": "Un lancement de la génération des cartes d'un module.",
+      "champs": [
+        {
+          "nom": "generation_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique de la génération."
+        },
+        {
+          "nom": "module_id",
+          "nature": "Identifiant externe → module",
+          "obligatoire": true,
+          "description": "Module concerné.",
+          "reference": "module"
+        },
+        {
+          "nom": "consigne_id",
+          "nature": "Identifiant externe → consigne",
+          "obligatoire": true,
+          "description": "Version de la consigne envoyée au service d'IA.",
+          "reference": "consigne"
+        },
+        {
+          "nom": "service_ia",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Nom du modèle de langage utilisé."
+        },
+        {
+          "nom": "date_debut",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Lancement de la génération."
+        },
+        {
+          "nom": "date_fin",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Fin de la génération."
+        },
+        {
+          "nom": "issue",
+          "nature": "Liste : en_cours, terminee, interrompue, echouee",
+          "obligatoire": true,
+          "description": "Résultat de la génération.",
+          "valeurs": [
+            "en_cours",
+            "terminee",
+            "interrompue",
+            "echouee"
+          ]
+        },
+        {
+          "nom": "nb_cartes_produites",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Cartes produites, doublons écartés."
+        },
+        {
+          "nom": "nb_doublons_ecartes",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Cartes écartées comme doublons (RG-10)."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "consigne",
+      "role": "Une version du texte d'instructions envoyé au service d'IA.",
+      "champs": [
+        {
+          "nom": "consigne_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique."
+        },
+        {
+          "nom": "numero_version",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Numéro de version (par exemple 1.0)."
+        },
+        {
+          "nom": "contenu",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Texte de la consigne."
+        },
+        {
+          "nom": "archive",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La ligne est-elle archivée ?"
+        },
+        {
+          "nom": "date_archivage",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date du dernier archivage."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "seance",
+      "role": "Une séance de révision sur un cours.",
+      "champs": [
+        {
+          "nom": "seance_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique."
+        },
+        {
+          "nom": "cours_id",
+          "nature": "Identifiant externe → cours",
+          "obligatoire": true,
+          "description": "Cours révisé.",
+          "reference": "cours"
+        },
+        {
+          "nom": "date_jour",
+          "nature": "Date",
+          "obligatoire": true,
+          "description": "Jour de la séance, en date locale du téléphone."
+        },
+        {
+          "nom": "date_debut",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Lancement de la séance."
+        },
+        {
+          "nom": "date_fin",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Fin de la séance."
+        },
+        {
+          "nom": "nb_cartes_prevues",
+          "nature": "Entier",
+          "obligatoire": true,
+          "description": "Taille de la série du jour."
+        },
+        {
+          "nom": "nb_cartes_revisees",
+          "nature": "Entier",
+          "obligatoire": true,
+          "description": "Cartes révisées pendant la séance."
+        },
+        {
+          "nom": "comptee",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La séance compte-t-elle pour le critère C1 ?"
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "revision",
+      "role": "Une réponse de l'apprenant à une carte : le journal des révisions.",
+      "champs": [
+        {
+          "nom": "revision_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique."
+        },
+        {
+          "nom": "carte_id",
+          "nature": "Identifiant externe → carte",
+          "obligatoire": true,
+          "description": "Carte révisée.",
+          "reference": "carte"
+        },
+        {
+          "nom": "seance_id",
+          "nature": "Identifiant externe → seance",
+          "obligatoire": true,
+          "description": "Séance pendant laquelle la carte a été révisée.",
+          "reference": "seance"
+        },
+        {
+          "nom": "resultat",
+          "nature": "Liste : a_revoir, difficile, bien, facile",
+          "obligatoire": true,
+          "description": "Résultat retenu pour programmer la révision suivante.",
+          "valeurs": [
+            "a_revoir",
+            "difficile",
+            "bien",
+            "facile"
+          ]
+        },
+        {
+          "nom": "reponse_choisie",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Proposition choisie, pour un QCM."
+        },
+        {
+          "nom": "duree_secondes",
+          "nature": "Entier",
+          "obligatoire": true,
+          "description": "Temps passé sur la carte : lecture, réponse et jugement."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "changement_etat",
+      "role": "Un changement de l'état de progression d'un module.",
+      "champs": [
+        {
+          "nom": "changement_etat_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique."
+        },
+        {
+          "nom": "module_id",
+          "nature": "Identifiant externe → module",
+          "obligatoire": true,
+          "description": "Module concerné.",
+          "reference": "module"
+        },
+        {
+          "nom": "seance_id",
+          "nature": "Identifiant externe → seance",
+          "obligatoire": false,
+          "description": "Séance pendant laquelle le changement a eu lieu.",
+          "reference": "seance"
+        },
+        {
+          "nom": "ancien_etat",
+          "nature": "Liste (comme etat_progression)",
+          "obligatoire": true,
+          "description": "État avant."
+        },
+        {
+          "nom": "nouvel_etat",
+          "nature": "Liste (comme etat_progression)",
+          "obligatoire": true,
+          "description": "État après."
+        },
+        {
+          "nom": "retention",
+          "nature": "Réel",
+          "obligatoire": true,
+          "description": "Rétention du module au moment du changement, en pourcentage."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        }
+      ]
+    },
+    {
+      "nom": "parametres",
+      "role": "Les réglages de l'application (une seule ligne).",
+      "champs": [
+        {
+          "nom": "parametres_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant de l'unique ligne."
+        },
+        {
+          "nom": "plafond_cartes",
+          "nature": "Entier",
+          "obligatoire": true,
+          "description": "Nombre maximal de cartes par module."
+        },
+        {
+          "nom": "cle_verifiee",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "La clé d'accès a-t-elle été vérifiée auprès du service ?"
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
+    }
+  ]
+}

@@ -44,6 +44,8 @@ scripts/chercher-tests.sh "US-12 CA-2"
 
 La **couverture du code** est la part des lignes de `lib/` exécutées au moins une fois par les tests. `scripts/tests.sh` l'affiche par fichier et au total ; le détail est dans `coverage/lcov.info` (ignoré par git). Elle sert à repérer du code oublié par les tests, pas d'objectif chiffré.
 
+Les tests de bout en bout tournent dans l'application « Strata dev », sur leur propre base `strata_test.db`, effacée au début de chaque lancement : ils ne touchent ni la base de développement ni celle d'usage réel (T-04 CA-6). Les lancer par `scripts/tests-telephone.sh`, qui choisit cette base ; lancés autrement, ils s'arrêtent sans rien effacer. Le script passe aussi `--no-uninstall` : par défaut, `flutter test` désinstalle l'application après les tests, et il viserait `fr.strata.strata`, la version d'usage réel, avec toutes ses données. Les tests sur le PC utilisent des fichiers temporaires.
+
 Les tests de bout en bout restent lancés à la main sur le téléphone (point ouvert PO-03). L'intégration continue (`.github/workflows/tests.yml`, T-05) lance à chaque envoi sur GitHub l'analyse puis `scripts/tests.sh` ; un test en échec y est nommé dans le résumé de l'exécution, et le badge du README passe au rouge.
 
 Première mesure (23 novembre 2026) : 6 tests unitaires et d'écran, couverture 91,2 % ; 1 test de bout en bout, vert sur le Galaxy A55 (construction et installation : 1 min 15 environ).

@@ -1,0 +1,47 @@
+// Valeurs de départ des tables de référence et des paramètres (T-04 CA-3), posées à la création de la base.
+// La table consigne reste vide : sa première version arrive avec T-09, par une mise à jour du schéma.
+
+import '../configuration.dart';
+
+/// Types de ressource de la première version (RG-04) : tous deux découpés en sections (RG-07).
+const typesRessource = [
+  {'code': 'pdf', 'libelle': 'PDF', 'structure': 1},
+  {'code': 'notebook', 'libelle': 'Notebook', 'structure': 1},
+];
+
+/// Types de carte de la première version (RG-01) ; poids : 2 si l'application juge, 1 sinon (RG-35).
+const typesCarte = [
+  {'code': 'qcm', 'libelle': 'QCM', 'juge_par': 'application', 'poids': 2},
+  {'code': 'question_ouverte', 'libelle': 'Question ouverte', 'juge_par': 'apprenant', 'poids': 1},
+];
+
+/// Motifs de rejet (RG-18). La règle ajoutée à la consigne (RG-09) est provisoire : T-09 l'affinera.
+const motifsRejet = [
+  {
+    'code': 'fausse',
+    'libelle': 'Fausse',
+    'definition': "La réponse est inexacte, ou la section d'où elle vient ne la justifie pas.",
+    'regle_consigne': 'Chaque réponse doit être exacte et justifiée par le texte de la section citée.',
+  },
+  {
+    'code': 'hors_sujet',
+    'libelle': 'Hors sujet',
+    'definition': 'La carte ne porte pas sur ce que le module enseigne.',
+    'regle_consigne': 'Chaque carte doit porter sur une notion enseignée dans le module.',
+  },
+  {
+    'code': 'en_double',
+    'libelle': 'En double',
+    'definition': 'Elle répète une autre carte.',
+    'regle_consigne': 'Ne pas produire deux cartes qui demandent la même chose.',
+  },
+  {
+    'code': 'mal_formulee',
+    'libelle': 'Mal formulée',
+    'definition': 'La question est confuse, trop longue, ou mêle plusieurs idées.',
+    'regle_consigne': 'Chaque question doit être courte, claire et ne porter que sur une idée.',
+  },
+];
+
+/// L'unique ligne de paramètres : plafond de départ (30 cartes par module, RG-44), clé d'accès non vérifiée.
+const parametresDepart = {'parametres_id': 1, 'plafond_cartes': plafondCartesDepart, 'cle_verifiee': 0};

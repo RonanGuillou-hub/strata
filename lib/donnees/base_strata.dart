@@ -1,0 +1,73 @@
+// Ouverture de la base Strata (SQLite par le paquet sqflite, DT-11, DT-15).
+//
+// Faire évoluer le schéma sans perdre de données (T-04 CA-4) : augmenter [versionSchema] et ajouter à
+// [migrationsStrata] les instructions qui font passer de la version précédente à la nouvelle. Une base neuve
+// est créée en version 1, puis passe par toutes les mises à jour, comme une base existante.
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import 'schema.dart';
+import 'valeurs_depart.dart';
+
+/// Version actuelle du schéma de la base.
+const versionSchema = 1;
+
+/// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
+const migrationsStrata = <int, List<String>>{};
+
+/// Nom du fichier de la base, dans le dossier des bases de l'application. Les tests de bout en bout en prennent un
+/// autre, passé à la construction (`--dart-define=STRATA_BASE=strata_test.db`, T-04 CA-6).
+const nomFichierBase = String.fromEnvironment('STRATA_BASE', defaultValue: 'strata.db');
+
+/// Ouvre la base, en la créant ou en la mettant à jour si besoin.
+///
+/// [fabrique] et [chemin] servent aux tests (base sur le PC) ; [version] et [migrations] permettent d'éprouver
+/// une mise à jour du schéma.
+Future<Database> ouvrirBase({
+  DatabaseFactory? fabrique,
+  String? chemin,
+  int version = versionSchema,
+  Map<int, List<String>> migrations = migrationsStrata,
+}) async {
+  final f = fabrique ?? databaseFactory;
+  final fichier = chemin ?? p.join(await f.getDatabasesPath(), nomFichierBase);
+
+  Future<void> migrer(Database base, int depuis, int vers) async {
+    for (var v = depuis + 1; v <= vers; v++) {
+      for (final instruction in migrations[v] ?? const <String>[]) {
+        await base.execute(instruction);
+      }
+    }
+  }
+
+  return f.openDatabase(
+    fichier,
+    options: OpenDatabaseOptions(
+      version: version,
+      // SQLite ne contrôle les identifiants externes que si on le lui demande, à chaque ouverture.
+      onConfigure: (base) => base.execute('PRAGMA foreign_keys = ON'),
+      // sqflite exécute onCreate et onUpgrade dans une transaction : une interruption n'en laisse rien (ENF-03).
+      onCreate: (base, v) async {
+        for (final instruction in schemaV1) {
+          await base.execute(instruction);
+        }
+        await _poserValeursDepart(base);
+        await migrer(base, 1, v);
+      },
+      onUpgrade: (base, ancienne, nouvelle) => migrer(base, ancienne, nouvelle),
+    ),
+  );
+}
+
+Future<void> _poserValeursDepart(Database base) async {
+  for (final t in typesRessource) {
+    await base.insert('type_ressource', t);
+  }
+  for (final t in typesCarte) {
+    await base.insert('type_carte', t);
+  }
+  for (final m in motifsRejet) {
+    await base.insert('motif_rejet', m);
+  }
+  await base.insert('parametres', parametresDepart);
+}

@@ -65,9 +65,10 @@ Décisions : DT-10, DT-11 · Données : partie 6 du cahier des charges · Exigen
 **Critères d'acceptation**
 1. Étant donné une installation neuve, quand l'application démarre, alors la base est créée avec les 14 tables, leurs champs et leurs identifiants externes.
 2. Étant donné une ligne ajoutée dans une table, quand on la relit, alors `date_creation` est remplie automatiquement, en temps universel (DT-10).
-3. Étant donné une installation neuve, quand la base est créée, alors les tables de référence (types de ressource, types de carte, motifs de rejet, consigne) contiennent leurs valeurs de départ.
+3. Étant donné une installation neuve, quand la base est créée, alors les tables de référence (types de ressource, types de carte, motifs de rejet) contiennent leurs valeurs de départ, et la table `parametres` sa ligne unique (plafond de 30 cartes, RG-44). La table `consigne` reste vide : sa première valeur vient de T-09.
 4. Étant donné une base existante et une nouvelle version du schéma, quand l'application démarre, alors la base est mise à jour sans perte de données.
 5. Étant donné une écriture interrompue (application fermée brutalement), quand l'application redémarre, alors la base est intacte (ENF-03).
+6. Étant donné les tests de bout en bout ou la version de développement, quand ils écrivent dans la base, alors la base de la version d'usage réel n'est pas touchée : la version de développement est une application à part (« Strata dev »), et les tests de bout en bout ont leur propre base, recréée à chaque lancement.
 
 À consigner : la bibliothèque SQLite retenue, en DT-15 (point ouvert PO-02).
 
@@ -143,6 +144,6 @@ Décisions : DT-07, DT-08, DT-13 · Règles : RG-08 à RG-13 · Critère de réu
 1. Étant donné 2 modules réels d'un cours écrit, quand le prototype génère leurs cartes, alors les cartes respectent le plafond de 30 et mêlent QCM et questions ouvertes (RG-12, RG-13).
 2. Étant donné les cartes générées, quand l'auteur les vérifie à la main, alors la part de cartes acceptées est mesurée. Elle doit approcher la cible de C2 : au moins 80 %.
 3. Étant donné des cartes de sens très proche, quand on les compare, alors le seuil de détection des doublons est réglé (DT-13).
-4. Étant donné la fin du prototype, quand il s'arrête, alors la consigne retenue est enregistrée comme première valeur de la table `consigne`, et ses résultats sont écrits dans `docs/spikes/T-09-consigne.md`.
+4. Étant donné la fin du prototype, quand il s'arrête, alors la consigne retenue est enregistrée comme première valeur de la table `consigne` par une mise à jour du schéma de la base (sans perte de données, T-04 CA-4), et ses résultats sont écrits dans `docs/spikes/T-09-consigne.md`. Les règles des motifs de rejet (`motif_rejet.regle_consigne`, texte provisoire posé par T-04) sont affinées de la même façon.
 
 Le prototype n'est pas livré (DT-08).

@@ -27,9 +27,26 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "app_name", "Strata")
+    }
+
+    // T-04 CA-6 : les versions de développement et de profil s'installent à côté de la version d'usage réel, comme
+    // des applications à part (« Strata dev », « Strata profil ») ; chacune a son propre espace, donc sa propre base.
+    buildFeatures {
+        resValues = true
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "Strata dev")
+        }
+        // Construction profile (mesure des performances, flutter run --profile), créée par le plugin Flutter :
+        // à part elle aussi, sinon elle s'installerait comme une mise à jour de « Strata », sur les vraies données.
+        getByName("profile") {
+            applicationIdSuffix = ".profile"
+            resValue("string", "app_name", "Strata profil")
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
