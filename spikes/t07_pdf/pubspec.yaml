@@ -1,0 +1,12 @@
+name: t07_pdf
+description: "Spike T-07 (jetable) : lecture du texte des PDF et des notebooks."
+publish_to: none
+environment:
+  sdk: ^3.9.0
+dependencies:
+  flutter:
+    sdk: flutter
+  syncfusion_flutter_pdf: ^35.2.12
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

@@ -13,6 +13,7 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    - spikes/**    # prototypes jetables, avec leurs propres dépendances
 
 linter:
   # The lint rules applied to this project can be customized in the

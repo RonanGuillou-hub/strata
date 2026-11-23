@@ -34,3 +34,7 @@ Thumbs.db
 
 # Ressources de cours (PDF, notebooks) : jamais dans le dépôt
 import/
+
+# Sorties des spikes : contiennent du texte de cours
+spikes/sortie/
+spikes/rapport_*.txt
