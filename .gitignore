@@ -16,7 +16,10 @@ android/key.properties
 
 # Éditeurs et système
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/extensions.json
 .DS_Store
 Thumbs.db
 
@@ -26,3 +29,5 @@ Thumbs.db
 
 # Fichiers de verrouillage d'Office
 ~$*
+# Widget Preview related
+.widget_preview/
