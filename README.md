@@ -83,7 +83,7 @@ Règle choisie le 23 novembre 2026, appliquée à partir du sprint 1 :
 - **`main` reste toujours dans un état qui marche** : on n'y travaille pas directement.
 - **Une branche par story**, partie de `main`, nommée `type/story-description` avec les types des messages de commit : `feat/US-01-creer-un-cours`, `spike/T-09-consigne`, `fix/T-01-reconnexion`. L'intégration continue la teste à chaque envoi sur GitHub.
 - **Fusion dans `main` par une demande de fusion** (pull request) sur GitHub, quand la story est acceptée et que les tests de la branche sont verts ; la branche est ensuite supprimée. La demande de fusion se crée depuis la page du dépôt sur GitHub (bouton « Compare & pull request » qui apparaît après l'envoi de la branche).
-- **Un tag par sprint**, posé sur `main` après la revue : `sprint-0`, `sprint-1`… Un **tag** est une étiquette fixe sur un commit : il permet de retrouver le code tel qu'il était à la fin du sprint (`git checkout sprint-0`).
+- **Un tag par sprint**, posé sur `main` après la rétrospective, qui clôt le sprint : `sprint-0`, `sprint-1`… Un tag publié ne se déplace pas (seule exception : `sprint-0`, posé sur la revue avant que la règle ne change). Un **tag** est une étiquette fixe sur un commit : il permet de retrouver le code tel qu'il était à la fin du sprint (`git checkout sprint-0`).
 
 Pas de branche par sprint : la story est l'unité de livraison, et le tag marque la fin du sprint.
 
