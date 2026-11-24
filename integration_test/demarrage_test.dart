@@ -6,6 +6,8 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/ecrans/accueil.dart';
+import 'package:strata/ecrans/nouveau_cours.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:strata/main.dart' as application;
 
 void main() {
@@ -20,10 +22,20 @@ void main() {
     await deleteDatabase(p.join(await getDatabasesPath(), nomFichierBase));
   });
 
+  /// Attend qu'un élément s'affiche : sur le téléphone, la base répond en vrai temps, après le premier
+  /// pumpAndSettle (l'accueil charge la liste des cours après coup). Échoue au bout de [delai].
+  Future<void> attendre(WidgetTester tester, Finder element, {Duration delai = const Duration(seconds: 10)}) async {
+    final fin = DateTime.now().add(delai);
+    while (element.evaluate().isEmpty) {
+      if (DateTime.now().isAfter(fin)) fail('Toujours pas affiché après ${delai.inSeconds} s : $element');
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   testWidgets('T-03 CA-4 : l’application démarre sur le téléphone et affiche l’accueil',
       (tester) async {
     await application.main();
-    await tester.pumpAndSettle();
+    await attendre(tester, find.text('Apprendre par étapes'));
 
     expect(find.byType(EcranAccueil), findsOneWidget);
     expect(find.text('Apprendre par étapes'), findsOneWidget);
@@ -49,5 +61,23 @@ void main() {
     expect(dossier, contains('fr.strata.strata.debug'));
     expect(nomFichierBase, 'strata_test.db');
     expect(await databaseExists(p.join(dossier, nomFichierBase)), isTrue);
+  });
+
+  testWidgets('US-01 CA-2 : sur le téléphone, « + », un nom, « Créer » : le cours apparaît sur l’accueil',
+      (tester) async {
+    await application.main();
+    await attendre(tester, find.byTooltip('Ajouter un cours'));
+
+    await tester.tap(find.byTooltip('Ajouter un cours'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du cours'), 'Python');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await attendre(tester, find.text('Mes cours'));
+    await tester.pumpAndSettle(); // fin de l'animation de fermeture du formulaire
+
+    expect(find.byType(EcranNouveauCours), findsNothing);
+    expect(find.text('Python'), findsOneWidget);
+    expect(find.text('Mes cours'), findsOneWidget);
   });
 }
