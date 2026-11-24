@@ -6,14 +6,28 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'consignes.dart';
 import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 1;
+const versionSchema = 2;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
-const migrationsStrata = <int, List<String>>{};
+final migrationsStrata = <int, List<String>>{
+  // T-09 CA-4 : première consigne, règles des motifs affinées, définition de « fausse » élargie à l'éclaircissement.
+  2: [
+    "INSERT INTO consigne (numero_version, contenu) VALUES ('1.0', ${_texteSql(consigneV1)})",
+    for (final MapEntry(key: code, value: regle) in reglesMotifs.entries)
+      'UPDATE motif_rejet SET regle_consigne = ${_texteSql(regle)}, date_modification = $maintenant '
+          "WHERE code = '$code'",
+    'UPDATE motif_rejet SET definition = ${_texteSql(definitionFausse)}, date_modification = $maintenant '
+        "WHERE code = 'fausse'",
+  ],
+};
+
+/// Texte SQL entre apostrophes, les apostrophes droites du texte doublées.
+String _texteSql(String texte) => "'${texte.replaceAll("'", "''")}'";
 
 /// Nom du fichier de la base, dans le dossier des bases de l'application. Les tests de bout en bout en prennent un
 /// autre, passé à la construction (`--dart-define=STRATA_BASE=strata_test.db`, T-04 CA-6).
@@ -27,14 +41,15 @@ Future<Database> ouvrirBase({
   DatabaseFactory? fabrique,
   String? chemin,
   int version = versionSchema,
-  Map<int, List<String>> migrations = migrationsStrata,
+  Map<int, List<String>>? migrations,
 }) async {
+  final etapes = migrations ?? migrationsStrata;
   final f = fabrique ?? databaseFactory;
   final fichier = chemin ?? p.join(await f.getDatabasesPath(), nomFichierBase);
 
   Future<void> migrer(Database base, int depuis, int vers) async {
     for (var v = depuis + 1; v <= vers; v++) {
-      for (final instruction in migrations[v] ?? const <String>[]) {
+      for (final instruction in etapes[v] ?? const <String>[]) {
         await base.execute(instruction);
       }
     }
