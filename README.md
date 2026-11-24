@@ -115,7 +115,7 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 
 `-r` remplace l'application en gardant ses données ; Android refuse la mise à jour si l'APK n'est pas signé par la même clé que la version installée. Une nouvelle version de « Strata » applique les mises à jour du schéma aux vraies données : les éprouver d'abord dans « Strata dev », sur une base remplie.
 
-Icône de l'application : bouton à tuile vert vif (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
+Icône de l'application : toque et strates sur tuile blanche (fond vert retiré le 24 novembre 2026) (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
 
 ### Où voir les interfaces
 
