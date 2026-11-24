@@ -2,17 +2,21 @@
 et prépare le classeur de vérification.
 
 Usage : .venv/bin/python generer.py <notebook> <version de consigne> [--plafond 30] [--appris sortie/<classeur vérifié>.xlsx]
-La clé d'accès est lue dans ~/.config/strata/cle-anthropic (jamais affichée ni écrite ailleurs).
-Sorties (ignorées par git, elles contiennent du texte de cours) : sortie/<module>-<version>.json et .xlsx.
+                                     [--service claude|mistral]
+La clé d'accès est lue dans ~/.config/strata/cle-anthropic ou cle-mistral (jamais affichée ni écrite ailleurs).
+Le classeur a une colonne « Palier corrigé » : vide si le palier est juste, sinon le bon palier.
+Sorties (ignorées par git, elles contiennent du texte de cours) : sortie/<module>-<version>[-mistral].json et .xlsx.
 """
 import argparse
 import json
-import os
 import re
 import time
 import unicodedata
 from itertools import combinations
 from pathlib import Path
+
+import urllib.error
+import urllib.request
 
 import anthropic
 from openpyxl import Workbook, load_workbook
@@ -21,10 +25,16 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from sections import decouper
 
-MODELE = "claude-opus-5-5"
-PRIX = {"entree": 4.00, "sortie": 20.00}  # dollars par million de jetons (tarif du 3 novembre 2026)
+# DT-07 : service d'IA interchangeable. Prix en dollars par million de jetons.
+SERVICES = {
+    "claude": {"modele": "claude-opus-5-5", "prix": {"entree": 4.00, "sortie": 20.00}},  # tarif du 3 novembre 2026
+    # Mistral Large 4 (alias -latest). Les sources de prix divergent (0,70 / 2,10 $ ou 1,36 / 4,18 $) : on prend le plus
+    # élevé pour ne pas sous-estimer ; à vérifier sur mistral.ai/pricing et dans la consommation de la console.
+    "mistral": {"modele": "mistral-large-latest", "prix": {"entree": 1.36, "sortie": 4.18}},
+}
 ICI = Path(__file__).parent
 MOTIFS = ["fausse", "hors sujet", "en double", "mal formulée"]
+PALIERS = ["simple", "intermédiaire", "expert"]
 
 SCHEMA = {
     "type": "object",
@@ -36,15 +46,17 @@ SCHEMA = {
                 "properties": {
                     "section": {"type": "integer", "description": "Numéro de la section qui justifie la réponse."},
                     "type": {"type": "string", "enum": ["qcm", "question_ouverte"]},
+                    "palier": {"type": "string", "enum": PALIERS},
                     "question": {"type": "string"},
                     "reponse": {"type": "string"},
+                    "eclaircissement": {"type": "string", "description": "Deux à quatre phrases ouvertes par « En savoir plus »."},
                     "propositions": {
                         "type": "array",
                         "items": {"type": "string"},
                         "description": "Quatre propositions pour un QCM, dont la réponse ; liste vide sinon.",
                     },
                 },
-                "required": ["section", "type", "question", "reponse", "propositions"],
+                "required": ["section", "type", "palier", "question", "reponse", "propositions", "eclaircissement"],
                 "additionalProperties": False,
             },
         }
@@ -80,7 +92,72 @@ def lecons_des_rejets(classeur: str) -> str:
         texte.append("Exemples de cartes acceptées — inspire-toi de leur forme :")
         for l in acceptees[:8]:
             texte.append(f"- {l['Question']} → {l['Réponse']}")
+    corriges = [l for l in lignes if l.get("Palier corrigé")]
+    if corriges:
+        texte.append("Paliers corrigés par l'auteur — ajuste ton jugement du palier :")
+        for l in corriges:
+            texte.append(f"- {l['Question']} : {l.get('Palier')} → {l['Palier corrigé']}")
     return "\n".join(texte)
+
+
+def lire_cle(nom: str) -> str:
+    return Path(f"~/.config/strata/cle-{nom}").expanduser().read_text().strip()
+
+
+def appeler_claude(modele: str, consigne: str, contenu: str):
+    client = anthropic.Anthropic(api_key=lire_cle("anthropic"))
+    with client.beta.messages.stream(
+        model=modele,
+        max_tokens=64000,
+        system=consigne,
+        messages=[{"role": "user", "content": contenu}],
+        thinking={"type": "adaptive"},
+        output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+    ) as flux:
+        reponse = flux.get_final_message()
+    if reponse.stop_reason == "refusal":
+        raise SystemExit(f"Refus du service : {reponse.stop_details}")
+    if reponse.stop_reason == "max_tokens":
+        raise SystemExit("Réponse coupée (max_tokens) : rien n'est écrit.")
+    texte = next(b.text for b in reponse.content if b.type == "text")
+    return texte, reponse.model, reponse.usage.input_tokens, reponse.usage.output_tokens
+
+
+def appeler_mistral(modele: str, consigne: str, contenu: str):
+    corps = {
+        "model": modele,
+        "max_tokens": 32000,
+        "temperature": 0.3,
+        "messages": [{"role": "system", "content": consigne}, {"role": "user", "content": contenu}],
+        "response_format": {"type": "json_schema",
+                            "json_schema": {"name": "cartes", "schema": SCHEMA, "strict": True}},
+    }
+    requete = urllib.request.Request(
+        "https://api.mistral.ai/v1/chat/completions", data=json.dumps(corps).encode("utf-8"), method="POST",
+        headers={"Content-Type": "application/json", "Accept": "application/json",
+                 "Authorization": f"Bearer {lire_cle('mistral')}"})
+    for essai in range(4):  # la formule gratuite limite le débit (erreur 429) : on attend puis on réessaie
+        try:
+            with urllib.request.urlopen(requete, timeout=600) as r:
+                reponse = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and essai < 3:
+                print(f"Débit limité par Mistral, nouvel essai dans {30 * (essai + 1)} s")
+                time.sleep(30 * (essai + 1))
+                continue
+            raise SystemExit(f"Erreur du service Mistral {e.code} : {e.read().decode('utf-8', 'replace')[:500]}")
+    choix = reponse["choices"][0]
+    if choix.get("finish_reason") == "length":
+        raise SystemExit("Réponse coupée (max_tokens) : rien n'est écrit.")
+    u = reponse["usage"]
+    contenu = choix["message"]["content"]
+    if isinstance(contenu, list):  # Mistral Large 4 renvoie des morceaux (réflexion, puis texte) : on garde le texte
+        print("Morceaux reçus :", [m.get("type") for m in contenu])
+        contenu = "".join(m.get("text", "") for m in contenu if m.get("type") == "text")
+    return contenu, reponse.get("model", modele), u["prompt_tokens"], u["completion_tokens"]
 
 
 # ------------------------------------------------------------------ Doublons (DT-13)
@@ -106,11 +183,9 @@ def main():
     p.add_argument("version")
     p.add_argument("--plafond", type=int, default=30)
     p.add_argument("--appris", help="classeur vérifié d'un module précédent (RG-09)")
+    p.add_argument("--service", choices=sorted(SERVICES), default="claude", help="service d'IA (DT-07)")
     p.add_argument("--seuil", type=float, default=0.6, help="seuil de ressemblance au-delà duquel une carte est écartée")
     a = p.parse_args()
-
-    os.environ.setdefault("ANTHROPIC_API_KEY", Path("~/.config/strata/cle-anthropic").expanduser().read_text().strip())
-    client = anthropic.Anthropic()
 
     nom = Path(a.notebook).stem
     sections = decouper(a.notebook)
@@ -119,27 +194,18 @@ def main():
     contenu = message_module(nom, sections, a.plafond, appris)
 
     debut = time.time()
-    with client.beta.messages.stream(
-        model=MODELE,
-        max_tokens=64000,
-        system=consigne,
-        messages=[{"role": "user", "content": contenu}],
-        thinking={"type": "adaptive"},
-        output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-    ) as flux:
-        reponse = flux.get_final_message()
+    service = SERVICES[a.service]
+    appel = appeler_claude if a.service == "claude" else appeler_mistral
+    texte, modele, jetons_entree, jetons_sortie = appel(service["modele"], consigne, contenu)
     duree = time.time() - debut
-    if reponse.stop_reason == "refusal":
-        raise SystemExit(f"Refus du service : {reponse.stop_details}")
-    if reponse.stop_reason == "max_tokens":
-        raise SystemExit("Réponse coupée (max_tokens) : rien n'est écrit.")
-
-    texte = next(b.text for b in reponse.content if b.type == "text")
     cartes = json.loads(texte)["cartes"]
-    u = reponse.usage
-    cout = u.input_tokens / 1e6 * PRIX["entree"] + u.output_tokens / 1e6 * PRIX["sortie"]
+    cout = jetons_entree / 1e6 * service["prix"]["entree"] + jetons_sortie / 1e6 * service["prix"]["sortie"]
+
+    # L'éclaircissement s'affiche sous le bouton « En savoir plus » : on retire ce libellé s'il est répété en tête.
+    for c in cartes:
+        c["eclaircissement"] = re.sub(r"^\s*En savoir plus\s*:\s*", "", c.get("eclaircissement", ""))
+        if c["eclaircissement"]:
+            c["eclaircissement"] = c["eclaircissement"][0].upper() + c["eclaircissement"][1:]
 
     # Contrôles automatiques : plafond, section existante, QCM bien formé.
     titres = {s.numero: s.titre for s in sections}
@@ -159,18 +225,19 @@ def main():
 
     sortie = ICI / "sortie"
     sortie.mkdir(exist_ok=True)
-    base = sortie / f"{nom}-{a.version}"
+    base = sortie / (f"{nom}-{a.version}" + ("" if a.service == "claude" else f"-{a.service}"))
     base.with_suffix(".json").write_text(json.dumps(
-        {"module": nom, "version": a.version, "modele": reponse.model, "duree_s": round(duree, 1),
-         "jetons_entree": u.input_tokens, "jetons_sortie": u.output_tokens, "cout_dollars": round(cout, 3),
+        {"module": nom, "version": a.version, "service": a.service, "modele": modele, "duree_s": round(duree, 1),
+         "jetons_entree": jetons_entree, "jetons_sortie": jetons_sortie, "cout_dollars": round(cout, 3),
          "anomalies": anomalies, "ecartees": sorted(ecartees), "cartes": cartes}, ensure_ascii=False, indent=2),
         encoding="utf-8")
     ecrire_classeur(base.with_suffix(".xlsx"), cartes, sections, titres, paires[:20], ecartees)
 
     qcm = sum(c["type"] == "qcm" for c in cartes)
+    print("Paliers :", {pa: sum(c["palier"] == pa for c in cartes) for pa in PALIERS})
     print(f"{nom} / {a.version} : {len(cartes)} cartes ({qcm} QCM, {len(cartes) - qcm} questions ouvertes), "
-          f"{len(ecartees)} écartées comme doublons ; modèle {reponse.model} ; {duree:.0f} s ; "
-          f"{u.input_tokens} jetons envoyés, {u.output_tokens} reçus ; coût ≈ {cout:.2f} $")
+          f"{len(ecartees)} écartées comme doublons ; modèle {modele} ; {duree:.0f} s ; "
+          f"{jetons_entree} jetons envoyés, {jetons_sortie} reçus ; coût ≈ {cout:.2f} $")
     for x in anomalies:
         print("  anomalie :", x)
     print("Classeur :", base.with_suffix(".xlsx"))
@@ -180,20 +247,25 @@ def ecrire_classeur(chemin, cartes, sections, titres, paires, ecartees):
     wb = Workbook()
     ws = wb.active
     ws.title = "Cartes"
-    entete = ["N°", "Section", "Type", "Question", "Réponse", "Propositions", "Décision", "Motif", "Commentaire"]
+    entete = ["N°", "Section", "Type", "Palier", "Question", "Réponse", "Éclaircissement", "Propositions", "Décision",
+              "Motif", "Commentaire", "Palier corrigé"]
     ws.append(entete)
     for i, c in enumerate(cartes, 1):
         if i in ecartees:
             continue
-        ws.append([i, f"{c['section']}. {titres.get(c['section'], '?')}", c["type"].replace("_", " "),
-                   c["question"], c["reponse"], "\n".join(c["propositions"]), None, None, None])
+        ws.append([i, f"{c['section']}. {titres.get(c['section'], '?')}", c["type"].replace("_", " "), c["palier"],
+                   c["question"], c["reponse"], c.get("eclaircissement", ""), "\n".join(c["propositions"]),
+                   None, None, None, None])
     decision = DataValidation(type="list", formula1='"acceptée,rejetée"', allow_blank=True)
     motif = DataValidation(type="list", formula1='"' + ",".join(MOTIFS) + '"', allow_blank=True)
     ws.add_data_validation(decision)
     ws.add_data_validation(motif)
-    decision.add(f"G2:G{ws.max_row}")
-    motif.add(f"H2:H{ws.max_row}")
-    for col, larg in zip("ABCDEFGHI", [5, 28, 14, 55, 55, 45, 12, 15, 35]):
+    palier = DataValidation(type="list", formula1='"' + ",".join(PALIERS) + '"', allow_blank=True)
+    ws.add_data_validation(palier)
+    decision.add(f"I2:I{ws.max_row}")
+    motif.add(f"J2:J{ws.max_row}")
+    palier.add(f"L2:L{ws.max_row}")
+    for col, larg in zip("ABCDEFGHIJKL", [5, 28, 14, 13, 55, 55, 60, 45, 12, 15, 35, 14]):
         ws.column_dimensions[col].width = larg
     for ligne in ws.iter_rows(min_row=2):
         for c in ligne:

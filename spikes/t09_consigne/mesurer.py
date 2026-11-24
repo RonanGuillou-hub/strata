@@ -1,4 +1,4 @@
-"""Spike T-09 (jetable) : mesure la vérification d'un classeur (part de cartes acceptées, C2) et le seuil des doublons.
+"""Spike T-09 (jetable) : mesure la vérification d'un classeur (part de cartes acceptées, C2 ; palier juste) et le seuil des doublons.
 
 Usage : .venv/bin/python mesurer.py sortie/<module>-<version>.xlsx [autres classeurs…]
 """
@@ -38,6 +38,12 @@ for chemin in sys.argv[1:]:
         if (c.get("Décision") or "").startswith("rejet") or c.get("Commentaire"):
             print(f"  - n°{c['N°']} [{c.get('Décision')}/{c.get('Motif') or '-'}] {c['Question']}"
                   + (f"  // {c['Commentaire']}" if c.get("Commentaire") else ""))
+    if any("Palier" in c for c in cartes):
+        paliers = collections.Counter(c["Palier"] for c in cartes)
+        corriges = [c for c in cartes if c.get("Palier corrigé")]
+        print("  paliers :", dict(paliers), f"; corrigés : {len(corriges)}/{n} ; palier juste = {1 - len(corriges) / n:.0%}")
+        for c in corriges:
+            print(f"    n°{c['N°']} {c['Palier']} → {c['Palier corrigé']} : {c['Question']}")
     jugees = [p for p in paires if p.get("Vrai doublon ? (oui/non)")]
     print(f"  doublons jugés : {len(jugees)}")
     for p in jugees:
