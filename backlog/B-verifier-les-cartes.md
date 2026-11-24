@@ -1,23 +1,24 @@
 # Épic B. Vérifier les cartes
 
-Cahier des charges, section 3.2. Exigences EF-06 à EF-13, règles RG-15 à RG-23. Écrans 4 (Vérification) et 9 (Cartes du module).
+Cahier des charges, section 3.2. Exigences EF-06 à EF-13 et EF-29, règles RG-15 à RG-23 et RG-47. Écrans 4 (Vérification) et 9 (Cartes du module).
 
 ---
 
 ## US-07 Vérifier les cartes une par une
 Épic B · Tranche 1 · Taille M
-Exigences : EF-06, EF-07, EF-08, EF-11, EF-12, ENF-01, ENF-03 · Règles : RG-02, RG-03, RG-15 à RG-19 · Écran : 4. Vérification · Dépend de : US-05
+Exigences : EF-06, EF-07, EF-08, EF-11, EF-12, EF-29, ENF-01, ENF-03 · Règles : RG-02, RG-03, RG-15 à RG-19, RG-47, RG-48 · Écran : 4. Vérification · Dépend de : US-05
 
 En tant qu'auteur, je veux examiner chaque carte générée et l'accepter ou la rejeter avec un motif, afin que seules des cartes justes entrent en révision.
 
 **Critères d'acceptation**
-1. Étant donné un module « généré », quand j'appuie sur « Vérifier les cartes », alors la première carte à vérifier s'affiche en entier (question, réponse et, pour un QCM, les choix proposés), avec à côté la section de la ressource d'où elle vient.
+1. Étant donné un module « généré », quand j'appuie sur « Vérifier les cartes », alors la première carte à vérifier s'affiche en entier (question, réponse et, pour un QCM, les choix proposés, son palier et son éclaircissement), avec à côté la section de la ressource d'où elle vient.
 2. Étant donné une carte affichée, quand j'appuie sur « Accepter », alors la décision est enregistrée aussitôt, et la carte suivante s'affiche.
 3. Étant donné une carte affichée, quand j'appuie sur « Rejeter », alors je dois choisir un motif parmi « fausse », « hors sujet », « en double » et « mal formulée ». La carte n'est rejetée qu'une fois le motif choisi.
 4. Étant donné la vérification en cours, quand je regarde l'écran, alors l'avancement s'affiche (par exemple « 12 cartes vérifiées sur 28 »).
-5. Étant donné l'écran de vérification, quand je cherche à tout accepter d'un coup, à modifier une carte ou à la supprimer, alors aucune action ne le permet : une carte presque juste se rejette (RG-02, RG-03, RG-17).
+5. Étant donné l'écran de vérification, quand je cherche à tout accepter d'un coup, à modifier une carte (hors palier) ou à la supprimer, alors aucune action ne le permet : une carte presque juste se rejette (RG-02, RG-03, RG-17).
 6. Étant donné une vérification interrompue (je quitte l'écran ou l'application se ferme), quand je reprends, alors elle repart à la première carte non vérifiée, et les décisions déjà prises sont conservées.
 7. Étant donné le téléphone sans connexion, quand je vérifie des cartes, alors tout fonctionne (ENF-01).
+8. Étant donné une carte affichée, quand j'appuie sur « Corriger le palier » et choisis un autre palier, alors la correction est enregistrée à part, le palier proposé est gardé, et la carte affiche le palier corrigé. Tant que le module n'est pas validé, je peux encore le changer (RG-47).
 
 ---
 
