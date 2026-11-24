@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'donnees/depot_cours.dart';
 import 'ecrans/accueil.dart';
 import 'theme/theme_strata.dart';
 
 /// L'application Strata : thème du design system, interface en français (ENF-06).
+/// Les écrans reçoivent l'accès aux données par leurs paramètres, depuis la base ouverte au démarrage (main.dart).
 class StrataApp extends StatelessWidget {
-  const StrataApp({super.key});
+  const StrataApp({super.key, required this.depotCours});
+
+  final DepotCours depotCours;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +20,7 @@ class StrataApp extends StatelessWidget {
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const EcranAccueil(),
+      home: EcranAccueil(depotCours: depotCours),
     );
   }
 }

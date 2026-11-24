@@ -36,9 +36,9 @@ Décisions : DT-02 · Exigences : ENF-05, ENF-06 · Dépend de : T-01
 2. Étant donné l'écran d'accueil vide, quand il s'affiche, alors il reprend les couleurs du design system (fond FFFFFF, texte 333333, couleur principale marine 001749, accent ambre FFB000, réussite vert vif 2BB34A), ses polices (Didact Gothic pour les titres, Atkinson Hyperlegible pour le texte) et le logo retenu.
 3. Étant donné le téléphone sans connexion, quand l'application démarre, alors les polices s'affichent quand même : elles sont incluses dans l'application, pas téléchargées (ENF-01).
 4. Étant donné l'application, quand elle s'affiche, alors tous ses textes sont en français (ENF-06).
-5. Étant donné l'application installée, quand on regarde l'écran d'accueil du téléphone, alors son icône est le bouton d'application retenu : tuile vert vif, rond blanc, toque et strates au centre, sans texte.
+5. Étant donné l'application installée, quand on regarde l'écran d'accueil du téléphone, alors son icône est la toque et les strates au centre d'une tuile blanche, sans texte (fond vert retiré le 24 novembre 2026, à la demande de l'utilisateur).
 
-Le logo retenu est celui du cahier des charges : toque ambre sur trois strates marine, suivie du mot « Strata » (PNG 622 × 190, `iFastLearn/identite/strata-logo-retenu-*.png`). L'icône, choisie par l'utilisateur le 23 novembre 2026, est le bouton à tuile verte : `iFastLearn/identite/strata-bouton-application.svg`, vectoriel. Century Gothic, police de la charte, est remplacée par Didact Gothic, libre : une police commerciale ne peut pas être incluse dans l'application.
+Le logo retenu est celui du cahier des charges : toque ambre sur trois strates marine, suivie du mot « Strata » (PNG 622 × 190, `iFastLearn/identite/strata-logo-retenu-*.png`). L'icône, choisie par l'utilisateur le 23 novembre 2026 sur tuile verte (`iFastLearn/identite/strata-bouton-application.svg`, vectoriel), passe sur tuile blanche le 24 novembre 2026 : l'avant-plan `assets/icone/strata-icone-avant-plan.svg` est gardé à sa taille, car Android rogne le tiers extérieur de l'icône. Century Gothic, police de la charte, est remplacée par Didact Gothic, libre : une police commerciale ne peut pas être incluse dans l'application.
 
 ---
 
