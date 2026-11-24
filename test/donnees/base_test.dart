@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/configuration.dart';
 import 'package:strata/donnees/base_strata.dart';
+import 'package:strata/donnees/consignes.dart';
 
 /// Dictionnaire des données du cahier des charges (partie 6), exporté par iFastLearn/outils/export_donnees.py.
 final dictionnaire = (jsonDecode(File('docs/donnees.json').readAsStringSync()) as Map<String, dynamic>)['tables']
@@ -30,7 +31,7 @@ void main() {
   });
   tearDown(() => dossier.deleteSync(recursive: true));
 
-  Future<Database> ouvrir({int version = versionSchema, Map<int, List<String>> migrations = migrationsStrata}) =>
+  Future<Database> ouvrir({int version = versionSchema, Map<int, List<String>>? migrations}) =>
       ouvrirBase(fabrique: databaseFactoryFfi, chemin: chemin, version: version, migrations: migrations);
 
   test('T-04 CA-1 : la base neuve a les 14 tables du dictionnaire, avec leurs champs, types et obligations', () async {
@@ -109,7 +110,7 @@ void main() {
     await base.close();
   });
 
-  test('T-04 CA-3 : les tables de référence et les paramètres ont leurs valeurs de départ, la consigne est vide',
+  test('T-04 CA-3 : les tables de référence et les paramètres ont leurs valeurs de départ',
       () async {
     final base = await ouvrir();
     List<Object?> codes(List<Map<String, Object?>> lignes) => lignes.map((l) => l['code']).toList();
@@ -133,8 +134,6 @@ void main() {
     expect(parametres, hasLength(1));
     expect(parametres.single['plafond_cartes'], 30);
     expect(parametres.single['cle_verifiee'], 0);
-
-    expect(await base.query('consigne'), isEmpty);
     await base.close();
   });
 
@@ -176,6 +175,46 @@ void main() {
     expect(await base.getVersion(), 2);
     final colonnes = (await base.rawQuery('PRAGMA table_info(cours)')).map((c) => c['name']);
     expect(colonnes, contains('couleur'));
+    await base.close();
+  });
+
+  test('T-09 CA-4 : une base neuve contient la consigne 1.0, issue du prototype, en vigueur', () async {
+    final base = await ouvrir();
+    final consignes = await base.query('consigne');
+    expect(consignes, hasLength(1));
+    expect(consignes.single['numero_version'], '1.0');
+    expect(consignes.single['contenu'], consigneV1);
+    expect(consignes.single['archive'], 0);
+    await base.close();
+  });
+
+  test('T-09 CA-4 : la consigne 1.0 demande palier et éclaircissement, et laisse les motifs à la table motif_rejet',
+      () {
+    for (final attendu in ['« qcm »', '« question_ouverte »', 'palier', '« simple »', '« intermédiaire »',
+        '« expert »', 'éclaircissement', '« En savoir plus »', 'bloc de code', 'plafond', 'en français']) {
+      expect(consigneV1, contains(attendu), reason: attendu);
+    }
+    expect(consigneV1, isNot(contains('Motifs pour lesquels')));
+    expect(consigneV1, isNot(contains("'")), reason: 'apostrophes typographiques seulement');
+  });
+
+  test('T-09 CA-4 : une base existante reçoit la consigne et les règles affinées des motifs, sans perte', () async {
+    final v1 = await ouvrir(version: 1, migrations: const {});
+    await v1.insert('cours', {'nom': 'Cours existant'});
+    expect(await v1.query('consigne'), isEmpty);
+    await v1.close();
+
+    final base = await ouvrir();
+    expect(await base.getVersion(), versionSchema);
+    expect((await base.query('cours')).single['nom'], 'Cours existant');
+    expect((await base.query('consigne')).single['contenu'], consigneV1);
+    final motifs = {for (final m in await base.query('motif_rejet')) m['code']: m};
+    expect(motifs.keys, unorderedEquals(reglesMotifs.keys));
+    for (final code in reglesMotifs.keys) {
+      expect(motifs[code]!['regle_consigne'], reglesMotifs[code], reason: code);
+    }
+    expect(motifs['fausse']!['definition'], definitionFausse);
+    expect(motifs['fausse']!['definition'], contains('éclaircissement'));
     await base.close();
   });
 

@@ -1,5 +1,5 @@
 // Valeurs de départ des tables de référence et des paramètres (T-04 CA-3), posées à la création de la base.
-// La table consigne reste vide : sa première version arrive avec T-09, par une mise à jour du schéma.
+// La table consigne est remplie par la mise à jour du schéma version 2 (T-09, consignes.dart).
 
 import '../configuration.dart';
 
@@ -15,7 +15,8 @@ const typesCarte = [
   {'code': 'question_ouverte', 'libelle': 'Question ouverte', 'juge_par': 'apprenant', 'poids': 1},
 ];
 
-/// Motifs de rejet (RG-18). La règle ajoutée à la consigne (RG-09) est provisoire : T-09 l'affinera.
+/// Motifs de rejet (RG-18), version 1 du schéma ; règles (RG-09) et définition de « fausse » affinées par T-09
+/// (mise à jour version 2, consignes.dart).
 const motifsRejet = [
   {
     'code': 'fausse',

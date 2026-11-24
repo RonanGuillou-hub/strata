@@ -7,6 +7,7 @@ Cette couche n'appelle aucune autre couche.
 |---|---|
 | `schema.dart` | les 14 tables du dictionnaire des données (cahier des charges, partie 6), en SQL |
 | `valeurs_depart.dart` | valeurs posées à la création : types de ressource, types de carte, motifs de rejet, ligne de paramètres |
+| `consignes.dart` | consigne de génération 1.0 et règles des motifs de rejet, réglées par le prototype T-09 ; posées par la mise à jour version 2 |
 | `base_strata.dart` | `ouvrirBase()` : crée la base ou la met à jour, active le contrôle des identifiants externes |
 
 Règles :
