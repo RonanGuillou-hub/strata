@@ -1,6 +1,6 @@
 # Épic A. Préparer un module
 
-Cahier des charges, section 3.1. Exigences EF-01 à EF-05, règles RG-04 à RG-14. Écrans 1 (Accueil), 2 (Modules du cours) et 3 (Module).
+Cahier des charges, section 3.1. Exigences EF-01 à EF-05, règles RG-04 à RG-14, RG-47 et RG-48. Écrans 1 (Accueil), 2 (Modules du cours) et 3 (Module).
 
 ---
 
@@ -65,18 +65,21 @@ En tant qu'auteur, je veux voir les ressources d'un module et en retirer une, af
 
 ## US-05 Générer les cartes d'un module
 Épic A · Tranche 1 · Taille L
-Exigences : EF-05, ENF-04, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13 · Décisions : DT-07 · Écran : 3. Module · Dépend de : US-03, US-21, T-09
+Exigences : EF-05, ENF-04, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13, RG-47, RG-48 · Décisions : DT-07 · Écran : 3. Module · Dépend de : US-03, US-21, T-09
 
 En tant qu'auteur, je veux lancer la génération des cartes d'un module, afin d'obtenir des cartes à vérifier sans les écrire moi-même.
 
 **Critères d'acceptation**
 1. Étant donné un module « en préparation » avec au moins une ressource et une clé d'accès enregistrée, quand j'appuie sur « Générer les cartes », alors l'application montre qu'elle travaille pendant toute la génération (ENF-04).
 2. Étant donné une génération réussie, quand elle se termine, alors le module passe à « généré », ses cartes sont prêtes à vérifier, et le bouton « Vérifier les cartes » apparaît.
-3. Étant donné les cartes générées, quand on les examine, alors chacune a un type (QCM ou question ouverte, RG-01), est rattachée à la section d'où elle vient, rédigée dans la langue du cours, et liée à la génération qui l'a produite, avec le modèle utilisé (RG-07, RG-08, RG-11).
-4. Étant donné un plafond de 30 cartes, quand la génération se termine, alors le module a au plus 30 cartes (RG-12).
+3. Étant donné les cartes générées, quand on les examine, alors chacune a un type (QCM ou question ouverte, RG-01), est rattachée à la section d'où elle vient, rédigée en français avec les termes techniques du cours dans leur langue, porte un palier proposé et un éclaircissement, et est liée à la génération qui l'a produite, avec le modèle utilisé (RG-07, RG-08, RG-11, RG-47, RG-48).
+4. Étant donné un plafond de 30 cartes, quand le service en produit davantage, alors l'application ne garde que les 30 premières (RG-12) : le plafond est imposé par le code, pas seulement demandé dans la consigne.
 5. Étant donné un module sans ressource, quand je l'ouvre, alors la génération ne peut pas être lancée.
 6. Étant donné une absence de connexion, un service indisponible, ou une clé absente ou refusée, quand je lance la génération, alors un message clair l'explique, et le module reste « en préparation ». Sans clé, le message renvoie vers les paramètres.
 7. Étant donné une génération interrompue (application fermée), quand je rouvre le module, alors les cartes déjà produites sont effacées, et le module est « en préparation », prêt à relancer.
+8. Étant donné une carte générée qui échoue à un contrôle automatique (QCM sans quatre propositions ou dont la réponse n'est pas l'une d'elles, section inconnue), quand la génération se termine, alors elle est écartée avant la vérification.
+
+Remarque : enseignements de T-09 (`docs/spikes/T-09-consigne.md`). Les colonnes `palier`, `palier_corrige` et `eclaircissement` de la table `carte` arrivent par une mise à jour du schéma (T-04 CA-4), puis `docs/donnees.json` est réexporté du cahier des charges 0.24. La génération envoie la consigne en vigueur, la liste des motifs de rejet, les leçons des modules vérifiés (US-06), le plafond et les sections. Une réponse du service en plusieurs morceaux (réflexion, puis texte) ne garde que le texte ; un libellé « En savoir plus : » répété en tête de l'éclaircissement est retiré ; après une limite de débit (erreur 429), l'application réessaie.
 
 ---
 
@@ -87,8 +90,8 @@ Exigences : EF-05 · Règles : RG-09, RG-10 · Décisions : DT-13 · Dépend de 
 En tant qu'auteur, je veux que la génération apprenne de mes rejets et écarte les cartes en double, afin d'avoir moins de cartes à rejeter au fil des modules.
 
 **Critères d'acceptation**
-1. Étant donné des cartes rejetées dans les modules précédents du cours, quand je génère un nouveau module, alors la consigne envoyée contient leurs motifs de rejet et des exemples de cartes acceptées.
-2. Étant donné une carte générée dont la question est très proche d'une carte déjà présente dans le cours, quand la génération se termine, alors cette carte est écartée avant la vérification (seuil réglé dans T-09).
+1. Étant donné des cartes rejetées dans les modules précédents du cours, quand je génère un nouveau module, alors la consigne envoyée contient leurs motifs de rejet, des exemples de cartes acceptées et les paliers corrigés.
+2. Étant donné une carte générée dont la question est très proche d'une carte déjà présente dans le cours, quand la génération se termine, alors cette carte est écartée avant la vérification (seuil de 0,6, réglé par T-09, DT-13).
 3. Étant donné une carte écartée comme doublon, quand on consulte la génération, alors elle est enregistrée comme écartée, et elle n'apparaît pas dans les cartes à vérifier.
 
 Remarque : cette story vient du même besoin que US-05 (EF-05), coupé en deux. La génération de base apporte déjà de la valeur ; l'apprentissage des rejets et le tri des doublons l'améliorent ensuite.

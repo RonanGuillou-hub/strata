@@ -1,8 +1,8 @@
 # Backlog Strata
 
-**Version 1.6, 23 novembre 2026.** Version 1.1 : décisions PO-01, PO-04 et PO-05 reportées au cahier des charges 0.20. Version 1.2 (20 novembre 2026, validée par l'utilisateur) : le sprint et l'état des stories sont suivis dans le classeur des sprints, plus dans ces fichiers. Version 1.3 : T-02 suit la charte d'identité visuelle (couleurs, Didact Gothic, logo retenu, icône de l'application à tuile verte). Version 1.4 : T-04 CA-3 ajoute la ligne de paramètres et laisse la table `consigne` vide ; T-09 CA-4 y ajoute la première consigne par une mise à jour du schéma. Version 1.5 : T-04 CA-6, la version de développement et les tests de bout en bout n'écrivent pas dans la base d'usage réel. Version 1.6 : T-10, écran de lancement (demande de l'utilisateur), prévue au sprint 2.
+**Version 1.7, 24 novembre 2026.** Version 1.1 : décisions PO-01, PO-04 et PO-05 reportées au cahier des charges 0.20. Version 1.2 (20 novembre 2026, validée par l'utilisateur) : le sprint et l'état des stories sont suivis dans le classeur des sprints, plus dans ces fichiers. Version 1.3 : T-02 suit la charte d'identité visuelle (couleurs, Didact Gothic, logo retenu, icône de l'application à tuile verte). Version 1.4 : T-04 CA-3 ajoute la ligne de paramètres et laisse la table `consigne` vide ; T-09 CA-4 y ajoute la première consigne par une mise à jour du schéma. Version 1.5 : T-04 CA-6, la version de développement et les tests de bout en bout n'écrivent pas dans la base d'usage réel. Version 1.6 : T-10, écran de lancement (demande de l'utilisateur), prévue au sprint 2. Version 1.7 (24 novembre 2026) : décisions de T-09 et du cahier des charges 0.24 : US-05 (cartes en français, palier et éclaircissement, plafond imposé par le code, contrôles automatiques, CA-8), US-06 (paliers corrigés, seuil 0,6), US-07 (corriger le palier, CA-8), nouvelle story US-23 (palier et « En savoir plus » en séance).
 
-Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut construire. Il découle du cahier des charges (version 0.20), dont il reprend les identifiants : EF pour les exigences fonctionnelles, RG pour les règles de gestion, ENF pour les exigences non fonctionnelles, DT pour les décisions techniques. Le document Word du backlog, rangé dans `iFastLearn/docs/`, est généré à partir de ces fichiers.
+Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut construire. Il découle du cahier des charges (version 0.24), dont il reprend les identifiants : EF pour les exigences fonctionnelles, RG pour les règles de gestion, ENF pour les exigences non fonctionnelles, DT pour les décisions techniques. Le document Word du backlog, rangé dans `iFastLearn/docs/`, est généré à partir de ces fichiers.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut 
 | [0-socle-technique.md](0-socle-technique.md) | 0. Socle technique | T-01 à T-10 : environnement, tests, base, intégration continue, spikes, écran de lancement |
 | [A-preparer-un-module.md](A-preparer-un-module.md) | A. Préparer un module | US-01 à US-06 |
 | [B-verifier-les-cartes.md](B-verifier-les-cartes.md) | B. Vérifier les cartes | US-07 à US-10 |
-| [C-reviser.md](C-reviser.md) | C. Réviser | US-11 à US-16 |
+| [C-reviser.md](C-reviser.md) | C. Réviser | US-11 à US-16, US-23 |
 | [D-suivre-la-progression.md](D-suivre-la-progression.md) | D. Suivre la progression | US-17 à US-20 |
 | [E-regler-l-application.md](E-regler-l-application.md) | E. Régler l'application | US-21 et US-22 |
 
@@ -21,7 +21,7 @@ Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut 
 |---|---|---|
 | 1. Socle | T-01 à T-07, puis T-09 | L'application vide tourne sur le téléphone, les tests passent à chaque envoi sur GitHub, et les trois incertitudes sont levées : OneDrive, PDF, consigne. |
 | 2. Tranche 1 : parcours minimal | US-01, US-02, US-21, US-03, US-05, US-07, US-10, T-08, US-11, US-12, US-13, US-15, US-17 | On prépare un module, on vérifie ses cartes, on les révise, et on voit la rétention monter. |
-| 3. Tranche 2 : confort et pilotage | US-04, US-06, US-08, US-09, US-14, US-16, US-18, US-19, US-20, US-22 | Ajouts autour du parcours : corriger ses choix, consulter, piloter la progression. |
+| 3. Tranche 2 : confort et pilotage | US-04, US-06, US-08, US-09, US-14, US-16, US-23, US-18, US-19, US-20, US-22 | Ajouts autour du parcours : corriger ses choix, consulter, piloter la progression. |
 
 Dans la tranche 1, l'ordre suit les dépendances : il faut un cours pour créer un module, une clé d'accès pour générer, des cartes validées pour réviser. T-08 (FSRS) se place juste avant l'épic C, où il sert pour la première fois.
 
@@ -94,3 +94,5 @@ PO-01, PO-04, PO-05 et PO-06 ont été tranchés le 20 novembre 2026 : la propos
 | Test d'écran | Test d'un écran simulé : on vérifie ce qu'il affiche et sa réaction aux gestes, sans téléphone. |
 | Test de bout en bout | Test qui fait tourner la vraie application sur le téléphone et parcourt plusieurs écrans. |
 | Débogage sans fil | Liaison Wi-Fi entre le PC et le téléphone, qui permet d'installer et de suivre l'application sans câble. |
+| Palier | Effort qu'une carte demande à l'apprenant : simple, intermédiaire ou expert ; proposé par le service d'IA, corrigeable par l'auteur (RG-47). |
+| Éclaircissement | Quelques phrases préparées avec la carte pour aider à comprendre la réponse, parfois avec un court extrait de code ; ouvert par « En savoir plus » (RG-48). |

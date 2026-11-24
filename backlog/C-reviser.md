@@ -1,6 +1,6 @@
 # Épic C. Réviser
 
-Cahier des charges, section 3.3. Exigences EF-14 à EF-20, règles RG-24 à RG-33. Écrans 1 (Accueil), 5 (Séance) et 6 (Fin de séance). La story technique T-08 (FSRS) doit être terminée avant cet épic.
+Cahier des charges, section 3.3. Exigences EF-14 à EF-20 et EF-28, règles RG-24 à RG-33, RG-47 et RG-48. Écrans 1 (Accueil), 5 (Séance) et 6 (Fin de séance). La story technique T-08 (FSRS) doit être terminée avant cet épic.
 
 ---
 
@@ -93,3 +93,19 @@ En tant qu'apprenant, je veux voir le bilan de ma séance, afin de mesurer ce qu
 3. Étant donné le bilan, quand je le ferme, alors je reviens à l'accueil.
 
 Une carte « réussie » est une carte notée autre chose que « à revoir ».
+
+---
+
+## US-23 Voir le palier et lire l'éclaircissement d'une carte
+Épic C · Tranche 2 · Taille S
+Exigences : EF-28 · Règles : RG-47, RG-48 · Écran : 5. Séance · Dépend de : US-12, US-13
+
+En tant qu'apprenant, je veux voir l'effort qu'une carte demande et pouvoir lire un éclaircissement après la réponse, afin de comprendre ce que je révise, pas seulement de le retenir.
+
+**Critères d'acceptation**
+1. Étant donné une carte affichée en séance, quand je la regarde, alors son palier s'affiche : le palier corrigé s'il existe, sinon le palier proposé (RG-47).
+2. Étant donné la réponse révélée ou la correction affichée, quand j'appuie sur « En savoir plus », alors l'éclaircissement s'affiche ; un extrait de code s'y lit en police à espacement fixe, sans défilement horizontal sur le téléphone (RG-48).
+3. Étant donné une carte dont la réponse est encore cachée, quand je regarde l'écran, alors le bouton « En savoir plus » n'apparaît pas.
+4. Étant donné l'éclaircissement affiché, quand je le ferme, alors je reviens à la carte, là où j'en étais.
+
+Remarque : demandée par l'utilisateur pendant T-09 (24 novembre 2026), comme le palier. Proche de US-14 (même moment, même type de bouton), gardée à part pour rester petite.
