@@ -22,7 +22,8 @@ String _liste(String nom, List<String> valeurs, {String? defaut, bool obligatoir
     '$nom TEXT${obligatoire ? ' NOT NULL' : ''}${defaut != null ? " DEFAULT '$defaut'" : ''} '
     "CHECK ($nom IN (${valeurs.map((v) => "'$v'").join(', ')}))";
 
-const _suivi = 'date_creation TEXT NOT NULL DEFAULT $maintenant,\n'
+const _suivi =
+    'date_creation TEXT NOT NULL DEFAULT $maintenant,\n'
     '  date_modification TEXT NOT NULL DEFAULT $maintenant';
 const _creationSeule = 'date_creation TEXT NOT NULL DEFAULT $maintenant';
 final _archivage = '${_booleen('archive')},\n  date_archivage TEXT';

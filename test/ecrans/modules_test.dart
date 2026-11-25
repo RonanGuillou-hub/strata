@@ -1,0 +1,240 @@
+// US-02 : créer et ordonner les modules d'un cours, côté écrans (« Modules du cours » et fiche du module).
+// Base en mémoire sur le PC.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/app.dart';
+import 'package:strata/donnees/base_strata.dart';
+import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/depot_modules.dart';
+import 'package:strata/ecrans/fiche_module.dart';
+import 'package:strata/ecrans/modules_du_cours.dart';
+import 'package:strata/theme/couleurs_strata.dart';
+
+import '../aides/ecrans.dart';
+
+void main() {
+  sqfliteFfiInit();
+  late Database base;
+  late DepotModules modules;
+  late int python;
+
+  setUp(() async {
+    base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
+    modules = DepotModules(base);
+    python = (await DepotCours(base).creer(nom: 'Python')).id;
+  });
+  tearDown(() => base.close());
+
+  Future<void> creer(List<String> noms) async {
+    for (final nom in noms) {
+      await modules.creer(coursId: python, nom: nom);
+    }
+  }
+
+  Future<void> marquer(String nom, String etat, {String? progression}) => base.update(
+    'module',
+    {'etat_preparation': etat, 'etat_progression': ?progression},
+    where: 'nom = ?',
+    whereArgs: [nom],
+  );
+
+  /// Lance l'application et ouvre le cours « Python » depuis l'accueil.
+  Future<void> ouvrirPython(WidgetTester tester) async {
+    await tester.pumpWidget(StrataApp(base: base));
+    await attendreBase(tester);
+    await tester.tap(find.text('Python'));
+    await attendreBase(tester);
+  }
+
+  Finder ligne(String nom) => find.ancestor(of: find.text(nom), matching: find.byType(LigneModule));
+  Finder dansLigne(String nom, Finder element) => find.descendant(of: ligne(nom), matching: element);
+  List<String> nomsAffiches(WidgetTester tester) => [
+    for (final l in tester.widgetList<LigneModule>(find.byType(LigneModule))) l.module.nom,
+  ];
+
+  testWidgets('US-02 CA-6 : toucher un cours ouvre ses modules, toucher un module ouvre sa fiche', (tester) async {
+    await creer(['Bases']);
+    await ouvrirPython(tester);
+    expect(find.byType(EcranModulesDuCours), findsOneWidget);
+    expect(find.text('Python'), findsOneWidget, reason: 'nom du cours en titre');
+    expect(dansLigne('Bases', find.byIcon(Icons.chevron_right)), findsOneWidget, reason: 'flèche d’ouverture');
+
+    await tester.tap(ligne('Bases'));
+    await attendreBase(tester);
+    expect(find.byType(EcranFicheModule), findsOneWidget);
+  });
+
+  testWidgets('US-02 CA-1 : « + », un nom, « Créer » : le module s’ajoute à la fin ; un nom pris est refusé', (
+    tester,
+  ) async {
+    await creer(['Bases']);
+    await ouvrirPython(tester);
+    await tester.tap(find.byTooltip('Ajouter un module'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nouveau module'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'bases');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Créer'));
+    await attendreBase(tester);
+    expect(find.text('Un module porte déjà ce nom dans ce cours.'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Fonctions');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Créer'));
+    await attendreBase(tester);
+    expect(find.text('Nouveau module'), findsNothing);
+    expect(nomsAffiches(tester), ['Bases', 'Fonctions']);
+  });
+
+  testWidgets('US-02 CA-3 : depuis sa fiche, un module en préparation se renomme', (tester) async {
+    await creer(['Bases']);
+    await ouvrirPython(tester);
+    await tester.tap(ligne('Bases'));
+    await attendreBase(tester);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+    await attendreBase(tester);
+    expect(find.byType(EcranFicheModule), findsNothing, reason: 'retour à la liste');
+    expect(nomsAffiches(tester), ['Les bases']);
+  });
+
+  /// Saisit la poignée de [nom] et la descend de [lignes] lignes (négatif : vers le haut), sans lâcher.
+  Future<TestGesture> glisser(WidgetTester tester, String nom, double lignes) async {
+    final hauteur = tester.getSize(ligne(nom)).height + 8;
+    final geste = await tester.startGesture(tester.getCenter(dansLigne(nom, find.byIcon(Icons.drag_indicator))));
+    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await geste.moveBy(Offset(0, hauteur * lignes / 10));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    return geste;
+  }
+
+  testWidgets('US-02 CA-3 : glisser la poignée d’un module en préparation change sa place', (tester) async {
+    await creer(['Bases', 'Fonctions', 'Classes']);
+    await ouvrirPython(tester);
+
+    final geste = await glisser(tester, 'Bases', 2.2);
+    await geste.up();
+    await attendreBase(tester);
+
+    expect(nomsAffiches(tester), ['Fonctions', 'Classes', 'Bases']);
+    expect([for (final m in await modules.lister(python)) m.nom], ['Fonctions', 'Classes', 'Bases']);
+  });
+
+  testWidgets(
+    'US-02 CA-3 : pendant le glissement, la carte est marine et transparente, et une ligne montre où elle tombera',
+    (tester) async {
+      await creer(['Bases', 'Fonctions', 'Classes']);
+      await ouvrirPython(tester);
+
+      final geste = await glisser(tester, 'Bases', 1.2);
+      final vol = find.byKey(const ValueKey('vol'));
+      expect(vol, findsOneWidget, reason: 'carte qui suit le doigt');
+      expect(tester.widget<Card>(find.descendant(of: vol, matching: find.byType(Card))).color, CouleursStrata.marine);
+      expect(
+        tester.widget<Opacity>(find.byKey(const ValueKey('transparence'))).opacity,
+        lessThan(1),
+        reason: 'laisse voir la ligne',
+      );
+      final depot = find.byKey(const ValueKey('depot'));
+      expect(depot, findsOneWidget);
+      final yDepot = tester.getCenter(depot).dy;
+      expect(yDepot, greaterThan(tester.getBottomLeft(ligne('Fonctions').first).dy), reason: 'après « Fonctions »');
+      expect(yDepot, lessThan(tester.getTopLeft(ligne('Classes').first).dy), reason: 'avant « Classes »');
+
+      await geste.up();
+      await attendreBase(tester);
+      expect(find.byKey(const ValueKey('depot')), findsNothing, reason: 'ligne retirée une fois lâché');
+      expect(nomsAffiches(tester), ['Fonctions', 'Bases', 'Classes']);
+    },
+  );
+
+  testWidgets('US-02 CA-3 : au-dessus d’un module généré ou validé, la ligne n’apparaît pas et rien ne bouge', (
+    tester,
+  ) async {
+    await creer(['Bases', 'Fonctions', 'Classes']);
+    await marquer('Bases', 'valide');
+    await ouvrirPython(tester);
+
+    final geste = await glisser(tester, 'Classes', -2.2);
+    expect(find.byKey(const ValueKey('depot')), findsNothing);
+    await geste.up();
+    await attendreBase(tester);
+    expect(nomsAffiches(tester), ['Bases', 'Fonctions', 'Classes']);
+  });
+
+  testWidgets('US-02 CA-4 : un module généré ou validé n’a pas de poignée, et sa fiche ne le renomme pas', (
+    tester,
+  ) async {
+    await creer(['Bases', 'Fonctions']);
+    await marquer('Bases', 'valide');
+    await ouvrirPython(tester);
+    expect(dansLigne('Bases', find.byIcon(Icons.drag_indicator)), findsNothing);
+    expect(dansLigne('Fonctions', find.byIcon(Icons.drag_indicator)), findsOneWidget);
+
+    await tester.tap(ligne('Bases'));
+    await attendreBase(tester);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Module validé : son nom ne change plus.'), findsOneWidget);
+  });
+
+  testWidgets('US-02 CA-5 : ni la liste ni la fiche n’offrent de quoi supprimer un module', (tester) async {
+    await creer(['Bases']);
+    await ouvrirPython(tester);
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
+    expect(find.textContaining('Supprimer'), findsNothing);
+    await tester.tap(ligne('Bases'));
+    await attendreBase(tester);
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
+    expect(find.textContaining('Supprimer'), findsNothing);
+  });
+
+  testWidgets('US-02 CA-7 : bande de préparation, poignée ou icône de progression, nombre de cartes', (tester) async {
+    await creer(['Maîtrisé', 'À consolider', 'Débloqué', 'Bloqué', 'En préparation']);
+    await marquer('Maîtrisé', 'valide', progression: 'maitrise');
+    await marquer('À consolider', 'valide', progression: 'a_consolider');
+    await marquer('Débloqué', 'valide', progression: 'debloque');
+    await marquer('Bloqué', 'genere', progression: 'bloque');
+    await ouvrirPython(tester);
+
+    Color? bande(String nom) => tester.widget<Container>(dansLigne(nom, find.byKey(const ValueKey('bande')))).color;
+    expect(bande('Maîtrisé'), CouleursStrata.vertVif, reason: 'validé');
+    expect(bande('Bloqué'), CouleursStrata.ambre, reason: 'généré');
+    expect(bande('En préparation'), CouleursStrata.filet, reason: 'en préparation');
+
+    Icon icone(String nom) => tester.widget<Icon>(dansLigne(nom, find.byKey(const ValueKey('etat'))));
+    expect(icone('Maîtrisé').icon, Icons.emoji_events_outlined);
+    expect(icone('Maîtrisé').color, CouleursStrata.vertVif);
+    expect(dansLigne('Maîtrisé', find.byKey(const ValueKey('confettis'))), findsOneWidget, reason: 'fête');
+    expect(find.byKey(const ValueKey('confettis')), findsOneWidget, reason: 'seulement sur « maîtrisé »');
+    expect(icone('À consolider').icon, Icons.emoji_events_outlined);
+    expect(icone('À consolider').color, CouleursStrata.orange);
+    expect(icone('Débloqué').icon, Icons.autorenew);
+    expect(icone('Bloqué').icon, Icons.lock_outline);
+    expect(icone('En préparation').icon, Icons.drag_indicator, reason: 'poignée à la place de la progression');
+    expect(find.byTooltip('Ajouter un module'), findsOneWidget);
+  });
+
+  test('US-02 CA-7 : le nombre de cartes s’écrit selon l’état du module, et rien s’il n’y en a pas', () {
+    Module module(EtatPreparation etat, int nb) => Module(
+      id: 1,
+      coursId: 1,
+      nom: 'M',
+      rang: 1,
+      etatPreparation: etat,
+      etatProgression: EtatProgression.bloque,
+      nbCartes: nb,
+    );
+    expect(texteCartes(module(EtatPreparation.enPreparation, 0)), isNull);
+    expect(texteCartes(module(EtatPreparation.genere, 18)), '18 cartes à vérifier');
+    expect(texteCartes(module(EtatPreparation.genere, 1)), '1 carte à vérifier');
+    expect(texteCartes(module(EtatPreparation.valide, 28)), '28 cartes');
+    expect(texteCartes(module(EtatPreparation.valide, 1)), '1 carte');
+    expect(texteCartes(module(EtatPreparation.valide, 0)), isNull);
+  });
+}

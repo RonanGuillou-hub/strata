@@ -29,8 +29,7 @@ ThemeData themeStrata() {
 
   final base = ThemeData(colorScheme: schema, fontFamily: policeTexte);
   final textes = base.textTheme;
-  TextStyle? titre(TextStyle? style) =>
-      style?.copyWith(fontFamily: policeTitres, fontWeight: FontWeight.w400);
+  TextStyle? titre(TextStyle? style) => style?.copyWith(fontFamily: policeTitres, fontWeight: FontWeight.w400);
 
   return base.copyWith(
     scaffoldBackgroundColor: CouleursStrata.blanc,
@@ -43,9 +42,6 @@ ThemeData themeStrata() {
       headlineSmall: titre(textes.headlineSmall),
       titleLarge: titre(textes.titleLarge),
     ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: CouleursStrata.marine,
-      foregroundColor: CouleursStrata.blanc,
-    ),
+    appBarTheme: const AppBarTheme(backgroundColor: CouleursStrata.marine, foregroundColor: CouleursStrata.blanc),
   );
 }

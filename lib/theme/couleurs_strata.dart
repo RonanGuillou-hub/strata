@@ -27,6 +27,9 @@ abstract final class CouleursStrata {
   /// Vert vif : réussite, validation, états « validé » et « maîtrisé ». Jamais en texte sur blanc.
   static const vertVif = Color(0xFF2BB34A);
 
-  /// Rouge d'erreur (hors charte) : rejet, état « à consolider », clé d'accès refusée.
+  /// Orange (hors charte) : trophée de l'état « à consolider » (maquette d'US-02 validée le 24/11/2026).
+  static const orange = Color(0xFFE8890C);
+
+  /// Rouge d'erreur (hors charte) : rejet, clé d'accès refusée.
   static const danger = Color(0xFFC2412B);
 }

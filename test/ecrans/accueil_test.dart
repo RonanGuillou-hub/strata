@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
-import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/ecrans/accueil.dart';
 
 void main() {
@@ -13,12 +12,11 @@ void main() {
 
   setUp(() async {
     base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
-    application = StrataApp(depotCours: DepotCours(base));
+    application = StrataApp(base: base);
   });
   tearDown(() => base.close());
 
-  testWidgets('T-02 CA-2 : l’accueil reprend les couleurs, les polices et le logo du design system',
-      (tester) async {
+  testWidgets('T-02 CA-2 : l’accueil reprend les couleurs, les polices et le logo du design system', (tester) async {
     await tester.pumpWidget(application);
     await tester.pumpAndSettle();
     final theme = Theme.of(tester.element(find.byType(EcranAccueil)));

@@ -14,4 +14,7 @@ echo "Tests de bout en bout sur le téléphone $appareil…"
 # Base à part pour les tests, recréée à chaque lancement, dans l'application « Strata dev » (T-04 CA-6).
 # --no-uninstall : sans lui, flutter test désinstalle ensuite fr.strata.strata (il ignore le suffixe .debug),
 # c'est-à-dire la version d'usage réel, avec toutes ses données.
+# À la fin, réussite ou échec, on retire « Strata dev » : son point d'entrée est le programme de test, qui reste
+# figé sur l'écran de démarrage si on l'ouvre à la main. Identifiant exact : « Strata » n'est jamais touchée.
+trap 'adb -s "$appareil" uninstall fr.strata.strata.debug >/dev/null 2>&1 || true' EXIT
 flutter test "${1:-integration_test}" -d "$appareil" --dart-define=STRATA_BASE=strata_test.db --no-uninstall

@@ -1,0 +1,187 @@
+// Accès aux modules d'un cours (table module) pour les écrans : les lister, en créer, renommer, déplacer (US-02, EF-02).
+// Aucune suppression (RG-14) ; l'archivage est prévu plus tard (V2-04).
+import 'package:sqflite/sqflite.dart';
+
+import 'depot_cours.dart' show NomDejaPris, NomVide;
+import 'schema.dart' show maintenant;
+
+export 'depot_cours.dart' show NomDejaPris, NomVide;
+
+/// Où en est la préparation d'un module (RG-05, RG-06).
+enum EtatPreparation {
+  enPreparation('en_preparation'),
+  genere('genere'),
+  valide('valide');
+
+  const EtatPreparation(this.code);
+  final String code;
+  static EtatPreparation deCode(String code) => values.firstWhere((e) => e.code == code);
+}
+
+/// Où en est l'apprenant dans un module.
+enum EtatProgression {
+  bloque('bloque'),
+  debloque('debloque'),
+  maitrise('maitrise'),
+  aConsolider('a_consolider');
+
+  const EtatProgression(this.code);
+  final String code;
+  static EtatProgression deCode(String code) => values.firstWhere((e) => e.code == code);
+}
+
+/// Un module, tel que l'affichent les écrans.
+class Module {
+  const Module({
+    required this.id,
+    required this.coursId,
+    required this.nom,
+    required this.rang,
+    required this.etatPreparation,
+    required this.etatProgression,
+    this.nbCartes = 0,
+  });
+
+  final int id;
+  final int coursId;
+  final String nom;
+
+  /// Place dans le cours, à partir de 1.
+  final int rang;
+  final EtatPreparation etatPreparation;
+  final EtatProgression etatProgression;
+
+  /// Cartes à vérifier d'un module généré, cartes acceptées d'un module validé, 0 en préparation.
+  final int nbCartes;
+
+  /// Seul un module en préparation se renomme et change de place (RG-05).
+  bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
+}
+
+/// Refus : le module est généré ou validé, il ne se renomme ni ne se déplace plus (US-02 CA-4).
+class ModuleFige implements Exception {
+  const ModuleFige();
+  @override
+  String toString() => 'Ce module est généré ou validé : il ne change plus.';
+}
+
+/// Refus : un module en préparation ne passe pas avant un module généré ou validé (US-02 CA-3).
+class PlaceInterdite implements Exception {
+  const PlaceInterdite();
+  @override
+  String toString() => 'Un module en préparation reste après les modules générés ou validés.';
+}
+
+class DepotModules {
+  DepotModules(this._base);
+
+  final Database _base;
+
+  /// Les modules non archivés du cours, dans l'ordre, avec leur nombre de cartes.
+  Future<List<Module>> lister(int coursId, {DatabaseExecutor? executeur}) async {
+    final lignes = await (executeur ?? _base).rawQuery(
+      '''
+      SELECT m.*,
+        (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision =
+           CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes
+      FROM module m WHERE m.cours_id = ? AND m.archive = 0 ORDER BY m.rang''',
+      [coursId],
+    );
+    return [
+      for (final l in lignes)
+        Module(
+          id: l['module_id'] as int,
+          coursId: l['cours_id'] as int,
+          nom: l['nom'] as String,
+          rang: l['rang'] as int,
+          etatPreparation: EtatPreparation.deCode(l['etat_preparation'] as String),
+          etatProgression: EtatProgression.deCode(l['etat_progression'] as String),
+          nbCartes: l['nb_cartes'] as int,
+        ),
+    ];
+  }
+
+  /// Crée un module à la fin du cours, « en préparation ». Le nom est obligatoire et unique dans le cours,
+  /// aux majuscules et aux espaces près.
+  Future<Module> creer({required int coursId, required String nom}) async {
+    final propre = await _nomLibre(coursId, nom);
+    final id = await _base.transaction((txn) async {
+      final dernier = await txn.rawQuery('SELECT MAX(rang) AS r FROM module WHERE cours_id = ?', [coursId]);
+      final rang = ((dernier.single['r'] as int?) ?? 0) + 1;
+      final id = await txn.insert('module', {'cours_id': coursId, 'nom': propre, 'rang': rang});
+      await _ajusterDeblocage(txn, coursId);
+      return id;
+    });
+    return (await lister(coursId)).firstWhere((m) => m.id == id);
+  }
+
+  /// Renomme un module en préparation.
+  Future<void> renommer(int moduleId, String nom) async {
+    final module = await _lire(moduleId);
+    if (!module.modifiable) throw const ModuleFige();
+    final propre = await _nomLibre(module.coursId, nom, sauf: moduleId);
+    await _base.rawUpdate('UPDATE module SET nom = ?, date_modification = $maintenant WHERE module_id = ?', [
+      propre,
+      moduleId,
+    ]);
+  }
+
+  /// Place un module en préparation à la position [place] (0 = premier) parmi les modules du cours.
+  Future<void> deplacer(int moduleId, int place) async {
+    final module = await _lire(moduleId);
+    if (!module.modifiable) throw const ModuleFige();
+    await _base.transaction((txn) async {
+      final liste = await lister(module.coursId, executeur: txn);
+      final figes = liste.where((m) => !m.modifiable).length;
+      if (place < figes) throw const PlaceInterdite();
+      final ordre = [...liste]..removeWhere((m) => m.id == moduleId);
+      ordre.insert(place.clamp(0, ordre.length), module);
+      // Rangs uniques dans un cours : on passe par des rangs négatifs pour éviter les collisions.
+      for (final (i, m) in ordre.indexed) {
+        await txn.update('module', {'rang': -(i + 1)}, where: 'module_id = ?', whereArgs: [m.id]);
+      }
+      for (final (i, m) in ordre.indexed) {
+        final date = m.rang != i + 1 ? ', date_modification = $maintenant' : '';
+        await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [i + 1, m.id]);
+      }
+      await _ajusterDeblocage(txn, module.coursId);
+    });
+  }
+
+  /// Tant que le premier module est en préparation, il est le seul débloqué (US-02 CA-2).
+  /// Ensuite, le déblocage suit la progression (US-15) et ne dépend plus de l'ordre.
+  Future<void> _ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
+    final liste = await lister(coursId, executeur: txn);
+    if (liste.isEmpty || !liste.first.modifiable) return;
+    for (final (i, m) in liste.indexed) {
+      final voulu = i == 0 ? EtatProgression.debloque : EtatProgression.bloque;
+      if (m.etatProgression == voulu || !m.modifiable) continue;
+      await txn.rawUpdate(
+        'UPDATE module SET etat_progression = ?, date_deblocage = ${voulu == EtatProgression.debloque ? maintenant : 'NULL'}, '
+        'date_modification = $maintenant WHERE module_id = ?',
+        [voulu.code, m.id],
+      );
+    }
+  }
+
+  Future<String> _nomLibre(int coursId, String nom, {int? sauf}) async {
+    final propre = nom.trim();
+    if (propre.isEmpty) throw const NomVide();
+    final autres = await _base.query(
+      'module',
+      columns: ['nom'],
+      where: 'cours_id = ? AND module_id != ?',
+      whereArgs: [coursId, sauf ?? -1],
+    );
+    if (autres.any((l) => (l['nom'] as String).trim().toLowerCase() == propre.toLowerCase())) {
+      throw NomDejaPris(propre);
+    }
+    return propre;
+  }
+
+  Future<Module> _lire(int moduleId) async {
+    final ligne = await _base.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [moduleId]);
+    final coursId = ligne.single['cours_id'] as int;
+    return (await lister(coursId)).firstWhere((m) => m.id == moduleId);
+  }
+}

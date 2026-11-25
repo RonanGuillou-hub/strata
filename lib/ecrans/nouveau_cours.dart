@@ -78,10 +78,7 @@ class _EtatNouveauCours extends State<EcranNouveauCours> {
               ),
             ),
             const SizedBox(height: 32),
-            FilledButton(
-              onPressed: _nomRempli && !_enCours ? _creer : null,
-              child: const Text('Créer'),
-            ),
+            FilledButton(onPressed: _nomRempli && !_enCours ? _creer : null, child: const Text('Créer')),
           ],
         ),
       ),
