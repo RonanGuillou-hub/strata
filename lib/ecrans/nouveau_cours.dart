@@ -78,7 +78,14 @@ class _EtatNouveauCours extends State<EcranNouveauCours> {
               ),
             ),
             const SizedBox(height: 32),
-            FilledButton(onPressed: _nomRempli && !_enCours ? _creer : null, child: const Text('Créer')),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: _nomRempli && !_enCours ? _creer : null,
+                icon: const Icon(Icons.add),
+                label: const Text('Créer'),
+              ),
+            ),
           ],
         ),
       ),

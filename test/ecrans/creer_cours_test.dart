@@ -26,8 +26,7 @@ void main() {
   }
 
   Finder champ(String libelle) => find.widgetWithText(TextField, libelle);
-  FilledButton boutonCreer(WidgetTester tester) =>
-      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Créer'));
+  ButtonStyleButton boutonCreer(WidgetTester tester) => tester.widget<ButtonStyleButton>(bouton('Créer'));
 
   testWidgets('US-01 CA-1 : au premier lancement, l’accueil invite à créer un premier cours', (tester) async {
     await lancer(tester);
@@ -43,7 +42,7 @@ void main() {
 
     await tester.enterText(champ('Nom du cours'), 'Python');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(bouton('Créer'));
     await attendreBase(tester);
 
     expect(find.byType(EcranNouveauCours), findsNothing);
@@ -58,7 +57,7 @@ void main() {
     await tester.enterText(champ('Nom du cours'), 'Python');
     await tester.enterText(champ('Description (facultatif)'), 'Bases du langage');
     await tester.enterText(champ('Origine (facultatif)'), 'Un cours écrit');
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(bouton('Créer'));
     await attendreBase(tester);
 
     final cours = (await depot.lister()).single;
@@ -73,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(champ('Nom du cours'), 'python');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(bouton('Créer'));
     await attendreBase(tester);
 
     expect(find.byType(EcranNouveauCours), findsOneWidget, reason: 'le formulaire reste ouvert');

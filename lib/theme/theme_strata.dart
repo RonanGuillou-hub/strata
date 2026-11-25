@@ -43,5 +43,35 @@ ThemeData themeStrata() {
       titleLarge: titre(textes.titleLarge),
     ),
     appBarTheme: const AppBarTheme(backgroundColor: CouleursStrata.marine, foregroundColor: CouleursStrata.blanc),
+    // Charte des boutons (25/11/2026) : chaque action est un bouton avec une icône et un libellé d'un mot ;
+    // plein marine pour l'action principale, contour marine pour les autres (Annuler, Remplacer, Vérifier).
+    filledButtonTheme: FilledButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (etats) => etats.contains(WidgetState.disabled) ? CouleursStrata.filet : CouleursStrata.marine,
+        ),
+        foregroundColor: const WidgetStatePropertyAll(CouleursStrata.blanc),
+        padding: const WidgetStatePropertyAll(_margeBouton),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (etats) => etats.contains(WidgetState.disabled) ? CouleursStrata.gris : CouleursStrata.marine,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (etats) => BorderSide(
+            color: etats.contains(WidgetState.disabled) ? CouleursStrata.filet : CouleursStrata.marine,
+            width: 1.5,
+          ),
+        ),
+        padding: const WidgetStatePropertyAll(_margeBouton),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
+      ),
+    ),
   );
 }
+
+/// Marges intérieures communes aux boutons pleins et à contour : même forme, même hauteur.
+const _margeBouton = EdgeInsets.symmetric(horizontal: 18, vertical: 10);

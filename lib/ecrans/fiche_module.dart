@@ -58,9 +58,13 @@ class _EtatFicheModule extends State<EcranFicheModule> {
                     onChanged: (_) => setState(() => _erreur = null),
                   ),
                   const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _aEnregistrer && !_enCours ? _enregistrer : null,
-                    child: const Text('Enregistrer'),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: _aEnregistrer && !_enCours ? _enregistrer : null,
+                      icon: const Icon(Icons.save_outlined),
+                      label: const Text('Enregistrer'),
+                    ),
                   ),
                 ]
               : [
