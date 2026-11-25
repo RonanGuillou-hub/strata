@@ -34,8 +34,7 @@ class DepotCours {
   /// Les cours non archivés, par ordre alphabétique sans tenir compte des majuscules.
   Future<List<Cours>> lister() async {
     final lignes = await _base.query('cours', where: 'archive = 0');
-    final cours = lignes.map(_versCours).toList()
-      ..sort((a, b) => _cle(a.nom).compareTo(_cle(b.nom)));
+    final cours = lignes.map(_versCours).toList()..sort((a, b) => _cle(a.nom).compareTo(_cle(b.nom)));
     return cours;
   }
 
@@ -59,9 +58,9 @@ class DepotCours {
   }
 
   static Cours _versCours(Map<String, Object?> l) => Cours(
-        id: l['cours_id'] as int,
-        nom: l['nom'] as String,
-        description: l['description'] as String?,
-        origine: l['origine'] as String?,
-      );
+    id: l['cours_id'] as int,
+    nom: l['nom'] as String,
+    description: l['description'] as String?,
+    origine: l['origine'] as String?,
+  );
 }

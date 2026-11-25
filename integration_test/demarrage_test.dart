@@ -80,4 +80,25 @@ void main() {
     expect(find.text('Python'), findsOneWidget);
     expect(find.text('Mes cours'), findsOneWidget);
   });
+
+  testWidgets('US-02 CA-6 : sur le téléphone, ouvrir le cours et y créer un module', (tester) async {
+    // Suite du test précédent : le cours « Python » existe déjà dans la base de test.
+    await application.main();
+    await attendre(tester, find.text('Python'));
+    await tester.tap(find.text('Python'));
+    await attendre(tester, find.byTooltip('Ajouter un module'));
+    await tester.pumpAndSettle(); // fin de l'animation d'ouverture de l'écran
+
+    await tester.tap(find.byTooltip('Ajouter un module'));
+    await attendre(tester, find.widgetWithText(TextField, 'Nom du module'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Bases du langage');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Créer'));
+    await attendre(tester, find.text('Bases du langage'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nouveau module'), findsNothing);
+    expect(find.byIcon(Icons.drag_indicator), findsOneWidget, reason: 'module en préparation : poignée');
+  });
 }

@@ -2,15 +2,19 @@ import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
+import '../donnees/depot_modules.dart';
 import '../theme/theme_strata.dart';
+import 'modules_du_cours.dart';
 import 'nouveau_cours.dart';
 
-/// Écran 1, Accueil : la liste des cours et le bouton « + » pour en ajouter un (US-01, EF-01).
+/// Écran 1, Accueil : la liste des cours et le bouton « + » pour en ajouter un (US-01, EF-01) ;
+/// toucher un cours ouvre ses modules (US-02).
 /// Les cartes du jour et le prochain cap de chaque cours viendront avec US-18 (EF-22).
 class EcranAccueil extends StatefulWidget {
-  const EcranAccueil({super.key, required this.depotCours});
+  const EcranAccueil({super.key, required this.depotCours, required this.depotModules});
 
   final DepotCours depotCours;
+  final DepotModules depotModules;
 
   @override
   State<EcranAccueil> createState() => _EtatAccueil();
@@ -31,23 +35,31 @@ class _EtatAccueil extends State<EcranAccueil> {
   }
 
   Future<void> _ajouter() async {
-    final cree = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => EcranNouveauCours(depotCours: widget.depotCours)),
-    );
+    final cree = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => EcranNouveauCours(depotCours: widget.depotCours)));
     if (cree == true) await _charger();
   }
 
+  Future<void> _ouvrir(Cours cours) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EcranModulesDuCours(cours: cours, depotModules: widget.depotModules),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => VueAccueil(cours: _cours, ajouter: _ajouter);
+  Widget build(BuildContext context) => VueAccueil(cours: _cours, ajouter: _ajouter, ouvrir: _ouvrir);
 }
 
 /// Ce que montre l'accueil, sans accès à la base (sert aussi aux aperçus dans VS Code).
 /// [cours] vaut null pendant le chargement.
 class VueAccueil extends StatelessWidget {
-  const VueAccueil({super.key, required this.cours, required this.ajouter});
+  const VueAccueil({super.key, required this.cours, required this.ajouter, this.ouvrir});
 
   final List<Cours>? cours;
   final VoidCallback ajouter;
+
+  /// Ouvre les modules d'un cours ; absent dans les aperçus.
+  final void Function(Cours)? ouvrir;
 
   @override
   Widget build(BuildContext context) {
@@ -57,8 +69,8 @@ class VueAccueil extends StatelessWidget {
         child: liste == null
             ? const SizedBox.shrink()
             : liste.isEmpty
-                ? const _Bienvenue()
-                : _ListeCours(cours: liste),
+            ? const _Bienvenue()
+            : _ListeCours(cours: liste, ouvrir: ouvrir),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: ajouter,
@@ -99,9 +111,10 @@ class _Bienvenue extends StatelessWidget {
 }
 
 class _ListeCours extends StatelessWidget {
-  const _ListeCours({required this.cours});
+  const _ListeCours({required this.cours, this.ouvrir});
 
   final List<Cours> cours;
+  final void Function(Cours)? ouvrir;
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +139,8 @@ class _ListeCours extends StatelessWidget {
             child: ListTile(
               title: Text(c.nom),
               subtitle: c.description == null ? null : Text(c.description!),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: ouvrir == null ? null : () => ouvrir!(c),
             ),
           ),
       ],
@@ -139,12 +154,12 @@ Widget apercuAccueilVide() => _apercu(const []);
 
 @Preview(name: 'Accueil, avec des cours', size: Size(390, 700))
 Widget apercuAccueilCours() => _apercu(const [
-      Cours(id: 1, nom: 'Machine learning', description: 'Preprocessing, régressions, classification'),
-      Cours(id: 2, nom: 'Python'),
-    ]);
+  Cours(id: 1, nom: 'Machine learning', description: 'Preprocessing, régressions, classification'),
+  Cours(id: 2, nom: 'Python'),
+]);
 
 Widget _apercu(List<Cours> cours) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: themeStrata(),
-      home: VueAccueil(cours: cours, ajouter: () {}),
-    );
+  debugShowCheckedModeBanner: false,
+  theme: themeStrata(),
+  home: VueAccueil(cours: cours, ajouter: () {}),
+);

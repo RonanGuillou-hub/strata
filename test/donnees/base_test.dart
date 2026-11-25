@@ -10,8 +10,8 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/consignes.dart';
 
 /// Dictionnaire des données du cahier des charges (partie 6), exporté par iFastLearn/outils/export_donnees.py.
-final dictionnaire = (jsonDecode(File('docs/donnees.json').readAsStringSync()) as Map<String, dynamic>)['tables']
-    as List<dynamic>;
+final dictionnaire =
+    (jsonDecode(File('docs/donnees.json').readAsStringSync()) as Map<String, dynamic>)['tables'] as List<dynamic>;
 
 /// Type SQLite attendu pour chaque nature de champ du dictionnaire.
 String typeAttendu(String nature) {
@@ -37,9 +37,8 @@ void main() {
   test('T-04 CA-1 : la base neuve a les 14 tables du dictionnaire, avec leurs champs, types et obligations', () async {
     final base = await ouvrir();
     final tables = (await base.rawQuery(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'"))
-        .map((t) => t['name'])
-        .toSet();
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+    )).map((t) => t['name']).toSet();
     expect(tables, dictionnaire.map((t) => t['nom']).toSet());
     expect(tables, hasLength(14));
 
@@ -65,11 +64,12 @@ void main() {
     final base = await ouvrir();
     for (final table in dictionnaire) {
       final liens = {
-        for (final l in await base.rawQuery('PRAGMA foreign_key_list(${table['nom']})')) l['from']: '${l['table']}.${l['to']}'
+        for (final l in await base.rawQuery('PRAGMA foreign_key_list(${table['nom']})'))
+          l['from']: '${l['table']}.${l['to']}',
       };
       final attendus = {
         for (final c in (table['champs'] as List).cast<Map<String, dynamic>>().where((c) => c.containsKey('reference')))
-          c['nom']: '${c['reference']}.${c['reference']}_id'
+          c['nom']: '${c['reference']}.${c['reference']}_id',
       };
       expect(liens, attendus, reason: 'identifiants externes de ${table['nom']}');
     }
@@ -78,12 +78,15 @@ void main() {
 
   test('T-04 CA-1 : la base refuse un identifiant externe qui ne désigne rien et une valeur hors liste', () async {
     final base = await ouvrir();
-    await expectLater(base.insert('module', {'cours_id': 999, 'nom': 'Orphelin', 'rang': 1}),
-        throwsA(isA<DatabaseException>()));
+    await expectLater(
+      base.insert('module', {'cours_id': 999, 'nom': 'Orphelin', 'rang': 1}),
+      throwsA(isA<DatabaseException>()),
+    );
     final cours = await base.insert('cours', {'nom': 'Cours'});
     await expectLater(
-        base.insert('module', {'cours_id': cours, 'nom': 'M1', 'rang': 1, 'etat_progression': 'inconnu'}),
-        throwsA(isA<DatabaseException>()));
+      base.insert('module', {'cours_id': cours, 'nom': 'M1', 'rang': 1, 'etat_progression': 'inconnu'}),
+      throwsA(isA<DatabaseException>()),
+    );
     await base.close();
   });
 
@@ -110,8 +113,7 @@ void main() {
     await base.close();
   });
 
-  test('T-04 CA-3 : les tables de référence et les paramètres ont leurs valeurs de départ',
-      () async {
+  test('T-04 CA-3 : les tables de référence et les paramètres ont leurs valeurs de départ', () async {
     final base = await ouvrir();
     List<Object?> codes(List<Map<String, Object?>> lignes) => lignes.map((l) => l['code']).toList();
 
@@ -127,8 +129,10 @@ void main() {
 
     final motifs = await base.query('motif_rejet', orderBy: 'code');
     expect(codes(motifs), ['en_double', 'fausse', 'hors_sujet', 'mal_formulee']);
-    expect(motifs.every((m) => (m['definition'] as String).isNotEmpty && (m['regle_consigne'] as String).isNotEmpty),
-        isTrue);
+    expect(
+      motifs.every((m) => (m['definition'] as String).isNotEmpty && (m['regle_consigne'] as String).isNotEmpty),
+      isTrue,
+    );
 
     final parametres = await base.query('parametres');
     expect(parametres, hasLength(1));
@@ -141,8 +145,11 @@ void main() {
     final base = await ouvrir();
     expect((await base.query('parametres')).single['plafond_cartes'], plafondCartesDepart);
     for (final hors in [plafondCartesMin - 1, plafondCartesMax + 1]) {
-      await expectLater(base.update('parametres', {'plafond_cartes': hors}), throwsA(isA<DatabaseException>()),
-          reason: 'plafond $hors');
+      await expectLater(
+        base.update('parametres', {'plafond_cartes': hors}),
+        throwsA(isA<DatabaseException>()),
+        reason: 'plafond $hors',
+      );
     }
     for (final borne in [plafondCartesMin, plafondCartesMax]) {
       expect(await base.update('parametres', {'plafond_cartes': borne}), 1);
@@ -156,9 +163,12 @@ void main() {
     await v1.insert('module', {'cours_id': cours, 'nom': 'Module 1', 'rang': 1});
     await v1.close();
 
-    final v2 = await ouvrir(version: 2, migrations: {
-      2: ["ALTER TABLE cours ADD COLUMN couleur TEXT NOT NULL DEFAULT 'marine'"],
-    });
+    final v2 = await ouvrir(
+      version: 2,
+      migrations: {
+        2: ["ALTER TABLE cours ADD COLUMN couleur TEXT NOT NULL DEFAULT 'marine'"],
+      },
+    );
     expect(await v2.getVersion(), 2);
     final ligne = (await v2.query('cours')).single;
     expect(ligne['nom'], 'Cours existant');
@@ -169,9 +179,12 @@ void main() {
   });
 
   test('T-04 CA-4 : une base neuve passe par toutes les mises à jour du schéma', () async {
-    final base = await ouvrir(version: 2, migrations: {
-      2: ["ALTER TABLE cours ADD COLUMN couleur TEXT NOT NULL DEFAULT 'marine'"],
-    });
+    final base = await ouvrir(
+      version: 2,
+      migrations: {
+        2: ["ALTER TABLE cours ADD COLUMN couleur TEXT NOT NULL DEFAULT 'marine'"],
+      },
+    );
     expect(await base.getVersion(), 2);
     final colonnes = (await base.rawQuery('PRAGMA table_info(cours)')).map((c) => c['name']);
     expect(colonnes, contains('couleur'));
@@ -188,15 +201,28 @@ void main() {
     await base.close();
   });
 
-  test('T-09 CA-4 : la consigne 1.0 demande palier et éclaircissement, et laisse les motifs à la table motif_rejet',
-      () {
-    for (final attendu in ['« qcm »', '« question_ouverte »', 'palier', '« simple »', '« intermédiaire »',
-        '« expert »', 'éclaircissement', '« En savoir plus »', 'bloc de code', 'plafond', 'en français']) {
-      expect(consigneV1, contains(attendu), reason: attendu);
-    }
-    expect(consigneV1, isNot(contains('Motifs pour lesquels')));
-    expect(consigneV1, isNot(contains("'")), reason: 'apostrophes typographiques seulement');
-  });
+  test(
+    'T-09 CA-4 : la consigne 1.0 demande palier et éclaircissement, et laisse les motifs à la table motif_rejet',
+    () {
+      for (final attendu in [
+        '« qcm »',
+        '« question_ouverte »',
+        'palier',
+        '« simple »',
+        '« intermédiaire »',
+        '« expert »',
+        'éclaircissement',
+        '« En savoir plus »',
+        'bloc de code',
+        'plafond',
+        'en français',
+      ]) {
+        expect(consigneV1, contains(attendu), reason: attendu);
+      }
+      expect(consigneV1, isNot(contains('Motifs pour lesquels')));
+      expect(consigneV1, isNot(contains("'")), reason: 'apostrophes typographiques seulement');
+    },
+  );
 
   test('T-09 CA-4 : une base existante reçoit la consigne et les règles affinées des motifs, sans perte', () async {
     final v1 = await ouvrir(version: 1, migrations: const {});
@@ -224,11 +250,12 @@ void main() {
 
     // Écriture coupée au milieu d'une transaction : rien n'est gardé.
     await expectLater(
-        base.transaction((txn) async {
-          await txn.insert('module', {'cours_id': cours, 'nom': 'Module 1', 'rang': 1});
-          throw StateError('application fermée brutalement');
-        }),
-        throwsStateError);
+      base.transaction((txn) async {
+        await txn.insert('module', {'cours_id': cours, 'nom': 'Module 1', 'rang': 1});
+        throw StateError('application fermée brutalement');
+      }),
+      throwsStateError,
+    );
 
     // Fermeture pendant une transaction ouverte, sans validation : rien n'est gardé.
     await base.execute('BEGIN');

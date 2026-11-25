@@ -7,6 +7,8 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
 
+import '../aides/ecrans.dart';
+
 void main() {
   sqfliteFfiInit();
   late Database base;
@@ -18,24 +20,14 @@ void main() {
   });
   tearDown(() => base.close());
 
-  /// Laisse la base finir son travail : ses opérations ne s'achèvent pas dans le temps simulé des tests d'écran.
-  /// Une action peut en enchaîner plusieurs (vérifier le nom, enregistrer, recharger la liste) : on alterne attente
-  /// réelle et image suivante plusieurs fois.
-  Future<void> attendreBase(WidgetTester tester) async {
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
-
   Future<void> lancer(WidgetTester tester) async {
-    await tester.pumpWidget(StrataApp(depotCours: depot));
+    await tester.pumpWidget(StrataApp(base: base));
     await attendreBase(tester);
   }
 
   Finder champ(String libelle) => find.widgetWithText(TextField, libelle);
-  FilledButton boutonCreer(WidgetTester tester) => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Créer'));
+  FilledButton boutonCreer(WidgetTester tester) =>
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Créer'));
 
   testWidgets('US-01 CA-1 : au premier lancement, l’accueil invite à créer un premier cours', (tester) async {
     await lancer(tester);
@@ -90,8 +82,11 @@ void main() {
 
     await tester.enterText(champ('Nom du cours'), 'Python avancé');
     await tester.pump();
-    expect(find.text('Un cours porte déjà ce nom. Choisissez-en un autre.'), findsNothing,
-        reason: 'le message disparaît quand on change le nom');
+    expect(
+      find.text('Un cours porte déjà ce nom. Choisissez-en un autre.'),
+      findsNothing,
+      reason: 'le message disparaît quand on change le nom',
+    );
   });
 
   testWidgets('US-01 CA-5 : tant que le nom est vide, « Créer » est grisé et rien n’est créé', (tester) async {

@@ -1,0 +1,502 @@
+import 'dart:async';
+
+import 'package:flutter/widget_previews.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../donnees/depot_cours.dart';
+import '../donnees/depot_modules.dart';
+import '../theme/couleurs_strata.dart';
+import '../theme/theme_strata.dart';
+import 'fiche_module.dart';
+
+/// Écran 2, Modules du cours : les modules dans l'ordre d'étude (US-02, EF-02), selon la maquette validée
+/// le 24 novembre 2026. La rétention de chaque module (EF-21) viendra avec la story qui la calcule.
+class EcranModulesDuCours extends StatefulWidget {
+  const EcranModulesDuCours({super.key, required this.cours, required this.depotModules});
+
+  final Cours cours;
+  final DepotModules depotModules;
+
+  @override
+  State<EcranModulesDuCours> createState() => _EtatModulesDuCours();
+}
+
+class _EtatModulesDuCours extends State<EcranModulesDuCours> {
+  List<Module>? _modules;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    final modules = await widget.depotModules.lister(widget.cours.id);
+    if (mounted) setState(() => _modules = modules);
+  }
+
+  Future<void> _ajouter() async {
+    final cree = await showDialog<bool>(
+      context: context,
+      builder: (_) => _NouveauModule(coursId: widget.cours.id, depot: widget.depotModules),
+    );
+    if (cree == true) await _charger();
+  }
+
+  Future<void> _ouvrir(Module module) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranFicheModule(module: module, depotModules: widget.depotModules),
+      ),
+    );
+    await _charger();
+  }
+
+  Future<void> _deplacer(Module module, int place) async {
+    // Affichage immédiat, puis enregistrement ; en cas de refus, on recharge l'ordre enregistré.
+    setState(() {
+      _modules!
+        ..remove(module)
+        ..insert(place, module);
+    });
+    try {
+      await widget.depotModules.deplacer(module.id, place);
+    } on PlaceInterdite catch (refus) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(refus.toString())));
+    }
+    await _charger();
+  }
+
+  @override
+  Widget build(BuildContext context) => VueModulesDuCours(
+    titre: widget.cours.nom,
+    modules: _modules,
+    ajouter: _ajouter,
+    ouvrir: _ouvrir,
+    deplacer: _deplacer,
+  );
+}
+
+/// Ce que montre l'écran, sans accès à la base (sert aussi aux aperçus). [modules] vaut null pendant le chargement.
+///
+/// Glisser-déposer fait main (demande de l'utilisateur, 25/11) : la carte déplacée, en marine, suit le doigt ;
+/// une ligne marine montre où elle tombera, et n'apparaît qu'aux places permises (US-02 CA-3).
+class VueModulesDuCours extends StatefulWidget {
+  const VueModulesDuCours({
+    super.key,
+    required this.titre,
+    required this.modules,
+    required this.ajouter,
+    required this.ouvrir,
+    required this.deplacer,
+  });
+
+  final String titre;
+  final List<Module>? modules;
+  final VoidCallback ajouter;
+  final void Function(Module) ouvrir;
+  final void Function(Module module, int place) deplacer;
+
+  @override
+  State<VueModulesDuCours> createState() => _EtatVueModulesDuCours();
+}
+
+class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
+  final _cles = <int, GlobalKey>{};
+  final _cleListe = GlobalKey();
+  final _defilement = ScrollController();
+
+  /// Module en cours de glissement, et hauteur de sa ligne.
+  Module? _glisse;
+  double _hauteur = 0;
+
+  /// Où tomberait le module : avant la ligne d'indice [_cible] (= nombre de lignes : après la dernière).
+  /// Null si la place visée n'est pas permise, ou ne change rien.
+  int? _cible;
+
+  /// Milieu vertical de la carte déplacée, sur l'écran ; et vitesse du défilement automatique près des bords.
+  double? _milieu;
+  Timer? _minuterie;
+  double _vitesse = 0;
+
+  @override
+  void dispose() {
+    _minuterie?.cancel();
+    _defilement.dispose();
+    super.dispose();
+  }
+
+  void _commencer(Module module) => setState(() {
+    _glisse = module;
+    _cible = null;
+  });
+
+  void _finir() {
+    _minuterie?.cancel();
+    _minuterie = null;
+    _vitesse = 0;
+    _milieu = null;
+    if (mounted) {
+      setState(() {
+        _glisse = null;
+        _cible = null;
+      });
+    }
+  }
+
+  void _deposer(Module module) {
+    final liste = widget.modules!;
+    final cible = _cible;
+    if (cible == null) return;
+    final ancienne = liste.indexOf(module);
+    widget.deplacer(module, cible > ancienne ? cible - 1 : cible);
+  }
+
+  /// Cherche la place visée par la carte déplacée, d'après son milieu [y] sur l'écran.
+  void _viser(double y) {
+    _milieu = y;
+    final liste = widget.modules!;
+    final glisse = _glisse;
+    if (glisse == null) return;
+    var k = liste.length;
+    for (final (i, m) in liste.indexed) {
+      final boite = _cles[m.id]?.currentContext?.findRenderObject() as RenderBox?;
+      if (boite == null || !boite.attached) continue;
+      if (y < boite.localToGlobal(Offset(0, boite.size.height / 2)).dy) {
+        k = i;
+        break;
+      }
+    }
+    final ancienne = liste.indexOf(glisse);
+    final place = k > ancienne ? k - 1 : k;
+    final figes = liste.where((m) => !m.modifiable).length;
+    final cible = place == ancienne || place < figes ? null : k;
+    if (cible != _cible) setState(() => _cible = cible);
+  }
+
+  /// Fait défiler la liste quand le doigt approche du haut ou du bas.
+  void _suivreDoigt(Offset doigt) {
+    final boite = _cleListe.currentContext?.findRenderObject() as RenderBox?;
+    if (boite == null) return;
+    final haut = boite.localToGlobal(Offset.zero).dy;
+    final bas = haut + boite.size.height;
+    const zone = 64.0;
+    _vitesse = doigt.dy < haut + zone ? -10 : (doigt.dy > bas - zone ? 10 : 0);
+    if (_vitesse == 0) {
+      _minuterie?.cancel();
+      _minuterie = null;
+    } else {
+      _minuterie ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+        if (!_defilement.hasClients) return;
+        final position = _defilement.position;
+        final suivant = (position.pixels + _vitesse).clamp(position.minScrollExtent, position.maxScrollExtent);
+        if (suivant == position.pixels) return;
+        _defilement.jumpTo(suivant);
+        if (_milieu != null) _viser(_milieu!);
+      });
+    }
+  }
+
+  Widget _poignee(Module module, GlobalKey cle, Widget icone) => Draggable<Module>(
+    data: module,
+    axis: Axis.vertical,
+    // La carte déplacée garde, sous le doigt, la position de la ligne qu'elle quitte.
+    dragAnchorStrategy: (_, _, doigt) {
+      final boite = cle.currentContext!.findRenderObject()! as RenderBox;
+      _hauteur = boite.size.height;
+      return boite.globalToLocal(doigt);
+    },
+    feedback: _CarteEnVol(module: module, cle: cle),
+    onDragStarted: () => _commencer(module),
+    onDragUpdate: (details) => _suivreDoigt(details.globalPosition),
+    onDragEnd: (_) => _finir(),
+    onDraggableCanceled: (_, _) => _finir(),
+    child: icone,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final liste = widget.modules;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.titre)),
+      body: liste == null
+          ? const SizedBox.shrink()
+          : DragTarget<Module>(
+              onWillAcceptWithDetails: (_) => true,
+              onMove: (details) => _viser(details.offset.dy + _hauteur / 2),
+              onLeave: (_) => setState(() => _cible = null),
+              onAcceptWithDetails: (details) => _deposer(details.data),
+              builder: (context, _, _) => ListView.builder(
+                key: _cleListe,
+                controller: _defilement,
+                // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                itemCount: liste.length,
+                itemBuilder: (context, i) {
+                  final module = liste[i];
+                  final cle = _cles.putIfAbsent(module.id, GlobalKey.new);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Opacity(
+                          opacity: _glisse?.id == module.id ? 0.4 : 1,
+                          child: LigneModule(
+                            key: cle,
+                            module: module,
+                            ouvrir: () => widget.ouvrir(module),
+                            poignee: (icone) => _poignee(module, cle, icone),
+                          ),
+                        ),
+                        if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
+                        if (_cible == liste.length && i == liste.length - 1)
+                          const Positioned(bottom: -9, left: 0, right: 0, child: LigneDeDepot()),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: widget.ajouter,
+        tooltip: 'Ajouter un module',
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+/// La ligne marine qui montre où tombera le module déplacé.
+class LigneDeDepot extends StatelessWidget {
+  const LigneDeDepot({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    key: const ValueKey('depot'),
+    height: 10,
+    child: Row(
+      children: [
+        Container(
+          width: 10,
+          decoration: const BoxDecoration(color: CouleursStrata.marine, shape: BoxShape.circle),
+        ),
+        Expanded(child: Container(height: 3, color: CouleursStrata.marine)),
+      ],
+    ),
+  );
+}
+
+/// La carte qui suit le doigt : la ligne du module, en marine transparente, légèrement inclinée.
+class _CarteEnVol extends StatelessWidget {
+  const _CarteEnVol({required this.module, required this.cle});
+
+  final Module module;
+  final GlobalKey cle;
+
+  @override
+  Widget build(BuildContext context) {
+    final largeur = (cle.currentContext?.findRenderObject() as RenderBox?)?.size.width ?? 320;
+    return SizedBox(
+      width: largeur,
+      // Transparente, pour laisser voir la ligne de dépôt qu'elle survole (demande de l'utilisateur, 25/11).
+      child: Opacity(
+        key: const ValueKey('transparence'),
+        opacity: 0.7,
+        child: Transform.rotate(
+          angle: -0.03,
+          child: LigneModule(key: const ValueKey('vol'), module: module, ouvrir: () {}, enVol: true),
+        ),
+      ),
+    );
+  }
+}
+
+/// Texte sous le nom d'un module : son nombre de cartes, ou rien s'il n'en a pas.
+String? texteCartes(Module module) {
+  final n = module.nbCartes;
+  if (n == 0) return null;
+  final cartes = n == 1 ? '1 carte' : '$n cartes';
+  return module.etatPreparation == EtatPreparation.genere ? '$cartes à vérifier' : cartes;
+}
+
+/// Couleur de la bande de gauche : l'état de préparation.
+Color couleurPreparation(EtatPreparation etat) => switch (etat) {
+  EtatPreparation.enPreparation => CouleursStrata.filet,
+  EtatPreparation.genere => CouleursStrata.ambre,
+  EtatPreparation.valide => CouleursStrata.vertVif,
+};
+
+/// Une ligne de la liste : bande de préparation, poignée (module en préparation) ou icône de progression,
+/// nom et nombre de cartes, flèche d'ouverture. [poignee] rend la poignée déplaçable ; [enVol] : la carte
+/// qui suit le doigt pendant un glissement, en marine.
+class LigneModule extends StatelessWidget {
+  const LigneModule({super.key, required this.module, required this.ouvrir, this.poignee, this.enVol = false});
+
+  final Module module;
+  final VoidCallback ouvrir;
+  final Widget Function(Widget icone)? poignee;
+  final bool enVol;
+
+  @override
+  Widget build(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    final sousTitre = texteCartes(module);
+    final encre = enVol ? CouleursStrata.blanc : null;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      color: enVol ? CouleursStrata.marine : null,
+      elevation: enVol ? 6 : null,
+      child: InkWell(
+        onTap: ouvrir,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(key: const ValueKey('bande'), width: 6, color: couleurPreparation(module.etatPreparation)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Center(child: _iconeGauche()),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(module.nom, style: textes.titleMedium?.copyWith(color: encre)),
+                      if (sousTitre != null) Text(sousTitre, style: textes.bodySmall?.copyWith(color: encre)),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Icon(Icons.chevron_right, color: encre ?? CouleursStrata.gris),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _iconeGauche() {
+    if (module.modifiable) {
+      final icone = Icon(
+        Icons.drag_indicator,
+        key: const ValueKey('etat'),
+        color: enVol ? CouleursStrata.blanc : CouleursStrata.gris,
+        semanticLabel: 'Glisser pour déplacer',
+      );
+      return poignee == null ? icone : poignee!(icone);
+    }
+    final (icone, couleur, libelle) = switch (module.etatProgression) {
+      EtatProgression.bloque => (Icons.lock_outline, CouleursStrata.gris, 'bloqué'),
+      EtatProgression.debloque => (Icons.autorenew, CouleursStrata.marine, 'débloqué'),
+      EtatProgression.maitrise => (Icons.emoji_events_outlined, CouleursStrata.vertVif, 'maîtrisé'),
+      EtatProgression.aConsolider => (Icons.emoji_events_outlined, CouleursStrata.orange, 'à consolider'),
+    };
+    final symbole = Icon(icone, key: const ValueKey('etat'), color: couleur, semanticLabel: libelle);
+    if (module.etatProgression != EtatProgression.maitrise) return symbole;
+    // Maîtrisé : des confettis au-dessus de la coupe, pour fêter la réussite (demande de l'utilisateur, 24/11).
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        symbole,
+        const Positioned(
+          top: -9,
+          left: 2,
+          child: Icon(Icons.auto_awesome, key: ValueKey('confettis'), size: 13, color: CouleursStrata.ambre),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fenêtre « Nouveau module » : un nom, ajouté à la fin du cours (US-02 CA-1).
+class _NouveauModule extends StatefulWidget {
+  const _NouveauModule({required this.coursId, required this.depot});
+
+  final int coursId;
+  final DepotModules depot;
+
+  @override
+  State<_NouveauModule> createState() => _EtatNouveauModule();
+}
+
+class _EtatNouveauModule extends State<_NouveauModule> {
+  final _nom = TextEditingController();
+  String? _erreur;
+  bool _enCours = false;
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    super.dispose();
+  }
+
+  Future<void> _creer() async {
+    setState(() => _enCours = true);
+    try {
+      await widget.depot.creer(coursId: widget.coursId, nom: _nom.text);
+      if (mounted) Navigator.of(context).pop(true);
+    } on NomDejaPris {
+      setState(() {
+        _erreur = 'Un module porte déjà ce nom dans ce cours.';
+        _enCours = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rempli = _nom.text.trim().isNotEmpty;
+    return AlertDialog(
+      title: const Text('Nouveau module'),
+      content: TextField(
+        controller: _nom,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          labelText: 'Nom du module',
+          helperText: 'Il s’ajoute à la fin de la liste.',
+          errorText: _erreur,
+          errorMaxLines: 2,
+        ),
+        onChanged: (_) => setState(() => _erreur = null),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annuler')),
+        TextButton(onPressed: rempli && !_enCours ? _creer : null, child: const Text('Créer')),
+      ],
+    );
+  }
+}
+
+/// Aperçu de l'écran dans VS Code (Widget Preview), avec un module dans chaque état.
+@Preview(name: 'Modules du cours', size: Size(390, 700))
+Widget apercuModulesDuCours() {
+  Module m(int id, String nom, EtatPreparation p, EtatProgression e, [int n = 0]) =>
+      Module(id: id, coursId: 1, nom: nom, rang: id, etatPreparation: p, etatProgression: e, nbCartes: n);
+  return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: themeStrata(),
+    home: VueModulesDuCours(
+      titre: 'Python',
+      modules: [
+        m(1, 'Bases du langage', EtatPreparation.valide, EtatProgression.maitrise, 28),
+        m(2, 'Types et variables', EtatPreparation.valide, EtatProgression.aConsolider, 22),
+        m(3, 'Fonctions', EtatPreparation.valide, EtatProgression.debloque, 25),
+        m(4, 'Décorateurs', EtatPreparation.genere, EtatProgression.bloque, 18),
+        m(5, 'Classes', EtatPreparation.enPreparation, EtatProgression.bloque),
+        m(6, 'Modules et paquets', EtatPreparation.enPreparation, EtatProgression.bloque),
+      ],
+      ajouter: () {},
+      ouvrir: (_) {},
+      deplacer: (_, _) {},
+    ),
+  );
+}

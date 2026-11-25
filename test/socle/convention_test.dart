@@ -23,10 +23,7 @@ void main() {
     final noms = <String>[];
     final fautifs = <String>[];
     for (final fichier in fichiersDeTests()) {
-      final code = fichier
-          .readAsLinesSync()
-          .where((ligne) => !ligne.trimLeft().startsWith('//'))
-          .join('\n');
+      final code = fichier.readAsLinesSync().where((ligne) => !ligne.trimLeft().startsWith('//')).join('\n');
       for (final declaration in declarationDeTest.allMatches(code)) {
         final nom = declaration.group(1)!;
         noms.add(nom);
