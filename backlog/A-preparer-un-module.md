@@ -26,11 +26,15 @@ Exigences : EF-02 · Règles : RG-05, RG-14 · Écran : 2. Modules du cours · D
 En tant qu'auteur, je veux créer les modules de mon cours dans l'ordre où je les étudie, afin que chacun se débloque après le précédent.
 
 **Critères d'acceptation**
-1. Étant donné un cours, quand je crée un module, alors il s'ajoute à la fin de la liste, à l'état « en préparation ».
-2. Étant donné un cours sans module, quand je crée le premier module, alors il est débloqué d'office ; les modules suivants sont bloqués.
-3. Étant donné un module « en préparation », quand je le renomme ou que je change sa place, alors la modification est enregistrée.
-4. Étant donné un module « généré » ou « validé », quand j'ouvre la liste, alors il n'est plus possible de le renommer ni de le déplacer.
+1. Étant donné un cours, quand je crée un module, alors il s'ajoute à la fin de la liste, à l'état « en préparation ». Son nom est obligatoire et unique dans le cours, sans tenir compte des majuscules ni des espaces ; un nom déjà pris est refusé, avec l'explication.
+2. Étant donné un cours, tant que son premier module est « en préparation », alors ce premier module est débloqué et les suivants sont bloqués, y compris après un changement d'ordre.
+3. Étant donné un module « en préparation », quand je le renomme depuis sa fiche ou que je le glisse à une autre place, alors la modification est enregistrée. Il ne peut pas passer avant un module « généré » ou « validé ». Pendant le glissement, la ligne du module, en marine transparente, suit le doigt, et une ligne marine montre où elle tombera ; cette ligne n'apparaît qu'aux places permises.
+4. Étant donné un module « généré » ou « validé », quand j'ouvre la liste, alors il n'a pas de poignée de déplacement, et sa fiche ne permet pas de le renommer.
 5. Étant donné un module, quand je cherche à le supprimer, alors aucune action ne le permet (RG-14).
+6. Étant donné l'accueil, quand je touche un cours, alors la liste de ses modules s'ouvre ; quand je touche un module, alors sa fiche s'ouvre.
+7. Étant donné la liste des modules, quand elle s'affiche, alors chaque ligne montre : à gauche, une bande de couleur selon l'état de préparation (gris en préparation, ambre généré, vert validé) ; puis la poignée de déplacement si le module est en préparation, sinon l'icône de sa progression (cadenas : bloqué ; flèches circulaires : débloqué ; trophée vert : maîtrisé ; trophée orange : à consolider) ; le nom et, s'il y en a, le nombre de cartes (« 18 cartes à vérifier » pour un module généré) ; à droite, une flèche d'ouverture. Le bouton « + », sans texte, ajoute un module.
+
+Maquette validée par l'utilisateur le 24 novembre 2026 (version 5), après quatre tours : pas de numéro d'ordre ni de texte sur le bouton « + », pas de mode « Réorganiser » ni de menu sur la ligne (renommer se fait dans la fiche), pas de geste de glissement latéral (archiver : V2-04 ; générer reste un bouton de l'écran « Module »). Le 25 novembre, après l'essai sur le téléphone, le glisser-déposer standard (trou peu visible, fond blanc sous la carte) a été remplacé par la carte marine transparente et la ligne de dépôt.
 
 ---
 
