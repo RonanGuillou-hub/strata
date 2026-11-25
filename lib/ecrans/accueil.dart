@@ -1,20 +1,32 @@
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../donnees/cle_acces.dart';
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
+import '../donnees/depot_parametres.dart';
+import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'modules_du_cours.dart';
 import 'nouveau_cours.dart';
+import 'parametres.dart';
 
 /// Écran 1, Accueil : la liste des cours et le bouton « + » pour en ajouter un (US-01, EF-01) ;
-/// toucher un cours ouvre ses modules (US-02).
+/// toucher un cours ouvre ses modules (US-02) ; la roue dentée ouvre les paramètres (US-21).
 /// Les cartes du jour et le prochain cap de chaque cours viendront avec US-18 (EF-22).
 class EcranAccueil extends StatefulWidget {
-  const EcranAccueil({super.key, required this.depotCours, required this.depotModules});
+  const EcranAccueil({
+    super.key,
+    required this.depotCours,
+    required this.depotModules,
+    required this.depotCle,
+    required this.depotParametres,
+  });
 
   final DepotCours depotCours;
   final DepotModules depotModules;
+  final DepotCle depotCle;
+  final DepotParametres depotParametres;
 
   @override
   State<EcranAccueil> createState() => _EtatAccueil();
@@ -46,14 +58,21 @@ class _EtatAccueil extends State<EcranAccueil> {
     ),
   );
 
+  Future<void> _parametres() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EcranParametres(depotCle: widget.depotCle, depotParametres: widget.depotParametres),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => VueAccueil(cours: _cours, ajouter: _ajouter, ouvrir: _ouvrir);
+  Widget build(BuildContext context) =>
+      VueAccueil(cours: _cours, ajouter: _ajouter, ouvrir: _ouvrir, parametres: _parametres);
 }
 
 /// Ce que montre l'accueil, sans accès à la base (sert aussi aux aperçus dans VS Code).
 /// [cours] vaut null pendant le chargement.
 class VueAccueil extends StatelessWidget {
-  const VueAccueil({super.key, required this.cours, required this.ajouter, this.ouvrir});
+  const VueAccueil({super.key, required this.cours, required this.ajouter, this.ouvrir, this.parametres});
 
   final List<Cours>? cours;
   final VoidCallback ajouter;
@@ -61,16 +80,34 @@ class VueAccueil extends StatelessWidget {
   /// Ouvre les modules d'un cours ; absent dans les aperçus.
   final void Function(Cours)? ouvrir;
 
+  /// Ouvre les paramètres ; absent dans les aperçus.
+  final VoidCallback? parametres;
+
   @override
   Widget build(BuildContext context) {
     final liste = cours;
     return Scaffold(
       body: SafeArea(
-        child: liste == null
-            ? const SizedBox.shrink()
-            : liste.isEmpty
-            ? const _Bienvenue()
-            : _ListeCours(cours: liste, ouvrir: ouvrir),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: liste == null
+                  ? const SizedBox.shrink()
+                  : liste.isEmpty
+                  ? const _Bienvenue()
+                  : _ListeCours(cours: liste, ouvrir: ouvrir),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                onPressed: parametres,
+                tooltip: 'Paramètres',
+                icon: const Icon(Icons.settings_outlined, color: CouleursStrata.marine),
+              ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: ajouter,

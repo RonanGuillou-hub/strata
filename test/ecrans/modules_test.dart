@@ -53,6 +53,23 @@ void main() {
     for (final l in tester.widgetList<LigneModule>(find.byType(LigneModule))) l.module.nom,
   ];
 
+  testWidgets('US-21 CA-7 : la fenêtre « Nouveau module » suit la charte : « Annuler » à contour, « Créer » plein', (
+    tester,
+  ) async {
+    await ouvrirPython(tester);
+    await tester.tap(find.byTooltip('Ajouter un module'));
+    await tester.pumpAndSettle();
+    expect(tester.widget(bouton('Annuler')), isA<OutlinedButton>());
+    expect(tester.widget(bouton('Créer')), isA<FilledButton>());
+    for (final libelle in ['Annuler', 'Créer']) {
+      expect(
+        find.descendant(of: bouton(libelle), matching: find.byType(Icon)),
+        findsOneWidget,
+        reason: libelle,
+      );
+    }
+  });
+
   testWidgets('US-02 CA-6 : toucher un cours ouvre ses modules, toucher un module ouvre sa fiche', (tester) async {
     await creer(['Bases']);
     await ouvrirPython(tester);
@@ -76,13 +93,13 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'bases');
     await tester.pump();
-    await tester.tap(find.widgetWithText(TextButton, 'Créer'));
+    await tester.tap(bouton('Créer'));
     await attendreBase(tester);
     expect(find.text('Un module porte déjà ce nom dans ce cours.'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Fonctions');
     await tester.pump();
-    await tester.tap(find.widgetWithText(TextButton, 'Créer'));
+    await tester.tap(bouton('Créer'));
     await attendreBase(tester);
     expect(find.text('Nouveau module'), findsNothing);
     expect(nomsAffiches(tester), ['Bases', 'Fonctions']);
@@ -96,7 +113,7 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+    await tester.tap(bouton('Enregistrer'));
     await attendreBase(tester);
     expect(find.byType(EcranFicheModule), findsNothing, reason: 'retour à la liste');
     expect(nomsAffiches(tester), ['Les bases']);

@@ -8,6 +8,7 @@ import '../donnees/depot_modules.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'fiche_module.dart';
+import 'notification.dart';
 
 /// Écran 2, Modules du cours : les modules dans l'ordre d'étude (US-02, EF-02), selon la maquette validée
 /// le 24 novembre 2026. La rétention de chaque module (EF-21) viendra avec la story qui la calcule.
@@ -62,7 +63,7 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
     try {
       await widget.depotModules.deplacer(module.id, place);
     } on PlaceInterdite catch (refus) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(refus.toString())));
+      if (mounted) signaler(context, refus.toString(), nature: NatureNotification.avertissement);
     }
     await _charger();
   }
@@ -469,8 +470,16 @@ class _EtatNouveauModule extends State<_NouveauModule> {
         onChanged: (_) => setState(() => _erreur = null),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annuler')),
-        TextButton(onPressed: rempli && !_enCours ? _creer : null, child: const Text('Créer')),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).pop(false),
+          icon: const Icon(Icons.close),
+          label: const Text('Annuler'),
+        ),
+        FilledButton.icon(
+          onPressed: rempli && !_enCours ? _creer : null,
+          icon: const Icon(Icons.add),
+          label: const Text('Créer'),
+        ),
       ],
     );
   }
