@@ -54,6 +54,12 @@ class _EtatFicheModule extends State<EcranFicheModule> {
                   TextField(
                     controller: _nom,
                     textCapitalization: TextCapitalization.sentences,
+                    // La touche du clavier enregistre le nom (ENF-05). Pas de curseur placé d'office : la fiche
+                    // deviendra la page du module (US-03), le clavier ne doit pas s'ouvrir à chaque visite.
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {
+                      if (_aEnregistrer && !_enCours) _enregistrer();
+                    },
                     decoration: InputDecoration(labelText: 'Nom du module', errorText: _erreur, errorMaxLines: 2),
                     onChanged: (_) => setState(() => _erreur = null),
                   ),

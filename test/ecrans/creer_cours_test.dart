@@ -28,6 +28,33 @@ void main() {
   Finder champ(String libelle) => find.widgetWithText(TextField, libelle);
   ButtonStyleButton boutonCreer(WidgetTester tester) => tester.widget<ButtonStyleButton>(bouton('Créer'));
 
+  /// Le champ qui a le curseur.
+  bool aLeCurseur(WidgetTester tester, String libelle) => tester
+      .widget<EditableText>(find.descendant(of: champ(libelle), matching: find.byType(EditableText)))
+      .focusNode
+      .hasFocus;
+
+  testWidgets('US-01 ENF-05 : la touche du clavier passe au champ suivant, puis crée le cours sur le dernier', (
+    tester,
+  ) async {
+    await lancer(tester);
+    await tester.tap(find.byTooltip('Ajouter un cours'));
+    await tester.pumpAndSettle();
+    expect(aLeCurseur(tester, 'Nom du cours'), isTrue, reason: 'curseur placé à l’ouverture');
+
+    await tester.enterText(champ('Nom du cours'), 'Python');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(aLeCurseur(tester, 'Description (facultatif)'), isTrue);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(aLeCurseur(tester, 'Origine (facultatif)'), isTrue);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+    expect(find.byType(EcranNouveauCours), findsNothing, reason: 'cours créé sans toucher « Créer »');
+    expect((await depot.lister()).map((c) => c.nom), ['Python']);
+  });
+
   testWidgets('US-01 CA-1 : au premier lancement, l’accueil invite à créer un premier cours', (tester) async {
     await lancer(tester);
     expect(find.text('Créez votre premier cours avec le bouton « + ».'), findsOneWidget);

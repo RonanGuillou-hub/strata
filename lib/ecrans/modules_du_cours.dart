@@ -461,6 +461,11 @@ class _EtatNouveauModule extends State<_NouveauModule> {
         controller: _nom,
         autofocus: true,
         textCapitalization: TextCapitalization.sentences,
+        // La touche du clavier crée le module (ENF-05).
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) {
+          if (_nom.text.trim().isNotEmpty && !_enCours) _creer();
+        },
         decoration: InputDecoration(
           labelText: 'Nom du module',
           helperText: 'Il s’ajoute à la fin de la liste.',
