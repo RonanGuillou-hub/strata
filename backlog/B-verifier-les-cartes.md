@@ -6,12 +6,12 @@ Cahier des charges, section 3.2. Exigences EF-06 à EF-13 et EF-29, règles RG-1
 
 ## US-07 Vérifier les cartes une par une
 Épic B · Tranche 1 · Taille M
-Exigences : EF-06, EF-07, EF-08, EF-11, EF-12, EF-29, ENF-01, ENF-03 · Règles : RG-02, RG-03, RG-15 à RG-19, RG-47, RG-48 · Écran : 4. Vérification · Dépend de : US-05
+Exigences : EF-06, EF-07, EF-08, EF-11, EF-12, EF-29, ENF-01, ENF-03, ENF-05 · Règles : RG-02, RG-03, RG-15 à RG-19, RG-47, RG-48 · Écran : 4. Vérification · Dépend de : US-05
 
 En tant qu'auteur, je veux examiner chaque carte générée et l'accepter ou la rejeter avec un motif, afin que seules des cartes justes entrent en révision.
 
 **Critères d'acceptation**
-1. Étant donné un module « généré », quand j'appuie sur « Vérifier les cartes », alors la première carte à vérifier s'affiche en entier (question, réponse et, pour un QCM, les choix proposés, son palier et son éclaircissement), avec à côté la section de la ressource d'où elle vient.
+1. Étant donné un module « généré », quand j'appuie sur « Vérifier les cartes », alors la première carte à vérifier s'affiche en entier (question, réponse et, pour un QCM, les choix proposés, son palier, écrit en toutes lettres, et son éclaircissement), avec, sur le même écran, la section de la ressource d'où elle vient.
 2. Étant donné une carte affichée, quand j'appuie sur « Accepter », alors la décision est enregistrée aussitôt, et la carte suivante s'affiche.
 3. Étant donné une carte affichée, quand j'appuie sur « Rejeter », alors je dois choisir un motif parmi « fausse », « hors sujet », « en double » et « mal formulée ». La carte n'est rejetée qu'une fois le motif choisi.
 4. Étant donné la vérification en cours, quand je regarde l'écran, alors l'avancement s'affiche (par exemple « 12 cartes vérifiées sur 28 »).
@@ -19,19 +19,25 @@ En tant qu'auteur, je veux examiner chaque carte générée et l'accepter ou la 
 6. Étant donné une vérification interrompue (je quitte l'écran ou l'application se ferme), quand je reprends, alors elle repart à la première carte non vérifiée, et les décisions déjà prises sont conservées.
 7. Étant donné le téléphone sans connexion, quand je vérifie des cartes, alors tout fonctionne (ENF-01).
 8. Étant donné une carte affichée, quand j'appuie sur « Corriger le palier » et choisis un autre palier, alors la correction est enregistrée à part, le palier proposé est gardé, et la carte affiche le palier corrigé. Tant que le module n'est pas validé, je peux encore le changer (RG-47).
+9. Étant donné une carte affichée, quand je regarde l'écran, alors « Accepter » et « Rejeter » sont fixés en bas, à portée du pouce ; « Rejeter » ouvre un volet avec les quatre motifs, et un seul appui sur un motif rejette la carte ; après chaque décision, un bandeau la rappelle (par exemple « Carte rejetée : hors sujet »).
+10. Étant donné une carte affichée, quand je la balaie vers la droite au-delà d'un tiers de l'écran, alors elle est acceptée ; vers la gauche, le volet des motifs s'ouvre, et le fermer sans choisir ramène la carte. En deçà du seuil, la carte revient à sa place. Pendant le geste, la carte s'incline et un repère avec une icône et un mot (« Accepter », « Rejeter ») apparaît ; les boutons restent toujours disponibles.
+
+Remarque : sur un téléphone, la section ne peut pas être « à côté » de la carte (EF-06) : la maquette choisit entre la section repliée sous la carte et un onglet « Carte | Section ». Le balayage part du milieu de la carte, pour ne pas se confondre avec le geste de retour d'Android, qui part des bords ; un extrait de code passe à la ligne au lieu de défiler de côté. Variantes de la maquette : boutons seuls, ou boutons et balayage, essayée sur le téléphone avant le choix.
 
 ---
 
 ## US-08 Annuler la dernière décision
-Épic B · Tranche 2 · Taille S
+Épic B · Tranche 1 · Taille S
 Exigences : EF-09 · Règles : RG-20 · Écran : 4. Vérification · Dépend de : US-07
 
 En tant qu'auteur, je veux annuler en un geste ma dernière décision, afin de corriger tout de suite une erreur de doigt.
 
 **Critères d'acceptation**
-1. Étant donné une décision qui vient d'être prise, quand j'appuie sur « Annuler la dernière décision », alors la carte revient à l'écran, à vérifier, et l'avancement recule d'une carte.
+1. Étant donné une décision qui vient d'être prise, quand j'appuie sur « Annuler » dans le bandeau qui la rappelle, ou sur « Annuler la dernière décision », alors la carte revient à l'écran, à vérifier, et l'avancement recule d'une carte.
 2. Étant donné une carte rejetée puis remise à vérifier par l'annulation, quand je l'accepte, alors son motif de rejet est effacé.
 3. Étant donné un module validé, quand j'ouvre l'écran, alors l'annulation n'est plus possible.
+
+Remarque : avancée de la tranche 2 au sprint 2 (décision de l'utilisateur, 25 novembre 2026) : sans elle, une erreur de doigt ou un balayage involontaire ne se corrigerait pas avant US-09 (sprint 4), et deviendrait définitive à la validation.
 
 ---
 
@@ -51,14 +57,16 @@ En tant qu'auteur, je veux voir toutes les cartes d'un module avec leur décisio
 
 ## US-10 Relire le récapitulatif et valider le module
 Épic B · Tranche 1 · Taille M
-Exigences : EF-13 · Règles : RG-20 à RG-23, RG-40 · Écran : 4. Vérification · Dépend de : US-07
+Exigences : EF-13, ENF-03, ENF-05 · Règles : RG-20 à RG-23, RG-40 · Écran : 4. Vérification · Dépend de : US-07
 
 En tant qu'auteur, je veux relire le récapitulatif de mes décisions puis valider le module, afin de faire entrer ses cartes acceptées en révision.
 
 **Critères d'acceptation**
 1. Étant donné toutes les cartes du module vérifiées, quand la dernière décision est prise, alors le récapitulatif s'affiche (par exemple « 28 cartes : 24 acceptées, 4 rejetées ») avec le bouton « Valider le module ».
 2. Étant donné des cartes encore à vérifier, quand je cherche à valider, alors la validation n'est pas possible.
-3. Étant donné le récapitulatif, quand je confirme la validation, alors le module passe à « validé », ses cartes acceptées deviennent des cartes actives, et les décisions deviennent définitives.
+3. Étant donné le récapitulatif, quand j'appuie sur « Valider le module », alors une fenêtre prévient que les décisions deviendront définitives ; quand je confirme, le module passe à « validé », ses cartes acceptées deviennent des cartes actives, et les décisions deviennent définitives.
 4. Étant donné un module validé, quand on calcule la fiabilité des cartes (C2), alors elle vaut cartes acceptées ÷ cartes vérifiées (RG-22).
 5. Étant donné un module dont toutes les cartes sont rejetées, quand je le valide, alors il porte la mention « sans carte » et ne bloque pas le module suivant (RG-23).
 6. Étant donné un module déjà débloqué mais pas encore validé, quand je le valide, alors ses cartes actives peuvent entrer dans les séances suivantes (RG-40).
+7. Étant donné la validation confirmée, quand elle se termine, alors je reviens à la fiche du module, un bandeau annonce « Module validé : N cartes actives », et sa bande passe au vert.
+8. Étant donné un module dont toutes les cartes sont vérifiées mais qui n'est pas validé, quand j'appuie sur « Vérifier les cartes », alors le récapitulatif s'affiche directement.
