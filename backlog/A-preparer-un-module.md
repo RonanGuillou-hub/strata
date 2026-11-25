@@ -36,6 +36,8 @@ En tant qu'auteur, je veux créer les modules de mon cours dans l'ordre où je l
 
 Maquette validée par l'utilisateur le 24 novembre 2026 (version 5), après quatre tours : pas de numéro d'ordre ni de texte sur le bouton « + », pas de mode « Réorganiser » ni de menu sur la ligne (renommer se fait dans la fiche), pas de geste de glissement latéral (archiver : V2-04 ; générer reste un bouton de l'écran « Module »). Le 25 novembre, après l'essai sur le téléphone, le glisser-déposer standard (trou peu visible, fond blanc sous la carte) a été remplacé par la carte marine transparente et la ligne de dépôt.
 
+Remarque : depuis US-24 (backlog 2.1), « Créer » ouvre l'assistant de création au lieu de revenir à la liste des modules.
+
 ---
 
 ## US-03 Ajouter une ressource à un module
@@ -54,9 +56,11 @@ En tant qu'auteur, je veux ajouter à un module un PDF ou un notebook choisi dan
 7. Étant donné un PDF sans texte exploitable (scanné, ou imprimé sous forme d'image), quand je le choisis, alors l'ajout est refusé ; le message dit pourquoi et conseille le notebook, ou un PDF enregistré depuis la page web.
 8. Étant donné un fichier déjà présent dans le module (même nom de fichier), quand je le choisis, alors l'ajout est refusé avec le message « Ce fichier est déjà dans ce module » (RG-52).
 9. Étant donné que je ferme le sélecteur sans rien choisir, alors le module reste inchangé, sans message.
-10. Étant donné un module, quand je l'ouvre, alors je vois la liste de ses ressources, avec leur titre et leur type, et un bloc « Informations » en lecture seule : état de préparation avec une pastille de la couleur de sa bande, progression avec son icône, dates qui existent (création, déblocage, validation, première maîtrise) et nombre de cartes (EF-04).
+10. Étant donné un module, quand je l'ouvre, alors je vois la liste de ses ressources, avec leur titre et leur type, et un bloc « Informations » en lecture seule : état de préparation et état de progression en étiquettes d'état (fond pâle, coins presque carrés, pour ne pas ressembler à des boutons ; pastille de la couleur de la bande pour la préparation, icône de la liste pour la progression), dates qui existent (création, déblocage, validation, première maîtrise) et nombre de cartes (EF-04).
 11. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors « Ajouter » n'apparaît pas (RG-06).
 12. Étant donné un PDF d'une dizaine de pages, quand je l'ajoute sur le Galaxy A55, alors sa lecture prend moins de 5 secondes (ENF-04) ; le temps mesuré est noté dans le classeur des sprints.
+13. Étant donné un fichier refusé (CA-6 à CA-8), quand le refus s'affiche, alors il prend place dans la liste des ressources, sous la dernière, au format d'une ressource, en rouge clair, avec son explication ; une croix l'efface.
+14. Étant donné la fiche du module, quand elle s'affiche, alors ses actions sont dans une barre fixée en bas de l'écran, sur une seule ligne : un seul bouton plein (« Ajouter » tant qu'il n'y a pas de ressource, puis « Générer »), les autres à contour.
 
 Remarque : le fichier est lu et découpé au moment de l'ajout (T-06, T-07), le texte et les sections sont enregistrés dans les tables `ressource` et `section` ; règles de découpage dans `docs/spikes/T-07-pdf.md`. La liste des ressources (ancien US-04 CA-1) est montrée dès cette story, pour que l'auteur voie le résultat de l'ajout (grille d'ergonomie, point 3). La reconnaissance du texte d'un PDF scanné ou d'une image reste pour plus tard (V2-09).
 
@@ -69,10 +73,10 @@ Exigences : EF-04 · Règles : RG-05, RG-06 · Écran : 3. Module · Dépend de 
 En tant qu'auteur, je veux retirer une ressource d'un module, afin de corriger une erreur avant la génération.
 
 **Critères d'acceptation**
-1. Étant donné un module « en préparation », quand je retire une ressource, alors elle disparaît de la liste, avec ses sections, et n'est pas utilisée pour la génération.
-2. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors le bouton « Retirer » n'apparaît pas.
+1. Étant donné un module « en préparation », quand j'appuie sur la poubelle d'une ressource, alors elle disparaît de la liste, avec ses sections, et n'est pas utilisée pour la génération.
+2. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors la poubelle n'apparaît pas.
 
-Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien critère 1 d'US-04 y est passé (backlog 2.0).
+Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien critère 1 d'US-04 y est passé (backlog 2.0). Le retrait se fait par une poubelle sans libellé au bout de la ligne, étiquetée « Retirer » pour les lecteurs d'écran (maquette de l'écran Module, 25 novembre 2026).
 
 ---
 
@@ -91,9 +95,9 @@ En tant qu'auteur, je veux lancer la génération des cartes d'un module, afin d
 6. Étant donné une absence de connexion, un service indisponible, ou une clé absente ou refusée, quand je lance la génération, alors un message clair l'explique, et le module reste « en préparation ». Sans clé, le message renvoie vers les paramètres.
 7. Étant donné une génération interrompue (application fermée), quand je rouvre le module, alors les cartes déjà produites sont effacées, et le module est « en préparation », prêt à relancer.
 8. Étant donné une carte générée qui échoue à un contrôle automatique (QCM sans quatre propositions ou dont la réponse n'est pas l'une d'elles, section inconnue), quand la génération se termine, alors elle est écartée avant la vérification. Si toutes les cartes sont écartées, la génération échoue avec un message qui l'explique, et le module reste « en préparation ».
-9. Étant donné un module prêt à générer, quand j'appuie sur « Générer les cartes », alors une fenêtre prévient : « Après la génération, les ressources de ce module ne pourront plus changer » ; « Générer » lance la génération, « Annuler » ne change rien (RG-06).
+9. Étant donné un module prêt à générer, quand j'appuie sur « Générer » dans la fiche du module, alors une fenêtre prévient : « Après la génération, les ressources de ce module ne pourront plus changer » ; « Générer » lance la génération, « Annuler » ne change rien, et le voile couvre tout l'écran (RG-06). Dans l'assistant de création, c'est l'étape 2 qui porte cet avertissement, sans fenêtre (US-24).
 10. Étant donné une génération en cours, quand j'appuie sur « Arrêter », alors elle s'interrompt, les cartes déjà produites sont effacées et le module reste « en préparation », prêt à relancer (RG-53).
-11. Étant donné une génération en cours, quand je quitte l'écran du module, alors elle continue : la ligne du module affiche « Génération en cours », et l'écran du module montre l'étape en cours quand j'y reviens.
+11. Étant donné une génération en cours, quand je quitte l'écran du module ou l'assistant de création, alors elle continue : la ligne du module affiche « Génération en cours », et l'écran du module montre l'étape en cours quand j'y reviens.
 
 Remarque : enseignements de T-09 (`docs/spikes/T-09-consigne.md`). Les colonnes `palier`, `palier_corrige` et `eclaircissement` de la table `carte` arrivent par une mise à jour du schéma (T-04 CA-4), puis `docs/donnees.json` est réexporté du cahier des charges 0.24. La génération envoie la consigne en vigueur, la liste des motifs de rejet, les leçons des modules vérifiés (US-06), le plafond et les sections. Une réponse du service en plusieurs morceaux (réflexion, puis texte) ne garde que le texte ; un libellé « En savoir plus : » répété en tête de l'éclaircissement est retiré ; après une limite de débit (erreur 429), l'application réessaie. La génération appelle le service du fournisseur de la clé enregistrée, Claude ou Mistral (US-21), par le point d'accès unique (DT-07). Les tests automatiques passent par un faux service ; avant de déclarer la story terminée, une génération réelle est essayée sur le téléphone avec la clé de l'utilisateur (environ 0,10 $). Le choix entre une attente qui occupe l'écran et une génération suivie depuis la liste des modules se fait sur les deux variantes de la maquette.
 
@@ -111,3 +115,23 @@ En tant qu'auteur, je veux que la génération apprenne de mes rejets et écarte
 3. Étant donné une carte écartée comme doublon, quand on consulte la génération, alors elle est enregistrée comme écartée, et elle n'apparaît pas dans les cartes à vérifier.
 
 Remarque : cette story vient du même besoin que US-05 (EF-05), coupé en deux. La génération de base apporte déjà de la valeur ; l'apprentissage des rejets et le tri des doublons l'améliorent ensuite.
+
+---
+
+## US-24 Être guidé pour préparer un nouveau module
+Épic A · Tranche 1 · Taille S
+Exigences : EF-30, ENF-05 · Écran : 3. Module (assistant de création) · Dépend de : US-03, US-05, US-07
+
+En tant qu'auteur, je veux être guidé pas à pas quand je prépare un nouveau module, afin d'aller de mes ressources à des cartes vérifiées sans me perdre.
+
+**Critères d'acceptation**
+1. Étant donné la fenêtre « Nouveau module » (US-02), quand j'appuie sur « Créer », alors l'assistant de création s'ouvre à l'étape 1 « Ajout des ressources », avec en tête une jauge « Étape 1 sur 3 ».
+2. Étant donné l'étape 1, quand je regarde l'écran, alors les boutons ronds « PDF » et « Notebook » sont visibles d'emblée, sans volet ; les ressources ajoutées et les refus s'affichent comme dans la fiche du module (US-03) ; « Suivant » s'allume dès la première ressource.
+3. Étant donné l'étape 2 « Génération des cartes », quand elle s'affiche, alors elle prévient que les ressources seront figées et récapitule les ressources, les sections, le plafond et la durée ; « Générer » lance la génération, « Retour » revient à l'étape 1 (US-05).
+4. Étant donné une génération réussie, quand elle se termine, alors l'assistant passe à l'étape 3 « Vérification des cartes », qui annonce le nombre de cartes à vérifier ; « Commencer » ouvre la vérification (US-07), qui garde la jauge.
+5. Étant donné la vérification terminée et le module validé (US-10), quand la validation se termine, alors l'assistant se ferme sur la fiche du module.
+6. Étant donné une étape de l'assistant, quand j'appuie sur « Plus tard » ou sur la croix, alors l'assistant se ferme : sur la liste des modules à l'étape 1, sur la fiche du module ensuite ; une génération en cours continue.
+7. Étant donné un module déjà créé, quand je l'ouvre plus tard, alors c'est la fiche du module qui s'ouvre, jamais l'assistant.
+8. Étant donné l'assistant, quand j'appuie sur le retour d'Android, alors il revient à l'étape précédente, ou ferme l'assistant à l'étape 1.
+
+Remarque : idée de l'utilisateur à la maquette de l'écran Module (25 novembre 2026) : la fiche sert à rouvrir et modifier un module, l'assistant à la première préparation. L'assistant reprend les composants de la fiche (lignes de ressource, refus, avancement de la génération, barre d'action fixée en bas) : un seul jeu à coder et à tester.

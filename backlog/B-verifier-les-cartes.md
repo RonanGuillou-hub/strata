@@ -21,6 +21,7 @@ En tant qu'auteur, je veux examiner chaque carte générée et l'accepter ou la 
 8. Étant donné une carte affichée, quand j'appuie sur « Corriger le palier » et choisis un autre palier, alors la correction est enregistrée à part, le palier proposé est gardé, et la carte affiche le palier corrigé. Tant que le module n'est pas validé, je peux encore le changer (RG-47).
 9. Étant donné une carte affichée, quand je regarde l'écran, alors « Accepter » et « Rejeter » sont fixés en bas, à portée du pouce ; « Rejeter » ouvre un volet avec les quatre motifs, et un seul appui sur un motif rejette la carte ; après chaque décision, un bandeau la rappelle (par exemple « Carte rejetée : hors sujet »).
 10. Étant donné une carte affichée, quand je la balaie vers la droite au-delà d'un tiers de l'écran, alors elle est acceptée ; vers la gauche, le volet des motifs s'ouvre, et le fermer sans choisir ramène la carte. En deçà du seuil, la carte revient à sa place. Pendant le geste, la carte s'incline et un repère avec une icône et un mot (« Accepter », « Rejeter ») apparaît ; les boutons restent toujours disponibles.
+11. Étant donné la vérification ouverte par l'assistant de création (US-24), quand elle s'affiche, alors la jauge « Étape 3 sur 3 » reste en tête de l'écran ; ouverte depuis la fiche du module, elle n'a pas de jauge.
 
 Remarque : sur un téléphone, la section ne peut pas être « à côté » de la carte (EF-06) : la maquette choisit entre la section repliée sous la carte et un onglet « Carte | Section ». Le balayage part du milieu de la carte, pour ne pas se confondre avec le geste de retour d'Android, qui part des bords ; un extrait de code passe à la ligne au lieu de défiler de côté. Variantes de la maquette : boutons seuls, ou boutons et balayage, essayée sur le téléphone avant le choix.
 
@@ -57,7 +58,7 @@ En tant qu'auteur, je veux voir toutes les cartes d'un module avec leur décisio
 
 ## US-10 Relire le récapitulatif et valider le module
 Épic B · Tranche 1 · Taille M
-Exigences : EF-13, ENF-03, ENF-05 · Règles : RG-20 à RG-23, RG-40 · Écran : 4. Vérification · Dépend de : US-07
+Exigences : EF-13, ENF-03, ENF-05 · Règles : RG-20 à RG-23, RG-40 · Écran : 4. Vérification, 3. Module · Dépend de : US-07
 
 En tant qu'auteur, je veux relire le récapitulatif de mes décisions puis valider le module, afin de faire entrer ses cartes acceptées en révision.
 
@@ -70,3 +71,4 @@ En tant qu'auteur, je veux relire le récapitulatif de mes décisions puis valid
 6. Étant donné un module déjà débloqué mais pas encore validé, quand je le valide, alors ses cartes actives peuvent entrer dans les séances suivantes (RG-40).
 7. Étant donné la validation confirmée, quand elle se termine, alors je reviens à la fiche du module, un bandeau annonce « Module validé : N cartes actives », et sa bande passe au vert.
 8. Étant donné un module dont toutes les cartes sont vérifiées mais qui n'est pas validé, quand j'appuie sur « Vérifier les cartes », alors le récapitulatif s'affiche directement.
+9. Étant donné un module validé, quand j'ouvre sa fiche, alors un bloc « Fiabilité des cartes » montre les cartes acceptées sur les cartes vérifiées, avec le pourcentage (par exemple « 24 sur 28 · 86 % », RG-22).
