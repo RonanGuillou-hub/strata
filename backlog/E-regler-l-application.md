@@ -11,12 +11,15 @@ Exigences : EF-25, EF-27, ENF-02 · Règles : RG-42, RG-43 · Décisions : DT-07
 En tant qu'auteur, je veux saisir ma clé d'accès au service d'intelligence artificielle et savoir tout de suite si elle fonctionne, afin de pouvoir générer des cartes.
 
 **Critères d'acceptation**
-1. Étant donné l'écran Paramètres, quand je saisis une clé et que je l'enregistre, alors l'application la vérifie auprès du service, puis la conserve dans le coffre sécurisé d'Android, pas dans la base de données (DT-12).
-2. Étant donné une clé enregistrée, quand j'ouvre les paramètres, alors seuls ses derniers caractères sont visibles (RG-42).
-3. Étant donné une clé refusée par le service, quand je l'enregistre, alors l'application le signale, et l'ancienne clé, s'il y en avait une, reste en place.
-4. Étant donné le téléphone sans connexion, quand j'enregistre une clé, alors elle est enregistrée sans vérification, et l'application le signale.
+1. Étant donné l'écran Paramètres, ouvert par la roue dentée de l'accueil, quand je colle une clé et que je l'enregistre, alors l'application reconnaît son fournisseur (Claude si la clé commence par « sk-ant- », sinon Mistral), la vérifie auprès de lui par un appel gratuit (la liste de ses modèles), puis la conserve avec son fournisseur dans le coffre sécurisé d'Android, pas dans la base de données (DT-12).
+2. Étant donné une clé enregistrée, quand j'ouvre les paramètres, alors son cadre montre le fournisseur, seuls les 4 derniers caractères de la clé (RG-42) et l'état de la vérification : vérifiée avec sa date, non vérifiée, ou refusée.
+3. Étant donné une clé refusée par le service, quand je l'enregistre, alors l'application le signale (« Ni Claude ni Mistral n'accepte cette clé »), et l'ancienne clé, s'il y en avait une, reste en place.
+4. Étant donné le téléphone sans connexion ou le service injoignable, quand j'enregistre une clé, alors elle est enregistrée « non vérifiée », et l'application le signale ; elle est vérifiée de nouveau à chaque ouverture des paramètres. Le champ `cle_verifiee` des paramètres suit l'état de la vérification.
 5. Étant donné une clé enregistrée, quand je la remplace par une nouvelle clé valide, alors seule la nouvelle est conservée.
-6. Étant donné aucune clé enregistrée, quand je vérifie des cartes ou que je révise, alors tout fonctionne (RG-43).
+6. Étant donné aucune clé enregistrée, quand j'utilise l'application, alors rien ne me la demande, et vérifier des cartes ou réviser fonctionne (RG-43).
+7. Étant donné l'écran Paramètres, quand il s'affiche, alors chaque réglage est un cadre sans bouton ; un crayon signale ceux qu'on peut modifier. Un appui ouvre le cadre sur place, un seul à la fois : le curseur va dans son champ, et ses boutons apparaissent, selon la charte (une icône et un libellé d'un mot ; « Enregistrer » plein marine, « Annuler » à contour marine). Pour la clé, le cadre ouvert montre le lien « Où trouver ma clé ? » au-dessus du champ, qui dit où créer une clé chez chaque service. Le plafond de cartes par module (30 au départ) est affiché dans son cadre, en lecture seule jusqu'à US-22.
+
+Maquette validée par l'utilisateur le 25 novembre 2026 (version 7, après l'essai de la version 4 sur le téléphone : un cadre clair par réglage, actions seulement sur le réglage ouvert, ouverture par un simple appui plutôt qu'un double appui, peu repérable et gênant pour l'accessibilité, revérification automatique au lieu d'un bouton « Vérifier »). Version 4 : champ neutre « Collez votre clé d'API IA » ; fournisseur reconnu d'après la clé, affiché sur la carte ; deux services reconnus, Claude et Mistral (DT-07), sans choix du service à l'écran ; pas de bouton pour retirer la clé (on la remplace). La charte des boutons vaut pour toute l'application : la fenêtre « Nouveau module » (US-02) y est mise en conformité.
 
 ---
 
