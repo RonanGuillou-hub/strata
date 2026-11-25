@@ -13,7 +13,7 @@ import '../aides/cle.dart';
 import '../aides/ecrans.dart';
 
 const cleClaude = 'sk-ant-api03-essai-0000-AB12';
-const cleMistral = 'essaiMistral000000000000000CD34';
+const cleMistral = 'mstrl_essai000000000000000CD34';
 
 void main() {
   sqfliteFfiInit();
@@ -44,6 +44,25 @@ void main() {
     await tester.tap(find.byTooltip('Enregistrer'));
     await attendreBase(tester);
   }
+
+  testWidgets('US-21 ENF-05 : la touche « Valider » du clavier enregistre la clé', (tester) async {
+    await ouvrirParametres(tester);
+    await tester.enterText(find.byType(TextField), cleClaude);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+    expect(find.text('Claude · Anthropic'), findsOneWidget);
+  });
+
+  testWidgets('US-22 ENF-05 : la touche « Valider » du clavier enregistre le plafond', (tester) async {
+    await ouvrirParametres(tester);
+    final cadre = find.byKey(const ValueKey('cadre-plafond'));
+    await tester.tap(cadre);
+    await tester.pump();
+    await tester.enterText(find.descendant(of: cadre, matching: find.byType(TextField)), '25');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+    expect((await base.query('parametres')).single['plafond_cartes'], 25);
+  });
 
   /// Le cadre de la clé : un appui l'ouvre pour la remplacer.
   Finder cadreCle() => find.byKey(const ValueKey('cadre-cle'));
@@ -96,7 +115,7 @@ void main() {
     await ouvrirParametres(tester);
     expect(find.text('Mistral AI'), findsOneWidget);
     expect(find.text('•••• •••• CD34'), findsOneWidget);
-    expect(find.textContaining('essaiMistral'), findsNothing, reason: 'jamais la clé en entier');
+    expect(find.textContaining('mstrl_essai'), findsNothing, reason: 'jamais la clé en entier');
   });
 
   testWidgets('US-21 CA-3 : une clé refusée est signalée, l’ancienne reste en place', (tester) async {
@@ -108,13 +127,32 @@ void main() {
     expect(find.text('Remplacer la clé •••• AB12'), findsOneWidget);
 
     await saisirEtEnregistrer(tester, cleMistral);
-    expect(find.textContaining('Ni Claude ni Mistral n’accepte cette clé.'), findsOneWidget);
+    expect(find.textContaining('Mistral refuse cette clé.'), findsOneWidget);
     expect(find.textContaining('(•••• AB12) reste en place'), findsOneWidget, reason: 'rappel de la clé actuelle');
 
     await tester.tap(find.byTooltip('Annuler'));
     await tester.pump();
     expect(find.text('•••• •••• AB12'), findsOneWidget, reason: 'retour au cadre de l’ancienne clé');
     expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('US-21 CA-3 : une clé sans préfixe connu est refusée, avec les deux préfixes attendus', (tester) async {
+    await ouvrirParametres(tester);
+    await saisirEtEnregistrer(tester, 'sk-proj-essai-0000');
+    expect(
+      find.text('Clé non reconnue : une clé Claude commence par « sk-ant- », une clé Mistral par « mstrl_ ».'),
+      findsOneWidget,
+    );
+    expect(service.appels, isEmpty);
+    expect(coffre.contenu, isEmpty);
+  });
+
+  testWidgets('US-21 CA-2 : une clé Mistral est reconnue d’après la clé, même sans connexion', (tester) async {
+    service.reponse = ReponseService.injoignable;
+    await depot().enregistrer(cleMistral);
+    await ouvrirParametres(tester);
+    expect(find.text('Mistral AI'), findsOneWidget);
+    expect(find.text('reconnu d’après la clé (mstrl_…)'), findsOneWidget);
   });
 
   testWidgets('US-21 CA-4 : sans connexion, la clé est enregistrée non vérifiée, puis revérifiée à la réouverture', (

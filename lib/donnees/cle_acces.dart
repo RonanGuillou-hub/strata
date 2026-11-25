@@ -12,18 +12,27 @@ import 'schema.dart' show maintenant;
 
 /// Services d'IA reconnus en v1 (DT-07).
 enum Fournisseur {
-  claude('claude', 'Claude · Anthropic'),
-  mistral('mistral', 'Mistral AI');
+  claude('claude', 'Claude · Anthropic', 'Claude', 'sk-ant-'),
+  mistral('mistral', 'Mistral AI', 'Mistral', 'mstrl_');
 
-  const Fournisseur(this.code, this.nom);
+  const Fournisseur(this.code, this.nom, this.nomCourt, this.prefixe);
   final String code;
   final String nom;
+  final String nomCourt;
+
+  /// Début de toute clé de ce fournisseur : c'est lui qui la fait reconnaître (RG-51).
+  final String prefixe;
   static Fournisseur deCode(String code) => values.firstWhere((f) => f.code == code);
 }
 
-/// Une clé Claude commence toujours par « sk-ant- » ; une clé Mistral n'a pas de préfixe : toute autre clé
-/// est donc proposée à Mistral, qui l'accepte ou la refuse.
-Fournisseur fournisseurDeCle(String cle) => cle.startsWith('sk-ant-') ? Fournisseur.claude : Fournisseur.mistral;
+/// Le fournisseur se reconnaît au début de la clé : « sk-ant- » pour Claude, « mstrl_ » pour Mistral (RG-51).
+/// Toute autre clé n'est pas reconnue : null.
+Fournisseur? fournisseurDeCle(String cle) {
+  for (final f in Fournisseur.values) {
+    if (cle.startsWith(f.prefixe)) return f;
+  }
+  return null;
+}
 
 /// Où en est la vérification de la clé enregistrée.
 enum EtatCle {
@@ -55,11 +64,21 @@ class CleEnregistree {
   String get masquee => '•••• •••• $derniers';
 }
 
-/// Refus : aucun service reconnu n'accepte la clé (US-21 CA-3).
+/// Refus : le fournisseur de la clé la refuse (US-21 CA-3).
 class CleRefusee implements Exception {
-  const CleRefusee();
+  const CleRefusee(this.fournisseur);
+  final Fournisseur fournisseur;
   @override
-  String toString() => 'Ni Claude ni Mistral n’accepte cette clé.';
+  String toString() => '${fournisseur.nomCourt} refuse cette clé.';
+}
+
+/// Refus : la clé ne commence ni par « sk-ant- » ni par « mstrl_ » ; aucun service n'est appelé (RG-51).
+class CleNonReconnue implements Exception {
+  const CleNonReconnue();
+  @override
+  String toString() =>
+      'Clé non reconnue : une clé Claude commence par « ${Fournisseur.claude.prefixe} », '
+      'une clé Mistral par « ${Fournisseur.mistral.prefixe} ».';
 }
 
 /// Refus : la clé saisie est vide.
@@ -146,14 +165,16 @@ class DepotCle {
     return contenu == null ? null : _vue(contenu);
   }
 
-  /// Vérifie la clé auprès de son fournisseur, puis l'enregistre à la place de l'ancienne.
-  /// Refusée : rien ne change (CleRefusee). Service injoignable : enregistrée non vérifiée.
+  /// Reconnaît le fournisseur de la clé, la vérifie auprès de lui, puis l'enregistre à la place de l'ancienne.
+  /// Non reconnue (CleNonReconnue) ou refusée (CleRefusee) : rien ne change. Service injoignable : enregistrée
+  /// non vérifiée.
   Future<CleEnregistree> enregistrer(String saisie) async {
     final cle = saisie.trim();
     if (cle.isEmpty) throw const CleVide();
     final fournisseur = fournisseurDeCle(cle);
+    if (fournisseur == null) throw const CleNonReconnue();
     final reponse = await _verificateur.verifier(cle, fournisseur);
-    if (reponse == ReponseService.refusee) throw const CleRefusee();
+    if (reponse == ReponseService.refusee) throw CleRefusee(fournisseur);
     final etat = reponse == ReponseService.acceptee ? EtatCle.verifiee : EtatCle.nonVerifiee;
     return _ecrire(cle, fournisseur, etat, etat == EtatCle.verifiee ? DateTime.now() : null);
   }

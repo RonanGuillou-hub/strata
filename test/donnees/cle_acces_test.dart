@@ -14,7 +14,7 @@ import 'package:strata/donnees/cle_acces.dart';
 import '../aides/cle.dart';
 
 const cleClaude = 'sk-ant-api03-essai-0000-AB12';
-const cleMistral = 'essaiMistral000000000000000CD34';
+const cleMistral = 'mstrl_essai000000000000000CD34';
 
 void main() {
   sqfliteFfiInit();
@@ -34,9 +34,20 @@ void main() {
   Future<int> cleVerifiee() async =>
       (await base.query('parametres', columns: ['cle_verifiee'])).single['cle_verifiee']! as int;
 
-  test('US-21 CA-1 : le fournisseur se reconnaît à la clé : « sk-ant- » pour Claude, sinon Mistral', () {
+  test('US-21 CA-1 : le fournisseur se reconnaît au début de la clé : « sk-ant- » Claude, « mstrl_ » Mistral', () {
     expect(fournisseurDeCle(cleClaude), Fournisseur.claude);
     expect(fournisseurDeCle(cleMistral), Fournisseur.mistral);
+    for (final autre in ['sk-proj-essai', 'AIzaEssai', 'essai', 'MSTRL_essai']) {
+      expect(fournisseurDeCle(autre), isNull, reason: autre);
+    }
+  });
+
+  test('US-21 CA-3 : une clé sans préfixe connu est refusée tout de suite, sans appeler de service', () async {
+    await depot.enregistrer(cleClaude);
+    service.appels.clear();
+    await expectLater(depot.enregistrer('sk-proj-essai-0000'), throwsA(isA<CleNonReconnue>()));
+    expect(service.appels, isEmpty, reason: 'aucun appel');
+    expect((await depot.lire())!.derniers, 'AB12', reason: 'l’ancienne reste');
   });
 
   test(
@@ -84,7 +95,10 @@ void main() {
   test('US-21 CA-3 : une clé refusée n’est pas enregistrée, et l’ancienne reste en place', () async {
     await depot.enregistrer(cleClaude);
     service.reponse = ReponseService.refusee;
-    await expectLater(depot.enregistrer(cleMistral), throwsA(isA<CleRefusee>()));
+    await expectLater(
+      depot.enregistrer(cleMistral),
+      throwsA(isA<CleRefusee>().having((r) => r.toString(), 'message', 'Mistral refuse cette clé.')),
+    );
     expect((await depot.lire())!.derniers, 'AB12');
     expect(await cleVerifiee(), 1);
     await expectLater(depot.enregistrer('   '), throwsA(isA<CleVide>()));
