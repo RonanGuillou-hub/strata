@@ -1,0 +1,204 @@
+// Clé d'accès au service d'IA (US-21, EF-25, EF-27) : reconnaître son fournisseur, la vérifier, la garder
+// dans le coffre sécurisé d'Android (DT-12), jamais dans la base ; ne la montrer que masquée (RG-42).
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:sqflite/sqflite.dart';
+
+import 'schema.dart' show maintenant;
+
+/// Services d'IA reconnus en v1 (DT-07).
+enum Fournisseur {
+  claude('claude', 'Claude · Anthropic'),
+  mistral('mistral', 'Mistral AI');
+
+  const Fournisseur(this.code, this.nom);
+  final String code;
+  final String nom;
+  static Fournisseur deCode(String code) => values.firstWhere((f) => f.code == code);
+}
+
+/// Une clé Claude commence toujours par « sk-ant- » ; une clé Mistral n'a pas de préfixe : toute autre clé
+/// est donc proposée à Mistral, qui l'accepte ou la refuse.
+Fournisseur fournisseurDeCle(String cle) => cle.startsWith('sk-ant-') ? Fournisseur.claude : Fournisseur.mistral;
+
+/// Où en est la vérification de la clé enregistrée.
+enum EtatCle {
+  verifiee('verifiee'),
+  nonVerifiee('non_verifiee'),
+  refusee('refusee');
+
+  const EtatCle(this.code);
+  final String code;
+  static EtatCle deCode(String code) => values.firstWhere((e) => e.code == code);
+}
+
+/// Réponse du service à la vérification.
+enum ReponseService { acceptee, refusee, injoignable }
+
+/// La clé enregistrée, telle que l'écran peut la montrer : jamais en entier.
+class CleEnregistree {
+  const CleEnregistree({required this.fournisseur, required this.derniers, required this.etat, this.verifieeLe});
+
+  final Fournisseur fournisseur;
+
+  /// Les 4 derniers caractères, seuls visibles (RG-42).
+  final String derniers;
+  final EtatCle etat;
+
+  /// Date de la dernière vérification réussie.
+  final DateTime? verifieeLe;
+
+  String get masquee => '•••• •••• $derniers';
+}
+
+/// Refus : aucun service reconnu n'accepte la clé (US-21 CA-3).
+class CleRefusee implements Exception {
+  const CleRefusee();
+  @override
+  String toString() => 'Ni Claude ni Mistral n’accepte cette clé.';
+}
+
+/// Refus : la clé saisie est vide.
+class CleVide implements Exception {
+  const CleVide();
+  @override
+  String toString() => 'Collez une clé.';
+}
+
+/// Espace protégé où l'application range ses secrets.
+abstract interface class Coffre {
+  Future<String?> lire(String nom);
+  Future<void> ecrire(String nom, String valeur);
+  Future<void> effacer(String nom);
+}
+
+/// Le coffre sécurisé d'Android (Keystore), par flutter_secure_storage (DT-12).
+class CoffreAndroid implements Coffre {
+  const CoffreAndroid();
+
+  static const _stockage = FlutterSecureStorage();
+
+  @override
+  Future<String?> lire(String nom) => _stockage.read(key: nom);
+
+  @override
+  Future<void> ecrire(String nom, String valeur) => _stockage.write(key: nom, value: valeur);
+
+  @override
+  Future<void> effacer(String nom) => _stockage.delete(key: nom);
+}
+
+/// Demande au service si la clé est valide.
+abstract interface class VerificateurCle {
+  Future<ReponseService> verifier(String cle, Fournisseur fournisseur);
+}
+
+/// Vérification par la liste des modèles du service : appel gratuit, aucune carte générée.
+class VerificateurHttp implements VerificateurCle {
+  VerificateurHttp([http.Client? client]) : _client = client ?? http.Client();
+
+  final http.Client _client;
+  static const delai = Duration(seconds: 15);
+
+  @override
+  Future<ReponseService> verifier(String cle, Fournisseur fournisseur) async {
+    final (adresse, entetes) = switch (fournisseur) {
+      Fournisseur.claude => (
+        'https://api.anthropic.com/v1/models',
+        {'x-api-key': cle, 'anthropic-version': '2023-06-01'},
+      ),
+      Fournisseur.mistral => ('https://api.mistral.ai/v1/models', {'authorization': 'Bearer $cle'}),
+    };
+    try {
+      final reponse = await _client.get(Uri.parse(adresse), headers: entetes).timeout(delai);
+      return switch (reponse.statusCode) {
+        200 => ReponseService.acceptee,
+        401 || 403 => ReponseService.refusee,
+        _ => ReponseService.injoignable,
+      };
+    } on SocketException {
+      return ReponseService.injoignable;
+    } on http.ClientException {
+      return ReponseService.injoignable;
+    } on TimeoutException {
+      return ReponseService.injoignable;
+    }
+  }
+}
+
+/// Lecture, enregistrement et vérification de la clé d'accès.
+class DepotCle {
+  DepotCle({required this._coffre, required this._base, required this._verificateur});
+
+  final Coffre _coffre;
+  final Database _base;
+  final VerificateurCle _verificateur;
+
+  /// Nom de l'entrée du coffre : la clé, son fournisseur et sa vérification, ensemble (écriture d'un seul tenant).
+  static const entree = 'cle_service_ia';
+
+  Future<CleEnregistree?> lire() async {
+    final contenu = await _lireComplet();
+    return contenu == null ? null : _vue(contenu);
+  }
+
+  /// Vérifie la clé auprès de son fournisseur, puis l'enregistre à la place de l'ancienne.
+  /// Refusée : rien ne change (CleRefusee). Service injoignable : enregistrée non vérifiée.
+  Future<CleEnregistree> enregistrer(String saisie) async {
+    final cle = saisie.trim();
+    if (cle.isEmpty) throw const CleVide();
+    final fournisseur = fournisseurDeCle(cle);
+    final reponse = await _verificateur.verifier(cle, fournisseur);
+    if (reponse == ReponseService.refusee) throw const CleRefusee();
+    final etat = reponse == ReponseService.acceptee ? EtatCle.verifiee : EtatCle.nonVerifiee;
+    return _ecrire(cle, fournisseur, etat, etat == EtatCle.verifiee ? DateTime.now() : null);
+  }
+
+  /// Vérifie de nouveau la clé enregistrée (bouton « Vérifier »).
+  Future<CleEnregistree> verifier() async {
+    final contenu = (await _lireComplet())!;
+    final cle = contenu['cle'] as String;
+    final fournisseur = Fournisseur.deCode(contenu['fournisseur'] as String);
+    final ancienne = _vue(contenu);
+    return switch (await _verificateur.verifier(cle, fournisseur)) {
+      ReponseService.acceptee => _ecrire(cle, fournisseur, EtatCle.verifiee, DateTime.now()),
+      ReponseService.refusee => _ecrire(cle, fournisseur, EtatCle.refusee, null),
+      ReponseService.injoignable => ancienne,
+    };
+  }
+
+  Future<CleEnregistree> _ecrire(String cle, Fournisseur fournisseur, EtatCle etat, DateTime? verifieeLe) async {
+    final contenu = {
+      'cle': cle,
+      'fournisseur': fournisseur.code,
+      'etat': etat.code,
+      'verifiee_le': verifieeLe?.toUtc().toIso8601String(),
+    };
+    await _coffre.ecrire(entree, jsonEncode(contenu));
+    await _base.rawUpdate(
+      'UPDATE parametres SET cle_verifiee = ?, date_modification = $maintenant WHERE parametres_id = 1',
+      [if (etat == EtatCle.verifiee) 1 else 0],
+    );
+    return _vue(contenu);
+  }
+
+  Future<Map<String, Object?>?> _lireComplet() async {
+    final texte = await _coffre.lire(entree);
+    return texte == null ? null : jsonDecode(texte) as Map<String, Object?>;
+  }
+
+  CleEnregistree _vue(Map<String, Object?> contenu) {
+    final cle = contenu['cle'] as String;
+    final date = contenu['verifiee_le'] as String?;
+    return CleEnregistree(
+      fournisseur: Fournisseur.deCode(contenu['fournisseur'] as String),
+      derniers: cle.length <= 4 ? cle : cle.substring(cle.length - 4),
+      etat: EtatCle.deCode(contenu['etat'] as String),
+      verifieeLe: date == null ? null : DateTime.parse(date).toLocal(),
+    );
+  }
+}

@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/ecrans/accueil.dart';
+import 'package:strata/donnees/cle_acces.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:strata/main.dart' as application;
@@ -32,8 +33,7 @@ void main() {
     }
   }
 
-  testWidgets('T-03 CA-4 : l’application démarre sur le téléphone et affiche l’accueil',
-      (tester) async {
+  testWidgets('T-03 CA-4 : l’application démarre sur le téléphone et affiche l’accueil', (tester) async {
     await application.main();
     await attendre(tester, find.text('Apprendre par étapes'));
 
@@ -41,14 +41,16 @@ void main() {
     expect(find.text('Apprendre par étapes'), findsOneWidget);
   });
 
-  testWidgets('T-04 CA-1 : au démarrage, la base du téléphone a ses 14 tables et ses valeurs de départ',
-      (tester) async {
+  testWidgets('T-04 CA-1 : au démarrage, la base du téléphone a ses 14 tables et ses valeurs de départ', (
+    tester,
+  ) async {
     await application.main();
     await tester.pumpAndSettle();
 
     final base = await ouvrirBase();
     final tables = await base.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'");
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+    );
     expect(tables, hasLength(14));
     expect(await base.getVersion(), versionSchema);
     expect(Sqflite.firstIntValue(await base.rawQuery('SELECT COUNT(*) FROM motif_rejet')), 4);
@@ -63,8 +65,9 @@ void main() {
     expect(await databaseExists(p.join(dossier, nomFichierBase)), isTrue);
   });
 
-  testWidgets('US-01 CA-2 : sur le téléphone, « + », un nom, « Créer » : le cours apparaît sur l’accueil',
-      (tester) async {
+  testWidgets('US-01 CA-2 : sur le téléphone, « + », un nom, « Créer » : le cours apparaît sur l’accueil', (
+    tester,
+  ) async {
     await application.main();
     await attendre(tester, find.byTooltip('Ajouter un cours'));
 
@@ -72,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Nom du cours'), 'Python');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(find.text('Créer'));
     await attendre(tester, find.text('Mes cours'));
     await tester.pumpAndSettle(); // fin de l'animation de fermeture du formulaire
 
@@ -94,11 +97,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Bases du langage');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Créer'));
+    await tester.tap(find.text('Créer'));
     await attendre(tester, find.text('Bases du langage'));
     await tester.pumpAndSettle();
 
     expect(find.text('Nouveau module'), findsNothing);
     expect(find.byIcon(Icons.drag_indicator), findsOneWidget, reason: 'module en préparation : poignée');
+  });
+
+  testWidgets('US-21 CA-1 : sur le téléphone, le coffre sécurisé d’Android garde et rend un secret', (tester) async {
+    const coffre = CoffreAndroid();
+    const nom = 'essai_coffre_us21';
+    await coffre.ecrire(nom, 'secret-essai-1234');
+    expect(await coffre.lire(nom), 'secret-essai-1234');
+    await coffre.ecrire(nom, 'secret-essai-5678');
+    expect(await coffre.lire(nom), 'secret-essai-5678', reason: 'remplacé');
+    await coffre.effacer(nom);
+    expect(await coffre.lire(nom), isNull);
   });
 }
