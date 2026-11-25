@@ -40,50 +40,62 @@ Maquette validée par l'utilisateur le 24 novembre 2026 (version 5), après quat
 
 ## US-03 Ajouter une ressource à un module
 Épic A · Tranche 1 · Taille L
-Exigences : EF-03 · Règles : RG-04, RG-05, RG-07 · Décisions : DT-05, DT-06 · Écran : 3. Module · Dépend de : US-02, T-06, T-07
+Exigences : EF-03, EF-04, ENF-04, ENF-05 · Règles : RG-04 à RG-07, RG-52 · Décisions : DT-05, DT-06 · Écran : 3. Module · Dépend de : US-02, T-06, T-07
 
 En tant qu'auteur, je veux ajouter à un module un PDF ou un notebook choisi dans mon espace de stockage en ligne, afin que les cartes soient générées à partir de mes cours.
 
 **Critères d'acceptation**
-1. Étant donné un module « en préparation », quand j'appuie sur « Ajouter une ressource », alors le sélecteur de fichiers d'Android s'ouvre et je peux choisir un fichier dans OneDrive.
-2. Étant donné un PDF contenant du texte, quand je le choisis, alors la ressource est ajoutée au module, et son texte est découpé en sections d'après ses titres.
-3. Étant donné un notebook, quand je le choisis, alors la ressource est ajoutée, et ses sections suivent ses titres.
-4. Étant donné un fichier dans un autre format, quand je le choisis, alors l'application refuse l'ajout et indique les formats acceptés.
-5. Étant donné un PDF scanné ou imprimé sous forme d'image, quand je le choisis, alors l'application refuse l'ajout et explique pourquoi.
-6. Étant donné un module « généré », quand je l'ouvre, alors le bouton « Ajouter une ressource » n'apparaît pas (RG-06).
+1. Étant donné un module « en préparation », quand j'appuie sur « Ajouter », alors une rangée de boutons ronds propose un bouton par type de ressource non archivé (PDF, Notebook), chacun avec son icône et son libellé (RG-04).
+2. Étant donné que je choisis « PDF », quand le sélecteur de fichiers d'Android s'ouvre, alors il est filtré sur les PDF et OneDrive y figure ; pour « Notebook », il s'ouvre sans filtre, car Android ne connaît pas l'extension `.ipynb` (DT-05).
+3. Étant donné un PDF contenant du texte, quand je le choisis, alors l'application montre qu'elle lit le fichier, puis la ressource apparaît dans la liste du module, avec le nom du fichier pour titre, et un bandeau annonce « Ressource ajoutée : N sections » ; les sections suivent les titres du document (DT-06).
+4. Étant donné un notebook, quand je le choisis, alors la ressource est ajoutée de la même façon ; ses sections suivent les lignes de titre (`#`) de ses cellules Markdown, et les sorties des cellules sont ignorées.
+5. Étant donné un document où aucun titre n'est repéré, quand je l'ajoute, alors il forme une seule section, qui porte le nom du fichier (RG-07).
+6. Étant donné un fichier d'une autre extension, quand je le choisis, alors l'ajout est refusé et le message indique les formats acceptés.
+7. Étant donné un PDF sans texte exploitable (scanné, ou imprimé sous forme d'image), quand je le choisis, alors l'ajout est refusé ; le message dit pourquoi et conseille le notebook, ou un PDF enregistré depuis la page web.
+8. Étant donné un fichier déjà présent dans le module (même nom de fichier), quand je le choisis, alors l'ajout est refusé avec le message « Ce fichier est déjà dans ce module » (RG-52).
+9. Étant donné que je ferme le sélecteur sans rien choisir, alors le module reste inchangé, sans message.
+10. Étant donné un module, quand je l'ouvre, alors je vois la liste de ses ressources, avec leur titre et leur type, et un bloc « Informations » en lecture seule : état de préparation avec une pastille de la couleur de sa bande, progression avec son icône, dates qui existent (création, déblocage, validation, première maîtrise) et nombre de cartes (EF-04).
+11. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors « Ajouter » n'apparaît pas (RG-06).
+12. Étant donné un PDF d'une dizaine de pages, quand je l'ajoute sur le Galaxy A55, alors sa lecture prend moins de 5 secondes (ENF-04) ; le temps mesuré est noté dans le classeur des sprints.
+
+Remarque : le fichier est lu et découpé au moment de l'ajout (T-06, T-07), le texte et les sections sont enregistrés dans les tables `ressource` et `section` ; règles de découpage dans `docs/spikes/T-07-pdf.md`. La liste des ressources (ancien US-04 CA-1) est montrée dès cette story, pour que l'auteur voie le résultat de l'ajout (grille d'ergonomie, point 3). La reconnaissance du texte d'un PDF scanné ou d'une image reste pour plus tard (V2-09).
 
 ---
 
-## US-04 Voir et retirer les ressources d'un module
+## US-04 Retirer une ressource d'un module
 Épic A · Tranche 2 · Taille S
 Exigences : EF-04 · Règles : RG-05, RG-06 · Écran : 3. Module · Dépend de : US-03
 
-En tant qu'auteur, je veux voir les ressources d'un module et en retirer une, afin de corriger une erreur avant la génération.
+En tant qu'auteur, je veux retirer une ressource d'un module, afin de corriger une erreur avant la génération.
 
 **Critères d'acceptation**
-1. Étant donné un module, quand je l'ouvre, alors je vois la liste de ses ressources, avec leur nom et leur type.
-2. Étant donné un module « en préparation », quand je retire une ressource, alors elle disparaît de la liste et n'est pas utilisée pour la génération.
-3. Étant donné un module « généré », quand je l'ouvre, alors le bouton « Retirer » n'apparaît pas.
+1. Étant donné un module « en préparation », quand je retire une ressource, alors elle disparaît de la liste, avec ses sections, et n'est pas utilisée pour la génération.
+2. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors le bouton « Retirer » n'apparaît pas.
+
+Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien critère 1 d'US-04 y est passé (backlog 2.0).
 
 ---
 
 ## US-05 Générer les cartes d'un module
 Épic A · Tranche 1 · Taille L
-Exigences : EF-05, EF-26, ENF-04, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13, RG-45, RG-47, RG-48 · Décisions : DT-07 · Écran : 3. Module · Dépend de : US-03, US-21, US-22, T-09
+Exigences : EF-05, EF-26, ENF-04, ENF-05, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13, RG-45, RG-47, RG-48, RG-53 · Décisions : DT-07 · Écran : 3. Module, 2. Modules du cours · Dépend de : US-03, US-21, US-22, T-09
 
 En tant qu'auteur, je veux lancer la génération des cartes d'un module, afin d'obtenir des cartes à vérifier sans les écrire moi-même.
 
 **Critères d'acceptation**
-1. Étant donné un module « en préparation » avec au moins une ressource et une clé d'accès enregistrée, quand j'appuie sur « Générer les cartes », alors l'application montre qu'elle travaille pendant toute la génération (ENF-04).
-2. Étant donné une génération réussie, quand elle se termine, alors le module passe à « généré », ses cartes sont prêtes à vérifier, et le bouton « Vérifier les cartes » apparaît.
+1. Étant donné un module « en préparation » avec au moins une ressource et une clé d'accès enregistrée, quand je lance la génération, alors l'application montre l'étape en cours (préparation des sections, rédaction des cartes, contrôles) pendant toute la génération, avec le bouton « Arrêter » (ENF-04).
+2. Étant donné une génération réussie, quand elle se termine, alors le module passe à « généré », ses cartes sont prêtes à vérifier, le bouton « Vérifier les cartes » apparaît, et un bandeau annonce le nombre de cartes générées et celui des cartes écartées par les contrôles (par exemple « 28 cartes générées, 2 écartées »).
 3. Étant donné les cartes générées, quand on les examine, alors chacune a un type (QCM ou question ouverte, RG-01), est rattachée à la section d'où elle vient, rédigée en français avec les termes techniques du cours dans leur langue, porte un palier proposé et un éclaircissement, et est liée à la génération qui l'a produite, avec le modèle utilisé (RG-07, RG-08, RG-11, RG-47, RG-48).
 4. Étant donné le plafond réglé dans les paramètres (30 au départ, US-22), quand le service produit davantage de cartes, alors l'application ne garde que les premières, jusqu'au plafond (RG-12) : le plafond est imposé par le code, pas seulement demandé dans la consigne. Un plafond changé après coup ne touche pas les modules déjà générés, qui gardent leurs cartes (RG-45 ; critère venu d'US-22).
 5. Étant donné un module sans ressource, quand je l'ouvre, alors la génération ne peut pas être lancée.
 6. Étant donné une absence de connexion, un service indisponible, ou une clé absente ou refusée, quand je lance la génération, alors un message clair l'explique, et le module reste « en préparation ». Sans clé, le message renvoie vers les paramètres.
 7. Étant donné une génération interrompue (application fermée), quand je rouvre le module, alors les cartes déjà produites sont effacées, et le module est « en préparation », prêt à relancer.
-8. Étant donné une carte générée qui échoue à un contrôle automatique (QCM sans quatre propositions ou dont la réponse n'est pas l'une d'elles, section inconnue), quand la génération se termine, alors elle est écartée avant la vérification.
+8. Étant donné une carte générée qui échoue à un contrôle automatique (QCM sans quatre propositions ou dont la réponse n'est pas l'une d'elles, section inconnue), quand la génération se termine, alors elle est écartée avant la vérification. Si toutes les cartes sont écartées, la génération échoue avec un message qui l'explique, et le module reste « en préparation ».
+9. Étant donné un module prêt à générer, quand j'appuie sur « Générer les cartes », alors une fenêtre prévient : « Après la génération, les ressources de ce module ne pourront plus changer » ; « Générer » lance la génération, « Annuler » ne change rien (RG-06).
+10. Étant donné une génération en cours, quand j'appuie sur « Arrêter », alors elle s'interrompt, les cartes déjà produites sont effacées et le module reste « en préparation », prêt à relancer (RG-53).
+11. Étant donné une génération en cours, quand je quitte l'écran du module, alors elle continue : la ligne du module affiche « Génération en cours », et l'écran du module montre l'étape en cours quand j'y reviens.
 
-Remarque : enseignements de T-09 (`docs/spikes/T-09-consigne.md`). Les colonnes `palier`, `palier_corrige` et `eclaircissement` de la table `carte` arrivent par une mise à jour du schéma (T-04 CA-4), puis `docs/donnees.json` est réexporté du cahier des charges 0.24. La génération envoie la consigne en vigueur, la liste des motifs de rejet, les leçons des modules vérifiés (US-06), le plafond et les sections. Une réponse du service en plusieurs morceaux (réflexion, puis texte) ne garde que le texte ; un libellé « En savoir plus : » répété en tête de l'éclaircissement est retiré ; après une limite de débit (erreur 429), l'application réessaie. La génération appelle le service du fournisseur de la clé enregistrée, Claude ou Mistral (US-21), par le point d'accès unique (DT-07).
+Remarque : enseignements de T-09 (`docs/spikes/T-09-consigne.md`). Les colonnes `palier`, `palier_corrige` et `eclaircissement` de la table `carte` arrivent par une mise à jour du schéma (T-04 CA-4), puis `docs/donnees.json` est réexporté du cahier des charges 0.24. La génération envoie la consigne en vigueur, la liste des motifs de rejet, les leçons des modules vérifiés (US-06), le plafond et les sections. Une réponse du service en plusieurs morceaux (réflexion, puis texte) ne garde que le texte ; un libellé « En savoir plus : » répété en tête de l'éclaircissement est retiré ; après une limite de débit (erreur 429), l'application réessaie. La génération appelle le service du fournisseur de la clé enregistrée, Claude ou Mistral (US-21), par le point d'accès unique (DT-07). Les tests automatiques passent par un faux service ; avant de déclarer la story terminée, une génération réelle est essayée sur le téléphone avec la clé de l'utilisateur (environ 0,10 $). Le choix entre une attente qui occupe l'écran et une génération suivie depuis la liste des modules se fait sur les deux variantes de la maquette.
 
 ---
 
