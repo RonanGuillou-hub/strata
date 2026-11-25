@@ -41,12 +41,26 @@ void main() {
   Future<void> saisirEtEnregistrer(WidgetTester tester, String cle) async {
     await tester.enterText(find.byType(TextField), cle);
     await tester.pump();
-    await tester.tap(bouton('Enregistrer'));
+    await tester.tap(find.byTooltip('Enregistrer'));
     await attendreBase(tester);
   }
 
   /// Le cadre de la clé : un appui l'ouvre pour la remplacer.
   Finder cadreCle() => find.byKey(const ValueKey('cadre-cle'));
+
+  /// Dans un cadre de réglage ouvert : coche pleine pour enregistrer, croix à contour pour annuler, sans texte.
+  void verifierBoutonsDeReglage(WidgetTester tester) {
+    IconButton porteur(String bulle) =>
+        tester.widget<IconButton>(find.ancestor(of: find.byTooltip(bulle), matching: find.byType(IconButton)).first);
+    expect(find.byTooltip('Enregistrer'), findsOneWidget);
+    expect(find.byTooltip('Annuler'), findsOneWidget);
+    expect((porteur('Enregistrer').icon as Icon).icon, Icons.check);
+    expect((porteur('Annuler').icon as Icon).icon, Icons.close);
+    expect(porteur('Enregistrer').style?.backgroundColor?.resolve({}), CouleursStrata.marine);
+    expect(porteur('Annuler').style?.side?.resolve({})?.color, CouleursStrata.marine);
+    expect(find.text('Enregistrer'), findsNothing, reason: 'pas de libellé dans les cadres de réglages');
+    expect(find.text('Annuler'), findsNothing);
+  }
 
   testWidgets(
     'US-21 CA-1 : la roue dentée ouvre les paramètres ; une clé enregistrée s’affiche dans son cadre, un bandeau vert le confirme',
@@ -58,7 +72,7 @@ void main() {
         findsOneWidget,
         reason: 'sans clé, le cadre est ouvert ; champ neutre',
       );
-      expect(bouton('Annuler'), findsNothing, reason: 'rien à annuler sans clé');
+      expect(find.byTooltip('Annuler'), findsNothing, reason: 'rien à annuler sans clé');
       expect(
         tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
         isFalse,
@@ -97,7 +111,7 @@ void main() {
     expect(find.textContaining('Ni Claude ni Mistral n’accepte cette clé.'), findsOneWidget);
     expect(find.textContaining('(•••• AB12) reste en place'), findsOneWidget, reason: 'rappel de la clé actuelle');
 
-    await tester.tap(bouton('Annuler'));
+    await tester.tap(find.byTooltip('Annuler'));
     await tester.pump();
     expect(find.text('•••• •••• AB12'), findsOneWidget, reason: 'retour au cadre de l’ancienne clé');
     expect(find.byType(TextField), findsNothing);
@@ -158,7 +172,9 @@ void main() {
     expect(service.appels, isEmpty);
   });
 
-  testWidgets('US-21 CA-7 : en lecture, aucun bouton, un crayon ; ouvert, les boutons de la charte', (tester) async {
+  testWidgets('US-21 CA-7 : en lecture, aucun bouton, un crayon ; ouvert, les boutons sans texte des réglages', (
+    tester,
+  ) async {
     await depot().enregistrer(cleClaude);
     await ouvrirParametres(tester);
     final boutons = find.descendant(
@@ -175,15 +191,7 @@ void main() {
       isTrue,
       reason: 'curseur dans le champ',
     );
-    expect(tester.widget(bouton('Enregistrer')), isA<FilledButton>());
-    expect(tester.widget(bouton('Annuler')), isA<OutlinedButton>());
-    for (final libelle in ['Enregistrer', 'Annuler']) {
-      expect(
-        find.descendant(of: bouton(libelle), matching: find.byType(Icon)),
-        findsOneWidget,
-        reason: libelle,
-      );
-    }
+    verifierBoutonsDeReglage(tester);
     final lien = find.text('Où trouver ma clé ?');
     expect(
       tester.getTopLeft(lien).dy,
@@ -197,18 +205,127 @@ void main() {
     expect(find.textContaining('console.mistral.ai'), findsOneWidget);
   });
 
-  testWidgets('US-21 CA-7 : le plafond de cartes par module s’affiche dans son cadre, en lecture seule', (
+  Finder cadrePlafond() => find.byKey(const ValueKey('cadre-plafond'));
+  Finder champPlafond() => find.descendant(of: cadrePlafond(), matching: find.byType(TextField));
+  Future<int> plafondEnBase() async =>
+      (await base.query('parametres', columns: ['plafond_cartes'])).single['plafond_cartes']! as int;
+  Future<void> ouvrirPlafond(WidgetTester tester) async {
+    await tester.tap(cadrePlafond());
+    await tester.pump();
+  }
+
+  testWidgets('US-22 CA-1 : le plafond vaut 30 au départ, dans son cadre, avec un crayon', (tester) async {
+    await ouvrirParametres(tester);
+    expect(find.descendant(of: cadrePlafond(), matching: find.text('Plafond de cartes par module')), findsOneWidget);
+    expect(find.descendant(of: cadrePlafond(), matching: find.text('30')), findsOneWidget);
+    expect(find.descendant(of: cadrePlafond(), matching: find.byIcon(Icons.edit_outlined)), findsOneWidget);
+  });
+
+  testWidgets('US-22 CA-2 : ouvert, curseur dans le champ ; « − » et « + » de 1, sans sortir de 5 à 100', (
     tester,
   ) async {
     await ouvrirParametres(tester);
-    final cadre = find.byKey(const ValueKey('cadre-plafond'));
-    expect(find.descendant(of: cadre, matching: find.text('Plafond de cartes par module')), findsOneWidget);
-    expect(find.descendant(of: cadre, matching: find.text('30')), findsOneWidget);
+    await ouvrirPlafond(tester);
+    final edition = find.descendant(of: champPlafond(), matching: find.byType(EditableText));
+    expect(tester.widget<EditableText>(edition).focusNode.hasFocus, isTrue, reason: 'curseur dans le champ');
+    expect(tester.widget<TextField>(champPlafond()).keyboardType, TextInputType.number);
+
+    await tester.tap(find.byTooltip('Plus'));
+    await tester.pump();
+    expect(find.descendant(of: champPlafond(), matching: find.text('31')), findsOneWidget);
+    await tester.tap(find.byTooltip('Moins'));
+    await tester.tap(find.byTooltip('Moins'));
+    await tester.pump();
+    expect(find.descendant(of: champPlafond(), matching: find.text('29')), findsOneWidget);
+
+    IconButton signe(String bulle) =>
+        tester.widget<IconButton>(find.ancestor(of: find.byTooltip(bulle), matching: find.byType(IconButton)).first);
+    await tester.enterText(champPlafond(), '100');
+    await tester.pump();
+    expect(signe('Plus').onPressed, isNull, reason: 'borne haute');
+    await tester.enterText(champPlafond(), '5');
+    await tester.pump();
+    expect(signe('Moins').onPressed, isNull, reason: 'borne basse');
+  });
+
+  testWidgets('US-22 CA-2 : une valeur hors de 5 à 100 tapée au clavier est refusée', (tester) async {
+    await ouvrirParametres(tester);
+    await ouvrirPlafond(tester);
+    await tester.enterText(champPlafond(), '150');
+    await tester.pump();
+    await tester.tap(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Enregistrer')));
+    await attendreBase(tester);
+    expect(find.text('Choisissez un nombre de 5 à 100.'), findsOneWidget);
+    expect(await plafondEnBase(), 30);
+    expect(champPlafond(), findsOneWidget, reason: 'le cadre reste ouvert pour corriger');
+  });
+
+  testWidgets('US-22 CA-3 : « Enregistrer » écrit la valeur, referme le cadre, et un bandeau vert le confirme', (
+    tester,
+  ) async {
+    await ouvrirParametres(tester);
+    await ouvrirPlafond(tester);
+    await tester.enterText(champPlafond(), '20');
+    await tester.pump();
+    await tester.tap(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Enregistrer')));
+    await attendreBase(tester);
+    expect(await plafondEnBase(), 20);
+    expect(champPlafond(), findsNothing, reason: 'cadre refermé');
+    expect(find.descendant(of: cadrePlafond(), matching: find.text('20')), findsOneWidget);
+    expect(find.text('Plafond enregistré : 20 cartes par module.'), findsOneWidget);
     expect(
-      find.descendant(of: cadre, matching: find.byIcon(Icons.edit_outlined)),
-      findsNothing,
-      reason: 'pas encore réglable',
+      tester.widget<SnackBar>(find.byKey(const ValueKey('notification-confirmation'))).backgroundColor,
+      CouleursStrata.vertVif,
     );
+
+    // Valeur retrouvée en rouvrant l'écran : elle est relue dans la base.
+    Navigator.of(tester.element(find.byType(EcranParametres))).pop();
+    await attendreBase(tester);
+    await tester.tap(find.byTooltip('Paramètres'));
+    await attendreBase(tester);
+    expect(find.descendant(of: cadrePlafond(), matching: find.text('20')), findsOneWidget);
+  });
+
+  testWidgets('US-22 CA-3 : « Annuler » rend la valeur d’avant', (tester) async {
+    await ouvrirParametres(tester);
+    await ouvrirPlafond(tester);
+    await tester.enterText(champPlafond(), '42');
+    await tester.pump();
+    await tester.tap(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Annuler')));
+    await tester.pump();
+    expect(champPlafond(), findsNothing);
+    expect(find.descendant(of: cadrePlafond(), matching: find.text('30')), findsOneWidget);
+    expect(await plafondEnBase(), 30);
+  });
+
+  testWidgets('US-22 CA-4 : seuls la clé et le plafond se règlent ; les autres valeurs ne sont pas réglables', (
+    tester,
+  ) async {
+    await depot().enregistrer(cleClaude);
+    await ouvrirParametres(tester);
+    expect(find.byIcon(Icons.edit_outlined), findsNWidgets(2), reason: 'deux réglages modifiables');
+    expect(find.textContaining('par séance'), findsNothing);
+  });
+
+  testWidgets('US-22 CA-5 : un cadre ouvert estompe l’autre, qui ne s’ouvre pas ; boutons sans texte', (tester) async {
+    await depot().enregistrer(cleClaude);
+    await ouvrirParametres(tester);
+    await ouvrirPlafond(tester);
+    verifierBoutonsDeReglage(tester);
+    await tester.tap(cadreCle(), warnIfMissed: false);
+    await tester.pump();
+    expect(find.text('Remplacer la clé •••• AB12'), findsNothing, reason: 'la clé ne s’ouvre pas');
+    final estompe = tester.widget<Opacity>(find.ancestor(of: cadreCle(), matching: find.byType(Opacity)).first);
+    expect(estompe.opacity, lessThan(1));
+
+    await tester.tap(find.byTooltip('Annuler'));
+    await tester.pump();
+    await tester.tap(cadreCle());
+    await tester.pump();
+    expect(find.text('Remplacer la clé •••• AB12'), findsOneWidget);
+    await tester.tap(cadrePlafond(), warnIfMissed: false);
+    await tester.pump();
+    expect(champPlafond(), findsNothing, reason: 'le plafond ne s’ouvre pas pendant que la clé est ouverte');
   });
 
   testWidgets('US-21 CA-7 : la charte des boutons est réglée dans le thème : plein marine, contour marine', (

@@ -2,14 +2,18 @@ import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/cle_acces.dart';
+
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+
+import '../configuration.dart';
 import '../donnees/depot_parametres.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'notification.dart';
 
 /// Écran 8, Paramètres : la clé d'accès au service d'IA, masquée, et sa vérification (US-21, EF-25, EF-27) ;
-/// le plafond de cartes par module, en lecture seule jusqu'à US-22. Maquette validée le 25 novembre 2026
-/// (version 7) : un cadre par réglage, sans bouton ; un appui ouvre le cadre et fait apparaître ses boutons.
+/// le plafond de cartes par module (US-22, EF-26). Maquette validée le 25 novembre 2026 (version 7) : un cadre par
+/// réglage, sans bouton ; un appui ouvre le cadre, un seul à la fois, et fait apparaître ses boutons, sans texte.
 class EcranParametres extends StatefulWidget {
   const EcranParametres({super.key, required this.depotCle, required this.depotParametres});
 
@@ -32,6 +36,11 @@ class _EtatParametres extends State<EcranParametres> {
   bool _enCours = false;
   String? _erreur;
 
+  /// Cadre du plafond ouvert, sa saisie et son erreur (US-22).
+  final _plafondSaisie = TextEditingController();
+  bool _plafondOuvert = false;
+  String? _erreurPlafond;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +62,7 @@ class _EtatParametres extends State<EcranParametres> {
   @override
   void dispose() {
     _saisie.dispose();
+    _plafondSaisie.dispose();
     super.dispose();
   }
 
@@ -86,12 +96,46 @@ class _EtatParametres extends State<EcranParametres> {
     setState(() => (_ouvert = false, _erreur = null, _masquer = true));
   }
 
+  void _ouvrirPlafond() {
+    _plafondSaisie.text = '$_plafond';
+    setState(() => (_plafondOuvert = true, _erreurPlafond = null));
+  }
+
+  /// « − » ou « + » : un de moins ou de plus, sans sortir de 5 à 100.
+  void _changerPlafond(int ecart) {
+    final actuel = int.tryParse(_plafondSaisie.text) ?? _plafond;
+    _plafondSaisie.text = '${(actuel + ecart).clamp(plafondCartesMin, plafondCartesMax)}';
+    setState(() => _erreurPlafond = null);
+  }
+
+  Future<void> _enregistrerPlafond() async {
+    final valeur = int.tryParse(_plafondSaisie.text);
+    try {
+      if (valeur == null) throw const PlafondHorsBornes();
+      await widget.depotParametres.reglerPlafond(valeur);
+      if (!mounted) return;
+      setState(() => (_plafond = valeur, _plafondOuvert = false));
+      signaler(context, 'Plafond enregistré : $valeur cartes par module.');
+    } on PlafondHorsBornes catch (refus) {
+      setState(() => _erreurPlafond = '$refus');
+    }
+  }
+
   @override
   Widget build(BuildContext context) => VueParametres(
     charge: _charge,
     cle: _cle,
     plafond: _plafond,
     cleOuverte: _cle == null || _ouvert,
+    cleActive: _ouvert,
+    plafondOuvert: _plafondOuvert,
+    plafondSaisie: _plafondSaisie,
+    erreurPlafond: _erreurPlafond,
+    ouvrirPlafond: _ouvrirPlafond,
+    changerPlafond: _changerPlafond,
+    plafondSaisieChangee: () => setState(() => _erreurPlafond = null),
+    enregistrerPlafond: _enregistrerPlafond,
+    annulerPlafond: () => setState(() => (_plafondOuvert = false, _erreurPlafond = null)),
     controleur: _saisie,
     masquer: _masquer,
     enCours: _enCours,
@@ -112,6 +156,15 @@ class VueParametres extends StatelessWidget {
     required this.cle,
     required this.plafond,
     required this.cleOuverte,
+    this.cleActive = false,
+    this.plafondOuvert = false,
+    this.plafondSaisie,
+    this.erreurPlafond,
+    this.ouvrirPlafond,
+    this.changerPlafond,
+    this.plafondSaisieChangee,
+    this.enregistrerPlafond,
+    this.annulerPlafond,
     required this.controleur,
     required this.masquer,
     required this.enCours,
@@ -127,8 +180,21 @@ class VueParametres extends StatelessWidget {
   final CleEnregistree? cle;
   final int plafond;
 
-  /// Vrai : le cadre de la clé est ouvert sur le champ de saisie.
+  /// Vrai : le cadre de la clé est ouvert sur le champ de saisie (d'office sans clé, ou par un appui).
   final bool cleOuverte;
+
+  /// Vrai : le cadre de la clé a été ouvert par un appui pour la remplacer.
+  final bool cleActive;
+
+  /// Plafond (US-22) : cadre ouvert, saisie, erreur et actions.
+  final bool plafondOuvert;
+  final TextEditingController? plafondSaisie;
+  final String? erreurPlafond;
+  final VoidCallback? ouvrirPlafond;
+  final void Function(int ecart)? changerPlafond;
+  final VoidCallback? plafondSaisieChangee;
+  final VoidCallback? enregistrerPlafond;
+  final VoidCallback? annulerPlafond;
   final TextEditingController controleur;
   final bool masquer;
   final bool enCours;
@@ -150,21 +216,27 @@ class VueParametres extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 const _Section('Clé d’accès au service d’IA'),
-                if (cleOuverte)
-                  CadreReglage(key: const ValueKey('cadre-cle'), ouvert: true, child: _saisieCle(context))
-                else
-                  CadreReglage(
-                    key: const ValueKey('cadre-cle'),
-                    ouvrir: ouvrirCle,
-                    child: CleEnLecture(cle: cleActuelle!),
-                  ),
+                // Un seul cadre ouvert à la fois : l'autre est estompé et ne réagit pas (US-22 CA-5).
+                _Estompe(
+                  actif: plafondOuvert,
+                  child: cleOuverte
+                      ? CadreReglage(key: const ValueKey('cadre-cle'), ouvert: true, child: _saisieCle(context))
+                      : CadreReglage(
+                          key: const ValueKey('cadre-cle'),
+                          ouvrir: ouvrirCle,
+                          child: CleEnLecture(cle: cleActuelle!),
+                        ),
+                ),
                 const _Section('Génération des cartes'),
-                Opacity(
-                  opacity: cleOuverte && cleActuelle != null ? 0.5 : 1,
-                  child: CadreReglage(
-                    key: const ValueKey('cadre-plafond'),
-                    child: _Plafond(plafond: plafond),
-                  ),
+                _Estompe(
+                  actif: cleActive,
+                  child: plafondOuvert
+                      ? CadreReglage(key: const ValueKey('cadre-plafond'), ouvert: true, child: _saisiePlafond(context))
+                      : CadreReglage(
+                          key: const ValueKey('cadre-plafond'),
+                          ouvrir: ouvrirPlafond,
+                          child: _Plafond(plafond: plafond),
+                        ),
                 ),
               ],
             ),
@@ -228,24 +300,65 @@ class VueParametres extends StatelessWidget {
           onChanged: (_) => saisieChangee(),
         ),
         const SizedBox(height: 14),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 10,
-          runSpacing: 8,
+        BoutonsReglage(annuler: cleActuelle == null ? null : annuler, enregistrer: enregistrer, enCours: enCours),
+      ],
+    );
+  }
+
+  /// Le cadre du plafond ouvert : « − », champ et « + », de 5 à 100 (US-22).
+  Widget _saisiePlafond(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    final saisie = plafondSaisie!;
+    final valeur = int.tryParse(saisie.text);
+    final erreur = erreurPlafond;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Plafond de cartes par module', style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (cleActuelle != null)
-              OutlinedButton.icon(
-                onPressed: enCours ? null : annuler,
-                icon: const Icon(Icons.close),
-                label: const Text('Annuler'),
+            IconButton.outlined(
+              tooltip: 'Moins',
+              style: _styleContour,
+              onPressed: valeur != null && valeur <= plafondCartesMin ? null : () => changerPlafond!(-1),
+              icon: const Icon(Icons.remove),
+            ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 80,
+              child: TextField(
+                controller: saisie,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 3,
+                textAlign: TextAlign.center,
+                style: textes.headlineSmall?.copyWith(
+                  color: erreur == null ? CouleursStrata.marine : CouleursStrata.danger,
+                ),
+                decoration: const InputDecoration(counterText: ''),
+                onChanged: (_) => plafondSaisieChangee!(),
               ),
-            FilledButton.icon(
-              onPressed: enCours ? null : enregistrer,
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('Enregistrer'),
+            ),
+            const SizedBox(width: 16),
+            IconButton.outlined(
+              tooltip: 'Plus',
+              style: _styleContour,
+              onPressed: valeur != null && valeur >= plafondCartesMax ? null : () => changerPlafond!(1),
+              icon: const Icon(Icons.add),
             ),
           ],
         ),
+        const SizedBox(height: 6),
+        Text(
+          erreur ?? 'De $plafondCartesMin à $plafondCartesMax. Les modules déjà générés gardent leurs cartes.',
+          textAlign: TextAlign.center,
+          style: textes.bodySmall?.copyWith(color: erreur == null ? CouleursStrata.gris : CouleursStrata.danger),
+        ),
+        const SizedBox(height: 14),
+        BoutonsReglage(annuler: annulerPlafond, enregistrer: enregistrerPlafond!, enCours: false),
       ],
     );
   }
@@ -426,10 +539,66 @@ class _Plafond extends StatelessWidget {
             Text('$plafond', style: textes.headlineSmall?.copyWith(color: CouleursStrata.marine)),
           ],
         ),
-        Text('Réglage à venir.', style: textes.bodySmall?.copyWith(color: CouleursStrata.gris)),
+        Text(
+          'Nombre maximal de cartes générées pour un module.',
+          style: textes.bodySmall?.copyWith(color: CouleursStrata.gris),
+        ),
       ],
     );
   }
+}
+
+/// Style des boutons à contour des cadres de réglages : contour et icône marine.
+final _styleContour = IconButton.styleFrom(
+  foregroundColor: CouleursStrata.marine,
+  side: const BorderSide(color: CouleursStrata.marine, width: 1.5),
+);
+
+/// Les boutons d'un cadre de réglage ouvert, sans texte (décision de l'utilisateur, 25/11) : croix à contour pour
+/// annuler, coche pleine marine pour enregistrer ; leur nom est dans l'info-bulle et pour les lecteurs d'écran.
+class BoutonsReglage extends StatelessWidget {
+  const BoutonsReglage({super.key, required this.annuler, required this.enregistrer, required this.enCours});
+
+  /// Absent : rien à annuler (aucune clé encore).
+  final VoidCallback? annuler;
+  final VoidCallback enregistrer;
+  final bool enCours;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      if (annuler != null) ...[
+        IconButton.outlined(
+          tooltip: 'Annuler',
+          style: _styleContour,
+          onPressed: enCours ? null : annuler,
+          icon: const Icon(Icons.close),
+        ),
+        const SizedBox(width: 12),
+      ],
+      IconButton.filled(
+        tooltip: 'Enregistrer',
+        style: IconButton.styleFrom(backgroundColor: CouleursStrata.marine, foregroundColor: CouleursStrata.blanc),
+        onPressed: enCours ? null : enregistrer,
+        icon: const Icon(Icons.check),
+      ),
+    ],
+  );
+}
+
+/// Estompe un cadre de réglage et le rend inerte pendant qu'un autre est ouvert.
+class _Estompe extends StatelessWidget {
+  const _Estompe({required this.actif, required this.child});
+
+  final bool actif;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: actif ? 0.5 : 1,
+    child: IgnorePointer(ignoring: actif, child: child),
+  );
 }
 
 String _deuxChiffres(int n) => n.toString().padLeft(2, '0');
