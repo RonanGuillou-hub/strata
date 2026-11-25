@@ -1,8 +1,8 @@
 # Backlog Strata
 
-**Version 1.7, 24 novembre 2026.** Version 1.1 : décisions PO-01, PO-04 et PO-05 reportées au cahier des charges 0.20. Version 1.2 (20 novembre 2026, validée par l'utilisateur) : le sprint et l'état des stories sont suivis dans le classeur des sprints, plus dans ces fichiers. Version 1.3 : T-02 suit la charte d'identité visuelle (couleurs, Didact Gothic, logo retenu, icône de l'application à tuile verte). Version 1.4 : T-04 CA-3 ajoute la ligne de paramètres et laisse la table `consigne` vide ; T-09 CA-4 y ajoute la première consigne par une mise à jour du schéma. Version 1.5 : T-04 CA-6, la version de développement et les tests de bout en bout n'écrivent pas dans la base d'usage réel. Version 1.6 : T-10, écran de lancement (demande de l'utilisateur), prévue au sprint 2. Version 1.7 (24 novembre 2026) : décisions de T-09 et du cahier des charges 0.24 : US-05 (cartes en français, palier et éclaircissement, plafond imposé par le code, contrôles automatiques, CA-8), US-06 (paliers corrigés, seuil 0,6), US-07 (corriger le palier, CA-8), nouvelle story US-23 (palier et « En savoir plus » en séance).
+**Version 1.9, 25 novembre 2026.** Version 1.1 : décisions PO-01, PO-04 et PO-05 reportées au cahier des charges 0.20. Version 1.2 (20 novembre 2026, validée par l'utilisateur) : le sprint et l'état des stories sont suivis dans le classeur des sprints, plus dans ces fichiers. Version 1.3 : T-02 suit la charte d'identité visuelle (couleurs, Didact Gothic, logo retenu, icône de l'application à tuile verte). Version 1.4 : T-04 CA-3 ajoute la ligne de paramètres et laisse la table `consigne` vide ; T-09 CA-4 y ajoute la première consigne par une mise à jour du schéma. Version 1.5 : T-04 CA-6, la version de développement et les tests de bout en bout n'écrivent pas dans la base d'usage réel. Version 1.6 : T-10, écran de lancement (demande de l'utilisateur), prévue au sprint 2. Version 1.7 (24 novembre 2026) : décisions de T-09 et du cahier des charges 0.24 : US-05 (cartes en français, palier et éclaircissement, plafond imposé par le code, contrôles automatiques, CA-8), US-06 (paliers corrigés, seuil 0,6), US-07 (corriger le palier, CA-8), nouvelle story US-23 (palier et « En savoir plus » en séance). Version 1.8 (25 novembre 2026, revue du sprint 1) : US-02 et US-21 réécrites d'après les maquettes validées et les essais sur le téléphone, US-22 avancée au sprint 1 et réécrite (son ancien critère 3 passe dans US-05), règles RG-49 à RG-51 et DT-16 du cahier des charges 0.25. Version 1.9 (25 novembre 2026, rétrospective du sprint 1) : grille d'ergonomie (ENF-05 du cahier des charges 0.26), exigée par les conditions « prête » et « terminée ».
 
-Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut construire. Il découle du cahier des charges (version 0.24), dont il reprend les identifiants : EF pour les exigences fonctionnelles, RG pour les règles de gestion, ENF pour les exigences non fonctionnelles, DT pour les décisions techniques. Le document Word du backlog, rangé dans `iFastLearn/docs/`, est généré à partir de ces fichiers.
+Ce dossier est la source texte du backlog : la liste ordonnée de ce qu'il faut construire. Il découle du cahier des charges (version 0.26), dont il reprend les identifiants : EF pour les exigences fonctionnelles, RG pour les règles de gestion, ENF pour les exigences non fonctionnelles, DT pour les décisions techniques. Le document Word du backlog, rangé dans `iFastLearn/docs/`, est généré à partir de ces fichiers.
 
 ## Fichiers
 
@@ -55,13 +55,28 @@ Une story est **prête** (elle peut entrer dans un sprint) quand :
 - elle renvoie à au moins une exigence du cahier des charges, ou à une décision technique ;
 - ses critères d'acceptation sont écrits et vérifiables ;
 - sa taille est estimée ;
-- les stories dont elle dépend sont terminées.
+- les stories dont elle dépend sont terminées ;
+- si elle crée ou change un écran : sa maquette, à la taille du téléphone, est validée par l'utilisateur selon la grille d'ergonomie ci-dessous (ENF-05).
 
 Une story est **terminée** quand :
 - chaque critère d'acceptation est couvert par au moins un test automatique, et tous les tests passent dans l'intégration continue ;
 - elle respecte les exigences non fonctionnelles qui la concernent (fonctionnement sans internet, aucune perte, réactivité…) ;
-- l'utilisateur l'a essayée sur le téléphone et l'a acceptée ;
+- l'utilisateur l'a essayée sur le téléphone et l'a acceptée, en revérifiant la grille d'ergonomie ;
 - son état est « terminée » dans le classeur des sprints.
+
+## Grille d'ergonomie
+
+Strata est une application grand public : son ergonomie doit être fonctionnelle et claire (ENF-05). Chaque maquette passe cette grille avant d'être montrée à l'utilisateur, et l'essai sur le téléphone la revérifie (décision de la rétrospective du sprint 1, le 25 novembre 2026).
+
+1. **États** : l'écran prévoit tous ses états, pas seulement le cas normal (vide, chargement, erreur, succès, sans connexion).
+2. **Geste principal** : ce qu'on vient faire sur l'écran se voit tout de suite ; une seule action principale.
+3. **Retours** : chaque action dit ce qu'elle a fait (bandeau, champ, changement d'état) ; une erreur à corriger s'affiche à côté du champ.
+4. **Accessibilité** : texte d'au moins 4,5:1 de contraste (3:1 pour une icône ou un grand titre), zones à toucher d'au moins 48 dp, étiquette pour les lecteurs d'écran, sens jamais porté par la seule couleur.
+5. **Focus et clavier** : à l'ouverture d'un formulaire, d'une fenêtre ou d'un réglage, le curseur se place dans le premier champ à remplir ; la touche du clavier passe au champ suivant, puis valide sur le dernier ; le clavier est celui du champ (numérique pour un nombre). On ne touche l'écran que quand c'est nécessaire.
+6. **Conventions d'Android** (Material 3) : retour arrière, boutons, fenêtres et listes se comportent comme ailleurs sur le téléphone.
+7. **Cohérence** : design system de Strata (couleurs, charte des boutons, cadres de réglages, notifications) et vocabulaire du cahier des charges.
+8. **Taille réelle** : maquette à la taille du téléphone (Galaxy A55), utilisable d'une main.
+9. **Comparaison** : un coup d'œil à deux applications grand public qui font la même chose ; on propose deux variantes contrastées, et toute maquette modifiée est redessinée.
 
 ## Points ouverts et décisions
 

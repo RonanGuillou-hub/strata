@@ -21,7 +21,7 @@ En tant qu'auteur, je veux créer un cours en lui donnant un nom, afin d'y range
 
 ## US-02 Créer et ordonner les modules d'un cours
 Épic A · Tranche 1 · Taille M
-Exigences : EF-02 · Règles : RG-05, RG-14 · Écran : 2. Modules du cours · Dépend de : US-01
+Exigences : EF-02 · Règles : RG-05, RG-14, RG-49, RG-50 · Écran : 2. Modules du cours · Dépend de : US-01
 
 En tant qu'auteur, je veux créer les modules de mon cours dans l'ordre où je les étudie, afin que chacun se débloque après le précédent.
 
@@ -69,7 +69,7 @@ En tant qu'auteur, je veux voir les ressources d'un module et en retirer une, af
 
 ## US-05 Générer les cartes d'un module
 Épic A · Tranche 1 · Taille L
-Exigences : EF-05, ENF-04, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13, RG-47, RG-48 · Décisions : DT-07 · Écran : 3. Module · Dépend de : US-03, US-21, US-22, T-09
+Exigences : EF-05, EF-26, ENF-04, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13, RG-45, RG-47, RG-48 · Décisions : DT-07 · Écran : 3. Module · Dépend de : US-03, US-21, US-22, T-09
 
 En tant qu'auteur, je veux lancer la génération des cartes d'un module, afin d'obtenir des cartes à vérifier sans les écrire moi-même.
 

@@ -64,6 +64,7 @@ class _EtatNouveauCours extends State<EcranNouveauCours> {
             TextField(
               controller: _description,
               textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
               minLines: 1,
               maxLines: 4,
               decoration: const InputDecoration(labelText: 'Description (facultatif)'),
@@ -72,6 +73,11 @@ class _EtatNouveauCours extends State<EcranNouveauCours> {
             TextField(
               controller: _origine,
               textCapitalization: TextCapitalization.sentences,
+              // Dernier champ : la touche du clavier crée le cours (ENF-05, saisie sans toucher l'écran).
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (_nomRempli && !_enCours) _creer();
+              },
               decoration: const InputDecoration(
                 labelText: 'Origine (facultatif)',
                 helperText: 'Organisme, site, livre…',

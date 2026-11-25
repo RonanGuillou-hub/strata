@@ -28,7 +28,9 @@ abstract final class CouleursStrata {
   static const vertVif = Color(0xFF2BB34A);
 
   /// Orange (hors charte) : trophée de l'état « à consolider » (maquette d'US-02 validée le 24/11/2026).
-  static const orange = Color(0xFFE8890C);
+  /// Foncé à la revue du sprint 1 (25/11) pour atteindre 3,5:1 sur blanc, au-dessus des 3:1 voulus pour une icône
+  /// (ENF-05) ; l'ancien #E8890C n'atteignait que 2,6:1.
+  static const orange = Color(0xFFCC7400);
 
   /// Rouge d'erreur (hors charte) : rejet, clé d'accès refusée.
   static const danger = Color(0xFFC2412B);

@@ -84,11 +84,18 @@ class _EtatParametres extends State<EcranParametres> {
         );
       }
     } on CleRefusee catch (refus) {
-      final actuelle = _cle == null ? '' : ' Votre clé actuelle (•••• ${_cle!.derniers}) reste en place.';
-      setState(() => (_erreur = '$refus$actuelle', _enCours = false));
+      _refuser('$refus');
+    } on CleNonReconnue catch (refus) {
+      _refuser('$refus');
     } on CleVide catch (vide) {
       setState(() => (_erreur = '$vide', _enCours = false));
     }
+  }
+
+  /// Clé refusée ou non reconnue : message sous le champ, l'ancienne clé reste (US-21 CA-3).
+  void _refuser(String motif) {
+    final actuelle = _cle == null ? '' : ' Votre clé actuelle (•••• ${_cle!.derniers}) reste en place.';
+    setState(() => (_erreur = '$motif$actuelle', _enCours = false));
   }
 
   void _annuler() {
@@ -256,9 +263,9 @@ class VueParametres extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           cleActuelle == null
-              ? 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude, Mistral. '
+              ? 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude (clé « sk-ant-… »), Mistral (clé « mstrl_… »). '
                     'Elle sert seulement à générer les cartes : vérifier les cartes et réviser marchent sans elle.'
-              : 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude, Mistral.',
+              : 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude (clé « sk-ant-… »), Mistral (clé « mstrl_… »).',
           style: textes.bodySmall,
         ),
         Align(
@@ -283,6 +290,9 @@ class VueParametres extends StatelessWidget {
           // Ouvert d'un appui : le curseur va dans le champ (remarque de l'utilisateur, 25/11). Sans clé, le cadre est
           // ouvert d'office : pas de clavier imposé dès l'arrivée sur l'écran.
           autofocus: cleActuelle != null,
+          // La touche du clavier enregistre la clé (ENF-05).
+          textInputAction: TextInputAction.done,
+          onSubmitted: enCours ? null : (_) => enregistrer(),
           obscureText: masquer,
           autocorrect: false,
           enableSuggestions: false,
@@ -332,6 +342,9 @@ class VueParametres extends StatelessWidget {
                 controller: saisie,
                 autofocus: true,
                 keyboardType: TextInputType.number,
+                // La touche du clavier enregistre le plafond (ENF-05).
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => enregistrerPlafond!(),
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 maxLength: 3,
                 textAlign: TextAlign.center,
@@ -385,7 +398,8 @@ class VueParametres extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Mistral : sur console.mistral.ai, rubrique « API Keys », bouton « Create new key ».',
+                'Mistral : sur console.mistral.ai, rubrique « API Keys », bouton « Create new key ». '
+                'La clé commence par « mstrl_ ».',
                 style: textes.bodyMedium,
               ),
               const SizedBox(height: 8),
@@ -460,11 +474,7 @@ class CleEnLecture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
-    final origine = switch ((cle.fournisseur, cle.etat)) {
-      (Fournisseur.claude, _) => 'reconnu d’après la clé (sk-ant-…)',
-      (Fournisseur.mistral, EtatCle.verifiee) => 'reconnu à la vérification',
-      (Fournisseur.mistral, _) => 'à confirmer à la vérification',
-    };
+    final origine = 'reconnu d’après la clé (${cle.fournisseur.prefixe}…)';
     final date = cle.verifieeLe;
     final (texte, icone, fond, encre) = switch (cle.etat) {
       EtatCle.verifiee => (

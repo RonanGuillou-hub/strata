@@ -70,6 +70,30 @@ void main() {
     }
   });
 
+  testWidgets('US-02 ENF-05 : dans « Nouveau module », la touche « Valider » du clavier crée le module', (
+    tester,
+  ) async {
+    await ouvrirPython(tester);
+    await tester.tap(find.byTooltip('Ajouter un module'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Bases');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+    expect(find.text('Nouveau module'), findsNothing);
+    expect(nomsAffiches(tester), ['Bases']);
+  });
+
+  testWidgets('US-02 ENF-05 : sur la fiche, la touche « Valider » du clavier renomme le module', (tester) async {
+    await creer(['Bases']);
+    await ouvrirPython(tester);
+    await tester.tap(ligne('Bases'));
+    await attendreBase(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+    expect(nomsAffiches(tester), ['Les bases']);
+  });
+
   testWidgets('US-02 CA-6 : toucher un cours ouvre ses modules, toucher un module ouvre sa fiche', (tester) async {
     await creer(['Bases']);
     await ouvrirPython(tester);
