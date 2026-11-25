@@ -17,7 +17,7 @@ En tant qu'auteur, je veux saisir ma clé d'accès au service d'intelligence art
 4. Étant donné le téléphone sans connexion ou le service injoignable, quand j'enregistre une clé, alors elle est enregistrée « non vérifiée », et l'application le signale ; elle est vérifiée de nouveau à chaque ouverture des paramètres. Le champ `cle_verifiee` des paramètres suit l'état de la vérification.
 5. Étant donné une clé enregistrée, quand je la remplace par une nouvelle clé valide, alors seule la nouvelle est conservée.
 6. Étant donné aucune clé enregistrée, quand j'utilise l'application, alors rien ne me la demande, et vérifier des cartes ou réviser fonctionne (RG-43).
-7. Étant donné l'écran Paramètres, quand il s'affiche, alors chaque réglage est un cadre sans bouton ; un crayon signale ceux qu'on peut modifier. Un appui ouvre le cadre sur place, un seul à la fois : le curseur va dans son champ, et ses boutons apparaissent, selon la charte (une icône et un libellé d'un mot ; « Enregistrer » plein marine, « Annuler » à contour marine). Pour la clé, le cadre ouvert montre le lien « Où trouver ma clé ? » au-dessus du champ, qui dit où créer une clé chez chaque service. Le plafond de cartes par module (30 au départ) est affiché dans son cadre, en lecture seule jusqu'à US-22.
+7. Étant donné l'écran Paramètres, quand il s'affiche, alors chaque réglage est un cadre sans bouton ; un crayon signale ceux qu'on peut modifier. Un appui ouvre le cadre sur place, un seul à la fois : le curseur va dans son champ, et ses boutons apparaissent, sans texte dans ces cadres (décision du 25/11) : coche pleine marine pour enregistrer, croix à contour pour annuler, chacun avec son info-bulle. Pour la clé, le cadre ouvert montre le lien « Où trouver ma clé ? » au-dessus du champ, qui dit où créer une clé chez chaque service. Le plafond de cartes par module (30 au départ) est affiché dans son cadre, en lecture seule jusqu'à US-22.
 
 Maquette validée par l'utilisateur le 25 novembre 2026 (version 7, après l'essai de la version 4 sur le téléphone : un cadre clair par réglage, actions seulement sur le réglage ouvert, ouverture par un simple appui plutôt qu'un double appui, peu repérable et gênant pour l'accessibilité, revérification automatique au lieu d'un bouton « Vérifier »). Version 4 : champ neutre « Collez votre clé d'API IA » ; fournisseur reconnu d'après la clé, affiché sur la carte ; deux services reconnus, Claude et Mistral (DT-07), sans choix du service à l'écran ; pas de bouton pour retirer la clé (on la remplace). La charte des boutons vaut pour toute l'application : la fenêtre « Nouveau module » (US-02) y est mise en conformité.
 
@@ -25,12 +25,15 @@ Maquette validée par l'utilisateur le 25 novembre 2026 (version 7, après l'ess
 
 ## US-22 Régler le plafond de cartes par module
 Épic E · Tranche 2 · Taille S
-Exigences : EF-26, ENF-07 · Règles : RG-12, RG-44 à RG-46 · Écran : 8. Paramètres · Dépend de : US-05
+Exigences : EF-26, ENF-07 · Règles : RG-12, RG-44 à RG-46 · Écran : 8. Paramètres · Dépend de : US-21
 
 En tant qu'auteur, je veux régler le nombre maximal de cartes par module, afin d'adapter le volume de cartes, et donc le coût de génération, à mes cours.
 
 **Critères d'acceptation**
-1. Étant donné une installation neuve, quand j'ouvre les paramètres, alors le plafond vaut 30.
-2. Étant donné l'écran Paramètres, quand je règle le plafond, alors seules les valeurs de 5 à 100 sont acceptées (RG-44).
-3. Étant donné un plafond passé de 30 à 20, quand je génère un nouveau module, alors il a au plus 20 cartes. Les modules déjà générés gardent leurs cartes (RG-45).
+1. Étant donné une installation neuve, quand j'ouvre les paramètres, alors le plafond vaut 30, dans son cadre, avec un crayon qui signale qu'on peut le modifier.
+2. Étant donné le cadre du plafond, quand je le touche, alors il s'ouvre sur place, le curseur dans son champ (clavier numérique) ; « − » et « + » changent la valeur de 1 sans sortir de 5 à 100 ; seules les valeurs de 5 à 100 sont enregistrées, sinon le message « Choisissez un nombre de 5 à 100. » s'affiche (RG-44).
+3. Étant donné une nouvelle valeur, quand je l'enregistre, alors elle est écrite dans les paramètres, le cadre se referme, un bandeau vert le confirme, et la valeur est retrouvée après un redémarrage ; « Annuler » rend la valeur d'avant.
 4. Étant donné l'écran Paramètres, quand je le parcours, alors les autres valeurs (20 cartes par séance, 10 nouvelles au plus, seuils de progression) ne sont pas réglables (RG-46).
+5. Étant donné l'écran Paramètres, quand un cadre est ouvert, alors l'autre est estompé et ne s'ouvre pas ; dans les cadres de réglages, les boutons n'ont pas de texte : coche pleine marine pour enregistrer, croix à contour pour annuler, chacun avec son info-bulle.
+
+Ajoutée au sprint 1 le 25 novembre 2026 (sprint fini en avance), avec l'accord de l'utilisateur ; elle était prévue au sprint 4. Son ancien critère 3 (un nouveau module respecte le plafond, les modules déjà générés gardent leurs cartes, RG-45) passe dans US-05, qui fait la génération : US-22 ne dépend donc plus d'US-05. Maquette validée le 25 novembre 2026 : cadre et crayon comme la clé, « − », champ et « + », boutons sans texte dans les cadres de réglages (décision de l'utilisateur ; fiches, fenêtres et écrans gardent icône et libellé).
