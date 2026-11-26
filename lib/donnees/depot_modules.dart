@@ -72,10 +72,44 @@ class PlaceInterdite implements Exception {
   String toString() => 'Un module en préparation reste après les modules générés ou validés.';
 }
 
+/// Ce que montre le bloc « Informations » de la fiche du module (US-03 CA-10) : dates qui existent, cartes.
+class InformationsModule {
+  const InformationsModule({
+    required this.module,
+    required this.creation,
+    this.deblocage,
+    this.validation,
+    this.premiereMaitrise,
+  });
+
+  final Module module;
+  final DateTime creation;
+  final DateTime? deblocage;
+  final DateTime? validation;
+  final DateTime? premiereMaitrise;
+}
+
 class DepotModules {
   DepotModules(this._base);
 
   final Database _base;
+
+  /// La base, pour les autres dépôts qu'ouvrent les écrans des modules (ressources, US-03).
+  Database get base => _base;
+
+  /// Le module et ses dates, pour sa fiche.
+  Future<InformationsModule> informations(int moduleId) async {
+    final module = await _lire(moduleId);
+    final l = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+    DateTime? date(String colonne) => l[colonne] == null ? null : DateTime.parse(l[colonne]! as String);
+    return InformationsModule(
+      module: module,
+      creation: date('date_creation')!,
+      deblocage: date('date_deblocage'),
+      validation: date('date_validation'),
+      premiereMaitrise: date('date_premiere_maitrise'),
+    );
+  }
 
   /// Les modules non archivés du cours, dans l'ordre, avec leur nombre de cartes.
   Future<List<Module>> lister(int coursId, {DatabaseExecutor? executeur}) async {

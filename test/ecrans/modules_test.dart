@@ -91,6 +91,8 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await attendreBase(tester);
+    await tester.tap(find.byType(BackButton)); // bouton retour de material_ui (pageBack cherche celui de Flutter)
+    await attendreBase(tester);
     expect(nomsAffiches(tester), ['Les bases']);
   });
 
@@ -135,11 +137,16 @@ void main() {
     await tester.tap(ligne('Bases'));
     await attendreBase(tester);
 
+    // Depuis l'essai d'US-03 (26/11) : le nom est un champ de la fiche, « Enregistrer » l'enregistre, et l'on reste
+    // sur la fiche, dont le titre change.
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));
     await attendreBase(tester);
-    expect(find.byType(EcranFicheModule), findsNothing, reason: 'retour à la liste');
+    expect(find.byType(EcranFicheModule), findsOneWidget, reason: 'on reste sur la fiche');
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Les bases')), findsOneWidget);
+    await tester.tap(find.byType(BackButton)); // bouton retour de material_ui (pageBack cherche celui de Flutter)
+    await attendreBase(tester);
     expect(nomsAffiches(tester), ['Les bases']);
   });
 
@@ -221,7 +228,7 @@ void main() {
     await tester.tap(ligne('Bases'));
     await attendreBase(tester);
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('Module validé : son nom ne change plus.'), findsOneWidget);
+    expect(find.text('Bases'), findsWidgets, reason: 'nom en simple texte : il ne change plus');
   });
 
   testWidgets('US-02 CA-5 : ni la liste ni la fiche n’offrent de quoi supprimer un module', (tester) async {

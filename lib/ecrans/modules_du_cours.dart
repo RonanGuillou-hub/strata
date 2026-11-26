@@ -7,6 +7,7 @@ import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import '../donnees/depot_ressources.dart';
 import 'fiche_module.dart';
 import 'notification.dart';
 
@@ -47,7 +48,11 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   Future<void> _ouvrir(Module module) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EcranFicheModule(module: module, depotModules: widget.depotModules),
+        builder: (_) => EcranFicheModule(
+          module: module,
+          depotModules: widget.depotModules,
+          depotRessources: DepotRessources(widget.depotModules.base),
+        ),
       ),
     );
     await _charger();

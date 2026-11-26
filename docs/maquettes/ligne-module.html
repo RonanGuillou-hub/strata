@@ -1,0 +1,141 @@
+<title>Maquette de la ligne de module</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Didact+Gothic&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+/* Mise en page : deux colonnes (variante A, variante B), chacune une liste de 411 dp de large, un cas par ligne, son nom au-dessus. */
+:root {
+  --page: #FFFFFF; --page-alt: #F2F2F2; --page-ink: #333333; --page-muted: #5C5C5C; --page-line: #D0D0D0; --page-brand: #001749;
+  --surface: #FFFFFF; --fond-liste: #F4F5F8; --ink: #333333; --ink-muted: #808080; --line: #D0D0D0; --gris-moyen: #8C8C8C;
+  --brand: #001749; --on-brand: #FFFFFF; --accent: #FFB000; --success: #2BB34A; --danger: #C2412B; --danger-clair: #FDF3F1; --warning: #CC7400;
+  --etat-gris: #F2F2F2; --etat-ambre: #FFF1CC; --etat-vert: #DFF4E4; --etat-bleu: #E6EBF5; --etat-orange: #FCEBD5;
+  --f-titre: "Didact Gothic", "Century Gothic", "Segoe UI", system-ui, sans-serif;
+  --f-texte: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-ref: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #001233; --page-alt: #0B2257; --page-ink: #F2F2F2; --page-muted: #B8C1D6; --page-line: #23386E; --page-brand: #8FA8E8; color-scheme: dark } }
+:root[data-theme="dark"] { --page: #001233; --page-alt: #0B2257; --page-ink: #F2F2F2; --page-muted: #B8C1D6; --page-line: #23386E; --page-brand: #8FA8E8; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--page); color: var(--page-ink); font: 16px/1.5 var(--f-texte); margin: 0 }
+.enveloppe { max-width: 1100px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+h1, h2 { font-family: var(--f-titre); font-weight: 400; color: var(--page-brand); text-wrap: balance }
+h1 { font-size: 32px; line-height: 40px; margin: 0 0 8px }
+h2 { font-size: 24px; line-height: 30px; margin: 40px 0 8px; padding-top: 20px; border-top: 1px solid var(--page-line) }
+.chapeau { max-width: 70ch } .chapeau p { margin: 0 0 10px } .muet { color: var(--page-muted) }
+.ref { font-family: var(--f-ref); font-size: 13px }
+.colonnes { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 20px; align-items: flex-start }
+.colonne { width: min(443px, 100%); display: flex; flex-direction: column; gap: 8px }
+.colonne > h3 { font: 22px/28px var(--f-titre); color: var(--page-brand); margin: 0 0 4px }
+.colonne > p { margin: 0 0 8px; font-size: 15px }
+.liste { background: var(--fond-liste); border-radius: 22px; border: 6px solid #1A1A1A; padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 6px; color-scheme: light; color: var(--ink) }
+.cas { font: 700 12px/16px var(--f-texte); letter-spacing: .06em; text-transform: uppercase; color: #4D4D4D; margin: 10px 4px 0 }
+.cas:first-child { margin-top: 0 }
+.ms { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; font-size: 22px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; user-select: none }
+.plein { font-variation-settings: "FILL" 1 }
+
+/* Ligne commune */
+.ligne { background: var(--surface); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.12); display: flex; align-items: stretch; min-height: 72px; overflow: hidden; position: relative }
+.nom { font: 17px/22px var(--f-texte); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.centre { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 12px 0 }
+.chevron { display: grid; place-items: center; width: 36px; color: var(--ink-muted) }
+.poignee { display: grid; place-items: center; width: 28px; color: var(--ink-muted); margin-left: 4px }
+.compteurs { display: flex; gap: 14px; align-items: center; font: 700 14px/1 var(--f-texte); color: var(--ink) }
+.compteur { display: inline-flex; align-items: center; gap: 4px }
+.compteur .ms { font-size: 18px; color: var(--brand) }
+.compteur.alerte, .compteur.alerte .ms { color: var(--danger) }
+
+/* Variante A : pastille d'état à gauche, jauge de rétention en bas */
+.pastille { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; align-self: center; margin: 0 12px 0 10px; position: relative }
+.pastille .ms { font-size: 22px; color: var(--brand) }
+.p-prep { background: var(--etat-gris); box-shadow: inset 0 0 0 1.5px var(--gris-moyen) }
+.p-gen { background: var(--accent) } .p-gen .ms { color: var(--brand) }
+.p-err { background: var(--danger-clair); box-shadow: inset 0 0 0 1.5px var(--danger) } .p-err .ms { color: var(--danger) }
+.p-bloque { background: var(--etat-gris) } .p-bloque .ms { color: #5C5C5C }
+.p-debloque { background: var(--etat-bleu) }
+.p-maitrise { background: var(--success) }
+.p-consolider { background: var(--warning) }
+.p-sans { background: var(--etat-gris) } .p-sans .ms { color: #5C5C5C }
+.confettis { position: absolute; top: -6px; right: -4px; font-size: 15px !important; color: var(--accent) !important }
+.rouet { position: absolute; inset: -3px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--brand) }
+@media (prefers-reduced-motion: no-preference) { .rouet { animation: tourne 1s linear infinite } }
+@keyframes tourne { to { transform: rotate(360deg) } }
+.jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--etat-gris) }
+.jauge i { position: absolute; left: 0; top: 0; bottom: 0 }
+.jauge b { position: absolute; top: -3px; bottom: 0; width: 2px; background: var(--gris-moyen) }
+.jauge b.franchi { top: -6px; width: 3px; background: var(--brand) }
+.jauge.maitrise b.franchi { background: #1F8A38 }
+.pct { font: 700 16px/1 var(--f-texte); color: var(--brand); align-self: center; margin-right: 2px }
+
+/* Variante B : bande d'état épaisse à gauche, anneau à droite */
+.bande { width: 8px; flex: none }
+.b-prep { background: var(--gris-moyen) } .b-gen { background: var(--accent) } .b-val { background: var(--success) } .b-err { background: var(--danger) }
+.anneau { width: 46px; height: 46px; flex: none; align-self: center; margin-right: 2px; position: relative; display: grid; place-items: center }
+.anneau svg { position: absolute; inset: 0; transform: rotate(-90deg) }
+.anneau .ms { font-size: 20px; color: var(--brand) }
+.anneau .val { font: 700 13px/1 var(--f-texte); color: var(--brand) }
+.etiq { font: 700 11px/1 var(--f-texte); color: var(--brand) }
+
+
+/* Variante C : bande à gauche, icône de progression à droite avec la pastille des cartes du jour, jauge en bas */
+.droite { width: 44px; flex: none; display: grid; place-items: center; position: relative; margin-right: 2px }
+.droite .ms { font-size: 30px; color: var(--brand); font-variation-settings: "wght" 250; opacity: .75 }
+.droite .ms.plein { font-variation-settings: "FILL" 1 }
+.v-gris, .v-vert, .v-orange { color: var(--brand) !important } .v-rouge { color: var(--danger) !important }
+.fleche-bas { position: absolute; right: 0; bottom: 8px; font-size: 16px !important; color: var(--brand) !important; background: var(--surface); border-radius: 50% }
+.compte-ligne { display: inline-block; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #FDE2DD; color: #8F2A18; font: 700 12px/22px var(--f-texte); text-align: center; margin-left: -6px }
+.compte-ligne.orange { background: #FCE6CC; color: #8A4B00 }
+.compte { position: absolute; top: 4px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger); color: #FFFFFF; font: 700 12px/22px var(--f-texte); text-align: center; box-shadow: 0 0 0 2px var(--surface) }
+.confettis-c { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); font-size: 19px !important; color: var(--brand) !important }
+.rouet-c { position: absolute; width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--etat-ambre); border-top-color: var(--accent) }
+@media (prefers-reduced-motion: no-preference) { .rouet-c { animation: tourne 1s linear infinite } }
+
+/* Légende et grille */
+.legende { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px 28px; margin-top: 12px }
+.leg { display: flex; align-items: center; gap: 10px; font-size: 15px; min-width: 0 }
+.leg .pastille { margin: 0; width: 32px; height: 32px } .leg .pastille .ms { font-size: 18px }
+.leg .ms.seule { color: var(--page-brand) }
+.tableau { overflow-x: auto; margin-top: 12px }
+table { border-collapse: collapse; min-width: 620px; width: 100% }
+th { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--page-muted) }
+td { padding: 9px 10px; vertical-align: top; font-size: 15px; line-height: 22px }
+tbody tr:nth-child(odd) td { background: var(--page-alt) }
+td:first-child { white-space: nowrap; font-weight: 700 }
+.bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 32px; margin-top: 12px }
+.bilan h4 { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 6px }
+.bilan ul { margin: 0; padding-left: 20px } .bilan li { margin-bottom: 4px }
+</style>
+
+<div class="enveloppe">
+  <h1>Ligne de module : variante C</h1>
+  <div class="chapeau">
+    <p>Écran 2, liste des modules d'un cours. Une ligne dit l'état du module par des <b>icônes et des couleurs</b>, pas par du texte de statut ; le texte se limite au nom et aux nombres. Chaque icône a son étiquette pour les lecteurs d'écran, et une forme d'icône différente par état : la couleur ne porte jamais seule le sens.</p>
+    <p class="muet">Version 2 (26 novembre 2026) : variante C, issue de B avec la jauge de A, l'icône de progression à droite et la pastille des cartes du jour, d'après les remarques de l'utilisateur ; version 3 : pastille à côté du nombre de cartes, jauge d'une seule couleur ; version 4 : pastille adoucie (rose pâle, chiffre rouge foncé), icônes de droite toutes en marine sauf l'erreur, coupe à contour, jauge marine ; version 5 : icônes de droite au trait fin, adoucies par une légère transparence ; flèche d'« à consolider » retirée ; confettis plus gros, centrés au-dessus de la coupe ; version 6 : jauge verte pour un module maîtrisé (récompense du franchissement des 80 %), redevenue marine s'il passe à consolider ; version 7 : les repères de seuil franchis passent du gris au marine, au vert pour un module maîtrisé ; version 8 : vérification en cours, le nombre de cartes puis une pastille orange des cartes restant à vérifier ; le nombre de sections dans toutes les lignes. Douze cas, de la préparation à la maîtrise. Largeur : celle du Galaxy A55 (411 dp). Exemple : modules d'un cours écrit.</p>
+  </div>
+
+  <div class="colonnes"><div class="colonne"><h3>C. Bande, icône à droite et jauge</h3><p>La bande à gauche dit la préparation (gris moyen, ambre, vert ; rouge si la génération a échoué). À droite, l'icône de progression, plus grande. Sous le nom, une pastille rouge suit le nombre de cartes et compte celles du module à réviser aujourd'hui. En bas, la jauge, en marine, et en vert une fois le module maîtrisé : avancement de la vérification, puis rétention avec les seuils de 50 % et 80 %, sans pourcentage écrit.</p><div class="liste" role="list"><div class="cas">1. En préparation, aucune ressource</div><div class="ligne" role="listitem"><span class="bande b-prep"></span><span class="poignee ms">drag_indicator</span><div class="centre" style="padding-left:4px"><div class="nom">Introduction</div><div class="compteurs"><span class="compteur alerte"><span class="ms">upload_file</span>0</span><span class="compteur"><span class="ms">toc</span>0</span></div></div><span class="droite"><span class="ms v-gris">edit_note</span></span><span class="chevron ms">chevron_right</span></div><div class="cas">2. En préparation, ressources ajoutées</div><div class="ligne" role="listitem"><span class="bande b-prep"></span><span class="poignee ms">drag_indicator</span><div class="centre" style="padding-left:4px"><div class="nom">Preprocessing with sklearn</div><div class="compteurs"><span class="compteur"><span class="ms">description</span>2</span><span class="compteur"><span class="ms">toc</span>23</span></div></div><span class="droite"><span class="ms v-gris">edit_note</span></span><span class="chevron ms">chevron_right</span></div><div class="cas">3. Génération en cours</div><div class="ligne" role="listitem"><span class="bande b-gen"></span><div class="centre" style="padding-left:14px"><div class="nom">Feature engineering</div><div class="compteurs"><span class="compteur"><span class="ms">description</span>1</span><span class="compteur"><span class="ms">toc</span>14</span></div></div><span class="droite"><span class="rouet-c"></span><span class="ms ">auto_awesome</span></span><span class="chevron ms">chevron_right</span></div><div class="cas">4. Génération échouée</div><div class="ligne" role="listitem"><span class="bande b-err"></span><span class="poignee ms">drag_indicator</span><div class="centre" style="padding-left:4px"><div class="nom">Model evaluation</div><div class="compteurs"><span class="compteur"><span class="ms">description</span>1</span><span class="compteur"><span class="ms">toc</span>9</span><span class="compteur alerte"><span class="ms">wifi_off</span></span></div></div><span class="droite"><span class="ms v-rouge">error</span></span><span class="chevron ms">chevron_right</span></div><div class="cas">5. Généré, cartes à vérifier</div><div class="ligne" role="listitem"><span class="bande b-gen"></span><div class="centre" style="padding-left:14px"><div class="nom">Linear regressions</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>18</span><span class="compteur"><span class="ms">style</span>28</span></div></div><span class="droite"><span class="ms ">fact_check</span></span><span class="chevron ms">chevron_right</span></div><div class="cas">6. Généré, vérification en cours</div><div class="ligne" role="listitem"><span class="bande b-gen"></span><div class="centre" style="padding-left:14px"><div class="nom">Logistic regression</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>20</span><span class="compteur"><span class="ms">style</span>28</span><span class="compte-ligne orange" aria-label="16 cartes restant à vérifier">16</span></div></div><span class="droite"><span class="ms ">fact_check</span></span><span class="chevron ms">chevron_right</span><div class="jauge"><i style="width:43%;background:var(--brand)"></i></div></div><div class="cas">7. Validé, bloqué</div><div class="ligne" role="listitem"><span class="bande b-val"></span><div class="centre" style="padding-left:14px"><div class="nom">Decision trees</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>17</span><span class="compteur"><span class="ms">style</span>26</span></div></div><span class="droite"><span class="ms v-gris">lock</span></span><span class="chevron ms">chevron_right</span></div><div class="cas">8. Débloqué, pas encore révisé</div><div class="ligne" role="listitem"><span class="bande b-val"></span><div class="centre" style="padding-left:14px"><div class="nom">Data cleaning</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>15</span><span class="compteur"><span class="ms">style</span>22</span><span class="compte-ligne" aria-label="10 cartes à réviser aujourd’hui">10</span></div></div><span class="droite"><span class="ms ">autorenew</span></span><span class="chevron ms">chevron_right</span><div class="jauge"><b style="left:50%"></b><b style="left:80%"></b></div></div><div class="cas">9. Débloqué, en révision</div><div class="ligne" role="listitem"><span class="bande b-val"></span><div class="centre" style="padding-left:14px"><div class="nom">Pandas basics</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>21</span><span class="compteur"><span class="ms">style</span>30</span><span class="compte-ligne" aria-label="7 cartes à réviser aujourd’hui">7</span></div></div><span class="droite"><span class="ms ">autorenew</span></span><span class="chevron ms">chevron_right</span><div class="jauge"><i style="width:42%;background:var(--brand)"></i><b style="left:50%"></b><b style="left:80%"></b></div></div><div class="cas">10. Maîtrisé</div><div class="ligne" role="listitem"><span class="bande b-val"></span><div class="centre" style="padding-left:14px"><div class="nom">Python basics</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>16</span><span class="compteur"><span class="ms">style</span>24</span><span class="compte-ligne" aria-label="2 cartes à réviser aujourd’hui">2</span></div></div><span class="droite"><span class="ms v-vert" style="margin-top:12px">emoji_events</span><span class="ms confettis-c">auto_awesome</span></span><span class="chevron ms">chevron_right</span><div class="jauge maitrise"><i style="width:84%;background:var(--success)"></i><b class="franchi" style="left:50%"></b><b class="franchi" style="left:80%"></b></div></div><div class="cas">11. À consolider</div><div class="ligne" role="listitem"><span class="bande b-val"></span><div class="centre" style="padding-left:14px"><div class="nom">Numpy</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>19</span><span class="compteur"><span class="ms">style</span>27</span><span class="compte-ligne" aria-label="5 cartes à réviser aujourd’hui">5</span></div></div><span class="droite"><span class="ms v-orange">emoji_events</span></span><span class="chevron ms">chevron_right</span><div class="jauge"><i style="width:66%;background:var(--brand)"></i><b class="franchi" style="left:50%"></b><b style="left:80%"></b></div></div><div class="cas">12. Validé sans carte</div><div class="ligne" role="listitem"><span class="bande b-val"></span><div class="centre" style="padding-left:14px"><div class="nom">Présentation du cours</div><div class="compteurs"><span class="compteur"><span class="ms">toc</span>3</span><span class="compteur"><span class="ms">style</span>0</span></div></div><span class="droite"><span class="ms v-gris">block</span></span><span class="chevron ms">chevron_right</span></div></div></div></div>
+
+  <h2>Légende des icônes</h2>
+  <div class="legende"><div class="leg"><span style="width:8px;height:30px;background:var(--gris-moyen)"></span><span style="width:8px;height:30px;background:var(--accent)"></span><span style="width:8px;height:30px;background:var(--success)"></span><span style="width:8px;height:30px;background:var(--danger)"></span>Bande : en préparation, généré, validé, génération échouée</div><div class="leg"><span class="droite" style="height:48px"><span class="ms v-gris">edit_note</span></span>En préparation (avec la poignée pour déplacer)</div><div class="leg"><span class="droite" style="height:48px"><span class="ms ">auto_awesome</span></span>Génération en cours (rouet)</div><div class="leg"><span class="droite" style="height:48px"><span class="ms v-rouge">error</span></span>Génération échouée (cause sous le nom)</div><div class="leg"><span class="droite" style="height:48px"><span class="ms ">fact_check</span></span>Cartes à vérifier</div><div class="leg"><span class="droite" style="height:48px"><span class="ms v-gris">lock</span></span>Bloqué</div><div class="leg"><span class="droite" style="height:48px"><span class="ms ">autorenew</span></span>Débloqué</div><div class="leg"><span class="droite" style="height:56px"><span class="ms v-vert" style="margin-top:12px">emoji_events</span><span class="ms confettis-c">auto_awesome</span></span>Maîtrisé (coupe à contour, confettis au-dessus)</div><div class="leg"><span class="droite" style="height:48px"><span class="ms v-orange">emoji_events</span></span>À consolider (coupe sans confettis ; jauge sous le seuil de 80 %)</div><div class="leg"><span class="droite" style="height:48px"><span class="ms v-gris">block</span></span>Validé sans carte</div><div class="leg"><span class="compte-ligne orange" style="margin-left:0">16</span>Cartes restant à vérifier (vérification en cours)</div>
+<div class="leg"><span class="compte-ligne" style="margin-left:0">7</span>Cartes du module à réviser aujourd'hui (à revoir et nouvelles)</div><div class="leg"><span style="display:inline-block;width:56px;height:6px;background:var(--brand);border-radius:3px"></span><span style="display:inline-block;width:56px;height:6px;background:var(--success);border-radius:3px"></span>Jauge : rétention ; verte une fois maîtrisé ; repères de 50 % et 80 % en marine une fois franchis, en vert pour un module maîtrisé</div>
+<div class="leg"><span class="ms seule">description</span>Ressources · <span class="ms seule">toc</span>Sections · <span class="ms seule">style</span>Cartes</div></div>
+
+  <h2>Grille d'ergonomie</h2>
+  <div class="tableau"><table>
+    <thead><tr><th>Point</th><th>Variante C</th></tr></thead>
+    <tbody>
+      <tr><td>1. États</td><td>Les douze cas ; la pastille rouge, à côté du nombre de cartes, n'apparaît que pour un module débloqué qui a des cartes à réviser aujourd'hui.</td></tr>
+      <tr><td>2. Geste principal</td><td>Toucher la ligne ouvre la fiche ; la poignée, seulement en préparation, déplace le module (US-02).</td></tr>
+      <tr><td>4. Accessibilité</td><td>Une icône de forme différente par état, à droite, avec son étiquette pour le lecteur d'écran (« Maîtrisé, rétention 84 %, 2 cartes à réviser aujourd'hui »). Bande gris moyen 3,4:1 (le gris clair actuel : 1,5:1). Icônes de droite en marine (17:1), sauf l'erreur en rouge ; maîtrisé et à consolider se distinguent par les confettis (maîtrise seulement) et la jauge (sous le seuil de 80 % pour à consolider), pas par la couleur. Pastille : rose pâle et chiffre rouge foncé, 6,8:1 (un rouge plus clair sous un chiffre blanc passerait sous 4,5:1). Sans pourcentage écrit, la jauge donne l'ordre de grandeur ; le chiffre exact est sur la fiche et dans l'étiquette du lecteur d'écran.</td></tr>
+      <tr><td>7. Cohérence</td><td>Garde la bande de la liste ; même jauge et mêmes seuils que le bloc « Progression » de la fiche, en marine sur gris clair : l'état se lit à l'icône de droite, la jauge ne dit que la quantité. Seule exception : verte quand le module est maîtrisé, pour fêter le franchissement des 80 % avec les confettis ; elle redevient marine s'il passe à consolider. La pastille suit la convention des notifications d'Android, dans un rouge adouci, distinct du rouge des erreurs.</td></tr>
+      <tr><td>8. Taille réelle</td><td>Ligne de 72 dp ; nom long coupé par « … ».</td></tr>
+      <tr><td>9. Comparaison</td><td>Gmail, Messages : pastille du nombre de non-lus ; Duolingo : barre de progression par unité.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>À trancher</h2>
+  <div class="chapeau">
+    <p>1. Ce que compte la pastille rouge : les cartes du module dans la série du jour (à revoir et nouvelles, proposition), ou seulement les cartes à revoir.</p>
+    <p>2. Les couleurs de la pastille (fond <span class="ref">#FDE2DD</span>, chiffre <span class="ref">#8F2A18</span>), à ajouter au design system.</p>
+  </div>
+</div>

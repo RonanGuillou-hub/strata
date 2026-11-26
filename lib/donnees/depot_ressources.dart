@@ -1,0 +1,103 @@
+// Accès aux ressources d'un module (tables ressource et section) : les lister, en ajouter une lue et découpée
+// (US-03, EF-03, EF-04). Le retrait viendra avec US-04.
+import 'package:sqflite/sqflite.dart';
+
+import 'depot_modules.dart' show ModuleFige;
+import 'lecture_ressources.dart';
+
+export 'depot_modules.dart' show ModuleFige;
+export 'lecture_ressources.dart' show DejaDansLeModule;
+
+/// Une ressource, telle que l'affiche la fiche du module.
+class Ressource {
+  const Ressource({
+    required this.id,
+    required this.titre,
+    required this.codeType,
+    required this.libelleType,
+    required this.nbSections,
+  });
+
+  final int id;
+
+  /// Nom affiché : le nom du fichier par défaut.
+  final String titre;
+  final String codeType;
+  final String libelleType;
+  final int nbSections;
+}
+
+class DepotRessources {
+  DepotRessources(this._base);
+
+  final Database _base;
+
+  /// Les types de ressource proposés à l'ajout (RG-04) : (code, libellé), types archivés exclus.
+  Future<List<(String, String)>> types() async => [
+    for (final l in await _base.query('type_ressource', where: 'archive = 0', orderBy: 'type_ressource_id'))
+      (l['code']! as String, l['libelle']! as String),
+  ];
+
+  /// Les ressources du module, dans l'ordre d'ajout, avec leur type et leur nombre de sections.
+  Future<List<Ressource>> lister(int moduleId) async {
+    final lignes = await _base.rawQuery('''
+      SELECT r.ressource_id, r.titre, t.code, t.libelle,
+             (SELECT COUNT(*) FROM section s WHERE s.ressource_id = r.ressource_id) AS nb_sections
+      FROM ressource r JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
+      WHERE r.module_id = ?
+      ORDER BY r.ressource_id''', [moduleId]);
+    return [
+      for (final l in lignes)
+        Ressource(
+          id: l['ressource_id']! as int,
+          titre: l['titre']! as String,
+          codeType: l['code']! as String,
+          libelleType: l['libelle']! as String,
+          nbSections: l['nb_sections']! as int,
+        ),
+    ];
+  }
+
+  /// Le module contient-il déjà un fichier de ce nom (RG-52) ? Les majuscules ne comptent pas.
+  /// Sert aussi avant la lecture, pour ne pas lire un fichier qui sera refusé.
+  Future<bool> dejaPresent(int moduleId, String nomFichier) async {
+    final n = Sqflite.firstIntValue(await _base.rawQuery(
+      'SELECT COUNT(*) FROM ressource WHERE module_id = ? AND lower(nom_fichier) = lower(?)',
+      [moduleId, nomFichier],
+    ));
+    return (n ?? 0) > 0;
+  }
+
+  /// Enregistre la ressource [lue] et ses sections dans le module. Lève [ModuleFige] si le module n'est plus en
+  /// préparation (RG-06), [DejaDansLeModule] si le fichier y est déjà (RG-52).
+  Future<Ressource> ajouter(int moduleId, RessourceLue lue) => _base.transaction((txn) async {
+    final etat = (await txn.query('module', columns: ['etat_preparation'], where: 'module_id = ?', whereArgs: [moduleId]))
+        .single['etat_preparation'];
+    if (etat != 'en_preparation') throw const ModuleFige();
+    final doublon = Sqflite.firstIntValue(await txn.rawQuery(
+      'SELECT COUNT(*) FROM ressource WHERE module_id = ? AND lower(nom_fichier) = lower(?)',
+      [moduleId, lue.nomFichier],
+    ));
+    if ((doublon ?? 0) > 0) throw const DejaDansLeModule();
+    final type = (await txn.query('type_ressource', where: 'code = ? AND archive = 0', whereArgs: [lue.codeType])).single;
+    final id = await txn.insert('ressource', {
+      'module_id': moduleId,
+      'type_ressource_id': type['type_ressource_id'],
+      'titre': lue.nomFichier,
+      'nom_fichier': lue.nomFichier,
+      'contenu': lue.contenu,
+    });
+    final lot = txn.batch();
+    for (final s in lue.sections) {
+      lot.insert('section', {'ressource_id': id, 'rang': s.rang, 'titre': s.titre, 'contenu': s.contenu});
+    }
+    await lot.commit(noResult: true);
+    return Ressource(
+      id: id,
+      titre: lue.nomFichier,
+      codeType: lue.codeType,
+      libelleType: type['libelle']! as String,
+      nbSections: lue.sections.length,
+    );
+  });
+}
