@@ -98,10 +98,18 @@ void main() {
 
   testWidgets('US-02 CA-6 : toucher un cours ouvre ses modules, toucher un module ouvre sa fiche', (tester) async {
     await creer(['Bases']);
-    await ouvrirPython(tester);
+    await tester.pumpWidget(StrataApp(base: base));
+    await attendreBase(tester);
+    expect(find.byIcon(Icons.chevron_right), findsNothing, reason: 'accueil : pas de flèche d’ouverture');
+    await tester.tap(find.text('Python'));
+    await attendreBase(tester);
     expect(find.byType(EcranModulesDuCours), findsOneWidget);
     expect(find.text('Python'), findsOneWidget, reason: 'nom du cours en titre');
-    expect(dansLigne('Bases', find.byIcon(Icons.chevron_right)), findsOneWidget, reason: 'flèche d’ouverture');
+    expect(
+      find.byIcon(Icons.chevron_right),
+      findsNothing,
+      reason: 'ni sur l’accueil ni sur la liste : la ligne s’ouvre',
+    );
 
     await tester.tap(ligne('Bases'));
     await attendreBase(tester);
@@ -242,6 +250,72 @@ void main() {
     expect(find.textContaining('Supprimer'), findsNothing);
   });
 
+  /// Ajoute au module [nom] une ressource découpée en [sections] sections, directement dans la base.
+  Future<void> ajouterRessource(String nom, {required int sections}) async {
+    final module = (await base.query('module', where: 'nom = ?', whereArgs: [nom])).single['module_id'];
+    final type = (await base.query('type_ressource', limit: 1)).single['type_ressource_id'];
+    final id = await base.insert('ressource', {
+      'module_id': module,
+      'type_ressource_id': type,
+      'titre': 'r.pdf',
+      'contenu': '…',
+    });
+    for (var i = 1; i <= sections; i++) {
+      await base.insert('section', {'ressource_id': id, 'rang': i, 'contenu': '…'});
+    }
+  }
+
+  testWidgets('US-03 CA-18 : la ligne d’un module en préparation compte ressources et sections, icône edit_note', (
+    tester,
+  ) async {
+    await creer(['Vide', 'Rempli', 'Généré']);
+    await ajouterRessource('Rempli', sections: 3);
+    await ajouterRessource('Rempli', sections: 20);
+    await marquer('Généré', 'genere');
+    await ouvrirPython(tester);
+
+    expect(
+      tester.widget<Container>(dansLigne('Rempli', find.byKey(const ValueKey('bande')))).color,
+      CouleursStrata.grisMoyen,
+    );
+    expect(dansLigne('Rempli', find.byIcon(Icons.drag_indicator)), findsOneWidget, reason: 'poignée');
+
+    Text compteur(String nom, String cle) => tester.widget<Text>(
+      find.descendant(of: dansLigne(nom, find.byKey(ValueKey(cle))), matching: find.byType(Text)),
+    );
+    Icon iconeCompteur(String nom, String cle) => tester.widget<Icon>(
+      find.descendant(of: dansLigne(nom, find.byKey(ValueKey(cle))), matching: find.byType(Icon)),
+    );
+    expect(compteur('Rempli', 'ressources').data, '2');
+    expect(iconeCompteur('Rempli', 'ressources').icon, Icons.description_outlined);
+    expect(iconeCompteur('Rempli', 'ressources').color, CouleursStrata.marine);
+    expect(compteur('Rempli', 'sections').data, '23');
+    expect(iconeCompteur('Rempli', 'sections').icon, Icons.toc);
+
+    expect(compteur('Vide', 'ressources').data, '0');
+    expect(iconeCompteur('Vide', 'ressources').icon, Icons.upload_file, reason: 'sans ressource : à ajouter');
+    expect(iconeCompteur('Vide', 'ressources').color, CouleursStrata.danger);
+    expect(compteur('Vide', 'ressources').style?.color, CouleursStrata.danger);
+    expect(compteur('Vide', 'sections').data, '0');
+
+    final droite = tester.widget<Icon>(dansLigne('Rempli', find.byKey(const ValueKey('droite'))));
+    expect(droite.icon, Icons.edit_note);
+    expect(droite.color, CouleursStrata.marine.withValues(alpha: .75));
+    expect(dansLigne('Rempli', find.byIcon(Icons.chevron_right)), findsNothing, reason: 'pas de flèche (version 13)');
+
+    expect(
+      find.bySemanticsLabel('En préparation, 2 ressources, 23 sections'),
+      findsOneWidget,
+      reason: 'étiquette du lecteur d’écran',
+    );
+    expect(find.bySemanticsLabel('En préparation, 0 ressource, 0 section'), findsOneWidget);
+    expect(
+      dansLigne('Généré', find.byKey(const ValueKey('ressources'))),
+      findsNothing,
+      reason: 'autres états plus tard',
+    );
+  });
+
   testWidgets('US-02 CA-7 : bande de préparation, poignée ou icône de progression, nombre de cartes', (tester) async {
     await creer(['Maîtrisé', 'À consolider', 'Débloqué', 'Bloqué', 'En préparation']);
     await marquer('Maîtrisé', 'valide', progression: 'maitrise');
@@ -253,7 +327,7 @@ void main() {
     Color? bande(String nom) => tester.widget<Container>(dansLigne(nom, find.byKey(const ValueKey('bande')))).color;
     expect(bande('Maîtrisé'), CouleursStrata.vertVif, reason: 'validé');
     expect(bande('Bloqué'), CouleursStrata.ambre, reason: 'généré');
-    expect(bande('En préparation'), CouleursStrata.filet, reason: 'en préparation');
+    expect(bande('En préparation'), CouleursStrata.grisMoyen, reason: 'en préparation (US-03 CA-18)');
 
     Icon icone(String nom) => tester.widget<Icon>(dansLigne(nom, find.byKey(const ValueKey('etat'))));
     expect(icone('Maîtrisé').icon, Icons.emoji_events_outlined);

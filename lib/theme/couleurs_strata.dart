@@ -18,6 +18,10 @@ abstract final class CouleursStrata {
   /// Filets et bordures.
   static const filet = Color(0xFFD0D0D0);
 
+  /// Gris moyen : bande d'un module en préparation (3,4:1 sur blanc, au-dessus des 3:1 voulus pour un élément
+  /// graphique, ENF-05 ; le filet n'atteignait que 1,5:1). Maquette de la ligne de module, version 12 (26/11/2026).
+  static const grisMoyen = Color(0xFF8C8C8C);
+
   /// Marine, couleur de Strata : titres, liens, bouton principal, état « débloqué ».
   static const marine = Color(0xFF001749);
 
