@@ -77,8 +77,8 @@ class Annulation {
     }
   }
 
-  void _surAnnulation(void Function() ecouteur) => _ecouteurs.add(ecouteur);
-  void _oublier(void Function() ecouteur) => _ecouteurs.remove(ecouteur);
+  void ecouter(void Function() ecouteur) => _ecouteurs.add(ecouteur);
+  void oublier(void Function() ecouteur) => _ecouteurs.remove(ecouteur);
 }
 
 /// Le service d'IA, vu par la génération ; remplacé par une doublure dans les tests d'écran.
@@ -262,7 +262,7 @@ class ServiceIaHttp implements ServiceIa {
       echouer(const GenerationArretee());
     }
 
-    annulation?._surAnnulation(arreter);
+    annulation?.ecouter(arreter);
     abonnement = octets
         .timeout(silenceMax)
         .transform(utf8.decoder)
@@ -296,7 +296,7 @@ class ServiceIaHttp implements ServiceIa {
           },
           cancelOnError: false,
         );
-    return fini.future.whenComplete(() => annulation?._oublier(arreter));
+    return fini.future.whenComplete(() => annulation?.oublier(arreter));
   }
 
   /// Délai avant de relancer : celui que demande le service, sinon 2, 4, 8 secondes…
