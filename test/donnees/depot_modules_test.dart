@@ -150,6 +150,8 @@ void main() {
         'type_carte_id': 1,
         'question': 'q',
         'reponse': 'r',
+        'palier': 'simple',
+        'eclaircissement': 'e',
         'decision': decision,
         if (decision == 'rejetee') 'motif_rejet_id': 1,
       });
