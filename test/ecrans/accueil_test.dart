@@ -34,8 +34,9 @@ void main() {
     expect(theme.textTheme.bodyLarge!.fontFamily, 'Atkinson Hyperlegible');
     expect(theme.textTheme.labelLarge!.fontFamily, 'Atkinson Hyperlegible');
 
-    // Logo retenu.
-    expect(find.image(const AssetImage('assets/images/strata-logo.png')), findsOneWidget);
+    // Logo retenu : sur l'accueil vide, la toque et le nom posés comme sur l'écran de lancement (T-10 CA-6).
+    expect(find.image(const AssetImage('assets/images/strata-toque.png')), findsOneWidget);
+    expect(find.image(const AssetImage('assets/images/strata-nom.png')), findsOneWidget);
   });
 
   testWidgets('T-02 CA-4 : les textes de l’application sont en français (ENF-06)', (tester) async {

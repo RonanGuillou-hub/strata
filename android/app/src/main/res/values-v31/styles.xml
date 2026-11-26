@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Écran de démarrage d'Android 12 et plus (T-10 CA-1) : la toque seule, 114 dp dans la boîte de 288 dp
+         de l'icône, sur fond blanc. L'écran de lancement de Strata la reprend à la même place et à la même taille.
+         En mode sombre, values-night garde le réglage par défaut (décision du 26/11/2026). -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/strata_demarrage</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+    </style>
+</resources>

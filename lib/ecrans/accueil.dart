@@ -7,6 +7,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import 'lancement.dart';
 import 'modules_du_cours.dart';
 import 'nouveau_cours.dart';
 import 'parametres.dart';
@@ -86,28 +87,36 @@ class VueAccueil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final liste = cours;
+    // Pendant le chargement et sans cours, le logo reste à la place de l'écran de lancement (T-10 CA-6) :
+    // il est posé sur tout l'écran, hors de la zone sûre, comme sur l'écran de lancement.
+    final marque = liste == null || liste.isEmpty;
     return Scaffold(
-      body: SafeArea(
-        child: Stack(
-          children: [
+      body: Stack(
+        children: [
+          if (marque)
             Positioned.fill(
-              child: liste == null
-                  ? const SizedBox.shrink()
-                  : liste.isEmpty
-                  ? const _Bienvenue()
-                  : _ListeCours(cours: liste, ouvrir: ouvrir),
+              child: MarqueStrata(apparition: false, ecart: 16, dessous: liste == null ? null : const _Invitation()),
             ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton(
-                onPressed: parametres,
-                tooltip: 'Paramètres',
-                icon: const Icon(Icons.settings_outlined, color: CouleursStrata.marine),
-              ),
+          SafeArea(
+            child: Stack(
+              children: [
+                if (!marque)
+                  Positioned.fill(
+                    child: _ListeCours(cours: liste, ouvrir: ouvrir),
+                  ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton(
+                    onPressed: parametres,
+                    tooltip: 'Paramètres',
+                    icon: const Icon(Icons.settings_outlined, color: CouleursStrata.marine),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: ajouter,
@@ -118,33 +127,16 @@ class VueAccueil extends StatelessWidget {
   }
 }
 
-/// Premier lancement : logo, promesse, et invitation à créer un premier cours (US-01 CA-1).
-class _Bienvenue extends StatelessWidget {
-  const _Bienvenue();
+/// Premier lancement : invitation à créer un premier cours (US-01 CA-1), sous le logo et la devise (T-10 CA-6).
+class _Invitation extends StatelessWidget {
+  const _Invitation();
 
   @override
-  Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset('assets/images/strata-logo.png', width: 240, semanticLabel: 'Strata'),
-            const SizedBox(height: 40),
-            Text('Apprendre par étapes', style: textes.headlineMedium, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(
-              'Créez votre premier cours avec le bouton « + ».',
-              style: textes.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    'Créez votre premier cours avec le bouton « + ».',
+    style: Theme.of(context).textTheme.bodyLarge,
+    textAlign: TextAlign.center,
+  );
 }
 
 class _ListeCours extends StatelessWidget {

@@ -7,14 +7,28 @@ import 'donnees/depot_cours.dart';
 import 'donnees/depot_modules.dart';
 import 'donnees/depot_parametres.dart';
 import 'ecrans/accueil.dart';
+import 'ecrans/lancement.dart';
 import 'theme/theme_strata.dart';
 
 /// L'application Strata : thème du design system, interface en français (ENF-06).
-/// Les écrans reçoivent l'accès aux données (dépôts) par leurs paramètres, tirés de la base ouverte au démarrage (main.dart).
+/// Les écrans reçoivent l'accès aux données (dépôts) par leurs paramètres, tirés de la base ouverte au démarrage.
 class StrataApp extends StatelessWidget {
-  const StrataApp({super.key, required this.base, this.coffre = const CoffreAndroid(), this.verificateur});
+  /// Application dont la base est déjà ouverte : elle s'ouvre sur l'accueil (tests d'écran).
+  const StrataApp({super.key, required Database this.base, this.coffre = const CoffreAndroid(), this.verificateur})
+    : ouvrir = null;
 
-  final Database base;
+  /// Application au lancement (main.dart) : l'écran de lancement ouvre la base, puis passe à l'accueil (T-10).
+  const StrataApp.auLancement({
+    super.key,
+    required Future<Database> Function() this.ouvrir,
+    this.coffre = const CoffreAndroid(),
+    this.verificateur,
+  }) : base = null;
+
+  final Database? base;
+
+  /// Ouvre la base pendant l'écran de lancement.
+  final Future<Database> Function()? ouvrir;
 
   /// Où ranger la clé d'accès : le coffre d'Android, ou un coffre en mémoire dans les tests.
   final Coffre coffre;
@@ -31,12 +45,14 @@ class StrataApp extends StatelessWidget {
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: EcranAccueil(
-        depotCours: DepotCours(base),
-        depotModules: DepotModules(base),
-        depotParametres: DepotParametres(base),
-        depotCle: DepotCle(coffre: coffre, base: base, verificateur: verificateur ?? VerificateurHttp()),
-      ),
+      home: base != null ? _accueil(base!) : EcranLancement(ouvrir: ouvrir!, suite: _accueil),
     );
   }
+
+  Widget _accueil(Database base) => EcranAccueil(
+    depotCours: DepotCours(base),
+    depotModules: DepotModules(base),
+    depotParametres: DepotParametres(base),
+    depotCle: DepotCle(coffre: coffre, base: base, verificateur: verificateur ?? VerificateurHttp()),
+  );
 }
