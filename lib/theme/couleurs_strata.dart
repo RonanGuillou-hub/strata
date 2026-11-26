@@ -18,6 +18,10 @@ abstract final class CouleursStrata {
   /// Filets et bordures.
   static const filet = Color(0xFFD0D0D0);
 
+  /// Gris moyen : bande d'un module en préparation (3,4:1 sur blanc, au-dessus des 3:1 voulus pour un élément
+  /// graphique, ENF-05 ; le filet n'atteignait que 1,5:1). Maquette de la ligne de module, version 12 (26/11/2026).
+  static const grisMoyen = Color(0xFF8C8C8C);
+
   /// Marine, couleur de Strata : titres, liens, bouton principal, état « débloqué ».
   static const marine = Color(0xFF001749);
 
@@ -34,4 +38,27 @@ abstract final class CouleursStrata {
 
   /// Rouge d'erreur (hors charte) : rejet, clé d'accès refusée.
   static const danger = Color(0xFFC2412B);
+
+  /// Fond rouge clair d'une ligne refusée dans une liste (fichier refusé, erreur de génération).
+  static const dangerClair = Color(0xFFFDF3F1);
+
+  /// Rouge foncé du texte posé sur [dangerClair] (7,7:1).
+  static const dangerFonce = Color(0xFF8F2A18);
+
+  // Fonds pâles des étiquettes d'état (design system version 13, maquette de l'écran Module, 25/11/2026) :
+  // une étiquette d'état ne ressemble jamais à un bouton ; texte et icône marine posés dessus (14:1 et plus).
+  /// En préparation, bloqué.
+  static const etatGris = Color(0xFFF2F2F2);
+
+  /// Généré.
+  static const etatAmbre = Color(0xFFFFF1CC);
+
+  /// Validé, maîtrisé.
+  static const etatVert = Color(0xFFDFF4E4);
+
+  /// Débloqué.
+  static const etatBleu = Color(0xFFE6EBF5);
+
+  /// À consolider.
+  static const etatOrange = Color(0xFFFCEBD5);
 }

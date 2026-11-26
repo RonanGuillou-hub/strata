@@ -6,7 +6,7 @@ Cahier des charges, section 3.4. Exigences EF-21 à EF-24, règles RG-34 à RG-4
 
 ## US-17 Voir l'état et la rétention de chaque module
 Épic D · Tranche 1 · Taille L
-Exigences : EF-21 · Règles : RG-23, RG-34 à RG-41 · Écran : 2. Modules du cours · Dépend de : US-12, US-13
+Exigences : EF-21 · Règles : RG-23, RG-34 à RG-41 · Écran : 2. Modules du cours, 3. Module · Dépend de : US-12, US-13
 
 En tant qu'apprenant, je veux voir l'état et la rétention de chaque module, afin de savoir ce que je retiens vraiment et ce qui se débloque.
 
@@ -20,6 +20,8 @@ En tant qu'apprenant, je veux voir l'état et la rétention de chaque module, af
 7. Étant donné un module « sans carte », quand la liste s'affiche, alors il n'a pas de rétention, et le module suivant est débloqué dès que lui-même l'est (RG-23).
 8. Étant donné un changement d'état, quand il se produit, alors il est enregistré dans le journal des changements d'état, avec la séance pendant laquelle il a eu lieu.
 9. Étant donné la liste des modules, quand elle s'affiche, alors chaque module montre son état de préparation, son état de progression et sa rétention.
+10. Étant donné un module validé, quand j'ouvre sa fiche, alors un bloc « Progression », sous le nom, montre sa rétention en grand, une réglette qui la situe par rapport aux seuils de 50 % (déblocage du suivant) et de 80 % (maîtrise), ses cartes vues sur le total et ses cartes retenues durablement.
+11. Étant donné un module validé dont aucune carte n'a encore été révisée, quand j'ouvre sa fiche, alors le bloc « Progression » indique « Pas encore révisé : la rétention s'affichera après la première séance », au lieu d'une rétention de 0 %.
 
 ---
 

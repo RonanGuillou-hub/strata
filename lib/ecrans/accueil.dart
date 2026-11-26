@@ -176,7 +176,6 @@ class _ListeCours extends StatelessWidget {
             child: ListTile(
               title: Text(c.nom),
               subtitle: c.description == null ? null : Text(c.description!),
-              trailing: const Icon(Icons.chevron_right),
               onTap: ouvrir == null ? null : () => ouvrir!(c),
             ),
           ),

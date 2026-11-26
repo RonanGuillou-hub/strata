@@ -412,7 +412,7 @@ class VueParametres extends StatelessWidget {
   );
 }
 
-/// Titre gris d'une section de réglages.
+/// Titre d'une section de réglages, couleur du texte.
 class _Section extends StatelessWidget {
   const _Section(this.titre);
 
@@ -421,7 +421,8 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-    child: Text(titre, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: CouleursStrata.gris)),
+    // Couleur du texte : le gris n'atteint que 3,95:1 à cette taille (grille d'ergonomie, design system version 13).
+    child: Text(titre, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: CouleursStrata.texte)),
   );
 }
 

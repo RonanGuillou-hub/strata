@@ -40,6 +40,8 @@ class Module {
     required this.etatPreparation,
     required this.etatProgression,
     this.nbCartes = 0,
+    this.nbRessources = 0,
+    this.nbSections = 0,
   });
 
   final int id;
@@ -53,6 +55,10 @@ class Module {
 
   /// Cartes à vérifier d'un module généré, cartes acceptées d'un module validé, 0 en préparation.
   final int nbCartes;
+
+  /// Ressources du module et sections tirées de ces ressources (ligne d'un module en préparation, US-03 CA-18).
+  final int nbRessources;
+  final int nbSections;
 
   /// Seul un module en préparation se renomme et change de place (RG-05).
   bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
@@ -72,18 +78,55 @@ class PlaceInterdite implements Exception {
   String toString() => 'Un module en préparation reste après les modules générés ou validés.';
 }
 
+/// Ce que montre le bloc « Informations » de la fiche du module (US-03 CA-10) : dates qui existent, cartes.
+class InformationsModule {
+  const InformationsModule({
+    required this.module,
+    required this.creation,
+    this.deblocage,
+    this.validation,
+    this.premiereMaitrise,
+  });
+
+  final Module module;
+  final DateTime creation;
+  final DateTime? deblocage;
+  final DateTime? validation;
+  final DateTime? premiereMaitrise;
+}
+
 class DepotModules {
   DepotModules(this._base);
 
   final Database _base;
 
-  /// Les modules non archivés du cours, dans l'ordre, avec leur nombre de cartes.
+  /// La base, pour les autres dépôts qu'ouvrent les écrans des modules (ressources, US-03).
+  Database get base => _base;
+
+  /// Le module et ses dates, pour sa fiche.
+  Future<InformationsModule> informations(int moduleId) async {
+    final module = await _lire(moduleId);
+    final l = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+    DateTime? date(String colonne) => l[colonne] == null ? null : DateTime.parse(l[colonne]! as String);
+    return InformationsModule(
+      module: module,
+      creation: date('date_creation')!,
+      deblocage: date('date_deblocage'),
+      validation: date('date_validation'),
+      premiereMaitrise: date('date_premiere_maitrise'),
+    );
+  }
+
+  /// Les modules non archivés du cours, dans l'ordre, avec leurs nombres de cartes, de ressources et de sections.
   Future<List<Module>> lister(int coursId, {DatabaseExecutor? executeur}) async {
     final lignes = await (executeur ?? _base).rawQuery(
       '''
       SELECT m.*,
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision =
-           CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes
+           CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes,
+        (SELECT COUNT(*) FROM ressource r WHERE r.module_id = m.module_id) AS nb_ressources,
+        (SELECT COUNT(*) FROM section s JOIN ressource r USING (ressource_id) WHERE r.module_id = m.module_id)
+          AS nb_sections
       FROM module m WHERE m.cours_id = ? AND m.archive = 0 ORDER BY m.rang''',
       [coursId],
     );
@@ -97,6 +140,8 @@ class DepotModules {
           etatPreparation: EtatPreparation.deCode(l['etat_preparation'] as String),
           etatProgression: EtatProgression.deCode(l['etat_progression'] as String),
           nbCartes: l['nb_cartes'] as int,
+          nbRessources: l['nb_ressources'] as int,
+          nbSections: l['nb_sections'] as int,
         ),
     ];
   }

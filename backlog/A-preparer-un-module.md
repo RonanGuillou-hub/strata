@@ -32,21 +32,23 @@ En tant qu'auteur, je veux créer les modules de mon cours dans l'ordre où je l
 4. Étant donné un module « généré » ou « validé », quand j'ouvre la liste, alors il n'a pas de poignée de déplacement, et sa fiche ne permet pas de le renommer.
 5. Étant donné un module, quand je cherche à le supprimer, alors aucune action ne le permet (RG-14).
 6. Étant donné l'accueil, quand je touche un cours, alors la liste de ses modules s'ouvre ; quand je touche un module, alors sa fiche s'ouvre.
-7. Étant donné la liste des modules, quand elle s'affiche, alors chaque ligne montre : à gauche, une bande de couleur selon l'état de préparation (gris en préparation, ambre généré, vert validé) ; puis la poignée de déplacement si le module est en préparation, sinon l'icône de sa progression (cadenas : bloqué ; flèches circulaires : débloqué ; trophée vert : maîtrisé ; trophée orange : à consolider) ; le nom et, s'il y en a, le nombre de cartes (« 18 cartes à vérifier » pour un module généré) ; à droite, une flèche d'ouverture. Le bouton « + », sans texte, ajoute un module.
+7. Étant donné la liste des modules, quand elle s'affiche, alors chaque ligne montre : à gauche, une bande de couleur selon l'état de préparation (gris en préparation, ambre généré, vert validé) ; puis la poignée de déplacement si le module est en préparation, sinon l'icône de sa progression (cadenas : bloqué ; flèches circulaires : débloqué ; trophée vert : maîtrisé ; trophée orange : à consolider) ; le nom et, s'il y en a, le nombre de cartes (« 18 cartes à vérifier » pour un module généré). Pas de flèche d'ouverture : toute la ligne s'ouvre au toucher (maquette de la ligne de module, version 13). Le bouton « + », sans texte, ajoute un module.
 
 Maquette validée par l'utilisateur le 24 novembre 2026 (version 5), après quatre tours : pas de numéro d'ordre ni de texte sur le bouton « + », pas de mode « Réorganiser » ni de menu sur la ligne (renommer se fait dans la fiche), pas de geste de glissement latéral (archiver : V2-04 ; générer reste un bouton de l'écran « Module »). Le 25 novembre, après l'essai sur le téléphone, le glisser-déposer standard (trou peu visible, fond blanc sous la carte) a été remplacé par la carte marine transparente et la ligne de dépôt.
+
+Remarque : depuis US-03 (backlog 2.4), la ligne d'un module en préparation suit la maquette de la ligne de module (US-03 CA-18), qui remplace pour cet état la description de CA-7 ; les autres états y viendront avec les stories qui les créent (génération, vérification, séance). Depuis US-03 (backlog 2.3), on renomme un module dans le champ de sa fiche, puis « Enregistrer » (US-03 CA-15 à CA-17). Depuis US-24 (backlog 2.2), le « + » de la liste des modules ouvre l'assistant de création, dont l'étape 1 demande le nom : il remplace la fenêtre « Nouveau module » ; les règles du nom (CA-1, RG-49) ne changent pas.
 
 ---
 
 ## US-03 Ajouter une ressource à un module
 Épic A · Tranche 1 · Taille L
-Exigences : EF-03, EF-04, ENF-04, ENF-05 · Règles : RG-04 à RG-07, RG-52 · Décisions : DT-05, DT-06 · Écran : 3. Module · Dépend de : US-02, T-06, T-07
+Exigences : EF-02, EF-03, EF-04, ENF-04, ENF-05 · Règles : RG-04 à RG-07, RG-49, RG-52 · Décisions : DT-05, DT-06 · Écran : 3. Module · Dépend de : US-02, T-06, T-07
 
 En tant qu'auteur, je veux ajouter à un module un PDF ou un notebook choisi dans mon espace de stockage en ligne, afin que les cartes soient générées à partir de mes cours.
 
 **Critères d'acceptation**
-1. Étant donné un module « en préparation », quand j'appuie sur « Ajouter », alors une rangée de boutons ronds propose un bouton par type de ressource non archivé (PDF, Notebook), chacun avec son icône et son libellé (RG-04).
-2. Étant donné que je choisis « PDF », quand le sélecteur de fichiers d'Android s'ouvre, alors il est filtré sur les PDF et OneDrive y figure ; pour « Notebook », il s'ouvre sans filtre, car Android ne connaît pas l'extension `.ipynb` (DT-05).
+1. Étant donné un module « en préparation », quand j'appuie sur « Ajouter », dans l'encart des ressources, alors le sélecteur de fichiers d'Android s'ouvre directement, sans filtre ni choix du type, et OneDrive y figure (DT-05).
+2. Étant donné un fichier choisi, quand l'application le reçoit, alors elle reconnaît son type à son extension, sans tenir compte des majuscules : `.pdf` pour un PDF, `.ipynb` pour un notebook, parmi les types non archivés (RG-04).
 3. Étant donné un PDF contenant du texte, quand je le choisis, alors l'application montre qu'elle lit le fichier, puis la ressource apparaît dans la liste du module, avec le nom du fichier pour titre, et un bandeau annonce « Ressource ajoutée : N sections » ; les sections suivent les titres du document (DT-06).
 4. Étant donné un notebook, quand je le choisis, alors la ressource est ajoutée de la même façon ; ses sections suivent les lignes de titre (`#`) de ses cellules Markdown, et les sorties des cellules sont ignorées.
 5. Étant donné un document où aucun titre n'est repéré, quand je l'ajoute, alors il forme une seule section, qui porte le nom du fichier (RG-07).
@@ -54,11 +56,17 @@ En tant qu'auteur, je veux ajouter à un module un PDF ou un notebook choisi dan
 7. Étant donné un PDF sans texte exploitable (scanné, ou imprimé sous forme d'image), quand je le choisis, alors l'ajout est refusé ; le message dit pourquoi et conseille le notebook, ou un PDF enregistré depuis la page web.
 8. Étant donné un fichier déjà présent dans le module (même nom de fichier), quand je le choisis, alors l'ajout est refusé avec le message « Ce fichier est déjà dans ce module » (RG-52).
 9. Étant donné que je ferme le sélecteur sans rien choisir, alors le module reste inchangé, sans message.
-10. Étant donné un module, quand je l'ouvre, alors je vois la liste de ses ressources, avec leur titre et leur type, et un bloc « Informations » en lecture seule : état de préparation avec une pastille de la couleur de sa bande, progression avec son icône, dates qui existent (création, déblocage, validation, première maîtrise) et nombre de cartes (EF-04).
+10. Étant donné un module, quand je l'ouvre, alors je vois la liste de ses ressources, avec leur titre et leur type, et un bloc « Informations » en lecture seule : état de préparation et état de progression en étiquettes d'état (fond pâle, coins presque carrés, pour ne pas ressembler à des boutons ; pastille de la couleur de la bande pour la préparation, icône de la liste pour la progression), dates qui existent (création, déblocage, validation, première maîtrise) et nombre de cartes (EF-04).
 11. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors « Ajouter » n'apparaît pas (RG-06).
 12. Étant donné un PDF d'une dizaine de pages, quand je l'ajoute sur le Galaxy A55, alors sa lecture prend moins de 5 secondes (ENF-04) ; le temps mesuré est noté dans le classeur des sprints.
+13. Étant donné un fichier refusé (CA-6 à CA-8), quand le refus s'affiche, alors il prend place dans la liste des ressources, sous la dernière, au format d'une ressource, en rouge clair, avec son explication ; une croix l'efface.
+14. Étant donné la fiche du module, quand elle s'affiche, alors ses actions sont dans une barre fixée en bas de l'écran, sur une seule ligne, qui change selon ce qu'on fait : tant que rien n'est modifié, l'action du moment (« Générer » dès que le module a une ressource, US-05 ; « Vérifier » ensuite, US-07), et pas de barre s'il n'y en a aucune ; dès qu'un champ du module change, « Annuler » (à contour), qui remet les valeurs d'origine, et « Enregistrer » (plein). « Ajouter » est dans l'encart des ressources, à droite et plein, sous la liste comme dans l'encart vide.
+15. Étant donné un module « en préparation », quand j'ouvre sa fiche, alors son nom est un champ directement modifiable, comme dans un formulaire ; pour un module en cours de génération, généré ou validé, il s'affiche en simple texte, sans cadre de saisie (RG-05).
+16. Étant donné un nom modifié, quand j'appuie sur « Enregistrer » ou sur la touche du clavier, alors il est enregistré, avec les règles d'US-02 (obligatoire, unique dans le cours, RG-49 ; une erreur s'écrit sous le champ) ; un bandeau le confirme et la barre revient à l'action du moment. Les ressources, elles, sont enregistrées dès leur ajout : « Annuler » ne les retire pas.
+17. Étant donné un nom modifié et non enregistré, quand je quitte la fiche (flèche ou retour d'Android), alors une fenêtre demande « Abandonner les modifications ? » : « Continuer » revient à la fiche, « Abandonner » la quitte sans enregistrer.
+18. Étant donné un module « en préparation », quand j'ouvre la liste des modules, alors sa ligne montre : à gauche, une bande gris moyen (`#8C8C8C`) ; la poignée de déplacement ; le nom, et dessous le nombre de ressources (icône de document) et le nombre de sections (icône de sommaire) ; à droite, l'icône `edit_note` en marine, au trait fin, à 75 % d'opacité, sans flèche d'ouverture. Sans ressource, le compteur des ressources est en rouge, avec une icône d'ajout de fichier. Le lecteur d'écran annonce « En préparation, N ressources, N sections » (maquette de la ligne de module, version 13).
 
-Remarque : le fichier est lu et découpé au moment de l'ajout (T-06, T-07), le texte et les sections sont enregistrés dans les tables `ressource` et `section` ; règles de découpage dans `docs/spikes/T-07-pdf.md`. La liste des ressources (ancien US-04 CA-1) est montrée dès cette story, pour que l'auteur voie le résultat de l'ajout (grille d'ergonomie, point 3). La reconnaissance du texte d'un PDF scanné ou d'une image reste pour plus tard (V2-09).
+Remarque : le fichier est lu et découpé au moment de l'ajout (T-06, T-07), le texte et les sections sont enregistrés dans les tables `ressource` et `section` ; règles de découpage dans `docs/spikes/T-07-pdf.md`. La liste des ressources (ancien US-04 CA-1) est montrée dès cette story, pour que l'auteur voie le résultat de l'ajout (grille d'ergonomie, point 3). La reconnaissance du texte d'un PDF scanné ou d'une image reste pour plus tard (V2-09). Après l'essai sur le téléphone (26 novembre 2026), on ne choisit plus le type avant d'ouvrir le sélecteur (CA-1, CA-2 : décision de l'utilisateur ; le volet aux boutons ronds par type reviendra en v2 pour les ressources qui ne sont pas des fichiers : lien, texte saisi, mot), et la fiche devient un formulaire classique (CA-14 à CA-17) : plus de crayon, réservé aux Paramètres ; « Ajouter » dans l'encart des ressources ; barre qui change selon ce qu'on fait (choix de l'utilisateur).
 
 ---
 
@@ -69,10 +77,10 @@ Exigences : EF-04 · Règles : RG-05, RG-06 · Écran : 3. Module · Dépend de 
 En tant qu'auteur, je veux retirer une ressource d'un module, afin de corriger une erreur avant la génération.
 
 **Critères d'acceptation**
-1. Étant donné un module « en préparation », quand je retire une ressource, alors elle disparaît de la liste, avec ses sections, et n'est pas utilisée pour la génération.
-2. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors le bouton « Retirer » n'apparaît pas.
+1. Étant donné un module « en préparation », quand j'appuie sur la poubelle d'une ressource, alors elle disparaît de la liste, avec ses sections, et n'est pas utilisée pour la génération.
+2. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors la poubelle n'apparaît pas.
 
-Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien critère 1 d'US-04 y est passé (backlog 2.0).
+Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien critère 1 d'US-04 y est passé (backlog 2.0). Le retrait se fait par une poubelle sans libellé au bout de la ligne, étiquetée « Retirer » pour les lecteurs d'écran (maquette de l'écran Module, 25 novembre 2026).
 
 ---
 
@@ -91,9 +99,9 @@ En tant qu'auteur, je veux lancer la génération des cartes d'un module, afin d
 6. Étant donné une absence de connexion, un service indisponible, ou une clé absente ou refusée, quand je lance la génération, alors un message clair l'explique, et le module reste « en préparation ». Sans clé, le message renvoie vers les paramètres.
 7. Étant donné une génération interrompue (application fermée), quand je rouvre le module, alors les cartes déjà produites sont effacées, et le module est « en préparation », prêt à relancer.
 8. Étant donné une carte générée qui échoue à un contrôle automatique (QCM sans quatre propositions ou dont la réponse n'est pas l'une d'elles, section inconnue), quand la génération se termine, alors elle est écartée avant la vérification. Si toutes les cartes sont écartées, la génération échoue avec un message qui l'explique, et le module reste « en préparation ».
-9. Étant donné un module prêt à générer, quand j'appuie sur « Générer les cartes », alors une fenêtre prévient : « Après la génération, les ressources de ce module ne pourront plus changer » ; « Générer » lance la génération, « Annuler » ne change rien (RG-06).
+9. Étant donné un module prêt à générer, quand j'appuie sur « Générer » dans la fiche du module, alors une fenêtre prévient : « Après la génération, les ressources de ce module ne pourront plus changer » ; « Générer » lance la génération, « Annuler » ne change rien, et le voile couvre tout l'écran (RG-06). Dans l'assistant de création, c'est l'étape 2 qui porte cet avertissement, sans fenêtre (US-24).
 10. Étant donné une génération en cours, quand j'appuie sur « Arrêter », alors elle s'interrompt, les cartes déjà produites sont effacées et le module reste « en préparation », prêt à relancer (RG-53).
-11. Étant donné une génération en cours, quand je quitte l'écran du module, alors elle continue : la ligne du module affiche « Génération en cours », et l'écran du module montre l'étape en cours quand j'y reviens.
+11. Étant donné une génération en cours, quand je quitte l'écran du module ou l'assistant de création, alors elle continue : la ligne du module affiche « Génération en cours », et l'écran du module montre l'étape en cours quand j'y reviens.
 
 Remarque : enseignements de T-09 (`docs/spikes/T-09-consigne.md`). Les colonnes `palier`, `palier_corrige` et `eclaircissement` de la table `carte` arrivent par une mise à jour du schéma (T-04 CA-4), puis `docs/donnees.json` est réexporté du cahier des charges 0.24. La génération envoie la consigne en vigueur, la liste des motifs de rejet, les leçons des modules vérifiés (US-06), le plafond et les sections. Une réponse du service en plusieurs morceaux (réflexion, puis texte) ne garde que le texte ; un libellé « En savoir plus : » répété en tête de l'éclaircissement est retiré ; après une limite de débit (erreur 429), l'application réessaie. La génération appelle le service du fournisseur de la clé enregistrée, Claude ou Mistral (US-21), par le point d'accès unique (DT-07). Les tests automatiques passent par un faux service ; avant de déclarer la story terminée, une génération réelle est essayée sur le téléphone avec la clé de l'utilisateur (environ 0,10 $). Le choix entre une attente qui occupe l'écran et une génération suivie depuis la liste des modules se fait sur les deux variantes de la maquette.
 
@@ -111,3 +119,25 @@ En tant qu'auteur, je veux que la génération apprenne de mes rejets et écarte
 3. Étant donné une carte écartée comme doublon, quand on consulte la génération, alors elle est enregistrée comme écartée, et elle n'apparaît pas dans les cartes à vérifier.
 
 Remarque : cette story vient du même besoin que US-05 (EF-05), coupé en deux. La génération de base apporte déjà de la valeur ; l'apprentissage des rejets et le tri des doublons l'améliorent ensuite.
+
+---
+
+## US-24 Être guidé pour préparer un nouveau module
+Épic A · Tranche 1 · Taille S
+Exigences : EF-02, EF-30, ENF-05 · Règles : RG-49 · Écran : 3. Module (assistant de création) · Dépend de : US-02, US-03, US-05, US-07
+
+En tant qu'auteur, je veux être guidé pas à pas quand je prépare un nouveau module, afin d'aller de mes ressources à des cartes vérifiées sans me perdre.
+
+**Critères d'acceptation**
+1. Étant donné la liste des modules d'un cours, quand j'appuie sur « + », alors l'assistant de création s'ouvre à l'étape 1 « Nom du module », avec en tête une jauge « Étape 1 sur 4 », le curseur dans le champ du nom ; il remplace la fenêtre « Nouveau module » d'US-02.
+2. Étant donné l'étape 2 « Ajout des ressources », quand je regarde l'écran, alors elle reprend l'encart des ressources de la fiche du module (US-03) : bouton « Ajouter », qui ouvre directement le sélecteur, ressources ajoutées et refus ; « Suivant » s'allume dès la première ressource.
+3. Étant donné l'étape 3 « Génération des cartes », quand elle s'affiche, alors elle prévient que les ressources seront figées et récapitule les ressources, les sections, le plafond et la durée ; « Générer » lance la génération, « Retour » revient à l'étape 2 (US-05).
+4. Étant donné une génération réussie, quand elle se termine, alors l'assistant passe à l'étape 4 « Vérification des cartes », qui annonce le nombre de cartes à vérifier ; « Commencer » ouvre la vérification (US-07), qui garde la jauge.
+5. Étant donné la vérification terminée et le module validé (US-10), quand la validation se termine, alors l'assistant se ferme sur la fiche du module.
+6. Étant donné une étape de l'assistant, quand j'appuie sur « Plus tard » ou sur la croix, alors l'assistant se ferme : à l'étape 1 sans rien créer (CA-10), sur la liste des modules à l'étape 2, sur la fiche du module ensuite ; une génération en cours continue.
+7. Étant donné un module déjà créé, quand je l'ouvre plus tard, alors c'est la fiche du module qui s'ouvre, jamais l'assistant.
+8. Étant donné l'assistant, quand j'appuie sur le retour d'Android, alors il revient à l'étape précédente, ou ferme l'assistant à l'étape 1.
+9. Étant donné l'étape 1, quand je saisis un nom libre et appuie sur « Suivant » ou sur la touche du clavier, alors le module est créé à la fin du cours, « en préparation » (US-02 CA-1), et l'assistant passe à l'étape 2 ; un nom vide est refusé, un nom déjà pris dans le cours aussi, avec l'explication sous le champ (RG-49).
+10. Étant donné l'étape 1, quand je ferme l'assistant (croix, « retour » d'Android) avant « Suivant », alors aucun module n'est créé.
+
+Remarque : idée de l'utilisateur à la maquette de l'écran Module (25 novembre 2026) : la fiche sert à rouvrir et modifier un module, l'assistant à la première préparation. Le 26 novembre 2026, à sa demande, le nom du module devient l'étape 1 de l'assistant (quatre étapes) ; pas de description de module, qu'aucune fonction n'utiliserait. L'assistant reprend les composants de la fiche (lignes de ressource, refus, avancement de la génération, barre d'action fixée en bas) : un seul jeu à coder et à tester.

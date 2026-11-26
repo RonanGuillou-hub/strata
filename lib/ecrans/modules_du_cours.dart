@@ -7,6 +7,7 @@ import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import '../donnees/depot_ressources.dart';
 import 'fiche_module.dart';
 import 'notification.dart';
 
@@ -47,7 +48,11 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   Future<void> _ouvrir(Module module) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EcranFicheModule(module: module, depotModules: widget.depotModules),
+        builder: (_) => EcranFicheModule(
+          module: module,
+          depotModules: widget.depotModules,
+          depotRessources: DepotRessources(widget.depotModules.base),
+        ),
       ),
     );
     await _charger();
@@ -323,13 +328,14 @@ String? texteCartes(Module module) {
 
 /// Couleur de la bande de gauche : l'état de préparation.
 Color couleurPreparation(EtatPreparation etat) => switch (etat) {
-  EtatPreparation.enPreparation => CouleursStrata.filet,
+  EtatPreparation.enPreparation => CouleursStrata.grisMoyen,
   EtatPreparation.genere => CouleursStrata.ambre,
   EtatPreparation.valide => CouleursStrata.vertVif,
 };
 
 /// Une ligne de la liste : bande de préparation, poignée (module en préparation) ou icône de progression,
-/// nom et nombre de cartes, flèche d'ouverture. [poignee] rend la poignée déplaçable ; [enVol] : la carte
+/// nom et nombre de cartes (en préparation : ressources, sections et icône `edit_note` à droite) ; pas de flèche,
+/// toute la ligne s'ouvre. [poignee] rend la poignée déplaçable ; [enVol] : la carte
 /// qui suit le doigt pendant un glissement, en marine.
 class LigneModule extends StatelessWidget {
   const LigneModule({super.key, required this.module, required this.ouvrir, this.poignee, this.enVol = false});
@@ -355,28 +361,47 @@ class LigneModule extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(key: const ValueKey('bande'), width: 6, color: couleurPreparation(module.etatPreparation)),
+              Container(key: const ValueKey('bande'), width: 8, color: couleurPreparation(module.etatPreparation)),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: EdgeInsets.only(left: module.modifiable ? 6 : 12, right: module.modifiable ? 6 : 12),
                 child: Center(child: _iconeGauche()),
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(module.nom, style: textes.titleMedium?.copyWith(color: encre)),
-                      if (sousTitre != null) Text(sousTitre, style: textes.bodySmall?.copyWith(color: encre)),
+                      Text(
+                        module.nom,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textes.titleMedium?.copyWith(color: encre),
+                      ),
+                      if (module.modifiable) ...[
+                        const SizedBox(height: 5),
+                        _Compteurs(module: module, encre: encre),
+                      ] else if (sousTitre != null)
+                        Text(sousTitre, style: textes.bodySmall?.copyWith(color: encre)),
                     ],
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Icon(Icons.chevron_right, color: encre ?? CouleursStrata.gris),
-              ),
+              if (module.modifiable)
+                SizedBox(
+                  width: 44,
+                  child: Center(
+                    child: Icon(
+                      Icons.edit_note,
+                      key: const ValueKey('droite'),
+                      size: 30,
+                      color: (encre ?? CouleursStrata.marine).withValues(alpha: .75),
+                    ),
+                  ),
+                ),
+              // Pas de flèche d'ouverture : toute la ligne s'ouvre (maquette de la ligne de module, version 13).
+              SizedBox(width: module.modifiable ? 6 : 12),
             ],
           ),
         ),
@@ -413,6 +438,60 @@ class LigneModule extends StatelessWidget {
           child: Icon(Icons.auto_awesome, key: ValueKey('confettis'), size: 13, color: CouleursStrata.ambre),
         ),
       ],
+    );
+  }
+}
+
+/// Ce que l'étiquette du lecteur d'écran dit d'un module en préparation (US-03 CA-18).
+String etiquettePreparation(Module module) {
+  String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
+  return 'En préparation, ${n(module.nbRessources, 'ressource')}, ${n(module.nbSections, 'section')}';
+}
+
+/// Sous le nom d'un module en préparation : nombre de ressources, puis de sections (maquette de la ligne de module,
+/// version 12). Sans ressource, le compteur est en rouge, avec une icône d'ajout de fichier.
+class _Compteurs extends StatelessWidget {
+  const _Compteurs({required this.module, this.encre});
+
+  final Module module;
+  final Color? encre;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, height: 1);
+    final vide = module.nbRessources == 0;
+    Widget compteur(String cle, IconData icone, int nombre, {bool alerte = false}) {
+      final couleurIcone = encre ?? (alerte ? CouleursStrata.danger : CouleursStrata.marine);
+      return Row(
+        key: ValueKey(cle),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icone, size: 18, color: couleurIcone),
+          const SizedBox(width: 4),
+          Text(
+            '$nombre',
+            style: style?.copyWith(color: encre ?? (alerte ? CouleursStrata.danger : CouleursStrata.texte)),
+          ),
+        ],
+      );
+    }
+
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: etiquettePreparation(module),
+      child: Row(
+        children: [
+          compteur(
+            'ressources',
+            vide ? Icons.upload_file : Icons.description_outlined,
+            module.nbRessources,
+            alerte: vide,
+          ),
+          const SizedBox(width: 14),
+          compteur('sections', Icons.toc, module.nbSections),
+        ],
+      ),
     );
   }
 }
