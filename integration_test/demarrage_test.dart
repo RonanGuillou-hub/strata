@@ -34,8 +34,9 @@ void main() {
   }
 
   testWidgets('T-03 CA-4 : l’application démarre sur le téléphone et affiche l’accueil', (tester) async {
-    await application.main();
-    await attendre(tester, find.text('Apprendre par étapes'));
+    application.main();
+    await attendre(tester, find.byType(EcranAccueil));
+    await tester.pumpAndSettle(); // fin du fondu depuis l'écran de lancement (T-10)
 
     expect(find.byType(EcranAccueil), findsOneWidget);
     expect(find.text('Apprendre par étapes'), findsOneWidget);
@@ -44,7 +45,8 @@ void main() {
   testWidgets('T-04 CA-1 : au démarrage, la base du téléphone a ses 14 tables et ses valeurs de départ', (
     tester,
   ) async {
-    await application.main();
+    application.main();
+    await attendre(tester, find.byType(EcranAccueil));
     await tester.pumpAndSettle();
 
     final base = await ouvrirBase();
@@ -68,7 +70,8 @@ void main() {
   testWidgets('US-01 CA-2 : sur le téléphone, « + », un nom, « Créer » : le cours apparaît sur l’accueil', (
     tester,
   ) async {
-    await application.main();
+    application.main();
+    await attendre(tester, find.byType(EcranAccueil));
     await attendre(tester, find.byTooltip('Ajouter un cours'));
 
     await tester.tap(find.byTooltip('Ajouter un cours'));
@@ -86,7 +89,8 @@ void main() {
 
   testWidgets('US-02 CA-6 : sur le téléphone, ouvrir le cours et y créer un module', (tester) async {
     // Suite du test précédent : le cours « Python » existe déjà dans la base de test.
-    await application.main();
+    application.main();
+    await attendre(tester, find.byType(EcranAccueil));
     await attendre(tester, find.text('Python'));
     await tester.tap(find.text('Python'));
     await attendre(tester, find.byTooltip('Ajouter un module'));

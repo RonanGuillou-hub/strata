@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'donnees/base_strata.dart';
 
-/// Démarrage : la base est ouverte (créée ou mise à jour si besoin, T-04) avant d'afficher l'application.
-Future<void> main() async {
+/// Démarrage : l'écran de lancement s'affiche tout de suite et ouvre la base (créée ou mise à jour si besoin, T-04),
+/// puis passe à l'accueil (T-10).
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final base = await ouvrirBase();
-  runApp(StrataApp(base: base));
+  runApp(const StrataApp.auLancement(ouvrir: ouvrirBase));
 }
