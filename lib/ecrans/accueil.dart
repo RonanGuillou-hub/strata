@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../donnees/cle_acces.dart';
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
+import '../donnees/depot_generations.dart';
 import '../donnees/depot_parametres.dart';
+import '../donnees/service_ia.dart';
+import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'lancement.dart';
@@ -22,12 +25,16 @@ class EcranAccueil extends StatefulWidget {
     required this.depotModules,
     required this.depotCle,
     required this.depotParametres,
+    this.serviceIa,
   });
 
   final DepotCours depotCours;
   final DepotModules depotModules;
   final DepotCle depotCle;
   final DepotParametres depotParametres;
+
+  /// Service d'IA de la génération (US-05) : par internet, ou une doublure dans les tests.
+  final ServiceIa? serviceIa;
 
   @override
   State<EcranAccueil> createState() => _EtatAccueil();
@@ -36,9 +43,18 @@ class EcranAccueil extends StatefulWidget {
 class _EtatAccueil extends State<EcranAccueil> {
   List<Cours>? _cours;
 
+  /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
+  late final _generateur = Generateur(
+    base: widget.depotModules.base,
+    service: widget.serviceIa ?? ServiceIaHttp(),
+    depotCle: widget.depotCle,
+  );
+
   @override
   void initState() {
     super.initState();
+    // Une génération restée « en cours » a été coupée par la fermeture de l'application (US-05 CA-7).
+    DepotGenerations(widget.depotModules.base).nettoyerInterrompues();
     _charger();
   }
 
@@ -55,7 +71,12 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   Future<void> _ouvrir(Cours cours) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => EcranModulesDuCours(cours: cours, depotModules: widget.depotModules),
+      builder: (_) => EcranModulesDuCours(
+        cours: cours,
+        depotModules: widget.depotModules,
+        generateur: _generateur,
+        parametres: _parametres,
+      ),
     ),
   );
 

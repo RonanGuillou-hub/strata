@@ -42,6 +42,7 @@ class Module {
     this.nbCartes = 0,
     this.nbRessources = 0,
     this.nbSections = 0,
+    this.generationEchouee = false,
   });
 
   final int id;
@@ -59,6 +60,9 @@ class Module {
   /// Ressources du module et sections tirées de ces ressources (ligne d'un module en préparation, US-03 CA-18).
   final int nbRessources;
   final int nbSections;
+
+  /// La dernière génération du module a échoué et il est resté en préparation (bande rouge de la ligne, US-05).
+  final bool generationEchouee;
 
   /// Seul un module en préparation se renomme et change de place (RG-05).
   bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
@@ -86,9 +90,13 @@ class InformationsModule {
     this.deblocage,
     this.validation,
     this.premiereMaitrise,
+    this.generation,
   });
 
   final Module module;
+
+  /// Fin de la génération terminée qui a produit les cartes (« Généré le », US-05).
+  final DateTime? generation;
   final DateTime creation;
   final DateTime? deblocage;
   final DateTime? validation;
@@ -114,7 +122,20 @@ class DepotModules {
       deblocage: date('date_deblocage'),
       validation: date('date_validation'),
       premiereMaitrise: date('date_premiere_maitrise'),
+      generation: await _finDeGeneration(moduleId),
     );
+  }
+
+  Future<DateTime?> _finDeGeneration(int moduleId) async {
+    final l = await _base.query(
+      'generation',
+      columns: ['date_fin'],
+      where: "module_id = ? AND issue = 'terminee'",
+      whereArgs: [moduleId],
+      orderBy: 'generation_id DESC',
+      limit: 1,
+    );
+    return l.isEmpty || l.first['date_fin'] == null ? null : DateTime.parse(l.first['date_fin']! as String);
   }
 
   /// Les modules non archivés du cours, dans l'ordre, avec leurs nombres de cartes, de ressources et de sections.
@@ -126,7 +147,9 @@ class DepotModules {
            CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes,
         (SELECT COUNT(*) FROM ressource r WHERE r.module_id = m.module_id) AS nb_ressources,
         (SELECT COUNT(*) FROM section s JOIN ressource r USING (ressource_id) WHERE r.module_id = m.module_id)
-          AS nb_sections
+          AS nb_sections,
+        (SELECT g.issue FROM generation g WHERE g.module_id = m.module_id ORDER BY g.generation_id DESC LIMIT 1)
+          AS derniere_issue
       FROM module m WHERE m.cours_id = ? AND m.archive = 0 ORDER BY m.rang''',
       [coursId],
     );
@@ -142,6 +165,7 @@ class DepotModules {
           nbCartes: l['nb_cartes'] as int,
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
+          generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
         ),
     ];
   }
