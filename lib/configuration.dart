@@ -15,3 +15,9 @@
 const plafondCartesDepart = 30;
 const plafondCartesMin = 5;
 const plafondCartesMax = 100;
+
+/// Service d'IA (DT-07) : modèles appelés pour générer les cartes, réglés par le prototype T-09.
+/// Changeables à la construction (--dart-define), sans toucher au code de la génération.
+const modeleClaude = String.fromEnvironment('STRATA_MODELE_CLAUDE', defaultValue: 'claude-opus-5-5');
+const effortClaude = String.fromEnvironment('STRATA_EFFORT_CLAUDE', defaultValue: 'high');
+const modeleMistral = String.fromEnvironment('STRATA_MODELE_MISTRAL', defaultValue: 'mistral-large-latest');

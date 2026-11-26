@@ -165,6 +165,14 @@ class DepotCle {
     return contenu == null ? null : _vue(contenu);
   }
 
+  /// La clé entière et son fournisseur, pour appeler le service (génération, US-05) ; null sans clé.
+  /// Elle ne sort jamais vers un écran.
+  Future<({String cle, Fournisseur fournisseur})?> pourAppeler() async {
+    final contenu = await _lireComplet();
+    if (contenu == null) return null;
+    return (cle: contenu['cle']! as String, fournisseur: Fournisseur.deCode(contenu['fournisseur']! as String));
+  }
+
   /// Reconnaît le fournisseur de la clé, la vérifie auprès de lui, puis l'enregistre à la place de l'ancienne.
   /// Non reconnue (CleNonReconnue) ou refusée (CleRefusee) : rien ne change. Service injoignable : enregistrée
   /// non vérifiée.
