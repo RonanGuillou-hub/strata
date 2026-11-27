@@ -3,7 +3,7 @@
 // (CA-2), si bien qu'une vérification interrompue reprend où elle en était (CA-6).
 //
 // Volontairement absent (CA-5, RG-02, RG-03, RG-17) : tout accepter d'un coup, modifier une carte (hors palier),
-// la supprimer. Changer une décision déjà prise viendra avec US-08 (la dernière) et US-09 (n'importe laquelle).
+// la supprimer. Annuler la dernière décision : US-08 ; changer n'importe quelle décision viendra avec US-09.
 import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
@@ -78,8 +78,11 @@ class CarteAVerifier {
 
 /// Où en est la vérification d'un module (CA-4).
 class Avancement {
-  const Avancement({required this.total, required this.acceptees, required this.rejetees});
+  const Avancement({required this.total, required this.acceptees, required this.rejetees, this.moduleValide = false});
   final int total;
+
+  /// Le module est validé : ses décisions sont définitives, plus d'annulation ni de validation (US-08 CA-3).
+  final bool moduleValide;
   final int acceptees;
   final int rejetees;
   int get verifiees => acceptees + rejetees;
@@ -142,11 +145,17 @@ class DepotVerification {
       '''
       SELECT COUNT(*) AS total,
              COALESCE(SUM(decision = 'acceptee'), 0) AS acceptees,
-             COALESCE(SUM(decision = 'rejetee'), 0) AS rejetees
+             COALESCE(SUM(decision = 'rejetee'), 0) AS rejetees,
+             (SELECT etat_preparation = 'valide' FROM module WHERE module_id = ?) AS valide
       FROM carte WHERE module_id = ?''',
-      [moduleId],
+      [moduleId, moduleId],
     )).single;
-    return Avancement(total: l['total']! as int, acceptees: l['acceptees']! as int, rejetees: l['rejetees']! as int);
+    return Avancement(
+      total: l['total']! as int,
+      acceptees: l['acceptees']! as int,
+      rejetees: l['rejetees']! as int,
+      moduleValide: l['valide'] == 1,
+    );
   }
 
   /// Les motifs de rejet en vigueur, dans leur ordre (CA-3, RG-18).
@@ -183,6 +192,29 @@ class DepotVerification {
     );
     if (n == 0) throw const DecisionImpossible('Le palier de cette carte ne peut plus changer.');
   }
+
+  /// « Annuler la dernière décision » (US-08) : la carte décidée le plus récemment redevient « à vérifier », son
+  /// motif de rejet effacé (CA-2) ; sa correction de palier, indépendante de la décision, est gardée. Répétée, elle
+  /// remonte d'une décision à chaque fois. Refusée pour un module validé (CA-3, RG-20) ou sans décision. Rend
+  /// l'identifiant de la carte remise à vérifier.
+  Future<int> annulerDerniere(int moduleId) => _base.transaction((txn) async {
+    final derniere = await txn.rawQuery(
+      '''
+      SELECT c.carte_id FROM carte c JOIN module m USING (module_id)
+      WHERE c.module_id = ? AND c.decision <> 'a_verifier' AND m.etat_preparation = 'genere'
+      ORDER BY c.date_decision DESC, c.carte_id DESC
+      LIMIT 1''',
+      [moduleId],
+    );
+    if (derniere.isEmpty) throw const DecisionImpossible('Aucune décision à annuler.');
+    final id = derniere.single['carte_id']! as int;
+    await txn.rawUpdate(
+      "UPDATE carte SET decision = 'a_verifier', motif_rejet_id = NULL, date_decision = NULL, "
+      'date_modification = $maintenant WHERE carte_id = ?',
+      [id],
+    );
+    return id;
+  });
 
   /// « Valider » (US-10 CA-3) : le module passe à « validé », ses décisions deviennent définitives et ses cartes
   /// acceptées deviennent des cartes actives, d'un seul coup (ENF-03). Refusé tant qu'une carte reste à vérifier

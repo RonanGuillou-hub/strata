@@ -29,6 +29,7 @@ void signaler(
   String message, {
   NatureNotification nature = NatureNotification.confirmation,
   IconData? icone,
+  ActionNotification? action,
 }) {
   final messager = ScaffoldMessenger.of(context);
   messager.hideCurrentSnackBar();
@@ -37,7 +38,8 @@ void signaler(
       key: ValueKey('notification-${nature.name}'),
       behavior: SnackBarBehavior.floating,
       backgroundColor: nature.fond,
-      duration: const Duration(seconds: 4),
+      // Un bandeau qui propose une action reste un peu plus longtemps, le temps de la trouver.
+      duration: Duration(seconds: action == null ? 4 : 6),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       content: Row(
@@ -47,8 +49,36 @@ void signaler(
           Expanded(
             child: Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: nature.encre)),
           ),
+          if (action != null) ...[
+            const SizedBox(width: 8),
+            // Bouton à contour, icône et libellé d'un mot, comme partout (charte des boutons).
+            OutlinedButton.icon(
+              key: const ValueKey('action-notification'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: nature.encre,
+                side: BorderSide(color: nature.encre),
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.padded,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              onPressed: () {
+                messager.hideCurrentSnackBar();
+                action.faire();
+              },
+              icon: Icon(action.icone, size: 20),
+              label: Text(action.libelle),
+            ),
+          ],
         ],
       ),
     ),
   );
+}
+
+/// Une action proposée dans un bandeau (« Annuler » après une décision, US-08 CA-1).
+class ActionNotification {
+  const ActionNotification({required this.libelle, required this.icone, required this.faire});
+  final String libelle;
+  final IconData icone;
+  final VoidCallback faire;
 }
