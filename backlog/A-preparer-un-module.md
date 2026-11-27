@@ -86,7 +86,7 @@ Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien cr
 
 ## US-05 Générer les cartes d'un module
 Épic A · Tranche 1 · Taille L
-Exigences : EF-05, EF-26, ENF-04, ENF-05, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13, RG-45, RG-47, RG-48, RG-53 · Décisions : DT-07 · Écran : 3. Module, 2. Modules du cours · Dépend de : US-03, US-21, US-22, T-09
+Exigences : EF-05, EF-26, ENF-04, ENF-05, ENF-07 · Règles : RG-01, RG-06 à RG-08, RG-11 à RG-13, RG-45, RG-47, RG-48, RG-53, RG-54 · Décisions : DT-07 · Écran : 3. Module, 2. Modules du cours · Dépend de : US-03, US-21, US-22, T-09
 
 En tant qu'auteur, je veux lancer la génération des cartes d'un module, afin d'obtenir des cartes à vérifier sans les écrire moi-même.
 
@@ -103,7 +103,7 @@ En tant qu'auteur, je veux lancer la génération des cartes d'un module, afin d
 10. Étant donné une génération en cours, quand j'appuie sur « Arrêter », alors elle s'interrompt, les cartes déjà produites sont effacées et le module reste « en préparation », prêt à relancer (RG-53).
 11. Étant donné une génération en cours, quand je quitte l'écran du module ou l'assistant de création, alors elle continue : la ligne du module affiche « Génération en cours », et l'écran du module montre l'étape en cours quand j'y reviens.
 
-12. Étant donné une génération réussie, quand le module passe à « généré », alors il remonte juste après le dernier module généré ou validé du cours, devant les modules en préparation : les modules figés restent groupés en tête, dans l'ordre où ils ont été générés, et le déblocage suit (US-02 CA-2). Les cours existants sont remis dans cet ordre une fois, par la mise à jour du schéma version 4. (Ajouté le 27 novembre 2026, après l'essai d'US-07.)
+12. Étant donné une génération réussie, quand le module passe à « généré », alors il remonte juste après le dernier module généré ou validé du cours, devant les modules en préparation : les modules figés restent groupés en tête, dans l'ordre où ils ont été générés, et le déblocage suit (US-02 CA-2, RG-54). Les cours existants sont remis dans cet ordre une fois, par la mise à jour du schéma version 4. (Ajouté le 27 novembre 2026, après l'essai d'US-07.)
 Remarque : enseignements de T-09 (`docs/spikes/T-09-consigne.md`). Les colonnes `palier`, `palier_corrige` et `eclaircissement` de la table `carte` arrivent par une mise à jour du schéma (T-04 CA-4), puis `docs/donnees.json` est réexporté du cahier des charges 0.24. La génération envoie la consigne en vigueur, la liste des motifs de rejet, les leçons des modules vérifiés (US-06), le plafond et les sections. Une réponse du service en plusieurs morceaux (réflexion, puis texte) ne garde que le texte ; un libellé « En savoir plus : » répété en tête de l'éclaircissement est retiré ; après une limite de débit (erreur 429), l'application réessaie. La génération appelle le service du fournisseur de la clé enregistrée, Claude ou Mistral (US-21), par le point d'accès unique (DT-07). Les tests automatiques passent par un faux service ; avant de déclarer la story terminée, une génération réelle est essayée sur le téléphone avec la clé de l'utilisateur (environ 0,10 $). Le choix entre une attente qui occupe l'écran et une génération suivie depuis la liste des modules se fait sur les deux variantes de la maquette.
 
 ---
