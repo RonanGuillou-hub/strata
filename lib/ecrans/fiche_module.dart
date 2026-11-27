@@ -1,10 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_modules.dart';
+import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/lecture_ressources.dart';
+import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
 import 'etiquette_etat.dart';
 import 'notification.dart';
@@ -13,7 +16,8 @@ import 'selecteur_fichier.dart';
 /// Écran 3, Module : la fiche d'un module, qu'on ouvre pour le consulter ou le modifier (maquette validée le
 /// 25/11/2026, variante A ; formulaire classique depuis l'essai sur le téléphone, 26/11/2026). US-02 et US-03 :
 /// nom directement modifiable, informations, ressources et ajout d'une ressource, barre qui change.
-/// La génération (US-05), la vérification (US-07) et le retrait d'une ressource (US-04) viendront s'y ajouter.
+/// US-05 : « Générer », avertissement, étapes de la génération, « Arrêter », annonce ou erreur (états A3, A7 à A9).
+/// La vérification (US-07) et le retrait d'une ressource (US-04) viendront s'y ajouter.
 class EcranFicheModule extends StatefulWidget {
   const EcranFicheModule({
     super.key,
@@ -22,6 +26,8 @@ class EcranFicheModule extends StatefulWidget {
     required this.depotRessources,
     this.choisir = choisirAvecAndroid,
     this.lire = lireEnArrierePlan,
+    this.generateur,
+    this.parametres,
   });
 
   final Module module;
@@ -34,6 +40,12 @@ class EcranFicheModule extends StatefulWidget {
   /// Lecture et découpage du fichier choisi ; remplacés par une doublure dans les tests d'écran.
   final LireFichier lire;
 
+  /// Génération des cartes (US-05) ; absent dans les tests qui ne s'en servent pas : pas de « Générer ».
+  final Generateur? generateur;
+
+  /// Ouvre les Paramètres (clé d'accès absente ou refusée, US-05 CA-6).
+  final VoidCallback? parametres;
+
   @override
   State<EcranFicheModule> createState() => _EtatFicheModule();
 }
@@ -44,6 +56,7 @@ typedef _Refus = ({String nom, String message});
 class _EtatFicheModule extends State<EcranFicheModule> {
   InformationsModule? _infos;
   List<Ressource>? _ressources;
+
   /// Codes des types de ressource acceptés (table type_ressource, types archivés exclus).
   List<String> _types = const [];
   final _refus = <_Refus>[];
@@ -54,20 +67,96 @@ class _EtatFicheModule extends State<EcranFicheModule> {
   String? _erreurNom;
 
   /// Un champ du module a changé sans être enregistré : la barre du bas propose « Annuler / Enregistrer » (CA-14).
-  bool get _modifie => _module.modifiable && _nom.text.trim() != _module.nom;
+  bool get _modifie => _modifiable && _nom.text.trim() != _module.nom;
 
   Module get _module => _infos?.module ?? widget.module;
+
+  /// Où en est la génération des cartes de ce module (US-05) ; null s'il n'y en a pas.
+  EtatGeneration? _generation;
+  bool get _enGeneration => _generation is GenerationEnCours;
+
+  /// Le nom et les ressources ne changent qu'en préparation (RG-05), et pas pendant la génération.
+  bool get _modifiable => _module.modifiable && !_enGeneration;
+
+  ValueListenable<EtatGeneration?>? _suivi;
 
   @override
   void initState() {
     super.initState();
     _charger();
+    _suivi = widget.generateur?.suivre(widget.module.id)?..addListener(_surGeneration);
+    _generation = _suivi?.value;
+    // Une génération finie pendant qu'on était ailleurs s'annonce au retour sur la fiche (CA-11).
+    if (_generation is GenerationTerminee || _generation is GenerationArreteeEtat) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _surGeneration());
+    }
   }
 
   @override
   void dispose() {
+    _suivi?.removeListener(_surGeneration);
     _nom.dispose();
     super.dispose();
+  }
+
+  void _surGeneration() {
+    if (!mounted) return;
+    final etat = _suivi!.value;
+    setState(() => _generation = etat);
+    switch (etat) {
+      case GenerationTerminee(:final annonce):
+        widget.generateur!.oublier(widget.module.id);
+        _charger().then((_) {
+          if (mounted) signaler(context, annonce);
+        });
+      case GenerationArreteeEtat():
+        widget.generateur!.oublier(widget.module.id);
+        _charger();
+        signaler(context, 'Génération arrêtée');
+      default:
+    }
+  }
+
+  // ------------------------------------------------------------------------------------- génération
+
+  /// « Générer » : une fenêtre prévient que les ressources ne pourront plus changer (CA-9, RG-06).
+  Future<void> _generer() async {
+    final ressources = _ressources ?? const <Ressource>[];
+    final sections = ressources.fold<int>(0, (n, r) => n + r.nbSections);
+    final plafond = await DepotParametres(widget.depotModules.base).plafondCartes();
+    if (!mounted) return;
+    final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (contexte) => AlertDialog(
+        title: const Text('Générer les cartes ?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Après la génération, les ressources de ce module ne pourront plus changer.'),
+            const SizedBox(height: 12),
+            Text(
+              '$nbRessources, ${_sections(sections)} · $plafond cartes au plus · une à deux minutes.',
+              style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+            ),
+          ],
+        ),
+        actions: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(false),
+            icon: const Icon(Icons.close),
+            label: const Text('Annuler'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(true),
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Générer'),
+          ),
+        ],
+      ),
+    );
+    if (confirme == true) widget.generateur!.lancer(widget.module.id);
   }
 
   Future<void> _charger() async {
@@ -194,13 +283,44 @@ class _EtatFicheModule extends State<EcranFicheModule> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
+                    if (_generation case final GenerationEnCours etat) ...[
+                      _Avancement(
+                        etat: etat,
+                        sections: (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    if (_generation case final GenerationEchoueeEtat erreur) ...[
+                      _ErreurGeneration(
+                        message: erreur.message,
+                        parametres: erreur.versParametres ? widget.parametres : null,
+                        fermer: () => widget.generateur!.oublier(widget.module.id),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     _cadreNom(module),
                     const SizedBox(height: 20),
                     const _TitreSection('Informations'),
-                    _Informations(infos: _infos!),
+                    _Informations(infos: _infos!, enGeneration: _enGeneration),
                     const SizedBox(height: 20),
                     const _TitreSection('Ressources'),
                     _listeRessources(),
+                    if (!module.modifiable)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
+                        child: Row(
+                          children: [
+                            Icon(Icons.lock_outline, size: 18, color: CouleursStrata.marine),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Ressources figées depuis la génération.',
+                                style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
         ),
@@ -213,7 +333,7 @@ class _EtatFicheModule extends State<EcranFicheModule> {
   /// cours » ; en simple texte ensuite (RG-05). Pas de curseur placé d'office : on vient surtout pour les ressources.
   Widget _cadreNom(Module module) {
     final textes = Theme.of(context).textTheme;
-    if (!module.modifiable) {
+    if (!module.modifiable || _enGeneration) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(
@@ -239,12 +359,12 @@ class _EtatFicheModule extends State<EcranFicheModule> {
 
   Widget _listeRessources() {
     final ressources = _ressources ?? const <Ressource>[];
-    final ajouterPermis = _module.modifiable && _enLecture == null;
+    final ajouterPermis = _modifiable && _enLecture == null;
     if (ressources.isEmpty && _enLecture == null && _refus.isEmpty) {
       // Liste vide : « Ajouter » dans l'encart, à droite et plein, comme sous une liste remplie (CA-14).
       return _Cadre(
         child: _AucuneRessource(
-          ajouter: _module.modifiable
+          ajouter: _modifiable
               ? FilledButton.icon(onPressed: _ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter'))
               : null,
         ),
@@ -273,7 +393,7 @@ class _EtatFicheModule extends State<EcranFicheModule> {
           for (final (i, l) in lignes.indexed) ...[if (i > 0) const Divider(height: 1, color: CouleursStrata.filet), l],
           // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
           // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
-          if (_module.modifiable) ...[
+          if (_modifiable) ...[
             const Divider(height: 1, color: CouleursStrata.filet),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
@@ -293,10 +413,45 @@ class _EtatFicheModule extends State<EcranFicheModule> {
   }
 
   /// Barre fixée en bas de l'écran, qui change selon ce qu'on fait (CA-14, choix de l'utilisateur, 26/11) :
-  /// « Annuler / Enregistrer » dès qu'un champ du module change ; sinon l'action du moment (« Générer » avec
-  /// US-05, « Vérifier » avec US-07) ; pas de barre s'il n'y en a aucune.
+  /// « Annuler / Enregistrer » dès qu'un champ du module change ; sinon l'action du moment : « Générer »
+  /// (US-05, seulement avec au moins une ressource, CA-5), « Arrêter » pendant la génération, « Vérifier » une
+  /// fois les cartes générées (ouvre la vérification avec US-07) ; pas de barre s'il n'y en a aucune.
   Widget? _barre() {
-    if (!_modifie) return null;
+    if (!_modifie) {
+      final generateur = widget.generateur;
+      if (generateur == null || _infos == null) return null;
+      if (_enGeneration) {
+        return _BarreUneAction(
+          bouton: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => generateur.arreter(widget.module.id),
+            icon: const Icon(Icons.stop_circle_outlined),
+            label: const Text('Arrêter'),
+          ),
+        );
+      }
+      if (_module.etatPreparation == EtatPreparation.genere) {
+        return _BarreUneAction(
+          bouton: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: null, // la vérification arrive avec US-07
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Vérifier'),
+          ),
+        );
+      }
+      if (_module.modifiable && (_ressources?.isNotEmpty ?? false) && _enLecture == null) {
+        return _BarreUneAction(
+          bouton: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _generer,
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Générer'),
+          ),
+        );
+      }
+      return null;
+    }
     return DecoratedBox(
       key: const ValueKey('barre-actions'),
       decoration: const BoxDecoration(
@@ -387,13 +542,17 @@ class _Cadre extends StatelessWidget {
 
 /// Bloc « Informations », en lecture seule : états en étiquettes, dates qui existent, cartes (US-03 CA-10).
 class _Informations extends StatelessWidget {
-  const _Informations({required this.infos});
+  const _Informations({required this.infos, this.enGeneration = false});
   final InformationsModule infos;
+
+  /// Les cartes ne sont enregistrées qu'à la fin : pendant la génération, « Cartes » le dit plutôt que « Aucune ».
+  final bool enGeneration;
 
   @override
   Widget build(BuildContext context) {
     final m = infos.module;
     final cartes = switch (m.etatPreparation) {
+      _ when enGeneration => 'Génération en cours',
       _ when m.nbCartes == 0 => 'Aucune',
       EtatPreparation.genere => '${m.nbCartes} à vérifier',
       _ => '${m.nbCartes} actives',
@@ -402,6 +561,7 @@ class _Informations extends StatelessWidget {
       ('Préparation', EtiquetteEtat.preparation(m.etatPreparation)),
       ('Progression', EtiquetteEtat.progression(m.etatProgression)),
       ('Créé le', _valeur(dateEnClair(infos.creation))),
+      if (infos.generation != null) ('Généré le', _valeur(dateEnClair(infos.generation!))),
       if (infos.deblocage != null) ('Débloqué le', _valeur(dateEnClair(infos.deblocage!))),
       if (infos.validation != null) ('Validé le', _valeur(dateEnClair(infos.validation!))),
       if (infos.premiereMaitrise != null) ('Maîtrisé le', _valeur(dateEnClair(infos.premiereMaitrise!))),
@@ -529,6 +689,154 @@ class _LigneRessource extends StatelessWidget {
         else
           const SizedBox(width: 8),
       ],
+    ),
+  );
+}
+
+/// Barre fixée en bas avec une seule action, pleine largeur (design system : barre d'action fixée en bas).
+class _BarreUneAction extends StatelessWidget {
+  const _BarreUneAction({required this.bouton});
+  final Widget bouton;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    key: const ValueKey('barre-actions'),
+    decoration: const BoxDecoration(
+      color: CouleursStrata.blanc,
+      border: Border(top: BorderSide(color: CouleursStrata.filet)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: bouton),
+    ),
+  );
+}
+
+/// Avancement de la génération, en tête de la fiche (état A8) : les trois étapes, la courante avec son rouet,
+/// et le nombre de cartes déjà rédigées (US-05 CA-1).
+class _Avancement extends StatelessWidget {
+  const _Avancement({required this.etat, required this.sections});
+  final GenerationEnCours etat;
+  final int sections;
+
+  @override
+  Widget build(BuildContext context) {
+    String libelle(EtapeGeneration e) => switch (e) {
+      EtapeGeneration.preparation => 'Préparation des ${_sections(sections)}',
+      EtapeGeneration.redaction when e == etat.etape =>
+        'Rédaction des cartes…${etat.cartesRedigees > 0 ? ' ${etat.cartesRedigees}' : ''}',
+      _ => e.libelle,
+    };
+    Widget symbole(EtapeGeneration e) {
+      if (e.index < etat.etape.index) {
+        return const Icon(Icons.check_circle, color: CouleursStrata.marine, semanticLabel: 'fait');
+      }
+      if (e == etat.etape) {
+        return const SizedBox(
+          width: 24,
+          height: 24,
+          child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2.5)),
+        );
+      }
+      return const Icon(Icons.radio_button_unchecked, color: CouleursStrata.gris, semanticLabel: 'à venir');
+    }
+
+    return _Cadre(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Génération des cartes', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 10),
+            for (final e in EtapeGeneration.values)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    symbole(e),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Semantics(
+                        liveRegion: e == etat.etape,
+                        child: Text(
+                          libelle(e),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: CouleursStrata.texte,
+                            fontWeight: e == etat.etape ? FontWeight.w700 : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            const Text(
+              'Vous pouvez quitter cet écran : la génération continue, et la liste des modules affiche '
+              '« Génération en cours ».',
+              style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Erreur de génération (US-05 CA-6), même format rouge clair que les refus ; le module reste en préparation et
+/// « Générer » relance. Clé absente ou refusée : un bouton mène aux Paramètres.
+class _ErreurGeneration extends StatelessWidget {
+  const _ErreurGeneration({required this.message, required this.fermer, this.parametres});
+  final String message;
+  final VoidCallback fermer;
+  final VoidCallback? parametres;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      decoration: BoxDecoration(
+        color: CouleursStrata.dangerClair,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: CouleursStrata.danger.withValues(alpha: .4)),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              parametres != null ? Icons.key_off_outlined : Icons.error_outline,
+              color: CouleursStrata.danger,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(message, style: const TextStyle(fontSize: 15, color: CouleursStrata.dangerFonce)),
+                if (parametres != null) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: parametres,
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Paramètres'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Fermer le message',
+            onPressed: fermer,
+            icon: const Icon(Icons.close, color: CouleursStrata.marine),
+          ),
+        ],
+      ),
     ),
   );
 }

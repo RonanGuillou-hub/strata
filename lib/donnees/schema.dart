@@ -180,3 +180,49 @@ final schemaV1 = <String>[
   $_suivi
 )''',
 ];
+
+/// Paliers d'une carte (RG-47) : l'effort qu'elle demande à l'apprenant.
+const paliers = ['simple', 'intermediaire', 'expert'];
+
+/// Mise à jour du schéma version 3 (US-05) : palier proposé, palier corrigé et éclaircissement de chaque carte
+/// (cahier des charges 0.24, RG-47, RG-48).
+///
+/// SQLite n'ajoute pas une colonne obligatoire sans valeur par défaut : la table est refaite (procédure de SQLite,
+/// « Making Other Kinds Of Table Schema Changes »). Aucune carte n'existe avant US-05, qui est la première à en
+/// créer : la copie ne transporte rien, mais elle reste écrite pour qu'aucune donnée ne puisse se perdre.
+/// Une carte qui n'aurait pas de palier ferait échouer la copie, donc toute la mise à jour (ENF-03).
+final migrationCarteV3 = <String>[
+  '''CREATE TABLE carte_v3 (
+  carte_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  ressource_id INTEGER NOT NULL REFERENCES ressource (ressource_id),
+  section_id INTEGER REFERENCES section (section_id),
+  generation_id INTEGER NOT NULL REFERENCES generation (generation_id),
+  type_carte_id INTEGER NOT NULL REFERENCES type_carte (type_carte_id),
+  question TEXT NOT NULL,
+  reponse TEXT NOT NULL,
+  propositions TEXT,
+  ${_liste('palier', paliers)},
+  ${_liste('palier_corrige', paliers, obligatoire: false)},
+  eclaircissement TEXT NOT NULL,
+  ${_liste('decision', ['a_verifier', 'acceptee', 'rejetee'], defaut: 'a_verifier')},
+  motif_rejet_id INTEGER REFERENCES motif_rejet (motif_rejet_id),
+  date_decision TEXT,
+  ${_liste('etat_memorisation', ['nouvelle', 'apprentissage', 'revision', 'reapprentissage'], defaut: 'nouvelle')},
+  date_echeance TEXT,
+  date_revision TEXT,
+  stabilite REAL,
+  difficulte REAL,
+  etape INTEGER,
+  $_suivi,
+  CHECK ((decision = 'rejetee') = (motif_rejet_id IS NOT NULL))
+)''',
+  'INSERT INTO carte_v3 (carte_id, module_id, ressource_id, section_id, generation_id, type_carte_id, question, '
+      'reponse, propositions, decision, motif_rejet_id, date_decision, etat_memorisation, date_echeance, '
+      'date_revision, stabilite, difficulte, etape, date_creation, date_modification) '
+      'SELECT carte_id, module_id, ressource_id, section_id, generation_id, type_carte_id, question, reponse, '
+      'propositions, decision, motif_rejet_id, date_decision, etat_memorisation, date_echeance, date_revision, '
+      'stabilite, difficulte, etape, date_creation, date_modification FROM carte',
+  'DROP TABLE carte',
+  'ALTER TABLE carte_v3 RENAME TO carte',
+];

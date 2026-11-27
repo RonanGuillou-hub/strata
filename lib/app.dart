@@ -6,6 +6,7 @@ import 'donnees/cle_acces.dart';
 import 'donnees/depot_cours.dart';
 import 'donnees/depot_modules.dart';
 import 'donnees/depot_parametres.dart';
+import 'donnees/service_ia.dart';
 import 'ecrans/accueil.dart';
 import 'ecrans/lancement.dart';
 import 'theme/theme_strata.dart';
@@ -14,8 +15,13 @@ import 'theme/theme_strata.dart';
 /// Les écrans reçoivent l'accès aux données (dépôts) par leurs paramètres, tirés de la base ouverte au démarrage.
 class StrataApp extends StatelessWidget {
   /// Application dont la base est déjà ouverte : elle s'ouvre sur l'accueil (tests d'écran).
-  const StrataApp({super.key, required Database this.base, this.coffre = const CoffreAndroid(), this.verificateur})
-    : ouvrir = null;
+  const StrataApp({
+    super.key,
+    required Database this.base,
+    this.coffre = const CoffreAndroid(),
+    this.verificateur,
+    this.serviceIa,
+  }) : ouvrir = null;
 
   /// Application au lancement (main.dart) : l'écran de lancement ouvre la base, puis passe à l'accueil (T-10).
   const StrataApp.auLancement({
@@ -23,6 +29,7 @@ class StrataApp extends StatelessWidget {
     required Future<Database> Function() this.ouvrir,
     this.coffre = const CoffreAndroid(),
     this.verificateur,
+    this.serviceIa,
   }) : base = null;
 
   final Database? base;
@@ -35,6 +42,9 @@ class StrataApp extends StatelessWidget {
 
   /// Qui vérifie la clé : le service par internet, ou une doublure dans les tests.
   final VerificateurCle? verificateur;
+
+  /// Qui génère les cartes : le service d'IA par internet, ou une doublure dans les tests (US-05).
+  final ServiceIa? serviceIa;
 
   @override
   Widget build(BuildContext context) {
@@ -54,5 +64,6 @@ class StrataApp extends StatelessWidget {
     depotModules: DepotModules(base),
     depotParametres: DepotParametres(base),
     depotCle: DepotCle(coffre: coffre, base: base, verificateur: verificateur ?? VerificateurHttp()),
+    serviceIa: serviceIa,
   );
 }

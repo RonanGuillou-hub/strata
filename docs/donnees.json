@@ -504,6 +504,34 @@
           "description": "Choix proposés, bonne réponse comprise."
         },
         {
+          "nom": "palier",
+          "nature": "Liste : simple, intermediaire, expert",
+          "obligatoire": true,
+          "description": "Palier proposé par le service d'IA (RG-47).",
+          "valeurs": [
+            "simple",
+            "intermediaire",
+            "expert"
+          ]
+        },
+        {
+          "nom": "palier_corrige",
+          "nature": "Liste : simple, intermediaire, expert",
+          "obligatoire": false,
+          "description": "Palier corrigé par l'auteur pendant la vérification (RG-47).",
+          "valeurs": [
+            "simple",
+            "intermediaire",
+            "expert"
+          ]
+        },
+        {
+          "nom": "eclaircissement",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Ce qu'ouvre « En savoir plus » : quelques phrases, parfois un court extrait de code (RG-48)."
+        },
+        {
           "nom": "decision",
           "nature": "Liste : a_verifier, acceptee, rejetee",
           "obligatoire": true,

@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 2;
+const versionSchema = 3;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -24,6 +24,8 @@ final migrationsStrata = <int, List<String>>{
     'UPDATE motif_rejet SET definition = ${_texteSql(definitionFausse)}, date_modification = $maintenant '
         "WHERE code = 'fausse'",
   ],
+  // US-05 : palier proposé, palier corrigé et éclaircissement de chaque carte.
+  3: migrationCarteV3,
 };
 
 /// Texte SQL entre apostrophes, les apostrophes droites du texte doublées.

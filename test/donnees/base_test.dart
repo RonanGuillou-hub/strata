@@ -191,6 +191,33 @@ void main() {
     await base.close();
   });
 
+  test(
+    'US-05 CA-3 : une base version 2 remplie passe en version 3 sans rien perdre, avec les colonnes des cartes',
+    () async {
+      final v2 = await ouvrir(version: 2);
+      final cours = await v2.insert('cours', {'nom': 'Python'});
+      final module = await v2.insert('module', {'cours_id': cours, 'nom': 'Preprocessing', 'rang': 1});
+      final ressource = await v2.insert('ressource', {
+        'module_id': module,
+        'type_ressource_id': 1,
+        'titre': 'cours.pdf',
+        'contenu': 'Le cours',
+      });
+      await v2.insert('section', {'ressource_id': ressource, 'rang': 1, 'contenu': 'Section'});
+      await v2.close();
+
+      final v3 = await ouvrir();
+      expect(await v3.getVersion(), 3);
+      expect((await v3.query('cours')).single['nom'], 'Python');
+      expect((await v3.query('module')).single['nom'], 'Preprocessing');
+      expect(await v3.query('section'), hasLength(1));
+      final colonnes = (await v3.rawQuery('PRAGMA table_info(carte)')).map((c) => c['name']);
+      expect(colonnes, containsAll(['palier', 'palier_corrige', 'eclaircissement']));
+      expect(await v3.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+      await v3.close();
+    },
+  );
+
   test('T-09 CA-4 : une base neuve contient la consigne 1.0, issue du prototype, en vigueur', () async {
     final base = await ouvrir();
     final consignes = await base.query('consigne');

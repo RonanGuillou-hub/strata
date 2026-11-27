@@ -1,0 +1,312 @@
+// Appel au service d'IA pour générer les cartes (US-05, DT-07) : un seul point d'accès, Claude ou Mistral selon
+// le fournisseur de la clé enregistrée (US-21). Réponse reçue au fil de l'eau (une génération dure une à deux
+// minutes) ; le texte reçu jusque-là est transmis pour suivre l'avancement.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import '../configuration.dart';
+import 'cle_acces.dart';
+
+/// Ce qu'a rendu le service : le texte (JSON des cartes) et le modèle qui a vraiment répondu.
+class ReponseIa {
+  const ReponseIa({required this.texte, required this.modele});
+
+  final String texte;
+  final String modele;
+}
+
+/// Une génération ne peut pas aboutir à cause du service : le message est montré à l'auteur (US-05 CA-6).
+sealed class ErreurServiceIa implements Exception {
+  const ErreurServiceIa();
+  String get message;
+
+  @override
+  String toString() => message;
+}
+
+class SansConnexion extends ErreurServiceIa {
+  const SansConnexion();
+  @override
+  String get message => 'Pas de connexion à internet. Vérifiez la connexion, puis relancez la génération.';
+}
+
+class CleRefuseeParLeService extends ErreurServiceIa {
+  const CleRefuseeParLeService();
+  @override
+  String get message => 'Le service d’IA refuse la clé d’accès. Remplacez-la dans les Paramètres.';
+}
+
+class ServiceIndisponible extends ErreurServiceIa {
+  const ServiceIndisponible();
+  @override
+  String get message => 'Le service d’IA est indisponible pour le moment. Relancez la génération plus tard.';
+}
+
+class ReponseCoupee extends ErreurServiceIa {
+  const ReponseCoupee();
+  @override
+  String get message => 'La réponse du service d’IA a été coupée avant la fin. Relancez la génération.';
+}
+
+class RefusDuService extends ErreurServiceIa {
+  const RefusDuService();
+  @override
+  String get message => 'Le service d’IA a refusé de traiter ce module. Vérifiez ses ressources, puis relancez.';
+}
+
+/// La génération a été arrêtée par l'auteur (« Arrêter », RG-53).
+class GenerationArretee implements Exception {
+  const GenerationArretee();
+}
+
+/// Permet d'arrêter un appel en cours.
+class Annulation {
+  final _ecouteurs = <void Function()>[];
+  bool _annulee = false;
+
+  bool get annulee => _annulee;
+
+  void annuler() {
+    if (_annulee) return;
+    _annulee = true;
+    for (final e in List.of(_ecouteurs)) {
+      e();
+    }
+  }
+
+  void ecouter(void Function() ecouteur) => _ecouteurs.add(ecouteur);
+  void oublier(void Function() ecouteur) => _ecouteurs.remove(ecouteur);
+}
+
+/// Le service d'IA, vu par la génération ; remplacé par une doublure dans les tests d'écran.
+abstract interface class ServiceIa {
+  Future<ReponseIa> generer({
+    required String cle,
+    required Fournisseur fournisseur,
+    required String consigne,
+    required String message,
+    required Map<String, Object> schema,
+    void Function(String recu)? progression,
+    Annulation? annulation,
+  });
+}
+
+/// Le service d'IA par internet.
+class ServiceIaHttp implements ServiceIa {
+  ServiceIaHttp({http.Client Function()? client, Future<void> Function(Duration)? attendre})
+    : _client = client ?? http.Client.new,
+      _attendre = attendre ?? Future<void>.delayed;
+
+  final http.Client Function() _client;
+  final Future<void> Function(Duration) _attendre;
+
+  /// Essais au plus quand le service est surchargé ou limite le débit (erreurs 429, 500 et plus).
+  static const essais = 4;
+
+  /// Sans rien recevoir pendant ce délai, l'appel est abandonné.
+  static const silenceMax = Duration(minutes: 3);
+
+  @override
+  Future<ReponseIa> generer({
+    required String cle,
+    required Fournisseur fournisseur,
+    required String consigne,
+    required String message,
+    required Map<String, Object> schema,
+    void Function(String recu)? progression,
+    Annulation? annulation,
+  }) async {
+    final demande = switch (fournisseur) {
+      Fournisseur.claude => _demandeClaude(cle, consigne, message, schema),
+      Fournisseur.mistral => _demandeMistral(cle, consigne, message, schema),
+    };
+    for (var essai = 1; ; essai++) {
+      if (annulation?.annulee ?? false) throw const GenerationArretee();
+      final client = _client();
+      try {
+        final http.StreamedResponse reponse;
+        try {
+          reponse = await client.send(demande()).timeout(silenceMax);
+        } on SocketException {
+          throw const SansConnexion();
+        } on http.ClientException {
+          throw const SansConnexion();
+        } on TimeoutException {
+          throw const ServiceIndisponible();
+        }
+        final statut = reponse.statusCode;
+        if (statut == 401 || statut == 403) throw const CleRefuseeParLeService();
+        if (statut == 429 || statut >= 500) {
+          await reponse.stream.drain<void>();
+          if (essai >= essais) throw const ServiceIndisponible();
+          await _attendre(_delai(reponse.headers['retry-after'], essai));
+          continue;
+        }
+        if (statut != 200) {
+          final corps = await reponse.stream.bytesToString();
+          // Demande mal formée : rien que l'auteur puisse corriger ; le détail va au journal.
+          _journal('US-05 service d’IA : statut $statut : $corps');
+          throw const ServiceIndisponible();
+        }
+        return await _lireFlux(reponse.stream, fournisseur, progression, annulation);
+      } finally {
+        client.close();
+      }
+    }
+  }
+
+  http.Request Function() _demandeClaude(String cle, String consigne, String message, Map<String, Object> schema) =>
+      () => http.Request('POST', Uri.parse('https://api.anthropic.com/v1/messages'))
+        ..headers.addAll({
+          'x-api-key': cle,
+          'anthropic-version': '2023-06-01',
+          // Si le modèle refuse la demande, le service la relance lui-même sur un autre modèle.
+          'anthropic-beta': 'server-side-fallback-2026-07-01',
+          'content-type': 'application/json',
+        })
+        ..body = jsonEncode({
+          'model': modeleClaude,
+          'max_tokens': 64000,
+          'stream': true,
+          'system': consigne,
+          'messages': [
+            {'role': 'user', 'content': message},
+          ],
+          'thinking': {'type': 'adaptive'},
+          // Effort élevé, comme dans le prototype T-09 (99 % de cartes acceptées) ; le défaut du modèle est moyen.
+          'output_config': {
+            'effort': effortClaude,
+            'format': {'type': 'json_schema', 'schema': schema},
+          },
+          'fallbacks': 'default',
+        });
+
+  http.Request Function() _demandeMistral(String cle, String consigne, String message, Map<String, Object> schema) =>
+      () => http.Request('POST', Uri.parse('https://api.mistral.ai/v1/chat/completions'))
+        ..headers.addAll({'authorization': 'Bearer $cle', 'content-type': 'application/json'})
+        ..body = jsonEncode({
+          'model': modeleMistral,
+          'max_tokens': 32000,
+          'stream': true,
+          'messages': [
+            {'role': 'system', 'content': consigne},
+            {'role': 'user', 'content': message},
+          ],
+          'response_format': {
+            'type': 'json_schema',
+            'json_schema': {'name': 'cartes', 'schema': schema, 'strict': true},
+          },
+        });
+
+  /// Lit les événements envoyés au fil de l'eau (lignes « data: … » séparées par une ligne vide).
+  Future<ReponseIa> _lireFlux(
+    Stream<List<int>> octets,
+    Fournisseur fournisseur,
+    void Function(String)? progression,
+    Annulation? annulation,
+  ) {
+    final fini = Completer<ReponseIa>();
+    final texte = StringBuffer();
+    var modele = fournisseur == Fournisseur.claude ? modeleClaude : modeleMistral;
+    String? fin;
+
+    void echouer(Object erreur) {
+      if (!fini.isCompleted) fini.completeError(erreur);
+    }
+
+    void evenement(Map<String, dynamic> e) {
+      if (fournisseur == Fournisseur.claude) {
+        switch (e['type']) {
+          case 'message_start':
+            modele = (e['message'] as Map)['model'] as String? ?? modele;
+          case 'content_block_start':
+            final bloc = e['content_block'] as Map;
+            if (bloc['type'] == 'fallback') modele = (bloc['to'] as Map)['model'] as String? ?? modele;
+          case 'content_block_delta':
+            final delta = e['delta'] as Map;
+            if (delta['type'] == 'text_delta') {
+              texte.write(delta['text']);
+              progression?.call(texte.toString());
+            }
+          case 'message_delta':
+            fin = (e['delta'] as Map)['stop_reason'] as String? ?? fin;
+          case 'error':
+            _journal('US-05 service d’IA : erreur en cours de réponse : $e');
+            echouer(const ServiceIndisponible());
+        }
+      } else {
+        modele = e['model'] as String? ?? modele;
+        final choix = (e['choices'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+        if (choix.isEmpty) return;
+        final contenu = (choix.first['delta'] as Map?)?['content'];
+        // Mistral Large 4 envoie sa réflexion, puis le texte, en morceaux typés : on ne garde que le texte.
+        final morceau = switch (contenu) {
+          String s => s,
+          List l => l.whereType<Map>().where((m) => m['type'] == 'text').map((m) => m['text'] ?? '').join(),
+          _ => '',
+        };
+        if (morceau.isNotEmpty) {
+          texte.write(morceau);
+          progression?.call(texte.toString());
+        }
+        fin = choix.first['finish_reason'] as String? ?? fin;
+      }
+    }
+
+    late StreamSubscription<String> abonnement;
+    void arreter() {
+      abonnement.cancel();
+      echouer(const GenerationArretee());
+    }
+
+    annulation?.ecouter(arreter);
+    abonnement = octets
+        .timeout(silenceMax)
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen(
+          (ligne) {
+            if (!ligne.startsWith('data:')) return;
+            final donnees = ligne.substring(5).trim();
+            if (donnees.isEmpty || donnees == '[DONE]') return;
+            try {
+              evenement(jsonDecode(donnees) as Map<String, dynamic>);
+            } on FormatException {
+              _journal('US-05 service d’IA : ligne illisible : $donnees');
+            }
+          },
+          onError: (Object e) {
+            abonnement.cancel();
+            echouer(e is TimeoutException ? const ServiceIndisponible() : const SansConnexion());
+          },
+          onDone: () {
+            switch (fin) {
+              case 'end_turn' || 'stop':
+                if (!fini.isCompleted) fini.complete(ReponseIa(texte: texte.toString(), modele: modele));
+              case 'max_tokens' || 'length':
+                echouer(const ReponseCoupee());
+              case 'refusal':
+                echouer(const RefusDuService());
+              default:
+                echouer(const ServiceIndisponible());
+            }
+          },
+          cancelOnError: false,
+        );
+    return fini.future.whenComplete(() => annulation?.oublier(arreter));
+  }
+
+  /// Délai avant de relancer : celui que demande le service, sinon 2, 4, 8 secondes…
+  static Duration _delai(String? retryAfter, int essai) {
+    final secondes = int.tryParse(retryAfter ?? '');
+    return Duration(seconds: secondes ?? (1 << essai));
+  }
+
+  static void _journal(String texte) {
+    // ignore: avoid_print
+    print(texte);
+  }
+}

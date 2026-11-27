@@ -34,6 +34,14 @@ void main() {
   Future<int> cleVerifiee() async =>
       (await base.query('parametres', columns: ['cle_verifiee'])).single['cle_verifiee']! as int;
 
+  test('US-05 CA-6 : la génération obtient la clé entière et son fournisseur, ou rien sans clé', () async {
+    expect(await depot.pourAppeler(), isNull);
+    await depot.enregistrer('  mstrl_cle-de-mistral-1234 ');
+    final cle = (await depot.pourAppeler())!;
+    expect(cle.cle, 'mstrl_cle-de-mistral-1234');
+    expect(cle.fournisseur, Fournisseur.mistral);
+  });
+
   test('US-21 CA-1 : le fournisseur se reconnaît au début de la clé : « sk-ant- » Claude, « mstrl_ » Mistral', () {
     expect(fournisseurDeCle(cleClaude), Fournisseur.claude);
     expect(fournisseurDeCle(cleMistral), Fournisseur.mistral);
