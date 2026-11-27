@@ -36,6 +36,7 @@ PDF :
 4. **Taille du corps** : parmi les tailles qui portent au moins 20 % des caractères, la plus grande (le code, écrit plus petit, peut être aussi abondant que le texte).
 5. **Un titre est une ligne en gras plus grande que le corps** ; son niveau suit sa taille (la plus grande = niveau 1). Deux lignes de titre consécutives de même niveau forment un seul titre.
 6. **Pas de texte exploitable** si moins de 50 caractères par page en moyenne : la ressource est refusée avec un message (PDF scanné).
+7. **Les morceaux qui se chevauchent en hauteur forment une seule ligne** (au moins 30 % de la hauteur du plus petit) : l'indice d'une formule, écrit un peu plus bas, reste dans sa ligne au lieu de former une ligne à part ; les caractères que la police n'a pas su traduire (« � ») sont retirés. Ajout du 27 novembre 2026, après l'essai d'US-07 sur un PDF à formules (correction d'US-03).
 
 Notebook : le fichier est du JSON ; chaque cellule Markdown ou code est lue dans l'ordre, une ligne Markdown commençant par `#` ouvre une section de niveau égal au nombre de `#` ; les sorties des cellules sont ignorées.
 

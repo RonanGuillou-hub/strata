@@ -2,7 +2,9 @@
 // Règles de découpage éprouvées par le spike T-07 (docs/spikes/T-07-pdf.md).
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 
@@ -84,7 +86,12 @@ RessourceLue lireRessource({required String codeType, required String nomFichier
   };
   final numerotees = [
     for (var i = 0; i < sections.length; i++)
-      SectionLue(rang: i + 1, niveau: sections[i].niveau, titre: sections[i].titre, contenu: sections[i].texte.toString().trim()),
+      SectionLue(
+        rang: i + 1,
+        niveau: sections[i].niveau,
+        titre: sections[i].titre,
+        contenu: sections[i].texte.toString().trim(),
+      ),
   ];
   final contenu = numerotees.map((s) => s.niveau == 0 ? s.contenu : '${s.titre}\n${s.contenu}').join('\n\n').trim();
   return RessourceLue(codeType: codeType, nomFichier: nomFichier, contenu: contenu, sections: numerotees);
@@ -128,24 +135,50 @@ List<_Section> _decouperPdf(Uint8List octets, String nomFichier) {
   }
 }
 
-/// Lignes triées par page, puis de haut en bas et de gauche à droite (règle 3). Gras et taille se jugent mot par
-/// mot, sur les mots qui ont des lettres (règle 1) ; le texte est recollé d'après l'écart réel entre les mots (règle 2).
+/// Lignes triées par page, puis de haut en bas et de gauche à droite (règle 3). Les morceaux qui se chevauchent en
+/// hauteur forment une seule ligne (règle 7) : un indice de formule, un peu plus bas que sa ligne, y est recollé au
+/// lieu de former une ligne à part. Gras et taille se jugent mot par mot, sur les mots qui ont des lettres
+/// (règle 1) ; le texte est recollé d'après l'écart réel entre les mots (règle 2). Les caractères que la police
+/// n'a pas su traduire (« \uFFFD ») sont retirés.
 List<_Ligne> _lireLignes(PdfDocument doc) {
+  final morceaux = <(int, Rect, List<TextWord>)>[
+    for (final l in PdfTextExtractor(doc).extractTextLines())
+      if (l.wordCollection.any((m) => m.text.trim().isNotEmpty))
+        (l.pageIndex, l.bounds, l.wordCollection.where((m) => m.text.trim().isNotEmpty).toList()),
+  ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.top.compareTo(b.$2.top));
+
+  // Regroupe les morceaux d'une même ligne : même page, et un chevauchement en hauteur d'au moins 30 % du plus petit.
+  final groupes = <(int, Rect, List<TextWord>)>[];
+  for (final m in morceaux) {
+    final dernier = groupes.isEmpty ? null : groupes.last;
+    if (dernier != null && dernier.$1 == m.$1) {
+      final bande = dernier.$2;
+      final chevauchement = math.min(bande.bottom, m.$2.bottom) - math.max(bande.top, m.$2.top);
+      if (chevauchement > 0.3 * math.min(bande.height, m.$2.height)) {
+        // La bande de la ligne reste celle du plus haut morceau (le texte principal), pour ne pas s'étendre.
+        groupes.last = (m.$1, m.$2.height > bande.height ? m.$2 : bande, [...dernier.$3, ...m.$3]);
+        continue;
+      }
+    }
+    groupes.add(m);
+  }
+
   final lignes = <_Ligne>[];
-  for (final l in PdfTextExtractor(doc).extractTextLines()) {
-    final mots = l.wordCollection.where((m) => m.text.trim().isNotEmpty).toList();
-    if (mots.isEmpty) continue;
+  for (final (page, bande, mots0) in groupes) {
+    final mots = [...mots0]..sort((a, b) => a.bounds.left.compareTo(b.bounds.left));
     final texte = StringBuffer(mots.first.text.trim());
     for (var i = 1; i < mots.length; i++) {
       final ecart = mots[i].bounds.left - mots[i - 1].bounds.right;
       if (ecart > 0.2 * mots[i].fontSize) texte.write(' ');
       texte.write(mots[i].text.trim());
     }
+    final propre = texte.toString().replaceAll('\uFFFD', '').trim();
+    if (propre.isEmpty) continue;
     bool motGras(TextWord m) => m.fontStyle.contains(PdfFontStyle.bold) || m.fontName.toLowerCase().contains('bold');
     final lettres = mots.where((m) => RegExp(r'[A-Za-zÀ-ÿ0-9]').hasMatch(m.text)).toList();
     final gras = lettres.isNotEmpty && lettres.where(motGras).length * 2 > lettres.length;
     final taille = mots.map((m) => m.fontSize).reduce((a, b) => a > b ? a : b);
-    lignes.add(_Ligne(l.pageIndex, l.bounds.top, l.bounds.left, taille, gras, texte.toString()));
+    lignes.add(_Ligne(page, bande.top, mots.first.bounds.left, taille, gras, propre));
   }
   lignes.sort((a, b) {
     if (a.page != b.page) return a.page.compareTo(b.page);
