@@ -488,4 +488,65 @@ void main() {
     expect(find.text('Aucune (sans carte)'), findsOneWidget);
     expect(find.text('0 sur 3 · 0\u00a0%'), findsOneWidget);
   });
+
+  // ------------------------------------------------------------------------------------------------ US-08
+
+  IconButton fleche(WidgetTester tester) => tester.widget<IconButton>(find.byKey(const ValueKey('annuler-derniere')));
+
+  testWidgets('US-08 CA-1 : « Annuler » du bandeau remet la carte à l’écran, l’avancement recule', (tester) async {
+    await ouvrir(tester);
+    await tester.tap(bouton('Accepter'));
+    await attendreBase(tester);
+    expect(find.text('Question 2 ?'), findsOneWidget);
+    final annuler = find.byKey(const ValueKey('action-notification'));
+    expect(find.descendant(of: annuler, matching: find.text('Annuler')), findsOneWidget);
+    expect(find.descendant(of: annuler, matching: find.byIcon(Icons.undo)), findsOneWidget);
+    await tester.tap(annuler);
+    await attendreBase(tester);
+    expect(find.text(qcm), findsOneWidget);
+    expect(find.text('0 carte vérifiée sur 3'), findsOneWidget);
+    expect(find.text('Décision annulée'), findsOneWidget);
+    expect(await decision(qcm), 'a_verifier');
+  });
+
+  testWidgets('US-08 CA-1 : la flèche « Annuler la dernière décision », grisée tant que rien n’est décidé', (
+    tester,
+  ) async {
+    final semantique = tester.ensureSemantics();
+    await ouvrir(tester);
+    expect(fleche(tester).onPressed, isNull);
+    expect(find.byTooltip('Annuler la dernière décision'), findsOneWidget);
+    await tester.tap(bouton('Rejeter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fausse'));
+    await attendreBase(tester);
+    expect(fleche(tester).onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('annuler-derniere')));
+    await attendreBase(tester);
+    expect(find.text(qcm), findsOneWidget);
+    final l = (await base.query('carte', where: 'question = ?', whereArgs: [qcm])).single;
+    expect((l['decision'], l['motif_rejet_id']), ('a_verifier', null), reason: 'motif effacé (CA-2)');
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantique.dispose();
+  });
+
+  testWidgets('US-08 CA-1 : sur l’écran de fin, la flèche ramène la dernière carte avant de valider', (tester) async {
+    await toutDecider();
+    await ouvrir(tester);
+    expect(bouton('Valider'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('annuler-derniere')));
+    await attendreBase(tester);
+    expect(find.text('Question 3 ?'), findsOneWidget);
+    expect(bouton('Valider'), findsNothing);
+    expect(find.text('2 cartes vérifiées sur 3'), findsOneWidget);
+  });
+
+  testWidgets('US-08 CA-3 : un module validé n’offre plus l’annulation (ni la validation)', (tester) async {
+    await toutDecider();
+    await depot.valider(module);
+    await ouvrir(tester);
+    expect(fleche(tester).onPressed, isNull);
+    expect(bouton('Valider'), findsNothing);
+  });
 }

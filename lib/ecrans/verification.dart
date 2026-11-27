@@ -100,7 +100,16 @@ class _EtatVerification extends State<EcranVerification> {
       if (mounted && !MediaQuery.disableAnimationsOf(context)) {
         setState(() => _partante = (_carte!, _decalage, sens));
       }
-      if (mounted) signaler(context, annonce, nature: nature, icone: icone);
+      if (mounted) {
+        // « Annuler » dans le bandeau qui rappelle la décision (US-08 CA-1).
+        signaler(
+          context,
+          annonce,
+          nature: nature,
+          icone: icone,
+          action: ActionNotification(libelle: 'Annuler', icone: Icons.undo, faire: _annuler),
+        );
+      }
     } on DecisionImpossible catch (refus) {
       if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
     }
@@ -170,6 +179,20 @@ class _EtatVerification extends State<EcranVerification> {
         curve: Curves.easeOut,
       );
     });
+  }
+
+  /// « Annuler la dernière décision » (US-08) : depuis la flèche de la barre du haut ou le bandeau ; la carte
+  /// revient à l'écran, à vérifier, et l'avancement recule d'une carte.
+  Future<void> _annuler() async {
+    if (!mounted || _occupe) return;
+    setState(() => _occupe = true);
+    try {
+      await widget.depot.annulerDerniere(widget.moduleId);
+      if (mounted) signaler(context, 'Décision annulée', nature: NatureNotification.information, icone: Icons.undo);
+    } on DecisionImpossible catch (refus) {
+      if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
+    }
+    await _charger();
   }
 
   /// « Valider » (US-10 CA-3) : une fenêtre prévient que les décisions deviendront définitives ; confirmée, la
@@ -256,6 +279,17 @@ class _EtatVerification extends State<EcranVerification> {
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
         title: Text(widget.nomModule, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          // Grisée tant qu'aucune carte n'est décidée ; disponible aussi sur l'écran de fin, avant de valider.
+          IconButton(
+            key: const ValueKey('annuler-derniere'),
+            tooltip: 'Annuler la dernière décision',
+            icon: const Icon(Icons.undo),
+            onPressed: (avancement?.verifiees ?? 0) > 0 && !(avancement?.moduleValide ?? true) && !_occupe
+                ? _annuler
+                : null,
+          ),
+        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -323,7 +357,7 @@ class _EtatVerification extends State<EcranVerification> {
       ),
       bottomNavigationBar: carte != null
           ? _barre()
-          : (avancement?.terminee ?? false)
+          : (avancement?.terminee ?? false) && !avancement!.moduleValide
           ? _BarreValider(valider: _occupe ? null : _valider)
           : null,
     );

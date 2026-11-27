@@ -40,7 +40,7 @@ En tant qu'auteur, je veux annuler en un geste ma dernière décision, afin de c
 2. Étant donné une carte rejetée puis remise à vérifier par l'annulation, quand je l'accepte, alors son motif de rejet est effacé.
 3. Étant donné un module validé, quand j'ouvre l'écran, alors l'annulation n'est plus possible.
 
-Remarque : avancée de la tranche 2 au sprint 2 (décision de l'utilisateur, 25 novembre 2026) : sans elle, une erreur de doigt ou un balayage involontaire ne se corrigerait pas avant US-09 (sprint 4), et deviendrait définitive à la validation.
+Remarque : avancée de la tranche 2 au sprint 2 (décision de l'utilisateur, 25 novembre 2026) : sans elle, une erreur de doigt ou un balayage involontaire ne se corrigerait pas avant US-09 (sprint 4), et deviendrait définitive à la validation. Précisions du 27 novembre 2026 (accord de l'utilisateur) : « Annuler la dernière décision » est une flèche dans la barre du haut (maquette de l'écran Vérification), grisée tant qu'aucune carte n'est décidée et présente aussi sur l'écran de fin ; répétée, l'annulation remonte d'une décision à chaque fois ; la dernière décision est lue dans la base, si bien qu'elle s'annule encore après avoir quitté l'écran ; la correction du palier est gardée.
 
 ---
 
