@@ -21,3 +21,8 @@ const plafondCartesMax = 100;
 const modeleClaude = String.fromEnvironment('STRATA_MODELE_CLAUDE', defaultValue: 'claude-opus-5-5');
 const effortClaude = String.fromEnvironment('STRATA_EFFORT_CLAUDE', defaultValue: 'high');
 const modeleMistral = String.fromEnvironment('STRATA_MODELE_MISTRAL', defaultValue: 'mistral-large-latest');
+
+/// Essai de l'écran de lancement (T-10 CA-5) : retard ajouté à l'ouverture de la base, en secondes, pour voir la
+/// barre de progression, qui n'apparaît qu'après 1,5 s. Zéro par défaut : seule une construction d'essai le règle
+/// (--dart-define=STRATA_LANCEMENT_LENT=4), jamais la version d'usage réel.
+const lancementLent = int.fromEnvironment('STRATA_LANCEMENT_LENT');
