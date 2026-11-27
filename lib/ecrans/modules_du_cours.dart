@@ -420,92 +420,116 @@ class LigneModule extends StatelessWidget {
       elevation: enVol ? 6 : null,
       child: InkWell(
         onTap: ouvrir,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                key: const ValueKey('bande'),
-                width: 8,
-                color: enGeneration
-                    ? CouleursStrata.ambre
-                    : module.generationEchouee
-                    ? CouleursStrata.danger
-                    : couleurPreparation(module.etatPreparation),
-              ),
-              Padding(
-                padding: EdgeInsets.only(left: module.modifiable ? 6 : 12, right: module.modifiable ? 6 : 12),
-                child: Center(child: _iconeGauche()),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        module.nom,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textes.titleMedium?.copyWith(color: encre),
+        child: Stack(
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    key: const ValueKey('bande'),
+                    width: 8,
+                    color: enGeneration
+                        ? CouleursStrata.ambre
+                        : module.generationEchouee
+                        ? CouleursStrata.danger
+                        : couleurPreparation(module.etatPreparation),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(left: module.modifiable ? 6 : 12, right: module.modifiable ? 6 : 12),
+                    child: Center(child: _iconeGauche()),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            module.nom,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textes.titleMedium?.copyWith(color: encre),
+                          ),
+                          if (module.modifiable) ...[
+                            const SizedBox(height: 5),
+                            _Compteurs(module: module, encre: encre, enGeneration: enGeneration, cause: causeEchec),
+                          ] else if (_genere) ...[
+                            const SizedBox(height: 5),
+                            _CompteursGenere(module: module, encre: encre),
+                          ] else if (sousTitre != null)
+                            Text(sousTitre, style: textes.bodySmall?.copyWith(color: encre)),
+                        ],
                       ),
-                      if (module.modifiable) ...[
-                        const SizedBox(height: 5),
-                        _Compteurs(module: module, encre: encre, enGeneration: enGeneration, cause: causeEchec),
-                      ] else if (sousTitre != null)
-                        Text(sousTitre, style: textes.bodySmall?.copyWith(color: encre)),
-                    ],
+                    ),
                   ),
+                  if (module.modifiable && enGeneration)
+                    const SizedBox(
+                      width: 44,
+                      child: Center(
+                        child: Stack(
+                          key: ValueKey('droite'),
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: CircularProgressIndicator(strokeWidth: 2.5, color: CouleursStrata.marine),
+                            ),
+                            Icon(Icons.auto_awesome, size: 20, color: CouleursStrata.marine),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (module.modifiable && module.generationEchouee && !enVol)
+                    const SizedBox(
+                      width: 44,
+                      child: Center(
+                        child: Icon(
+                          Icons.error_outline,
+                          key: ValueKey('droite'),
+                          size: 28,
+                          color: CouleursStrata.danger,
+                        ),
+                      ),
+                    ),
+                  // Pas de flèche d'ouverture : toute la ligne s'ouvre (maquette de la ligne de module, version 13).
+                  // À droite, seulement ce qui renseigne : la génération en cours ou son échec ; ni « en préparation »
+                  // ni « à vérifier », que la ligne dit déjà (essai du 27/11).
+                  SizedBox(width: _iconeDroite ? 6 : 12),
+                ],
+              ),
+            ),
+            // Vérification commencée : jauge en bas de la ligne (maquette de la ligne de module, cas 6).
+            // Vérification commencée et pas finie : une jauge pleine n'apprend rien (essai du 27/11).
+            if (_genere && module.nbCartesVerifiees > 0 && module.nbCartes > 0)
+              Positioned(
+                left: 8,
+                right: 0,
+                bottom: 0,
+                child: LinearProgressIndicator(
+                  key: const ValueKey('jauge'),
+                  value: module.nbCartesVerifiees / module.nbCartesGenerees,
+                  minHeight: 4,
+                  color: CouleursStrata.marine,
+                  backgroundColor: CouleursStrata.grisClair,
                 ),
               ),
-              if (module.modifiable && enGeneration)
-                const SizedBox(
-                  width: 44,
-                  child: Center(
-                    child: Stack(
-                      key: ValueKey('droite'),
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: CouleursStrata.marine),
-                        ),
-                        Icon(Icons.auto_awesome, size: 20, color: CouleursStrata.marine),
-                      ],
-                    ),
-                  ),
-                )
-              else if (module.modifiable && module.generationEchouee && !enVol)
-                const SizedBox(
-                  width: 44,
-                  child: Center(
-                    child: Icon(Icons.error_outline, key: ValueKey('droite'), size: 28, color: CouleursStrata.danger),
-                  ),
-                )
-              else if (module.modifiable)
-                SizedBox(
-                  width: 44,
-                  child: Center(
-                    child: Icon(
-                      Icons.edit_note,
-                      key: const ValueKey('droite'),
-                      size: 30,
-                      color: (encre ?? CouleursStrata.marine).withValues(alpha: .75),
-                    ),
-                  ),
-                ),
-              // Pas de flèche d'ouverture : toute la ligne s'ouvre (maquette de la ligne de module, version 13).
-              SizedBox(width: module.modifiable ? 6 : 12),
-            ],
-          ),
+          ],
         ),
       ),
     );
   }
 
+  /// Module généré, cartes à vérifier (maquette de la ligne de module, cas 5 et 6, US-07 CA-13).
+  bool get _genere => module.etatPreparation == EtatPreparation.genere;
+
+  bool get _iconeDroite => module.modifiable && (enGeneration || (module.generationEchouee && !enVol));
+
   Widget _iconeGauche() {
+    // Un module généré montre ses cartes à vérifier, pas encore sa progression (cas 5 et 6).
+    if (_genere) return const SizedBox(width: 2);
     // Pendant la génération, le module ne se déplace pas : pas de poignée.
     if (module.modifiable && enGeneration) return const SizedBox(width: 2);
     if (module.modifiable) {
@@ -612,6 +636,65 @@ const _icones = {
   CauseEchec.service: Icons.cloud_off,
   CauseEchec.reponse: Icons.report_outlined,
 };
+
+/// Sous le nom d'un module généré : nombre de sections, nombre de cartes et, la vérification commencée, une pastille
+/// orange des cartes restant à vérifier (maquette de la ligne de module, cas 5 et 6, US-07 CA-13).
+class _CompteursGenere extends StatelessWidget {
+  const _CompteursGenere({required this.module, this.encre});
+  final Module module;
+  final Color? encre;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w700, height: 1, color: encre ?? CouleursStrata.texte);
+    final restantes = module.nbCartes;
+    final entamee = module.nbCartesVerifiees > 0;
+    // Plus rien à vérifier : pas de pastille « 0 » (essai du 27/11).
+    final finie = module.nbCartesGenerees > 0 && restantes == 0;
+    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
+    final etiquette = finie
+        ? 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')}, toutes vérifiées'
+        : entamee
+        ? 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')}, $restantes restant à vérifier'
+        : 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')} à vérifier';
+    Widget compteur(String cle, IconData icone, int nombre) => Row(
+      key: ValueKey(cle),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icone, size: 18, color: encre ?? CouleursStrata.marine),
+        const SizedBox(width: 4),
+        Text('$nombre', style: style),
+      ],
+    );
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: etiquette,
+      child: Row(
+        children: [
+          compteur('sections', Icons.toc, module.nbSections),
+          const SizedBox(width: 14),
+          compteur('cartes', Icons.style_outlined, module.nbCartesGenerees),
+          if (entamee && !finie) ...[
+            const SizedBox(width: 10),
+            Container(
+              key: const ValueKey('restantes'),
+              constraints: const BoxConstraints(minWidth: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(color: CouleursStrata.orangePale, borderRadius: BorderRadius.circular(999)),
+              child: Text(
+                '$restantes',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.orangeFonce),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 /// Fenêtre « Nouveau module » : un nom, ajouté à la fin du cours (US-02 CA-1).
 class _NouveauModule extends StatefulWidget {

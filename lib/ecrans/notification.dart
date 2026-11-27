@@ -7,12 +7,18 @@ enum NatureNotification {
   /// Une action a réussi : vert, coche.
   confirmation(CouleursStrata.vertVif, Icons.check_circle),
 
+  /// Une décision neutre, ni réussite ni erreur (une carte rejetée, US-07) : marine, texte blanc.
+  information(CouleursStrata.marine, Icons.info_outline, encre: CouleursStrata.blanc),
+
   /// L'action est faite, mais pas tout à fait comme prévu (sans connexion, par exemple) : ambre, point d'exclamation.
   avertissement(CouleursStrata.ambre, Icons.error_outline);
 
-  const NatureNotification(this.fond, this.icone);
+  const NatureNotification(this.fond, this.icone, {this.encre = CouleursStrata.marine});
   final Color fond;
   final IconData icone;
+
+  /// Couleur du texte et de l'icône.
+  final Color encre;
 }
 
 /// Montre un bandeau en bas de l'écran, flottant, qui disparaît seul (remarque de l'utilisateur, 25/11).
@@ -36,10 +42,10 @@ void signaler(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       content: Row(
         children: [
-          Icon(icone ?? nature.icone, color: CouleursStrata.marine),
+          Icon(icone ?? nature.icone, color: nature.encre),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: CouleursStrata.marine)),
+            child: Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: nature.encre)),
           ),
         ],
       ),

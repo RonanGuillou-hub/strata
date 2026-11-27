@@ -61,4 +61,25 @@ abstract final class CouleursStrata {
 
   /// À consolider.
   static const etatOrange = Color(0xFFFCEBD5);
+
+  // Écran Vérification (maquette validée le 27/11/2026, US-07).
+
+  /// Vert foncé de la coche de la bonne proposition d'un QCM (4,4:1, au-dessus des 3:1 d'une icône).
+  static const vertFonce = Color(0xFF1F8A38);
+
+  /// Vert du texte « Bonne réponse » (6,4:1 sur [vertClair]).
+  static const vertTexte = Color(0xFF17692B);
+
+  /// Fond vert très pâle de la bonne proposition.
+  static const vertClair = Color(0xFFF1FAF3);
+
+  /// Bloc de code : fond, filet et texte (13,9:1).
+  static const codeFond = Color(0xFFF2F4F8);
+  static const codeFilet = Color(0xFFDDE2EC);
+  static const codeTexte = Color(0xFF1F2A44);
+
+  /// Pastille des cartes restant à vérifier, sur la ligne d'un module généré (maquette de la ligne de module,
+  /// cas 6) : fond orange pâle, chiffre brun (5,6:1).
+  static const orangePale = Color(0xFFFCE6CC);
+  static const orangeFonce = Color(0xFF8A4B00);
 }
