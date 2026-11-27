@@ -545,9 +545,14 @@ class LigneModule extends StatelessWidget {
       );
       return poignee == null ? icone : poignee!(icone);
     }
+    // Débloqué : pas d'icône (essai d'US-10, 27/11 : les flèches circulaires faisaient penser à « actualiser »),
+    // seulement l'annonce du lecteur d'écran ; la place reste, pour aligner les noms. Cadenas et coupes restent.
+    if (module.etatProgression == EtatProgression.debloque) {
+      return Semantics(key: const ValueKey('etat'), label: 'débloqué', child: const SizedBox(width: 24, height: 24));
+    }
     final (icone, couleur, libelle) = switch (module.etatProgression) {
       EtatProgression.bloque => (Icons.lock_outline, CouleursStrata.gris, 'bloqué'),
-      EtatProgression.debloque => (Icons.autorenew, CouleursStrata.marine, 'débloqué'),
+      EtatProgression.debloque => (Icons.lock_open, CouleursStrata.marine, 'débloqué'),
       EtatProgression.maitrise => (Icons.emoji_events_outlined, CouleursStrata.vertVif, 'maîtrisé'),
       EtatProgression.aConsolider => (Icons.emoji_events_outlined, CouleursStrata.orange, 'à consolider'),
     };

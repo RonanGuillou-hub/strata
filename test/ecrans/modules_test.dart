@@ -337,7 +337,15 @@ void main() {
     expect(find.byKey(const ValueKey('confettis')), findsOneWidget, reason: 'seulement sur « maîtrisé »');
     expect(icone('À consolider').icon, Icons.emoji_events_outlined);
     expect(icone('À consolider').color, CouleursStrata.orange);
-    expect(icone('Débloqué').icon, Icons.autorenew);
+    // Essai d'US-10 (27/11) : pas d'icône pour « débloqué », le lecteur d'écran l'annonce.
+    expect(
+      dansLigne('Débloqué', find.byType(Icon)).evaluate().where((e) => (e.widget as Icon).icon == Icons.autorenew),
+      isEmpty,
+    );
+    expect(
+      tester.widget<Semantics>(dansLigne('Débloqué', find.byKey(const ValueKey('etat')))).properties.label,
+      'débloqué',
+    );
     expect(
       dansLigne('Bloqué', find.byKey(const ValueKey('etat'))),
       findsNothing,
