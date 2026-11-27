@@ -1,0 +1,298 @@
+// US-07 : écran 4, Vérification (maquette validée le 27/11/2026, variante A : section repliée sous la carte).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/donnees/base_strata.dart';
+import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/depot_modules.dart';
+import 'package:strata/donnees/depot_ressources.dart';
+import 'package:strata/donnees/depot_verification.dart';
+import 'package:strata/ecrans/fiche_module.dart';
+import 'package:strata/ecrans/verification.dart';
+import 'package:strata/theme/couleurs_strata.dart';
+import 'package:strata/theme/theme_strata.dart';
+
+import '../aides/ecrans.dart';
+import '../aides/module_genere.dart';
+
+void main() {
+  sqfliteFfiInit();
+  late Database base;
+  late DepotVerification depot;
+  late int module;
+  late int coursId;
+
+  setUp(() async {
+    base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
+    depot = DepotVerification(base);
+    coursId = (await DepotCours(base).creer(nom: 'Python')).id;
+    module = await creerModuleGenere(base, coursId, 'Preprocessing');
+  });
+  tearDown(() => base.close());
+
+  Future<void> ouvrir(WidgetTester tester, {int? etape, bool balayage = false}) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: EcranVerification(
+          moduleId: module,
+          nomModule: 'Preprocessing',
+          depot: depot,
+          etapeAssistant: etape,
+          balayage: balayage,
+        ),
+      ),
+    );
+    await attendreBase(tester);
+  }
+
+  Future<String?> decision(String question) async =>
+      (await base.query('carte', where: 'question = ?', whereArgs: [question])).single['decision'] as String?;
+
+  const qcm = 'À quel moment faut-il faire le train/test split ?';
+
+  testWidgets('US-07 CA-1 : la carte en entier : type, palier, question, propositions, éclaircissement', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    expect(find.text('QCM'), findsOneWidget);
+    expect(find.text('Intermédiaire'), findsOneWidget);
+    expect(find.text(qcm), findsOneWidget);
+    for (final p in ['Après l’imputation', 'Avant toute transformation', 'Après la standardisation', 'Jamais']) {
+      expect(find.text(p), findsOneWidget);
+    }
+    expect(find.text('EN SAVOIR PLUS'), findsOneWidget);
+    expect(
+      find.text('Les suppressions faites avec pandas peuvent précéder le découpage.'),
+      findsOneWidget,
+      reason: 'le libellé « En savoir plus : » du texte devient le titre de la rubrique',
+    );
+  });
+
+  testWidgets('US-07 CA-12 : la bonne proposition est marquée par une icône et un mot, pas la couleur seule', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    expect(find.text('Bonne réponse'), findsOneWidget);
+    final juste = find.ancestor(
+      of: find.text('Avant toute transformation'),
+      matching: find.byKey(const ValueKey('juste')),
+    );
+    expect(find.descendant(of: juste, matching: find.text('Bonne réponse')), findsOneWidget);
+    expect(find.descendant(of: juste, matching: find.byIcon(Icons.check_circle)), findsOneWidget);
+  });
+
+  testWidgets('US-07 CA-12 : la section d’origine est repliée sous la carte, et se déplie sur place', (tester) async {
+    await ouvrir(tester);
+    expect(find.text('Section d’origine'), findsOneWidget);
+    expect(find.text('Train-test splitting'), findsOneWidget);
+    expect(find.text('03-Preprocessing_with_sklearn.ipynb'), findsOneWidget);
+    expect(find.text('Before doing any preprocessing…'), findsNothing, reason: 'repliée au départ');
+
+    await tester.ensureVisible(find.text('Train-test splitting'));
+    await tester.tap(find.text('Train-test splitting'));
+    await tester.pumpAndSettle();
+    expect(find.text('Before doing any preprocessing…'), findsOneWidget);
+
+    await tester.tap(find.text('Train-test splitting'));
+    await tester.pumpAndSettle();
+    expect(find.text('Before doing any preprocessing…'), findsNothing);
+  });
+
+  testWidgets('US-07 CA-2 : « Accepter » enregistre aussitôt, montre la carte suivante et l’avancement', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    expect(find.text('0 carte vérifiée sur 3'), findsOneWidget);
+    await tester.tap(bouton('Accepter'));
+    await attendreBase(tester);
+    expect(await decision(qcm), 'acceptee');
+    expect(find.text('Question 2 ?'), findsOneWidget);
+    expect(find.text('1 carte vérifiée sur 3'), findsOneWidget);
+    expect(find.text('Carte acceptée'), findsOneWidget, reason: 'bandeau qui rappelle la décision (CA-9)');
+  });
+
+  testWidgets('US-07 CA-3 : « Rejeter » ouvre les quatre motifs ; un appui sur un motif rejette la carte', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    await tester.tap(bouton('Rejeter'));
+    await tester.pumpAndSettle();
+    for (final m in ['Fausse', 'Hors sujet', 'En double', 'Mal formulée']) {
+      expect(find.text(m), findsOneWidget);
+    }
+    expect(find.text('La carte ne porte pas sur ce que le module enseigne.'), findsOneWidget, reason: 'définition');
+
+    // Fermer le volet sans choisir ne décide rien.
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(await decision(qcm), 'a_verifier');
+    expect(find.text(qcm), findsOneWidget);
+
+    await tester.tap(bouton('Rejeter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hors sujet'));
+    await attendreBase(tester);
+    expect(await decision(qcm), 'rejetee');
+    expect(find.text('Carte rejetée : hors sujet'), findsOneWidget);
+    expect(find.text('Question 2 ?'), findsOneWidget);
+  });
+
+  testWidgets('US-07 CA-5 : ni « tout accepter », ni modification de la carte, ni suppression', (tester) async {
+    await ouvrir(tester);
+    expect(find.byType(TextField), findsNothing);
+    for (final libelle in ['Tout accepter', 'Modifier', 'Supprimer']) {
+      expect(find.textContaining(libelle), findsNothing);
+    }
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
+  });
+
+  testWidgets('US-07 CA-6 : une vérification reprise repart à la première carte non vérifiée', (tester) async {
+    await depot.accepter((await depot.prochaine(module))!.id);
+    await ouvrir(tester);
+    expect(find.text('Question 2 ?'), findsOneWidget);
+    expect(find.text('1 carte vérifiée sur 3'), findsOneWidget);
+  });
+
+  testWidgets('US-07 CA-8 : « Corriger » ouvre les paliers ; le palier choisi est enregistré à part', (tester) async {
+    await ouvrir(tester);
+    await tester.tap(bouton('Corriger'));
+    await tester.pumpAndSettle();
+    expect(find.text('Corriger le palier'), findsOneWidget);
+    expect(find.text('Proposé'), findsOneWidget);
+    await tester.tap(find.text('Simple'));
+    await attendreBase(tester);
+    final l = (await base.query('carte', where: 'question = ?', whereArgs: [qcm])).single;
+    expect((l['palier'], l['palier_corrige']), ('intermediaire', 'simple'));
+    expect(find.text('Simple'), findsOneWidget);
+    expect(find.text('corrigé'), findsOneWidget);
+    expect(find.text(qcm), findsOneWidget, reason: 'corriger le palier ne décide pas de la carte');
+  });
+
+  testWidgets('US-07 CA-9 : « Rejeter » et « Accepter » fixés en bas ; écran accessible', (tester) async {
+    final semantique = tester.ensureSemantics();
+    await ouvrir(tester);
+    final barre = find.byKey(const ValueKey('barre-actions'));
+    expect(find.descendant(of: barre, matching: bouton('Accepter')), findsOneWidget);
+    expect(find.descendant(of: barre, matching: bouton('Rejeter')), findsOneWidget);
+    expect(
+      tester.getCenter(bouton('Accepter')).dx,
+      greaterThan(tester.getCenter(bouton('Rejeter')).dx),
+      reason: 'Accepter à droite, sous le pouce',
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    semantique.dispose();
+  });
+
+  testWidgets('US-07 CA-1 : un extrait de code de l’éclaircissement s’affiche à part, en police à chasse fixe', (
+    tester,
+  ) async {
+    await depot.accepter((await depot.prochaine(module))!.id);
+    await depot.accepter((await depot.prochaine(module))!.id);
+    await ouvrir(tester);
+    expect(find.text('Un exemple.'), findsOneWidget);
+    final code = tester.widget<Text>(find.text('train_test_split(X, Y, random_state=0)'));
+    expect(code.style?.fontFamily, 'monospace');
+    expect(find.textContaining('```'), findsNothing);
+  });
+
+  testWidgets('US-07 CA-10 : balayer vers la droite accepte ; en deçà du seuil, la carte revient', (tester) async {
+    await ouvrir(tester, balayage: true);
+    final carte = find.byKey(const ValueKey('carte'));
+    final largeur = tester.getSize(find.byType(Scaffold)).width;
+
+    await tester.drag(carte, Offset(largeur / 5, 0));
+    await tester.pumpAndSettle();
+    expect(await decision(qcm), 'a_verifier', reason: 'en deçà d’un tiers de l’écran');
+
+    await tester.drag(carte, Offset(largeur / 2, 0));
+    await attendreBase(tester);
+    expect(await decision(qcm), 'acceptee');
+    expect(find.text('Question 2 ?'), findsOneWidget);
+  });
+
+  testWidgets('US-07 CA-10 : balayer vers la gauche ouvre les motifs ; les fermer ramène la carte', (tester) async {
+    await ouvrir(tester, balayage: true);
+    final largeur = tester.getSize(find.byType(Scaffold)).width;
+    await tester.drag(find.byKey(const ValueKey('carte')), Offset(-largeur / 2, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Pourquoi la rejeter ?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(await decision(qcm), 'a_verifier');
+    expect(find.text(qcm), findsOneWidget);
+  });
+
+  testWidgets('US-07 CA-10 : sans le réglage d’essai, balayer ne décide rien', (tester) async {
+    await ouvrir(tester);
+    final largeur = tester.getSize(find.byType(Scaffold)).width;
+    await tester.drag(find.byKey(const ValueKey('carte')), Offset(largeur / 2, 0));
+    await tester.pumpAndSettle();
+    expect(await decision(qcm), 'a_verifier');
+  });
+
+  testWidgets('US-07 CA-11 : ouverte par l’assistant, la jauge « Étape 4 sur 4 » ; depuis la fiche, aucune', (
+    tester,
+  ) async {
+    await ouvrir(tester, etape: 4);
+    expect(find.text('Étape 4 sur 4'), findsOneWidget);
+    expect(find.text('Vérification des cartes'), findsOneWidget);
+    await ouvrir(tester);
+    expect(find.text('Étape 4 sur 4'), findsNothing);
+  });
+
+  testWidgets(
+    'US-07 CA-4 : une fois toutes les cartes vérifiées, les nombres de la vérification (récapitulatif : US-10)',
+    (tester) async {
+      await ouvrir(tester);
+      await tester.tap(bouton('Accepter'));
+      await attendreBase(tester);
+      await tester.tap(bouton('Rejeter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fausse'));
+      await attendreBase(tester);
+      await tester.tap(bouton('Accepter'));
+      await attendreBase(tester);
+      expect(find.text('Toutes les cartes sont vérifiées'), findsOneWidget);
+      expect(find.text('3 cartes : 2 acceptées, 1 rejetée'), findsOneWidget);
+      expect(bouton('Accepter'), findsNothing);
+      expect(bouton('Rejeter'), findsNothing);
+      expect(tester.widget<Icon>(find.byIcon(Icons.task_alt)).color, CouleursStrata.vertFonce);
+    },
+  );
+
+  testWidgets(
+    'US-07 CA-6 : « Vérifier » de la fiche ouvre la vérification ; au retour, la fiche compte les cartes vérifiées',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      final depotModules = DepotModules(base);
+      final m = (await depotModules.lister(coursId)).single;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeStrata(),
+          home: EcranFicheModule(module: m, depotModules: depotModules, depotRessources: DepotRessources(base)),
+        ),
+      );
+      await attendreBase(tester);
+      expect(find.text('3 à vérifier'), findsOneWidget);
+
+      await tester.tap(bouton('Vérifier'));
+      await attendreBase(tester);
+      expect(find.text(qcm), findsOneWidget);
+      await tester.tap(bouton('Accepter'));
+      await attendreBase(tester);
+
+      await tester.pageBack();
+      await attendreBase(tester);
+      expect(find.text('1 vérifiée sur 3'), findsOneWidget);
+      expect(bouton('Vérifier'), findsOneWidget, reason: 'pour reprendre la vérification');
+    },
+  );
+}

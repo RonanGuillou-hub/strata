@@ -26,3 +26,8 @@ const modeleMistral = String.fromEnvironment('STRATA_MODELE_MISTRAL', defaultVal
 /// barre de progression, qui n'apparaît qu'après 1,5 s. Zéro par défaut : seule une construction d'essai le règle
 /// (--dart-define=STRATA_LANCEMENT_LENT=4), jamais la version d'usage réel.
 const lancementLent = int.fromEnvironment('STRATA_LANCEMENT_LENT');
+
+/// Essai du balayage de l'écran Vérification (US-07 CA-10) : une carte balayée vers la droite est acceptée, vers la
+/// gauche ouvre les motifs de rejet. Désactivé par défaut ; une construction d'essai l'active
+/// (--dart-define=STRATA_BALAYAGE=true), pour le comparer aux boutons seuls sur le téléphone avant de choisir.
+const balayageActif = bool.fromEnvironment('STRATA_BALAYAGE');

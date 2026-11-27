@@ -6,18 +6,20 @@ import 'package:material_ui/material_ui.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
+import '../donnees/depot_verification.dart';
 import '../donnees/lecture_ressources.dart';
 import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
 import 'etiquette_etat.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
+import 'verification.dart';
 
 /// Écran 3, Module : la fiche d'un module, qu'on ouvre pour le consulter ou le modifier (maquette validée le
 /// 25/11/2026, variante A ; formulaire classique depuis l'essai sur le téléphone, 26/11/2026). US-02 et US-03 :
 /// nom directement modifiable, informations, ressources et ajout d'une ressource, barre qui change.
 /// US-05 : « Générer », avertissement, étapes de la génération, « Arrêter », annonce ou erreur (états A3, A7 à A9).
-/// La vérification (US-07) et le retrait d'une ressource (US-04) viendront s'y ajouter.
+/// US-07 : « Vérifier » ouvre la vérification des cartes. Le retrait d'une ressource (US-04) viendra s'y ajouter.
 class EcranFicheModule extends StatefulWidget {
   const EcranFicheModule({
     super.key,
@@ -115,6 +117,23 @@ class _EtatFicheModule extends State<EcranFicheModule> {
         signaler(context, 'Génération arrêtée');
       default:
     }
+  }
+
+  // ------------------------------------------------------------------------------------- vérification
+
+  /// « Vérifier » : la vérification des cartes, qui reprend à la première carte non vérifiée (US-07 CA-6) ;
+  /// au retour, la fiche relit le nombre de cartes vérifiées.
+  Future<void> _verifier() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranVerification(
+          moduleId: _module.id,
+          nomModule: _module.nom,
+          depot: DepotVerification(widget.depotModules.base),
+        ),
+      ),
+    );
+    await _charger();
   }
 
   // ------------------------------------------------------------------------------------- génération
@@ -418,8 +437,19 @@ class _EtatFicheModule extends State<EcranFicheModule> {
   /// fois les cartes générées (ouvre la vérification avec US-07) ; pas de barre s'il n'y en a aucune.
   Widget? _barre() {
     if (!_modifie) {
+      if (_infos == null) return null;
+      if (_module.etatPreparation == EtatPreparation.genere) {
+        return _BarreUneAction(
+          bouton: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _verifier,
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Vérifier'),
+          ),
+        );
+      }
       final generateur = widget.generateur;
-      if (generateur == null || _infos == null) return null;
+      if (generateur == null) return null;
       if (_enGeneration) {
         return _BarreUneAction(
           bouton: OutlinedButton.icon(
@@ -427,16 +457,6 @@ class _EtatFicheModule extends State<EcranFicheModule> {
             onPressed: () => generateur.arreter(widget.module.id),
             icon: const Icon(Icons.stop_circle_outlined),
             label: const Text('Arrêter'),
-          ),
-        );
-      }
-      if (_module.etatPreparation == EtatPreparation.genere) {
-        return _BarreUneAction(
-          bouton: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: null, // la vérification arrive avec US-07
-            icon: const Icon(Icons.fact_check_outlined),
-            label: const Text('Vérifier'),
           ),
         );
       }
@@ -554,6 +574,8 @@ class _Informations extends StatelessWidget {
     final cartes = switch (m.etatPreparation) {
       _ when enGeneration => 'Génération en cours',
       _ when m.nbCartes == 0 => 'Aucune',
+      EtatPreparation.genere when m.nbCartesVerifiees > 0 =>
+        '${m.nbCartesVerifiees} ${m.nbCartesVerifiees > 1 ? 'vérifiées' : 'vérifiée'} sur ${m.nbCartesGenerees}',
       EtatPreparation.genere => '${m.nbCartes} à vérifier',
       _ => '${m.nbCartes} actives',
     };
