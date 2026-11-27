@@ -7,11 +7,13 @@ import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
+import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/theme/couleurs_strata.dart';
 
 import '../aides/ecrans.dart';
+import '../aides/module_genere.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -337,7 +339,11 @@ void main() {
     expect(icone('À consolider').icon, Icons.emoji_events_outlined);
     expect(icone('À consolider').color, CouleursStrata.orange);
     expect(icone('Débloqué').icon, Icons.autorenew);
-    expect(icone('Bloqué').icon, Icons.lock_outline);
+    expect(
+      dansLigne('Bloqué', find.byKey(const ValueKey('etat'))),
+      findsNothing,
+      reason: 'un module généré montre ses cartes à vérifier à la place de sa progression (US-07 CA-13)',
+    );
     expect(icone('En préparation').icon, Icons.drag_indicator, reason: 'poignée à la place de la progression');
     expect(find.byTooltip('Ajouter un module'), findsOneWidget);
   });
@@ -358,5 +364,53 @@ void main() {
     expect(texteCartes(module(EtatPreparation.valide, 28)), '28 cartes');
     expect(texteCartes(module(EtatPreparation.valide, 1)), '1 carte');
     expect(texteCartes(module(EtatPreparation.valide, 0)), isNull);
+  });
+
+  testWidgets('US-07 CA-13 : la ligne d’un module généré compte sections et cartes ; la vérification commencée, '
+      'une pastille des cartes restantes et une jauge', (tester) async {
+    final neuf = await creerModuleGenere(base, python, 'Neuf');
+    final entame = await creerModuleGenere(base, python, 'Entamé');
+    final verification = DepotVerification(base);
+    await verification.accepter((await verification.prochaine(entame))!.id);
+    expect(neuf, isNot(entame));
+    await ouvrirPython(tester);
+
+    Text compteur(String nom, String cle) => tester.widget<Text>(
+      find.descendant(of: dansLigne(nom, find.byKey(ValueKey(cle))), matching: find.byType(Text)),
+    );
+    Icon iconeCompteur(String nom, String cle) => tester.widget<Icon>(
+      find.descendant(of: dansLigne(nom, find.byKey(ValueKey(cle))), matching: find.byType(Icon)),
+    );
+    for (final nom in ['Neuf', 'Entamé']) {
+      expect(tester.widget<Container>(dansLigne(nom, find.byKey(const ValueKey('bande')))).color, CouleursStrata.ambre);
+      expect(compteur(nom, 'sections').data, '2');
+      expect(iconeCompteur(nom, 'sections').icon, Icons.toc);
+      expect(compteur(nom, 'cartes').data, '3');
+      expect(iconeCompteur(nom, 'cartes').icon, Icons.style_outlined);
+      final droite = tester.widget<Icon>(dansLigne(nom, find.byKey(const ValueKey('droite'))));
+      expect(droite.icon, Icons.fact_check_outlined);
+      expect(dansLigne(nom, find.byKey(const ValueKey('etat'))), findsNothing, reason: 'ni poignée ni progression');
+    }
+
+    // Cas 5 : rien de vérifié, ni pastille ni jauge. Cas 6 : pastille des cartes restantes, jauge de la vérification.
+    expect(dansLigne('Neuf', find.byKey(const ValueKey('restantes'))), findsNothing);
+    expect(dansLigne('Neuf', find.byKey(const ValueKey('jauge'))), findsNothing);
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: dansLigne('Entamé', find.byKey(const ValueKey('restantes'))),
+              matching: find.byType(Text),
+            ),
+          )
+          .data,
+      '2',
+    );
+    final jauge = tester.widget<LinearProgressIndicator>(dansLigne('Entamé', find.byKey(const ValueKey('jauge'))));
+    expect(jauge.value, closeTo(1 / 3, .001));
+    expect(jauge.color, CouleursStrata.marine);
+
+    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes à vérifier'), findsOneWidget);
+    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, 2 restant à vérifier'), findsOneWidget);
   });
 }
