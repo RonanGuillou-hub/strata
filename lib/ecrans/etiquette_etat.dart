@@ -36,7 +36,8 @@ class EtiquetteEtat extends StatelessWidget {
     EtatProgression.debloque => const EtiquetteEtat._(
       libelle: 'Débloqué',
       fond: CouleursStrata.etatBleu,
-      icone: Icons.autorenew,
+      // Cadenas ouvert, en écho au cadenas de « Bloqué » (les flèches circulaires faisaient penser à « actualiser »).
+      icone: Icons.lock_open,
     ),
     EtatProgression.maitrise => const EtiquetteEtat._(
       libelle: 'Maîtrisé',

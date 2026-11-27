@@ -121,11 +121,11 @@ class _EtatFicheModule extends State<EcranFicheModule> {
 
   // ------------------------------------------------------------------------------------- vérification
 
-  /// « Vérifier » : la vérification des cartes, qui reprend à la première carte non vérifiée (US-07 CA-6) ;
-  /// au retour, la fiche relit le nombre de cartes vérifiées.
+  /// « Vérifier » : la vérification des cartes, qui reprend à la première carte non vérifiée (US-07 CA-6), ou le
+  /// récapitulatif si tout est vérifié (US-10 CA-8) ; au retour, la fiche relit le module.
   Future<void> _verifier() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    final actives = await Navigator.of(context).push(
+      MaterialPageRoute<int>(
         builder: (_) => EcranVerification(
           moduleId: _module.id,
           nomModule: _module.nom,
@@ -134,6 +134,15 @@ class _EtatFicheModule extends State<EcranFicheModule> {
       ),
     );
     await _charger();
+    // Module validé (US-10 CA-7) : retour à la fiche, et un bandeau le confirme.
+    if (actives != null && mounted) {
+      signaler(
+        context,
+        actives == 0
+            ? 'Module validé, sans carte'
+            : 'Module validé : $actives ${actives > 1 ? 'cartes actives' : 'carte active'}',
+      );
+    }
   }
 
   // ------------------------------------------------------------------------------------- génération
@@ -319,6 +328,15 @@ class _EtatFicheModule extends State<EcranFicheModule> {
                     ],
                     _cadreNom(module),
                     const SizedBox(height: 20),
+                    // Module validé : la fiabilité de ses cartes (US-10 CA-9 ; maquette de l'écran Module, A10 et A11).
+                    if (_infos!.module.fiabilite case final fiabilite?) ...[
+                      const _TitreSection('Fiabilité des cartes'),
+                      _CadreInfos(
+                        key: const ValueKey('fiabilite'),
+                        lignes: [('Acceptées à la vérification', _valeurInfo(fiabilite.texte))],
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     const _TitreSection('Informations'),
                     _Informations(infos: _infos!, enGeneration: _enGeneration),
                     const SizedBox(height: 20),
@@ -573,22 +591,35 @@ class _Informations extends StatelessWidget {
     final m = infos.module;
     final cartes = switch (m.etatPreparation) {
       _ when enGeneration => 'Génération en cours',
-      _ when m.nbCartes == 0 => 'Aucune',
+      // Vérification commencée, ou finie (plus aucune à vérifier, mais pas « Aucune ») : vérifiées sur le total.
       EtatPreparation.genere when m.nbCartesVerifiees > 0 =>
         '${m.nbCartesVerifiees} ${m.nbCartesVerifiees > 1 ? 'vérifiées' : 'vérifiée'} sur ${m.nbCartesGenerees}',
+      _ when m.sansCarte => 'Aucune (sans carte)',
+      _ when m.nbCartes == 0 => 'Aucune',
       EtatPreparation.genere => '${m.nbCartes} à vérifier',
-      _ => '${m.nbCartes} actives',
+      _ => '${m.nbCartes} ${m.nbCartes > 1 ? 'actives' : 'active'}',
     };
     final lignes = <(String, Widget)>[
       ('Préparation', EtiquetteEtat.preparation(m.etatPreparation)),
       ('Progression', EtiquetteEtat.progression(m.etatProgression)),
-      ('Créé le', _valeur(dateEnClair(infos.creation))),
-      if (infos.generation != null) ('Généré le', _valeur(dateEnClair(infos.generation!))),
-      if (infos.deblocage != null) ('Débloqué le', _valeur(dateEnClair(infos.deblocage!))),
-      if (infos.validation != null) ('Validé le', _valeur(dateEnClair(infos.validation!))),
-      if (infos.premiereMaitrise != null) ('Maîtrisé le', _valeur(dateEnClair(infos.premiereMaitrise!))),
-      ('Cartes', _valeur(cartes)),
+      ('Créé le', _valeurInfo(dateEnClair(infos.creation))),
+      if (infos.generation != null) ('Généré le', _valeurInfo(dateEnClair(infos.generation!))),
+      if (infos.deblocage != null) ('Débloqué le', _valeurInfo(dateEnClair(infos.deblocage!))),
+      if (infos.validation != null) ('Validé le', _valeurInfo(dateEnClair(infos.validation!))),
+      if (infos.premiereMaitrise != null) ('Maîtrisé le', _valeurInfo(dateEnClair(infos.premiereMaitrise!))),
+      ('Cartes', _valeurInfo(cartes)),
     ];
+    return _CadreInfos(lignes: lignes);
+  }
+}
+
+/// Un cadre de lignes « libellé : valeur », séparées par un filet (blocs « Informations » et « Fiabilité »).
+class _CadreInfos extends StatelessWidget {
+  const _CadreInfos({super.key, required this.lignes});
+  final List<(String, Widget)> lignes;
+
+  @override
+  Widget build(BuildContext context) {
     return _Cadre(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -613,12 +644,12 @@ class _Informations extends StatelessWidget {
       ),
     );
   }
-
-  Widget _valeur(String texte) => Text(
-    texte,
-    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
-  );
 }
+
+Widget _valeurInfo(String texte) => Text(
+  texte,
+  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+);
 
 class _AucuneRessource extends StatelessWidget {
   const _AucuneRessource({this.ajouter});

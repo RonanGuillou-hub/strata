@@ -376,4 +376,116 @@ void main() {
       expect(bouton('Vérifier'), findsOneWidget, reason: 'pour reprendre la vérification');
     },
   );
+
+  // ------------------------------------------------------------------------------------------------ US-10
+
+  Future<void> toutDecider({int rejets = 0}) async {
+    for (var i = 0; (await depot.prochaine(module)) != null; i++) {
+      final id = (await depot.prochaine(module))!.id;
+      i < rejets ? await depot.rejeter(id, 'fausse') : await depot.accepter(id);
+    }
+  }
+
+  /// La fiche du module, d'où part la vérification ; [etat] relit l'état de préparation en base.
+  Future<void> ouvrirFiche(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final depotModules = DepotModules(base);
+    final m = (await depotModules.lister(coursId)).single;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: EcranFicheModule(module: m, depotModules: depotModules, depotRessources: DepotRessources(base)),
+      ),
+    );
+    await attendreBase(tester);
+  }
+
+  Future<String> etat() async =>
+      (await base.query('module', where: 'module_id = ?', whereArgs: [module])).single['etat_preparation']! as String;
+
+  testWidgets('US-10 CA-1 : toutes les cartes vérifiées, le récapitulatif et « Valider » fixé en bas ; accessible', (
+    tester,
+  ) async {
+    final semantique = tester.ensureSemantics();
+    await toutDecider(rejets: 1);
+    await ouvrir(tester);
+    expect(find.text('3 cartes : 2 acceptées, 1 rejetée'), findsOneWidget);
+    expect(find.textContaining('rend les décisions définitives'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('barre-valider')), matching: bouton('Valider')),
+      findsOneWidget,
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    semantique.dispose();
+  });
+
+  testWidgets('US-10 CA-2 : tant qu’une carte reste à vérifier, pas de « Valider »', (tester) async {
+    await depot.accepter((await depot.prochaine(module))!.id);
+    await ouvrir(tester);
+    expect(bouton('Valider'), findsNothing);
+  });
+
+  testWidgets(
+    'US-10 CA-3 : « Valider » prévient que les décisions deviendront définitives ; « Annuler » ne valide pas',
+    (tester) async {
+      await toutDecider(rejets: 1);
+      await ouvrir(tester);
+      await tester.tap(bouton('Valider'));
+      await tester.pumpAndSettle();
+      expect(find.text('Valider le module ?'), findsOneWidget);
+      expect(find.text('Les décisions deviendront définitives.'), findsOneWidget);
+      expect(find.text('2 cartes acceptées entreront en révision.'), findsOneWidget);
+      await tester.tap(bouton('Annuler'));
+      await attendreBase(tester);
+      expect(await etat(), 'genere');
+      expect(find.text('Toutes les cartes sont vérifiées'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'US-10 CA-7 : validé depuis la fiche (récapitulatif direct, CA-8), retour à la fiche avec un bandeau et la fiabilité',
+    (tester) async {
+      await toutDecider(rejets: 1);
+      await ouvrirFiche(tester);
+      expect(find.text('3 vérifiées sur 3'), findsOneWidget, reason: 'tout vérifié : pas « Aucune »');
+      await tester.tap(bouton('Vérifier'));
+      await attendreBase(tester);
+      expect(find.text('Toutes les cartes sont vérifiées'), findsOneWidget, reason: 'récapitulatif direct (CA-8)');
+
+      await tester.tap(bouton('Valider'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: bouton('Valider')));
+      await attendreBase(tester);
+
+      expect(await etat(), 'valide');
+      expect(find.byType(EcranVerification), findsNothing, reason: 'retour à la fiche');
+      expect(find.text('Module validé : 2 cartes actives'), findsOneWidget);
+      expect(find.text('FIABILITÉ DES CARTES'), findsOneWidget);
+      expect(find.text('2 sur 3 · 67\u00a0%'), findsOneWidget);
+      expect(find.text('2 actives'), findsOneWidget);
+      expect(bouton('Vérifier'), findsNothing);
+    },
+  );
+
+  testWidgets('US-10 CA-5 : toutes les cartes rejetées, la validation prévient que le module sera « sans carte »', (
+    tester,
+  ) async {
+    await toutDecider(rejets: 3);
+    await ouvrirFiche(tester);
+    await tester.tap(bouton('Vérifier'));
+    await attendreBase(tester);
+    expect(find.textContaining('mention « sans carte »'), findsOneWidget);
+    await tester.tap(bouton('Valider'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('le module sera « sans carte »'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: bouton('Valider')));
+    await attendreBase(tester);
+    expect(find.text('Module validé, sans carte'), findsOneWidget);
+    expect(find.text('Aucune (sans carte)'), findsOneWidget);
+    expect(find.text('0 sur 3 · 0\u00a0%'), findsOneWidget);
+  });
 }

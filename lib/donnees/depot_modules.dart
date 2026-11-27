@@ -2,6 +2,8 @@
 // Aucune suppression (RG-14) ; l'archivage est prévu plus tard (V2-04).
 import 'package:sqflite/sqflite.dart';
 
+import '../configuration.dart' show nouvellesParJour;
+
 import 'depot_cours.dart' show NomDejaPris, NomVide;
 import 'schema.dart' show maintenant;
 
@@ -41,6 +43,7 @@ class Module {
     required this.etatProgression,
     this.nbCartes = 0,
     this.nbCartesGenerees = 0,
+    this.nbCartesNouvelles = 0,
     this.nbRessources = 0,
     this.nbSections = 0,
     this.generationEchouee = false,
@@ -61,6 +64,17 @@ class Module {
   /// Toutes les cartes du module, quelle que soit leur décision (ligne d'un module généré, US-07).
   final int nbCartesGenerees;
 
+  /// Cartes actives jamais révisées d'un module validé.
+  final int nbCartesNouvelles;
+
+  /// Cartes du module à réviser aujourd'hui (ligne de module, version 15) : 0 pour un module bloqué ou sans carte.
+  /// Provisoire tant que la série du jour n'existe pas (US-11) : les cartes nouvelles, au plus [nouvellesParJour]
+  /// (RG-25) ; la série du jour comptera aussi les cartes à revoir et partagera le plafond entre les modules.
+  int get cartesDuJour {
+    if (etatPreparation != EtatPreparation.valide || etatProgression == EtatProgression.bloque) return 0;
+    return nbCartesNouvelles < nouvellesParJour ? nbCartesNouvelles : nouvellesParJour;
+  }
+
   /// Cartes déjà vérifiées d'un module généré (pastille de la ligne, US-07).
   int get nbCartesVerifiees => etatPreparation == EtatPreparation.genere ? nbCartesGenerees - nbCartes : 0;
 
@@ -73,6 +87,27 @@ class Module {
 
   /// Seul un module en préparation se renomme et change de place (RG-05).
   bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
+
+  /// Module validé dont toutes les cartes ont été rejetées (US-10 CA-5, RG-23) : il ne bloque pas le suivant.
+  bool get sansCarte => etatPreparation == EtatPreparation.valide && nbCartes == 0 && nbCartesGenerees > 0;
+
+  /// Fiabilité des cartes d'un module validé (US-10 CA-4, RG-22) : acceptées sur vérifiées ; null sinon.
+  Fiabilite? get fiabilite => etatPreparation == EtatPreparation.valide && nbCartesGenerees > 0
+      ? Fiabilite(acceptees: nbCartes, verifiees: nbCartesGenerees)
+      : null;
+}
+
+/// Fiabilité des cartes (C2, RG-22) : cartes acceptées ÷ cartes vérifiées.
+class Fiabilite {
+  const Fiabilite({required this.acceptees, required this.verifiees});
+  final int acceptees;
+  final int verifiees;
+
+  /// Pourcentage arrondi à l'unité.
+  int get pourcentage => (acceptees * 100 / verifiees).round();
+
+  /// « 24 sur 28 · 86 % » (US-10 CA-9). Espace insécable devant « % ».
+  String get texte => '$acceptees sur $verifiees · $pourcentage\u00a0%';
 }
 
 /// Refus : le module est généré ou validé, il ne se renomme ni ne se déplace plus (US-02 CA-4).
@@ -153,6 +188,8 @@ class DepotModules {
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision =
            CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes,
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id) AS nb_cartes_generees,
+        (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee'
+           AND c.etat_memorisation = 'nouvelle') AS nb_cartes_nouvelles,
         (SELECT COUNT(*) FROM ressource r WHERE r.module_id = m.module_id) AS nb_ressources,
         (SELECT COUNT(*) FROM section s JOIN ressource r USING (ressource_id) WHERE r.module_id = m.module_id)
           AS nb_sections,
@@ -172,6 +209,7 @@ class DepotModules {
           etatProgression: EtatProgression.deCode(l['etat_progression'] as String),
           nbCartes: l['nb_cartes'] as int,
           nbCartesGenerees: l['nb_cartes_generees'] as int,
+          nbCartesNouvelles: l['nb_cartes_nouvelles'] as int,
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
@@ -251,18 +289,22 @@ class DepotModules {
 /// Déblocage avant toute révision (US-02 CA-2, décision du 27/11/2026) : tant qu'aucune séance n'a eu lieu dans le
 /// cours, le premier module de la liste est débloqué et les autres sont bloqués, quel que soit leur état de
 /// préparation ; l'écran ne montre cet état que pour un module validé. Ensuite, la progression décide (US-15).
+/// Un module validé « sans carte » ne compte pas : il reste bloqué et le suivant prend sa place (US-10 CA-5, RG-23).
 Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
   final seances = await txn.rawQuery('SELECT 1 FROM seance WHERE cours_id = ? LIMIT 1', [coursId]);
   if (seances.isNotEmpty) return;
-  final liste = await txn.query(
-    'module',
-    columns: ['module_id', 'etat_progression'],
-    where: 'cours_id = ? AND archive = 0',
-    whereArgs: [coursId],
-    orderBy: 'rang',
+  final liste = await txn.rawQuery(
+    '''
+    SELECT module_id, etat_progression,
+      etat_preparation = 'valide' AND EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id)
+        AND NOT EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee')
+        AS sans_carte
+    FROM module m WHERE cours_id = ? AND archive = 0 ORDER BY rang''',
+    [coursId],
   );
+  final premier = liste.indexWhere((m) => m['sans_carte'] == 0);
   for (final (i, m) in liste.indexed) {
-    final voulu = i == 0 ? EtatProgression.debloque : EtatProgression.bloque;
+    final voulu = i == premier ? EtatProgression.debloque : EtatProgression.bloque;
     if (m['etat_progression'] == voulu.code) continue;
     await txn.rawUpdate(
       'UPDATE module SET etat_progression = ?, date_deblocage = ${voulu == EtatProgression.debloque ? maintenant : 'NULL'}, '

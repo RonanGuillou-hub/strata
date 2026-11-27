@@ -82,4 +82,12 @@ abstract final class CouleursStrata {
   /// cas 6) : fond orange pâle, chiffre brun (5,6:1).
   static const orangePale = Color(0xFFFCE6CC);
   static const orangeFonce = Color(0xFF8A4B00);
+
+  /// Étiquette des cartes du jour sur la ligne d'un module (maquette de la ligne de module) : rose pâle, chiffre
+  /// rouge foncé (6,8:1), distinct du rouge des erreurs.
+  static const alerteFond = Color(0xFFFDE2DD);
+  static const alerteTexte = dangerFonce;
+
+  /// Texte secondaire d'une ligne (« À jour », « Sans carte ») : 6,7:1 sur blanc.
+  static const texteSecondaire = Color(0xFF5C5C5C);
 }
