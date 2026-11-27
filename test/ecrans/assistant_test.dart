@@ -251,6 +251,9 @@ void main() {
     await attendreQue(tester, () => service.enAttente);
     expect(bouton('Arrêter'), findsOneWidget);
     expect(find.text('Génération des cartes'), findsWidgets);
+    // L'aide parle de l'assistant, pas de la liste des modules (essai d'US-24).
+    expect(find.textContaining('Vous pouvez fermer l’assistant'), findsOneWidget);
+    expect(find.textContaining('la liste des modules'), findsNothing);
     service.repondre(reponse(2));
     await attendreQue(tester, () => find.text('Étape 4 sur 4').evaluate().isNotEmpty);
     await attendreBase(tester);

@@ -810,9 +810,18 @@ class _BarreUneAction extends StatelessWidget {
 /// Avancement de la génération, en tête de la fiche (état A8) : les trois étapes, la courante avec son rouet,
 /// et le nombre de cartes déjà rédigées (US-05 CA-1).
 class _Avancement extends StatelessWidget {
-  const _Avancement({required this.etat, required this.sections});
+  const _Avancement({required this.etat, required this.sections, this.aide = _aideFiche});
   final GenerationEnCours etat;
   final int sections;
+
+  /// Ce qu'on peut faire pendant la génération : dit selon l'écran (fiche ou assistant, essai d'US-24).
+  final String aide;
+
+  static const _aideFiche =
+      'Vous pouvez quitter cet écran : la génération continue, et la liste des modules affiche '
+      '« Génération en cours ».';
+  static const aideAssistant =
+      'Vous pouvez fermer l’assistant : la génération continue, et la fiche du module en suit l’avancement.';
 
   @override
   Widget build(BuildContext context) {
@@ -868,11 +877,7 @@ class _Avancement extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            const Text(
-              'Vous pouvez quitter cet écran : la génération continue, et la liste des modules affiche '
-              '« Génération en cours ».',
-              style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
-            ),
+            Text(aide, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
           ],
         ),
       ),

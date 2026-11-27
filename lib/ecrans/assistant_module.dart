@@ -276,7 +276,9 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   List<Widget> _etapeGeneration() {
     final ressources = _ressources ?? const <Ressource>[];
     final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
-    if (_generation case final GenerationEnCours etat) return [_Avancement(etat: etat, sections: _nbSections)];
+    if (_generation case final GenerationEnCours etat) {
+      return [_Avancement(etat: etat, sections: _nbSections, aide: _Avancement.aideAssistant)];
+    }
     return [
       if (_generation case final GenerationEchoueeEtat erreur) ...[
         _ErreurGeneration(
