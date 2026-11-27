@@ -84,8 +84,12 @@ class Avancement {
   int get verifiees => acceptees + rejetees;
   bool get terminee => total > 0 && verifiees == total;
 
-  /// « 12 cartes vérifiées sur 28 ».
-  String get texte => '$verifiees ${verifiees > 1 ? 'cartes vérifiées' : 'carte vérifiée'} sur $total';
+  /// « 12 cartes vérifiées sur 28 », et « dont 3 rejetées » s'il y en a (essai du 27/11) : « dont » dit que les
+  /// rejetées sont comptées parmi les vérifiées.
+  String get texte {
+    final base = '$verifiees ${verifiees > 1 ? 'cartes vérifiées' : 'carte vérifiée'} sur $total';
+    return rejetees == 0 ? base : '$base, dont $rejetees ${rejetees > 1 ? 'rejetées' : 'rejetée'}';
+  }
 }
 
 class DepotVerification {

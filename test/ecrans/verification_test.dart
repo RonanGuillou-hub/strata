@@ -221,6 +221,33 @@ void main() {
     expect(find.text('Question 2 ?'), findsOneWidget);
   });
 
+  testWidgets('US-07 CA-2 : la carte décidée part du côté choisi, la suivante apparaît à sa place', (tester) async {
+    await ouvrir(tester);
+    final partante = find.byWidgetPredicate(
+      (w) => w.key is ValueKey<String> && '${(w.key! as ValueKey<String>).value}'.startsWith('partante'),
+    );
+    await tester.tap(bouton('Accepter'));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(partante, findsOneWidget);
+    final depart = tester.getCenter(find.descendant(of: partante, matching: find.text(qcm))).dx;
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.getCenter(find.descendant(of: partante, matching: find.text(qcm))).dx, greaterThan(depart + 50));
+    await tester.pumpAndSettle();
+    expect(partante, findsNothing);
+    expect(find.text(qcm), findsNothing);
+    expect(find.text('Question 2 ?'), findsOneWidget);
+  });
+
+  testWidgets('US-07 CA-4 : le compteur dit combien des cartes vérifiées sont rejetées', (tester) async {
+    await depot.accepter((await depot.prochaine(module))!.id);
+    await depot.rejeter((await depot.prochaine(module))!.id, 'fausse');
+    await ouvrir(tester);
+    expect(find.text('2 cartes vérifiées sur 3, dont 1 rejetée'), findsOneWidget);
+  });
+
   testWidgets('US-07 CA-10 : balayer vers la gauche ouvre les motifs ; les fermer ramène la carte', (tester) async {
     await ouvrir(tester);
     final largeur = tester.getSize(find.byType(Scaffold)).width;

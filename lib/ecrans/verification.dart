@@ -41,6 +41,11 @@ class _EtatVerification extends State<EcranVerification> {
   bool _sectionOuverte = false;
   bool _occupe = false;
   final _cleSection = GlobalKey();
+  final _defilement = ScrollController();
+
+  /// La carte qui vient d'être décidée, pendant qu'elle quitte l'écran (essai du 27/11 : sans cela, la suivante
+  /// semblait être la même qui revenait) : la carte, d'où elle part, et de quel côté (1 à droite, -1 à gauche).
+  (CarteAVerifier, double, int)? _partante;
 
   /// Décalage horizontal de la carte pendant un balayage, et si le doigt la tient encore.
   double _decalage = 0;
@@ -52,6 +57,12 @@ class _EtatVerification extends State<EcranVerification> {
     _charger();
   }
 
+  @override
+  void dispose() {
+    _defilement.dispose();
+    super.dispose();
+  }
+
   Future<void> _charger() async {
     final depot = widget.depot;
     final (carte, avancement, motifs) = await (
@@ -60,8 +71,11 @@ class _EtatVerification extends State<EcranVerification> {
       depot.motifs(),
     ).wait;
     if (!mounted) return;
+    final nouvelle = carte?.id != _carte?.id;
+    // Une nouvelle carte se lit depuis le haut.
+    if (nouvelle && _defilement.hasClients) _defilement.jumpTo(0);
     setState(() {
-      if (carte?.id != _carte?.id) _sectionOuverte = false;
+      if (nouvelle) _sectionOuverte = false;
       _carte = carte;
       _avancement = avancement;
       _motifs = motifs;
@@ -70,17 +84,22 @@ class _EtatVerification extends State<EcranVerification> {
     });
   }
 
-  /// Une décision, puis la carte suivante ; un refus (carte déjà décidée ailleurs) recharge l'écran.
+  /// Une décision, puis la carte suivante ; un refus (carte déjà décidée ailleurs) recharge l'écran. Une fois la
+  /// décision enregistrée, la carte part du côté choisi (`sens`), et la suivante apparaît à sa place.
   Future<void> _decider(
     Future<void> Function() action,
     String annonce,
     NatureNotification nature,
     IconData icone,
+    int sens,
   ) async {
     if (_occupe) return;
     setState(() => _occupe = true);
     try {
       await action();
+      if (mounted && !MediaQuery.disableAnimationsOf(context)) {
+        setState(() => _partante = (_carte!, _decalage, sens));
+      }
       if (mounted) signaler(context, annonce, nature: nature, icone: icone);
     } on DecisionImpossible catch (refus) {
       if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
@@ -95,6 +114,7 @@ class _EtatVerification extends State<EcranVerification> {
       'Carte acceptée',
       NatureNotification.confirmation,
       Icons.thumb_up,
+      1,
     );
   }
 
@@ -114,6 +134,7 @@ class _EtatVerification extends State<EcranVerification> {
       'Carte rejetée : ${motif.libelle.toLowerCase()}',
       NatureNotification.information,
       Icons.close,
+      -1,
     );
   }
 
@@ -165,7 +186,8 @@ class _EtatVerification extends State<EcranVerification> {
     final decalage = _decalage;
     setState(() {
       _tenue = false;
-      _decalage = 0;
+      // Acceptée, la carte reste où le doigt l'a laissée, puis part à droite ; sinon elle revient.
+      if (decalage <= seuil) _decalage = 0;
     });
     if (decalage > seuil) {
       _accepter();
@@ -203,15 +225,22 @@ class _EtatVerification extends State<EcranVerification> {
                     (null, _) => const Center(child: CircularProgressIndicator()),
                     (final Avancement a, null) => _Fin(avancement: a),
                     (_, final CarteAVerifier c) => SingleChildScrollView(
+                      controller: _defilement,
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _balayable(
-                            _VueCarte(
-                              key: const ValueKey('carte'),
-                              carte: c,
-                              corriger: _occupe ? null : _corrigerPalier,
+                          // Une clé par carte : la suivante ne reprend pas le décalage de la précédente, elle apparaît.
+                          KeyedSubtree(
+                            key: ValueKey(c.id),
+                            child: _Apparition(
+                              child: _balayable(
+                                _VueCarte(
+                                  key: const ValueKey('carte'),
+                                  carte: c,
+                                  corriger: _occupe ? null : _corrigerPalier,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -226,6 +255,21 @@ class _EtatVerification extends State<EcranVerification> {
                     ),
                   },
                 ),
+                if (_partante case (final carte, final depart, final sens))
+                  Positioned(
+                    key: ValueKey('partante-${carte.id}'),
+                    left: 14,
+                    right: 14,
+                    top: 14,
+                    child: IgnorePointer(
+                      child: _Depart(
+                        depart: depart,
+                        sens: sens,
+                        fin: () => setState(() => _partante = null),
+                        child: _VueCarte(carte: carte, corriger: null),
+                      ),
+                    ),
+                  ),
                 if (_signe() case final signe?) Center(child: IgnorePointer(child: signe)),
               ],
             ),
@@ -1051,4 +1095,51 @@ class _Gerbes extends CustomPainter {
 
   @override
   bool shouldRepaint(_Gerbes ancien) => ancien.t != t;
+}
+
+/// La carte décidée quitte l'écran du côté choisi, en s'inclinant, puis disparaît (essai du 27/11).
+class _Depart extends StatelessWidget {
+  const _Depart({required this.depart, required this.sens, required this.fin, required this.child});
+  final double depart;
+  final int sens;
+  final VoidCallback fin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final largeur = MediaQuery.sizeOf(context).width;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: depart, end: sens * largeur * 1.3),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeIn,
+      onEnd: fin,
+      builder: (_, x, carte) => Transform(
+        alignment: const Alignment(0, 1.4),
+        transform: Matrix4.translationValues(x, 0, 0)..rotateZ(x / largeur * 0.25),
+        child: carte,
+      ),
+      child: ExcludeSemantics(child: child),
+    );
+  }
+}
+
+/// La carte suivante apparaît : un fondu et un léger grossissement, sans glisser (essai du 27/11).
+class _Apparition extends StatelessWidget {
+  const _Apparition({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      builder: (_, t, carte) => Opacity(
+        opacity: t,
+        child: Transform.scale(scale: .95 + .05 * t, child: carte),
+      ),
+      child: child,
+    );
+  }
 }

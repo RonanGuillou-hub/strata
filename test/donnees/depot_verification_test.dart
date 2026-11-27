@@ -66,10 +66,11 @@ void main() {
   test('US-07 CA-4 : l’avancement compte les cartes vérifiées sur le total', () async {
     expect((await depot.avancement(module)).texte, '0 carte vérifiée sur 3');
     await depot.accepter((await depot.prochaine(module))!.id);
+    expect((await depot.avancement(module)).texte, '1 carte vérifiée sur 3', reason: 'sans rejet, pas de « dont »');
     await depot.rejeter((await depot.prochaine(module))!.id, 'fausse');
     final a = await depot.avancement(module);
     expect((a.verifiees, a.total, a.acceptees, a.rejetees), (2, 3, 1, 1));
-    expect(a.texte, '2 cartes vérifiées sur 3');
+    expect(a.texte, '2 cartes vérifiées sur 3, dont 1 rejetée');
     expect(a.terminee, isFalse);
   });
 
