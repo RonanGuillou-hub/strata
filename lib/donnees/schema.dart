@@ -226,3 +226,29 @@ final migrationCarteV3 = <String>[
   'DROP TABLE carte',
   'ALTER TABLE carte_v3 RENAME TO carte',
 ];
+
+/// Mise à jour du schéma version 4 (décision du 27/11/2026, correction d'US-05) : dans chaque cours, les modules
+/// figés (générés ou validés) passent en tête, dans leur ordre, devant les modules en préparation ; les modules
+/// archivés restent à la fin. Puis, dans les cours sans séance, le premier module est débloqué et les autres
+/// bloqués (US-02 CA-2). Aucune table ne change : seuls les rangs et le déblocage sont remis d'aplomb.
+final migrationOrdreV4 = <String>[
+  '''CREATE TEMP TABLE ordre_v4 AS
+  SELECT module_id, ROW_NUMBER() OVER (
+    PARTITION BY cours_id ORDER BY archive, etat_preparation = 'en_preparation', rang
+  ) AS nouveau_rang, rang AS ancien_rang
+  FROM module''',
+  // Rangs uniques dans un cours : on passe par des rangs négatifs pour éviter les collisions.
+  'UPDATE module SET rang = -rang',
+  '''UPDATE module SET
+    rang = (SELECT nouveau_rang FROM ordre_v4 o WHERE o.module_id = module.module_id),
+    date_modification = CASE
+      WHEN (SELECT nouveau_rang <> ancien_rang FROM ordre_v4 o WHERE o.module_id = module.module_id) THEN $maintenant
+      ELSE date_modification END''',
+  'DROP TABLE ordre_v4',
+  '''UPDATE module SET
+    etat_progression = CASE WHEN rang = 1 THEN 'debloque' ELSE 'bloque' END,
+    date_deblocage = CASE WHEN rang = 1 THEN COALESCE(date_deblocage, $maintenant) ELSE NULL END,
+    date_modification = $maintenant
+  WHERE archive = 0 AND cours_id NOT IN (SELECT cours_id FROM seance)
+    AND etat_progression <> CASE WHEN rang = 1 THEN 'debloque' ELSE 'bloque' END''',
+];

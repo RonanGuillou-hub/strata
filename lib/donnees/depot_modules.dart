@@ -187,7 +187,7 @@ class DepotModules {
       final dernier = await txn.rawQuery('SELECT MAX(rang) AS r FROM module WHERE cours_id = ?', [coursId]);
       final rang = ((dernier.single['r'] as int?) ?? 0) + 1;
       final id = await txn.insert('module', {'cours_id': coursId, 'nom': propre, 'rang': rang});
-      await _ajusterDeblocage(txn, coursId);
+      await ajusterDeblocage(txn, coursId);
       return id;
     });
     return (await lister(coursId)).firstWhere((m) => m.id == id);
@@ -222,24 +222,8 @@ class DepotModules {
         final date = m.rang != i + 1 ? ', date_modification = $maintenant' : '';
         await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [i + 1, m.id]);
       }
-      await _ajusterDeblocage(txn, module.coursId);
+      await ajusterDeblocage(txn, module.coursId);
     });
-  }
-
-  /// Tant que le premier module est en préparation, il est le seul débloqué (US-02 CA-2).
-  /// Ensuite, le déblocage suit la progression (US-15) et ne dépend plus de l'ordre.
-  Future<void> _ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
-    final liste = await lister(coursId, executeur: txn);
-    if (liste.isEmpty || !liste.first.modifiable) return;
-    for (final (i, m) in liste.indexed) {
-      final voulu = i == 0 ? EtatProgression.debloque : EtatProgression.bloque;
-      if (m.etatProgression == voulu || !m.modifiable) continue;
-      await txn.rawUpdate(
-        'UPDATE module SET etat_progression = ?, date_deblocage = ${voulu == EtatProgression.debloque ? maintenant : 'NULL'}, '
-        'date_modification = $maintenant WHERE module_id = ?',
-        [voulu.code, m.id],
-      );
-    }
   }
 
   Future<String> _nomLibre(int coursId, String nom, {int? sauf}) async {
@@ -262,4 +246,55 @@ class DepotModules {
     final coursId = ligne.single['cours_id'] as int;
     return (await lister(coursId)).firstWhere((m) => m.id == moduleId);
   }
+}
+
+/// Déblocage avant toute révision (US-02 CA-2, décision du 27/11/2026) : tant qu'aucune séance n'a eu lieu dans le
+/// cours, le premier module de la liste est débloqué et les autres sont bloqués, quel que soit leur état de
+/// préparation ; l'écran ne montre cet état que pour un module validé. Ensuite, la progression décide (US-15).
+Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
+  final seances = await txn.rawQuery('SELECT 1 FROM seance WHERE cours_id = ? LIMIT 1', [coursId]);
+  if (seances.isNotEmpty) return;
+  final liste = await txn.query(
+    'module',
+    columns: ['module_id', 'etat_progression'],
+    where: 'cours_id = ? AND archive = 0',
+    whereArgs: [coursId],
+    orderBy: 'rang',
+  );
+  for (final (i, m) in liste.indexed) {
+    final voulu = i == 0 ? EtatProgression.debloque : EtatProgression.bloque;
+    if (m['etat_progression'] == voulu.code) continue;
+    await txn.rawUpdate(
+      'UPDATE module SET etat_progression = ?, date_deblocage = ${voulu == EtatProgression.debloque ? maintenant : 'NULL'}, '
+      'date_modification = $maintenant WHERE module_id = ?',
+      [voulu.code, m['module_id']],
+    );
+  }
+}
+
+/// Les modules figés (générés ou validés) restent groupés en tête du cours, dans leur ordre ; les modules en
+/// préparation suivent (US-05, décision du 27/11/2026). Appelé quand un module devient « généré » : il passe
+/// juste après le dernier module figé. Le déblocage est ajusté ensuite.
+Future<void> rangerModules(DatabaseExecutor txn, int coursId) async {
+  final liste = await txn.query(
+    'module',
+    columns: ['module_id', 'rang', 'etat_preparation'],
+    where: 'cours_id = ? AND archive = 0',
+    whereArgs: [coursId],
+    orderBy: 'rang',
+  );
+  bool fige(Map<String, Object?> m) => m['etat_preparation'] != EtatPreparation.enPreparation.code;
+  final ordre = [...liste.where(fige), ...liste.where((m) => !fige(m))];
+  final inchange = [for (final (i, m) in ordre.indexed) m['module_id'] == liste[i]['module_id']].every((v) => v);
+  if (!inchange) {
+    // Rangs uniques dans un cours : on passe par des rangs négatifs pour éviter les collisions.
+    for (final (i, m) in ordre.indexed) {
+      await txn.update('module', {'rang': -(i + 1)}, where: 'module_id = ?', whereArgs: [m['module_id']]);
+    }
+    for (final (i, m) in ordre.indexed) {
+      final date = m['rang'] != i + 1 ? ', date_modification = $maintenant' : '';
+      await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [i + 1, m['module_id']]);
+    }
+  }
+  await ajusterDeblocage(txn, coursId);
 }

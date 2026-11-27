@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 3;
+const versionSchema = 4;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -26,6 +26,8 @@ final migrationsStrata = <int, List<String>>{
   ],
   // US-05 : palier proposé, palier corrigé et éclaircissement de chaque carte.
   3: migrationCarteV3,
+  // Correction d'US-05 : modules figés en tête du cours, déblocage remis d'aplomb.
+  4: migrationOrdreV4,
 };
 
 /// Texte SQL entre apostrophes, les apostrophes droites du texte doublées.

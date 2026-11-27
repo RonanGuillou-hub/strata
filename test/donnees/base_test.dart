@@ -206,7 +206,7 @@ void main() {
       await v2.insert('section', {'ressource_id': ressource, 'rang': 1, 'contenu': 'Section'});
       await v2.close();
 
-      final v3 = await ouvrir();
+      final v3 = await ouvrir(version: 3);
       expect(await v3.getVersion(), 3);
       expect((await v3.query('cours')).single['nom'], 'Python');
       expect((await v3.query('module')).single['nom'], 'Preprocessing');
@@ -217,6 +217,45 @@ void main() {
       await v3.close();
     },
   );
+
+  test('US-05 CA-12 : une base version 3 passe en version 4, modules figés en tête, premier module débloqué', () async {
+    final v3 = await ouvrir(version: 3);
+    final cours = await v3.insert('cours', {'nom': 'Python'});
+    // L'ordre de l'essai du 27/11 : deux modules en préparation, puis trois générés.
+    final etats = {
+      'Neuf': 'en_preparation',
+      'I': 'en_preparation',
+      'Tests': 'genere',
+      'XGBoost': 'genere',
+      'Arbres': 'genere',
+    };
+    for (final (i, MapEntry(key: nom, value: etat)) in etats.entries.indexed) {
+      await v3.insert('module', {
+        'cours_id': cours,
+        'nom': nom,
+        'rang': i + 1,
+        'etat_preparation': etat,
+        'etat_progression': i == 0 ? 'debloque' : 'bloque',
+      });
+    }
+    final autre = await v3.insert('cours', {'nom': 'SQL'});
+    await v3.insert('module', {'cours_id': autre, 'nom': 'Seul', 'rang': 1, 'etat_progression': 'debloque'});
+    await v3.close();
+
+    final v4 = await ouvrir();
+    expect(await v4.getVersion(), 4);
+    final lignes = await v4.query('module', where: 'cours_id = ?', whereArgs: [cours], orderBy: 'rang');
+    expect([for (final l in lignes) l['nom']], ['Tests', 'XGBoost', 'Arbres', 'Neuf', 'I']);
+    expect([for (final l in lignes) l['rang']], [1, 2, 3, 4, 5]);
+    expect([for (final l in lignes) l['etat_progression']], ['debloque', 'bloque', 'bloque', 'bloque', 'bloque']);
+    expect(lignes.first['date_deblocage'], isNotNull);
+    expect(lignes[3]['date_deblocage'], isNull, reason: 'Neuf, débloqué avant, ne l’est plus');
+    expect(
+      (await v4.query('module', where: 'cours_id = ?', whereArgs: [autre])).single['etat_progression'],
+      'debloque',
+    );
+    await v4.close();
+  });
 
   test('T-09 CA-4 : une base neuve contient la consigne 1.0, issue du prototype, en vigueur', () async {
     final base = await ouvrir();
