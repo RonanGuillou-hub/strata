@@ -142,3 +142,20 @@ En tant qu'auteur, je veux être guidé pas à pas quand je prépare un nouveau 
 10. Étant donné l'étape 1, quand je ferme l'assistant (croix, « retour » d'Android) avant « Suivant », alors aucun module n'est créé.
 
 Remarque : idée de l'utilisateur à la maquette de l'écran Module (25 novembre 2026) : la fiche sert à rouvrir et modifier un module, l'assistant à la première préparation. Le 26 novembre 2026, à sa demande, le nom du module devient l'étape 1 de l'assistant (quatre étapes) ; pas de description de module, qu'aucune fonction n'utiliserait. L'assistant reprend les composants de la fiche (lignes de ressource, refus, avancement de la génération, barre d'action fixée en bas) : un seul jeu à coder et à tester. Précisions du codage (27 novembre 2026, plan accepté par l'utilisateur) : revenu à l'étape 1 après la création, le champ montre le nom et « Suivant » le renomme s'il a changé, sans créer de second module ; pendant la génération et à l'étape 4, il n'y a plus d'étape précédente utile (ressources figées) : le retour d'Android mène à la fiche, comme la croix (CA-8) ; « Arrêter » revient à l'étape 2. Taille sous-estimée : plutôt M (partage de l'encart des ressources avec la fiche).
+
+---
+
+## US-25 Modifier un cours
+Épic A · Tranche 2 · Taille S
+Exigences : EF-01 · Écran : 2. Modules du cours · Dépend de : US-01, US-03
+
+En tant qu'auteur, je veux modifier le nom, la description et l'origine d'un cours, afin de corriger une faute ou de suivre un changement de programme.
+
+**Critères d'acceptation**
+1. Étant donné la liste des modules d'un cours, quand j'appuie sur le crayon de la barre du haut, alors la fiche du cours s'ouvre : nom, description et origine, en champs directement modifiables.
+2. Étant donné la fiche du cours, quand un champ change, alors une barre « Annuler » et « Enregistrer » apparaît en bas, comme sur la fiche d'un module (US-03 CA-14) ; tant que rien ne change, il n'y a pas de barre. Quand je quitte la fiche avec un changement non enregistré (flèche ou retour d'Android), une fenêtre demande « Abandonner les modifications ? » (US-03 CA-17).
+3. Étant donné un nom vidé, ou déjà pris par un autre cours, quand j'enregistre, alors l'application refuse, et l'erreur s'écrit sous le champ (règles d'US-01 CA-4 et CA-5).
+4. Étant donné un cours dont des modules sont générés ou validés, quand j'ouvre sa fiche, alors le nom, la description et l'origine restent modifiables : un cours ne se fige pas.
+5. Étant donné un cours renommé, quand j'enregistre, alors le nouveau nom s'affiche partout : barre de la liste des modules, onglet Cours, carte du jour et fil des séances.
+
+Remarque : besoin relevé par l'utilisateur pendant l'essai du sprint 2 (27 novembre 2026) ; EF-01 ne prévoit que la création, son extension est à reporter au cahier des charges à la revue du sprint 3. Critères relus et acceptés par l'utilisateur au lancement du sprint 3. Elle reprend le formulaire de la fiche du module (US-03 CA-14 à CA-17), d'où la taille S. Pas encore « prête » : la fiche du cours demande sa maquette avant le code.
