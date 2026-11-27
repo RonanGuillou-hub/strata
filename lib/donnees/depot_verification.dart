@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import 'depot_generations.dart' show MotifRejet;
+import 'depot_modules.dart' show ajusterDeblocage;
 import 'schema.dart' show maintenant, paliers;
 
 export 'depot_generations.dart' show MotifRejet;
@@ -182,6 +183,31 @@ class DepotVerification {
     );
     if (n == 0) throw const DecisionImpossible('Le palier de cette carte ne peut plus changer.');
   }
+
+  /// « Valider » (US-10 CA-3) : le module passe à « validé », ses décisions deviennent définitives et ses cartes
+  /// acceptées deviennent des cartes actives, d'un seul coup (ENF-03). Refusé tant qu'une carte reste à vérifier
+  /// (CA-2) ou si le module n'est pas généré. Rend le nombre de cartes actives.
+  Future<int> valider(int moduleId) => _base.transaction((txn) async {
+    final etat = await txn.rawQuery(
+      '''
+      SELECT m.etat_preparation, m.cours_id,
+        (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'a_verifier') AS restantes,
+        (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee') AS acceptees
+      FROM module m WHERE m.module_id = ?''',
+      [moduleId],
+    );
+    if (etat.isEmpty || etat.single['etat_preparation'] != 'genere') {
+      throw const DecisionImpossible('Ce module n’est pas prêt à être validé.');
+    }
+    if ((etat.single['restantes']! as int) > 0) throw const DecisionImpossible('Il reste des cartes à vérifier.');
+    await txn.rawUpdate(
+      "UPDATE module SET etat_preparation = 'valide', date_validation = $maintenant, date_modification = $maintenant "
+      'WHERE module_id = ?',
+      [moduleId],
+    );
+    await ajusterDeblocage(txn, etat.single['cours_id']! as int);
+    return etat.single['acceptees']! as int;
+  });
 
   /// Une décision ne porte que sur une carte encore à vérifier d'un module généré (RG-19, RG-20).
   Future<void> _decider(int carteId, Map<String, Object?> valeurs) async {
