@@ -367,7 +367,6 @@ class _CarteEnVol extends StatelessWidget {
   }
 }
 
-
 /// Couleur de la bande de gauche : l'état de préparation.
 Color couleurPreparation(EtatPreparation etat) => switch (etat) {
   EtatPreparation.enPreparation => CouleursStrata.grisMoyen,
@@ -661,9 +660,9 @@ const _icones = {
   CauseEchec.reponse: Icons.report_outlined,
 };
 
-/// Sous le nom d'un module généré ou validé : le nombre de sections, puis ce qu'il reste à faire (maquette de la
-/// ligne de module, version 15, variante B) : « 28 à vérifier » (orange pâle), « 10 à réviser aujourd'hui » (rose
-/// pâle), ou un texte gris quand il n'y a rien à faire (« À valider », « À jour », « Sans carte », bloqué).
+/// Sous le nom d'un module généré ou validé : le nombre de sections et le total de cartes, puis ce qu'il reste à
+/// faire (maquette de la ligne de module, version 16, variante B) : « 28 à vérifier » (orange pâle), « 10 à réviser aujourd'hui » (rose
+/// pâle), ou un texte gris quand il n'y a rien à faire (« À valider », « À jour », « Sans carte ») ; rien pour un module bloqué.
 class _AFaire extends StatelessWidget {
   const _AFaire({required this.module, this.encre});
   final Module module;
@@ -674,59 +673,58 @@ class _AFaire extends StatelessWidget {
     String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
     final m = module;
     final sections = n(m.nbSections, 'section');
-    final (Widget info, String etiquette) = switch (m.etatPreparation) {
+    // Total de cartes : générées tant que le module est généré, actives une fois validé (version 16).
+    final total = m.etatPreparation == EtatPreparation.genere ? m.nbCartesGenerees : m.nbCartes;
+    final cartes = n(total, 'carte');
+    final (Widget? info, String etiquette) = switch (m.etatPreparation) {
       EtatPreparation.genere when m.nbCartes > 0 => (
         _Etiquette(
           texte: '${m.nbCartes} à vérifier',
-          suite: m.nbCartesVerifiees > 0 ? 'sur ${m.nbCartesGenerees}' : null,
           fond: CouleursStrata.orangePale,
           encre: CouleursStrata.orangeFonce,
         ),
-        m.nbCartesVerifiees > 0
-            ? 'Généré, $sections, ${m.nbCartes} sur ${m.nbCartesGenerees} cartes à vérifier'
-            : 'Généré, $sections, ${n(m.nbCartes, 'carte')} à vérifier',
+        'Généré, $sections, $cartes, ${m.nbCartes} à vérifier',
       ),
       EtatPreparation.genere => (
-        _TexteGris('À valider · ${n(m.nbCartesGenerees, 'carte')}', encre: encre),
-        'Généré, $sections, toutes les cartes vérifiées, à valider',
+        _TexteGris('À valider', encre: encre),
+        'Généré, $sections, $cartes, toutes vérifiées, à valider',
       ),
       _ when m.sansCarte => (_TexteGris('Sans carte', encre: encre), 'Validé, $sections, sans carte'),
-      _ when m.etatProgression == EtatProgression.bloque => (
-        _TexteGris(n(m.nbCartes, 'carte'), encre: encre),
-        'Validé, bloqué, $sections, ${n(m.nbCartes, 'carte')}',
-      ),
+      _ when m.etatProgression == EtatProgression.bloque => (null, 'Validé, bloqué, $sections, $cartes'),
       _ when m.cartesDuJour > 0 => (
         _Etiquette(
           texte: '${m.cartesDuJour} à réviser aujourd’hui',
           fond: CouleursStrata.alerteFond,
           encre: CouleursStrata.alerteTexte,
         ),
-        'Validé, ${_progression(m.etatProgression)}, $sections, ${n(m.cartesDuJour, 'carte')} à réviser aujourd’hui',
+        'Validé, ${_progression(m.etatProgression)}, $sections, $cartes, ${m.cartesDuJour} à réviser aujourd’hui',
       ),
       _ => (
-        _TexteGris('À jour · ${n(m.nbCartes, 'carte')}', encre: encre),
-        'Validé, ${_progression(m.etatProgression)}, $sections, à jour, ${n(m.nbCartes, 'carte')}',
+        _TexteGris('À jour', encre: encre),
+        'Validé, ${_progression(m.etatProgression)}, $sections, $cartes, à jour',
       ),
     };
     final style = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(fontWeight: FontWeight.w700, height: 1, color: encre ?? CouleursStrata.texte);
+    Widget compteur(String cle, IconData icone, int nombre) => Row(
+      key: ValueKey(cle),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icone, size: 18, color: encre ?? CouleursStrata.marine),
+        const SizedBox(width: 4),
+        Text('$nombre', style: style),
+      ],
+    );
     return Semantics(
       container: true,
       excludeSemantics: true,
       label: etiquette,
       child: Row(
         children: [
-          Row(
-            key: const ValueKey('sections'),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.toc, size: 18, color: encre ?? CouleursStrata.marine),
-              const SizedBox(width: 4),
-              Text('${m.nbSections}', style: style),
-            ],
-          ),
-          const SizedBox(width: 12),
-          Flexible(child: info),
+          compteur('sections', Icons.toc, m.nbSections),
+          // Pas de compteur à zéro (module sans carte).
+          if (total > 0) ...[const SizedBox(width: 12), compteur('cartes', Icons.style_outlined, total)],
+          if (info != null) ...[const SizedBox(width: 12), Flexible(child: info)],
         ],
       ),
     );
@@ -740,11 +738,10 @@ class _AFaire extends StatelessWidget {
   };
 }
 
-/// Étiquette pâle de ce qu'il reste à faire, chiffre et mot (« 16 à vérifier sur 28 »).
+/// Étiquette pâle de ce qu'il reste à faire, chiffre et mot (« 16 à vérifier »).
 class _Etiquette extends StatelessWidget {
-  const _Etiquette({required this.texte, required this.fond, required this.encre, this.suite});
+  const _Etiquette({required this.texte, required this.fond, required this.encre});
   final String texte;
-  final String? suite;
   final Color fond;
   final Color encre;
 
@@ -753,17 +750,8 @@ class _Etiquette extends StatelessWidget {
     key: const ValueKey('a-faire'),
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(12)),
-    child: Text.rich(
-      TextSpan(
-        text: texte,
-        children: [
-          if (suite != null)
-            TextSpan(
-              text: ' $suite',
-              style: const TextStyle(fontWeight: FontWeight.w400),
-            ),
-        ],
-      ),
+    child: Text(
+      texte,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),

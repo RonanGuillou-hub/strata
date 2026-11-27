@@ -351,29 +351,25 @@ void main() {
     await marquer('À consolider', 'valide', progression: 'a_consolider');
     await ouvrirPython(tester);
 
-    String aFaire(String nom) {
-      final w = tester.widget(dansLigne(nom, find.byKey(const ValueKey('a-faire'))));
-      return w is Text
-          ? w.data!
-          : (tester
-                .widget<Text>(
-                  find.descendant(
-                    of: dansLigne(nom, find.byKey(const ValueKey('a-faire'))),
-                    matching: find.byType(Text),
-                  ),
-                )
-                .textSpan!
-                .toPlainText());
-    }
+    String aFaire(String nom) => tester
+        .widget<Text>(
+          find.descendant(of: dansLigne(nom, find.byKey(const ValueKey('a-faire'))), matching: find.byType(Text)).first,
+        )
+        .data!;
+    String compte(String nom, String cle) => tester
+        .widget<Text>(find.descendant(of: dansLigne(nom, find.byKey(ValueKey(cle))), matching: find.byType(Text)))
+        .data!;
 
     // Débloqué, jamais révisé : les cartes nouvelles du jour (3, sous le plafond de 10), sans icône à droite.
     expect(aFaire('Débloqué'), '3 à réviser aujourd’hui');
     expect(dansLigne('Débloqué', find.byKey(const ValueKey('etat'))), findsNothing);
     expect(dansLigne('Débloqué', find.byKey(const ValueKey('jauge-retention'))), findsOneWidget);
-    expect(find.bySemanticsLabel('Validé, débloqué, 2 sections, 3 cartes à réviser aujourd’hui'), findsOneWidget);
+    expect(compte('Débloqué', 'cartes'), '3', reason: 'total des cartes actives (version 16)');
+    expect(find.bySemanticsLabel('Validé, débloqué, 2 sections, 3 cartes, 3 à réviser aujourd’hui'), findsOneWidget);
 
-    // Bloqué : rien à faire, le total de cartes en gris, le cadenas à droite, pas de jauge.
-    expect(aFaire('Bloqué'), '3 cartes');
+    // Bloqué : rien à faire, ses compteurs et le cadenas à droite, pas de jauge.
+    expect(dansLigne('Bloqué', find.byKey(const ValueKey('a-faire'))), findsNothing);
+    expect(compte('Bloqué', 'cartes'), '3');
     expect(tester.widget<Icon>(dansLigne('Bloqué', find.byKey(const ValueKey('etat')))).icon, Icons.lock_outline);
     expect(dansLigne('Bloqué', find.byKey(const ValueKey('jauge-retention'))), findsNothing);
 
@@ -445,11 +441,12 @@ void main() {
       expect(dansLigne(nom, find.byKey(const ValueKey('droite'))), findsNothing, reason: 'pas d’icône à droite');
       expect(dansLigne(nom, find.byKey(const ValueKey('etat'))), findsNothing, reason: 'ni poignée ni progression');
     }
-    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes à vérifier'), findsOneWidget);
-    expect(find.bySemanticsLabel('Généré, 2 sections, 2 sur 3 cartes à vérifier'), findsOneWidget);
-    expect(find.bySemanticsLabel('Généré, 2 sections, toutes les cartes vérifiées, à valider'), findsOneWidget);
+    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, 3 à vérifier'), findsOneWidget);
+    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, 2 à vérifier'), findsOneWidget);
+    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, toutes vérifiées, à valider'), findsOneWidget);
     expect(find.text('3 à vérifier'), findsOneWidget);
-    expect(find.text('À valider · 3 cartes'), findsOneWidget);
+    expect(find.text('2 à vérifier'), findsOneWidget, reason: 'le total est déjà dans le compteur de cartes');
+    expect(find.text('À valider'), findsOneWidget);
     expect(
       tester.widget<Container>(dansLigne('Neuf', find.byKey(const ValueKey('a-faire')))).decoration,
       isA<BoxDecoration>().having((d) => d.color, 'fond', CouleursStrata.orangePale),
@@ -471,6 +468,7 @@ void main() {
     await verification.valider(sans);
     await ouvrirPython(tester);
     expect(dansLigne('Rejeté', find.text('Sans carte')), findsOneWidget);
+    expect(dansLigne('Rejeté', find.byKey(const ValueKey('cartes'))), findsNothing, reason: 'pas de compteur à zéro');
     expect(dansLigne('Rejeté', find.byKey(const ValueKey('etat'))), findsNothing);
     expect(
       tester.widget<Container>(dansLigne('Rejeté', find.byKey(const ValueKey('bande')))).color,
