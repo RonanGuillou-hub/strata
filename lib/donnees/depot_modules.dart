@@ -40,6 +40,7 @@ class Module {
     required this.etatPreparation,
     required this.etatProgression,
     this.nbCartes = 0,
+    this.nbCartesGenerees = 0,
     this.nbRessources = 0,
     this.nbSections = 0,
     this.generationEchouee = false,
@@ -56,6 +57,12 @@ class Module {
 
   /// Cartes à vérifier d'un module généré, cartes acceptées d'un module validé, 0 en préparation.
   final int nbCartes;
+
+  /// Toutes les cartes du module, quelle que soit leur décision (ligne d'un module généré, US-07).
+  final int nbCartesGenerees;
+
+  /// Cartes déjà vérifiées d'un module généré (pastille de la ligne, US-07).
+  int get nbCartesVerifiees => etatPreparation == EtatPreparation.genere ? nbCartesGenerees - nbCartes : 0;
 
   /// Ressources du module et sections tirées de ces ressources (ligne d'un module en préparation, US-03 CA-18).
   final int nbRessources;
@@ -145,6 +152,7 @@ class DepotModules {
       SELECT m.*,
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision =
            CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes,
+        (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id) AS nb_cartes_generees,
         (SELECT COUNT(*) FROM ressource r WHERE r.module_id = m.module_id) AS nb_ressources,
         (SELECT COUNT(*) FROM section s JOIN ressource r USING (ressource_id) WHERE r.module_id = m.module_id)
           AS nb_sections,
@@ -163,6 +171,7 @@ class DepotModules {
           etatPreparation: EtatPreparation.deCode(l['etat_preparation'] as String),
           etatProgression: EtatProgression.deCode(l['etat_progression'] as String),
           nbCartes: l['nb_cartes'] as int,
+          nbCartesGenerees: l['nb_cartes_generees'] as int,
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
