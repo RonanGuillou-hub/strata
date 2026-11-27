@@ -36,6 +36,29 @@ En tant qu'apprenant, je veux voir sur l'accueil, pour chaque cours, ce qui m'at
 2. Étant donné plusieurs modules débloqués, quand l'accueil s'affiche, alors il nomme le module le plus proche de son prochain cap, avec l'écart restant (par exemple « Module 3 : 72 %, encore 8 points pour le maîtriser »).
 3. Étant donné un module dont le prochain cap est le déblocage du suivant, quand il est le plus proche, alors l'écart est donné par rapport à 50 %.
 4. Étant donné une séance terminée, quand je reviens à l'accueil, alors les chiffres sont à jour.
+5. Étant donné l'onglet Révisions, quand il s'affiche, alors un bandeau marine, dans le prolongement de la barre du haut, montre trois tuiles : les cartes à réviser aujourd'hui (tous cours), les séances des 7 derniers jours, et le prochain cap (CA-2), avec un anneau du chemin fait.
+6. Étant donné le bandeau, quand j'appuie dessus, ou quand je remonte le fil des séances, alors il se réduit à une ligne de 48 dp (les trois chiffres et leurs icônes) ; un nouvel appui le déplie ; le choix fait par l'appui est gardé d'une ouverture à l'autre, et retrouvé en revenant à la carte du jour.
+
+Remarque : CA-5 et CA-6 viennent de la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3 et A3 bis), avec le reste d'US-18 (sprint 5). Tant qu'il n'existe pas, le fil (US-26) commence sous la barre du haut. Le bandeau est annoncé comme un bouton (« Réduire le résumé » ou « Déplier le résumé ») ; réduit, chaque chiffre garde son libellé pour le lecteur d'écran.
+
+---
+
+## US-26 Voir le fil de mes séances
+Épic D · Tranche 2 · Taille M
+Exigences : EF-22 (exigence propre à créer à la revue du sprint 3) · Règles : RG-32, RG-33 · Écran : 1. Accueil · Dépend de : US-15
+
+En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd'hui, afin de voir le chemin parcouru.
+
+**Critères d'acceptation**
+1. Étant donné des séances passées, quand l'onglet Révisions s'affiche, alors elles forment un fil daté, de la plus ancienne en haut à la plus récente, cartes sur toute la largeur reliées par un axe central coché ; la carte du jour termine le fil.
+2. Étant donné l'onglet Révisions, quand il s'ouvre, alors il montre le bas du fil, sur la carte du jour ; on remonte pour voir les séances plus anciennes, chargées au fil du défilement.
+3. Étant donné une séance passée, quand elle s'affiche, alors elle donne sa date, son cours et son score : cartes justes sur cartes révisées (« 16/18 justes »), avec une barre verte (justes) et ambre (fausses).
+4. Étant donné deux séances le même jour sur le même cours, quand le fil s'affiche, alors elles ne forment qu'une carte (RG-33, DT-10).
+5. Étant donné une séance terminée aujourd'hui, quand le fil s'affiche, alors elle reste dans la carte du jour, et rejoint le fil le lendemain.
+6. Étant donné le lecteur d'écran, quand il lit une séance du fil, alors il la dit en une phrase (« jeudi 26 novembre, Machine learning, 16 justes sur 18 ») ; à l'ouverture, le focus va à la carte du jour.
+7. Étant donné des séances passées, quand la carte du jour s'affiche, alors elle donne une durée estimée de la séance, d'après la durée moyenne par carte des séances passées (« environ 10 min »).
+
+Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Absent du cahier des charges : exigence et écran 1 à ajouter à la revue du sprint 3. Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18 (sprint 5).
 
 ---
 
