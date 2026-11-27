@@ -149,14 +149,37 @@ td:first-child { white-space: nowrap; font-weight: 700 }
 .vide { width: 52px; flex: none }
 .nouveau { outline: 2px dashed #7A3FD1; outline-offset: 2px }
 .pour h4 { color: #1F7A35 } .contre h4 { color: #8F2A18 }
+
+/* Version 14 : le chiffre de ce qu'il reste à faire */
+/* Version 15 : nom du module un peu plus grand (remarque de l'utilisateur) */
+.ligne .nom { font-size: 19px; line-height: 24px; font-weight: 700 }
+.gros { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 17px/1 var(--f-texte); font-variant-numeric: tabular-nums }
+.gros.verif { background: #FCE6CC; color: #8A4B00 }
+.gros.jour { background: #FDE2DD; color: #8F2A18 }
+.secondaires { display: flex; gap: 12px; align-items: center; font: 400 13px/1 var(--f-texte); color: #5C5C5C }
+.secondaires .ms { font-size: 15px; color: #5C5C5C }
+.secondaires span { display: inline-flex; align-items: center; gap: 3px }
+.nom-etat { display: flex; align-items: center; gap: 6px; min-width: 0 }
+.nom-etat .nom { min-width: 0 }
+.mini { font-size: 19px !important; color: var(--brand); flex: none; position: relative }
+.mini.gris { color: #5C5C5C }
+.mini-conf { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--brand) }
+.puce { white-space: nowrap; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 12px; font: 700 13px/24px var(--f-texte); font-variant-numeric: tabular-nums; align-self: flex-start }
+.puce.verif { background: #FCE6CC; color: #8A4B00 }
+.puce.jour { background: #FDE2DD; color: #8F2A18 }
+.puce .sur { font-weight: 400 }
+.texte-sec { font: 400 13px/1 var(--f-texte); color: #5C5C5C }
+.vide { width: 52px; flex: none }
+.nouveau { outline: 2px dashed #7A3FD1; outline-offset: 2px }
+.pour h4 { color: #1F7A35 } .contre h4 { color: #8F2A18 }
 </style>
 
 <div class="enveloppe">
   <h1>Ligne de module : ce qu'il reste à faire</h1>
   <div class="chapeau">
-    <p>Écran 2, liste des modules d'un cours. <b>Version 16 : variante B retenue, avec le nombre de sections et le total de cartes</b> (choix de l'utilisateur, 27 novembre 2026). Sous le nom, le nombre de sections et le total de cartes, puis une étiquette qui dit ce qu'il reste à faire avec son mot : « 28 à vérifier » tant que le module est généré, « 7 à réviser aujourd'hui » une fois qu'il est validé. Quand il n'y a rien à faire, un texte gris le dit (« À jour », « À valider », « Sans carte ») ; un module bloqué n'a que ses compteurs et le cadenas. Le nom du module passe de 17 à 19 px.</p>
+    <p>Écran 2, liste des modules d'un cours. <b>Version 16 : variante B retenue, avec le nombre de sections et le total de cartes</b> (choix de l'utilisateur, 27 novembre 2026). Sous le nom, le nombre de sections et le total de cartes, puis une étiquette qui dit ce qu'il reste à faire avec son mot : « 28 à vérifier » tant que le module est généré, « 7 à réviser aujourd'hui » une fois qu'il est validé. Quand il n'y a rien à faire, un texte gris le dit (« À jour », « À valider », « Sans carte ») ; un module bloqué n'a que ses compteurs et le cadenas. Le nom du module passe de 17 à 19 px, en gras.</p>
     <p>Décisions reprises : plus d'icône à droite pour « en préparation », « à vérifier » et « débloqué » ; restent le rouet de la génération, l'erreur, le cadenas et la coupe ; aucun compteur à zéro ; les modules générés et validés en tête de la liste ; les lignes sans poignée alignent leur nom sur la même marge. <span style="outline:2px dashed #7A3FD1;outline-offset:1px;padding:0 4px">Pointillés violets</span> : ce qui change par rapport à la version 13.</p>
-    <p class="muet">Version 14 : deux variantes, A (gros chiffre rond à droite) et B (chiffre et mot sous le nom). Version 15 : B retenue, le nombre de sections avant l'étiquette, nom du module un peu plus grand. Version 16 : le total de cartes revient, entre les sections et l'étiquette (remarque de l'utilisateur) ; l'étiquette ne répète plus le total (« 16 à vérifier » et non « sur 28 »). Treize cas, largeur du Galaxy A55 (411 dp), exemple : modules d'un cours écrit.</p>
+    <p class="muet">Version 14 : deux variantes, A (gros chiffre rond à droite) et B (chiffre et mot sous le nom). Version 15 : B retenue, le nombre de sections avant l'étiquette, nom du module un peu plus grand. Version 16 : le total de cartes revient, entre les sections et l'étiquette (remarque de l'utilisateur) ; l'étiquette ne répète plus le total (« 16 à vérifier » et non « sur 28 »). Version 17 : nom du module en gras. Treize cas, largeur du Galaxy A55 (411 dp), exemple : modules d'un cours écrit.</p>
   </div>
 
   <div class="colonnes">

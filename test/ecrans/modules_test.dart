@@ -394,6 +394,11 @@ void main() {
       '2',
     );
     expect(tester.widget<Text>(find.text('Bloqué')).style?.fontSize, 19);
+    expect(
+      tester.widget<Text>(find.text('Bloqué')).style?.fontWeight,
+      FontWeight.w700,
+      reason: 'nom en gras (version 17)',
+    );
     expect(tester.getTopLeft(find.text('Débloqué')).dx, tester.getTopLeft(find.text('Généré')).dx);
   });
 

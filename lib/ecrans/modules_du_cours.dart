@@ -445,8 +445,13 @@ class LigneModule extends StatelessWidget {
                             module.nom,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            // Nom un peu plus grand (maquette de la ligne de module, version 15).
-                            style: textes.titleMedium?.copyWith(color: encre, fontSize: 19, height: 1.25),
+                            // Nom un peu plus grand (version 15) et en gras (version 17) : maquette de la ligne de module.
+                            style: textes.titleMedium?.copyWith(
+                              color: encre,
+                              fontSize: 19,
+                              height: 1.25,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           if (module.modifiable) ...[
                             const SizedBox(height: 5),
