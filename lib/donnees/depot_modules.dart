@@ -2,6 +2,8 @@
 // Aucune suppression (RG-14) ; l'archivage est prévu plus tard (V2-04).
 import 'package:sqflite/sqflite.dart';
 
+import '../configuration.dart' show nouvellesParJour;
+
 import 'depot_cours.dart' show NomDejaPris, NomVide;
 import 'schema.dart' show maintenant;
 
@@ -41,6 +43,7 @@ class Module {
     required this.etatProgression,
     this.nbCartes = 0,
     this.nbCartesGenerees = 0,
+    this.nbCartesNouvelles = 0,
     this.nbRessources = 0,
     this.nbSections = 0,
     this.generationEchouee = false,
@@ -60,6 +63,17 @@ class Module {
 
   /// Toutes les cartes du module, quelle que soit leur décision (ligne d'un module généré, US-07).
   final int nbCartesGenerees;
+
+  /// Cartes actives jamais révisées d'un module validé.
+  final int nbCartesNouvelles;
+
+  /// Cartes du module à réviser aujourd'hui (ligne de module, version 15) : 0 pour un module bloqué ou sans carte.
+  /// Provisoire tant que la série du jour n'existe pas (US-11) : les cartes nouvelles, au plus [nouvellesParJour]
+  /// (RG-25) ; la série du jour comptera aussi les cartes à revoir et partagera le plafond entre les modules.
+  int get cartesDuJour {
+    if (etatPreparation != EtatPreparation.valide || etatProgression == EtatProgression.bloque) return 0;
+    return nbCartesNouvelles < nouvellesParJour ? nbCartesNouvelles : nouvellesParJour;
+  }
 
   /// Cartes déjà vérifiées d'un module généré (pastille de la ligne, US-07).
   int get nbCartesVerifiees => etatPreparation == EtatPreparation.genere ? nbCartesGenerees - nbCartes : 0;
@@ -174,6 +188,8 @@ class DepotModules {
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision =
            CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes,
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id) AS nb_cartes_generees,
+        (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee'
+           AND c.etat_memorisation = 'nouvelle') AS nb_cartes_nouvelles,
         (SELECT COUNT(*) FROM ressource r WHERE r.module_id = m.module_id) AS nb_ressources,
         (SELECT COUNT(*) FROM section s JOIN ressource r USING (ressource_id) WHERE r.module_id = m.module_id)
           AS nb_sections,
@@ -193,6 +209,7 @@ class DepotModules {
           etatProgression: EtatProgression.deCode(l['etat_progression'] as String),
           nbCartes: l['nb_cartes'] as int,
           nbCartesGenerees: l['nb_cartes_generees'] as int,
+          nbCartesNouvelles: l['nb_cartes_nouvelles'] as int,
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',

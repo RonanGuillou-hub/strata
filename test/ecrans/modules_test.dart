@@ -317,65 +317,112 @@ void main() {
     );
   });
 
-  testWidgets('US-02 CA-7 : bande de préparation, poignée ou icône de progression, nombre de cartes', (tester) async {
-    await creer(['Maîtrisé', 'À consolider', 'Débloqué', 'Bloqué', 'En préparation']);
-    await marquer('Maîtrisé', 'valide', progression: 'maitrise');
-    await marquer('À consolider', 'valide', progression: 'a_consolider');
-    await marquer('Débloqué', 'valide', progression: 'debloque');
-    await marquer('Bloqué', 'genere', progression: 'bloque');
+  testWidgets('US-02 CA-7 : bande de préparation, poignée seulement en préparation', (tester) async {
+    await creer(['Validé', 'Généré', 'En préparation']);
+    await marquer('Validé', 'valide', progression: 'debloque');
+    await marquer('Généré', 'genere', progression: 'bloque');
     await ouvrirPython(tester);
 
     Color? bande(String nom) => tester.widget<Container>(dansLigne(nom, find.byKey(const ValueKey('bande')))).color;
-    expect(bande('Maîtrisé'), CouleursStrata.vertVif, reason: 'validé');
-    expect(bande('Bloqué'), CouleursStrata.ambre, reason: 'généré');
+    expect(bande('Validé'), CouleursStrata.vertVif);
+    expect(bande('Généré'), CouleursStrata.ambre);
     expect(bande('En préparation'), CouleursStrata.grisMoyen, reason: 'en préparation (US-03 CA-18)');
-
-    Icon icone(String nom) => tester.widget<Icon>(dansLigne(nom, find.byKey(const ValueKey('etat'))));
-    expect(icone('Maîtrisé').icon, Icons.emoji_events_outlined);
-    expect(icone('Maîtrisé').color, CouleursStrata.vertVif);
-    expect(dansLigne('Maîtrisé', find.byKey(const ValueKey('confettis'))), findsOneWidget, reason: 'fête');
-    expect(find.byKey(const ValueKey('confettis')), findsOneWidget, reason: 'seulement sur « maîtrisé »');
-    expect(icone('À consolider').icon, Icons.emoji_events_outlined);
-    expect(icone('À consolider').color, CouleursStrata.orange);
-    // Essai d'US-10 (27/11) : pas d'icône pour « débloqué », le lecteur d'écran l'annonce.
     expect(
-      dansLigne('Débloqué', find.byType(Icon)).evaluate().where((e) => (e.widget as Icon).icon == Icons.autorenew),
-      isEmpty,
+      tester.widget<Icon>(dansLigne('En préparation', find.byKey(const ValueKey('etat')))).icon,
+      Icons.drag_indicator,
     );
-    expect(
-      tester.widget<Semantics>(dansLigne('Débloqué', find.byKey(const ValueKey('etat')))).properties.label,
-      'débloqué',
-    );
-    expect(
-      dansLigne('Bloqué', find.byKey(const ValueKey('etat'))),
-      findsNothing,
-      reason: 'un module généré montre ses cartes à vérifier à la place de sa progression (US-07 CA-13)',
-    );
-    expect(icone('En préparation').icon, Icons.drag_indicator, reason: 'poignée à la place de la progression');
+    expect(dansLigne('Généré', find.byIcon(Icons.drag_indicator)), findsNothing);
     expect(find.byTooltip('Ajouter un module'), findsOneWidget);
   });
 
-  test('US-02 CA-7 : le nombre de cartes s’écrit selon l’état du module, et rien s’il n’y en a pas', () {
-    Module module(EtatPreparation etat, int nb) => Module(
+  testWidgets('US-10 CA-7 : la ligne d’un module validé dit ses sections et ce qu’il reste à faire (version 15)', (
+    tester,
+  ) async {
+    final verification = DepotVerification(base);
+    for (final nom in ['Débloqué', 'Bloqué', 'Maîtrisé', 'À consolider']) {
+      final id = await creerModuleGenere(base, python, nom);
+      for (var c = await verification.prochaine(id); c != null; c = await verification.prochaine(id)) {
+        await verification.accepter(c.id);
+      }
+      await verification.valider(id);
+    }
+    await creerModuleGenere(base, python, 'Généré');
+    await marquer('Maîtrisé', 'valide', progression: 'maitrise');
+    await marquer('À consolider', 'valide', progression: 'a_consolider');
+    await ouvrirPython(tester);
+
+    String aFaire(String nom) {
+      final w = tester.widget(dansLigne(nom, find.byKey(const ValueKey('a-faire'))));
+      return w is Text
+          ? w.data!
+          : (tester
+                .widget<Text>(
+                  find.descendant(
+                    of: dansLigne(nom, find.byKey(const ValueKey('a-faire'))),
+                    matching: find.byType(Text),
+                  ),
+                )
+                .textSpan!
+                .toPlainText());
+    }
+
+    // Débloqué, jamais révisé : les cartes nouvelles du jour (3, sous le plafond de 10), sans icône à droite.
+    expect(aFaire('Débloqué'), '3 à réviser aujourd’hui');
+    expect(dansLigne('Débloqué', find.byKey(const ValueKey('etat'))), findsNothing);
+    expect(dansLigne('Débloqué', find.byKey(const ValueKey('jauge-retention'))), findsOneWidget);
+    expect(find.bySemanticsLabel('Validé, débloqué, 2 sections, 3 cartes à réviser aujourd’hui'), findsOneWidget);
+
+    // Bloqué : rien à faire, le total de cartes en gris, le cadenas à droite, pas de jauge.
+    expect(aFaire('Bloqué'), '3 cartes');
+    expect(tester.widget<Icon>(dansLigne('Bloqué', find.byKey(const ValueKey('etat')))).icon, Icons.lock_outline);
+    expect(dansLigne('Bloqué', find.byKey(const ValueKey('jauge-retention'))), findsNothing);
+
+    // Maîtrisé : la coupe et ses confettis ; à consolider : la coupe seule.
+    expect(dansLigne('Maîtrisé', find.byKey(const ValueKey('confettis'))), findsOneWidget);
+    expect(
+      tester.widget<Icon>(dansLigne('À consolider', find.byKey(const ValueKey('etat')))).icon,
+      Icons.emoji_events_outlined,
+    );
+    expect(find.byKey(const ValueKey('confettis')), findsOneWidget, reason: 'seulement sur « maîtrisé »');
+
+    // Sections avant l'étiquette ; nom plus grand ; noms alignés, plus de décalage (remarque de l'utilisateur).
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: dansLigne('Bloqué', find.byKey(const ValueKey('sections'))),
+              matching: find.byType(Text),
+            ),
+          )
+          .data,
+      '2',
+    );
+    expect(tester.widget<Text>(find.text('Bloqué')).style?.fontSize, 19);
+    expect(tester.getTopLeft(find.text('Débloqué')).dx, tester.getTopLeft(find.text('Généré')).dx);
+  });
+
+  test('US-10 CA-7 : les cartes du jour d’un module validé, provisoires avant la série du jour (RG-25)', () {
+    Module module(EtatProgression progression, int nouvelles) => Module(
       id: 1,
       coursId: 1,
       nom: 'M',
       rang: 1,
-      etatPreparation: etat,
-      etatProgression: EtatProgression.bloque,
-      nbCartes: nb,
+      etatPreparation: EtatPreparation.valide,
+      etatProgression: progression,
+      nbCartes: 30,
+      nbCartesGenerees: 30,
+      nbCartesNouvelles: nouvelles,
     );
-    expect(texteCartes(module(EtatPreparation.enPreparation, 0)), isNull);
-    expect(texteCartes(module(EtatPreparation.genere, 18)), '18 cartes à vérifier');
-    expect(texteCartes(module(EtatPreparation.genere, 1)), '1 carte à vérifier');
-    expect(texteCartes(module(EtatPreparation.valide, 28)), '28 cartes');
-    expect(texteCartes(module(EtatPreparation.valide, 1)), '1 carte');
-    expect(texteCartes(module(EtatPreparation.valide, 0)), isNull);
+    expect(module(EtatProgression.debloque, 3).cartesDuJour, 3);
+    expect(module(EtatProgression.debloque, 30).cartesDuJour, 10, reason: 'au plus 10 cartes nouvelles par jour');
+    expect(module(EtatProgression.bloque, 30).cartesDuJour, 0);
+    expect(module(EtatProgression.debloque, 0).cartesDuJour, 0);
   });
 
-  testWidgets('US-07 CA-13 : la ligne d’un module généré compte sections et cartes ; la vérification commencée, '
-      'une pastille des cartes restantes et une jauge', (tester) async {
-    final neuf = await creerModuleGenere(base, python, 'Neuf');
+  testWidgets('US-07 CA-13 : la ligne d’un module généré dit ses sections et ses cartes à vérifier (version 15)', (
+    tester,
+  ) async {
+    await creerModuleGenere(base, python, 'Neuf');
     final entame = await creerModuleGenere(base, python, 'Entamé');
     final fini = await creerModuleGenere(base, python, 'Fini');
     final verification = DepotVerification(base);
@@ -383,50 +430,36 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await verification.accepter((await verification.prochaine(fini))!.id);
     }
-    expect(neuf, isNot(entame));
     await ouvrirPython(tester);
 
-    Text compteur(String nom, String cle) => tester.widget<Text>(
-      find.descendant(of: dansLigne(nom, find.byKey(ValueKey(cle))), matching: find.byType(Text)),
-    );
-    Icon iconeCompteur(String nom, String cle) => tester.widget<Icon>(
-      find.descendant(of: dansLigne(nom, find.byKey(ValueKey(cle))), matching: find.byType(Icon)),
-    );
-    for (final nom in ['Neuf', 'Entamé']) {
+    for (final nom in ['Neuf', 'Entamé', 'Fini']) {
       expect(tester.widget<Container>(dansLigne(nom, find.byKey(const ValueKey('bande')))).color, CouleursStrata.ambre);
-      expect(compteur(nom, 'sections').data, '2');
-      expect(iconeCompteur(nom, 'sections').icon, Icons.toc);
-      expect(compteur(nom, 'cartes').data, '3');
-      expect(iconeCompteur(nom, 'cartes').icon, Icons.style_outlined);
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(of: dansLigne(nom, find.byKey(const ValueKey('sections'))), matching: find.byType(Icon)),
+            )
+            .icon,
+        Icons.toc,
+      );
       expect(dansLigne(nom, find.byKey(const ValueKey('droite'))), findsNothing, reason: 'pas d’icône à droite');
       expect(dansLigne(nom, find.byKey(const ValueKey('etat'))), findsNothing, reason: 'ni poignée ni progression');
     }
-
-    // Cas 5 : rien de vérifié, ni pastille ni jauge. Cas 6 : pastille des cartes restantes, jauge de la vérification.
-    expect(dansLigne('Neuf', find.byKey(const ValueKey('restantes'))), findsNothing);
-    expect(dansLigne('Neuf', find.byKey(const ValueKey('jauge'))), findsNothing);
+    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes à vérifier'), findsOneWidget);
+    expect(find.bySemanticsLabel('Généré, 2 sections, 2 sur 3 cartes à vérifier'), findsOneWidget);
+    expect(find.bySemanticsLabel('Généré, 2 sections, toutes les cartes vérifiées, à valider'), findsOneWidget);
+    expect(find.text('3 à vérifier'), findsOneWidget);
+    expect(find.text('À valider · 3 cartes'), findsOneWidget);
     expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: dansLigne('Entamé', find.byKey(const ValueKey('restantes'))),
-              matching: find.byType(Text),
-            ),
-          )
-          .data,
-      '2',
+      tester.widget<Container>(dansLigne('Neuf', find.byKey(const ValueKey('a-faire')))).decoration,
+      isA<BoxDecoration>().having((d) => d.color, 'fond', CouleursStrata.orangePale),
     );
+
+    // Jauge de la vérification : seulement commencée et pas finie.
+    expect(dansLigne('Neuf', find.byKey(const ValueKey('jauge'))), findsNothing);
+    expect(dansLigne('Fini', find.byKey(const ValueKey('jauge'))), findsNothing);
     final jauge = tester.widget<LinearProgressIndicator>(dansLigne('Entamé', find.byKey(const ValueKey('jauge'))));
     expect(jauge.value, closeTo(1 / 3, .001));
-    expect(jauge.color, CouleursStrata.marine);
-
-    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes à vérifier'), findsOneWidget);
-    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, 2 restant à vérifier'), findsOneWidget);
-
-    // Tout vérifié : ni pastille « 0 » ni jauge pleine (essai du 27/11) ; le lecteur d'écran le dit.
-    expect(dansLigne('Fini', find.byKey(const ValueKey('restantes'))), findsNothing);
-    expect(dansLigne('Fini', find.byKey(const ValueKey('jauge'))), findsNothing);
-    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, toutes vérifiées'), findsOneWidget);
   });
 
   testWidgets('US-10 CA-5 : la ligne d’un module validé sans carte le dit, sans cadenas ni coupe', (tester) async {

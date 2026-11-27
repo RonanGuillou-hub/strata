@@ -367,15 +367,6 @@ class _CarteEnVol extends StatelessWidget {
   }
 }
 
-/// Texte sous le nom d'un module : son nombre de cartes, ou rien s'il n'en a pas.
-String? texteCartes(Module module) {
-  // Module validé dont toutes les cartes sont rejetées (US-10 CA-5, RG-23).
-  if (module.sansCarte) return 'Sans carte';
-  final n = module.nbCartes;
-  if (n == 0) return null;
-  final cartes = n == 1 ? '1 carte' : '$n cartes';
-  return module.etatPreparation == EtatPreparation.genere ? '$cartes à vérifier' : cartes;
-}
 
 /// Couleur de la bande de gauche : l'état de préparation.
 Color couleurPreparation(EtatPreparation etat) => switch (etat) {
@@ -413,7 +404,6 @@ class LigneModule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
-    final sousTitre = texteCartes(module);
     final encre = enVol ? CouleursStrata.blanc : null;
     return Card(
       margin: EdgeInsets.zero,
@@ -437,10 +427,14 @@ class LigneModule extends StatelessWidget {
                         ? CouleursStrata.danger
                         : couleurPreparation(module.etatPreparation),
                   ),
-                  Padding(
-                    padding: EdgeInsets.only(left: module.modifiable ? 6 : 12, right: module.modifiable ? 6 : 12),
-                    child: Center(child: _iconeGauche()),
-                  ),
+                  // Poignée en préparation ; sinon le nom suit la bande à 14 dp (version 15 : plus de décalage).
+                  if (module.modifiable)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Center(child: _iconeGauche()),
+                    )
+                  else
+                    const SizedBox(width: 14),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -452,16 +446,16 @@ class LigneModule extends StatelessWidget {
                             module.nom,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: textes.titleMedium?.copyWith(color: encre),
+                            // Nom un peu plus grand (maquette de la ligne de module, version 15).
+                            style: textes.titleMedium?.copyWith(color: encre, fontSize: 19, height: 1.25),
                           ),
                           if (module.modifiable) ...[
                             const SizedBox(height: 5),
                             _Compteurs(module: module, encre: encre, enGeneration: enGeneration, cause: causeEchec),
-                          ] else if (_genere) ...[
+                          ] else ...[
                             const SizedBox(height: 5),
-                            _CompteursGenere(module: module, encre: encre),
-                          ] else if (sousTitre != null)
-                            Text(sousTitre, style: textes.bodySmall?.copyWith(color: encre)),
+                            _AFaire(module: module, encre: encre),
+                          ],
                         ],
                       ),
                     ),
@@ -496,10 +490,11 @@ class LigneModule extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (_iconeProgression() case final icone?) SizedBox(width: 44, child: Center(child: icone)),
                   // Pas de flèche d'ouverture : toute la ligne s'ouvre (maquette de la ligne de module, version 13).
                   // À droite, seulement ce qui renseigne : la génération en cours ou son échec ; ni « en préparation »
                   // ni « à vérifier », que la ligne dit déjà (essai du 27/11).
-                  SizedBox(width: _iconeDroite ? 6 : 12),
+                  SizedBox(width: _iconeDroite || _iconeProgression() != null ? 6 : 12),
                 ],
               ),
             ),
@@ -518,10 +513,61 @@ class LigneModule extends StatelessWidget {
                   backgroundColor: CouleursStrata.grisClair,
                 ),
               ),
+            // Module validé qu'on révise : la jauge de rétention et ses seuils de 50 et 80 % (cas 8 à 11) ; elle se
+            // remplira avec la progression (US-17).
+            if (module.etatPreparation == EtatPreparation.valide &&
+                !module.sansCarte &&
+                module.etatProgression != EtatProgression.bloque)
+              const Positioned(left: 8, right: 0, bottom: 0, child: _JaugeRetention(key: ValueKey('jauge-retention'))),
           ],
         ),
       ),
     );
+  }
+
+  /// À droite d'un module validé : le cadenas s'il est bloqué, la coupe s'il est maîtrisé (avec des confettis) ou à
+  /// consolider ; rien pour un module débloqué ou sans carte (essais d'US-07 et d'US-10, 27/11).
+  Widget? _iconeProgression() {
+    if (module.etatPreparation != EtatPreparation.valide || module.sansCarte) return null;
+    const coupe = Icons.emoji_events_outlined;
+    return switch (module.etatProgression) {
+      EtatProgression.bloque => const Icon(
+        Icons.lock_outline,
+        key: ValueKey('etat'),
+        size: 28,
+        color: CouleursStrata.marine,
+        semanticLabel: 'bloqué',
+      ),
+      EtatProgression.debloque => null,
+      EtatProgression.aConsolider => const Icon(
+        coupe,
+        key: ValueKey('etat'),
+        size: 28,
+        color: CouleursStrata.marine,
+        semanticLabel: 'à consolider',
+      ),
+      // Maîtrisé : des confettis au-dessus de la coupe, pour fêter la réussite (demande de l'utilisateur, 24/11).
+      EtatProgression.maitrise => const Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Icon(
+              coupe,
+              key: ValueKey('etat'),
+              size: 28,
+              color: CouleursStrata.marine,
+              semanticLabel: 'maîtrisé',
+            ),
+          ),
+          Positioned(
+            top: -8,
+            child: Icon(Icons.auto_awesome, key: ValueKey('confettis'), size: 15, color: CouleursStrata.marine),
+          ),
+        ],
+      ),
+    };
   }
 
   /// Module généré, cartes à vérifier (maquette de la ligne de module, cas 5 et 6, US-07 CA-13).
@@ -529,47 +575,16 @@ class LigneModule extends StatelessWidget {
 
   bool get _iconeDroite => module.modifiable && (enGeneration || (module.generationEchouee && !enVol));
 
+  /// La poignée d'un module en préparation ; rien pendant sa génération (il ne se déplace pas).
   Widget _iconeGauche() {
-    // Un module généré montre ses cartes à vérifier, pas encore sa progression (cas 5 et 6).
-    if (_genere) return const SizedBox(width: 2);
-    // Un module sans carte n'a pas de progression : ni cadenas ni coupe, la mention « Sans carte » suffit (RG-23).
-    if (module.sansCarte) return const SizedBox(width: 2);
-    // Pendant la génération, le module ne se déplace pas : pas de poignée.
-    if (module.modifiable && enGeneration) return const SizedBox(width: 2);
-    if (module.modifiable) {
-      final icone = Icon(
-        Icons.drag_indicator,
-        key: const ValueKey('etat'),
-        color: enVol ? CouleursStrata.blanc : CouleursStrata.gris,
-        semanticLabel: 'Glisser pour déplacer',
-      );
-      return poignee == null ? icone : poignee!(icone);
-    }
-    // Débloqué : pas d'icône (essai d'US-10, 27/11 : les flèches circulaires faisaient penser à « actualiser »),
-    // seulement l'annonce du lecteur d'écran ; la place reste, pour aligner les noms. Cadenas et coupes restent.
-    if (module.etatProgression == EtatProgression.debloque) {
-      return Semantics(key: const ValueKey('etat'), label: 'débloqué', child: const SizedBox(width: 24, height: 24));
-    }
-    final (icone, couleur, libelle) = switch (module.etatProgression) {
-      EtatProgression.bloque => (Icons.lock_outline, CouleursStrata.gris, 'bloqué'),
-      EtatProgression.debloque => (Icons.lock_open, CouleursStrata.marine, 'débloqué'),
-      EtatProgression.maitrise => (Icons.emoji_events_outlined, CouleursStrata.vertVif, 'maîtrisé'),
-      EtatProgression.aConsolider => (Icons.emoji_events_outlined, CouleursStrata.orange, 'à consolider'),
-    };
-    final symbole = Icon(icone, key: const ValueKey('etat'), color: couleur, semanticLabel: libelle);
-    if (module.etatProgression != EtatProgression.maitrise) return symbole;
-    // Maîtrisé : des confettis au-dessus de la coupe, pour fêter la réussite (demande de l'utilisateur, 24/11).
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        symbole,
-        const Positioned(
-          top: -9,
-          left: 2,
-          child: Icon(Icons.auto_awesome, key: ValueKey('confettis'), size: 13, color: CouleursStrata.ambre),
-        ),
-      ],
+    if (enGeneration) return const SizedBox(width: 2);
+    final icone = Icon(
+      Icons.drag_indicator,
+      key: const ValueKey('etat'),
+      color: enVol ? CouleursStrata.blanc : CouleursStrata.gris,
+      semanticLabel: 'Glisser pour déplacer',
     );
+    return poignee == null ? icone : poignee!(icone);
   }
 }
 
@@ -646,63 +661,156 @@ const _icones = {
   CauseEchec.reponse: Icons.report_outlined,
 };
 
-/// Sous le nom d'un module généré : nombre de sections, nombre de cartes et, la vérification commencée, une pastille
-/// orange des cartes restant à vérifier (maquette de la ligne de module, cas 5 et 6, US-07 CA-13).
-class _CompteursGenere extends StatelessWidget {
-  const _CompteursGenere({required this.module, this.encre});
+/// Sous le nom d'un module généré ou validé : le nombre de sections, puis ce qu'il reste à faire (maquette de la
+/// ligne de module, version 15, variante B) : « 28 à vérifier » (orange pâle), « 10 à réviser aujourd'hui » (rose
+/// pâle), ou un texte gris quand il n'y a rien à faire (« À valider », « À jour », « Sans carte », bloqué).
+class _AFaire extends StatelessWidget {
+  const _AFaire({required this.module, this.encre});
   final Module module;
   final Color? encre;
 
   @override
   Widget build(BuildContext context) {
+    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
+    final m = module;
+    final sections = n(m.nbSections, 'section');
+    final (Widget info, String etiquette) = switch (m.etatPreparation) {
+      EtatPreparation.genere when m.nbCartes > 0 => (
+        _Etiquette(
+          texte: '${m.nbCartes} à vérifier',
+          suite: m.nbCartesVerifiees > 0 ? 'sur ${m.nbCartesGenerees}' : null,
+          fond: CouleursStrata.orangePale,
+          encre: CouleursStrata.orangeFonce,
+        ),
+        m.nbCartesVerifiees > 0
+            ? 'Généré, $sections, ${m.nbCartes} sur ${m.nbCartesGenerees} cartes à vérifier'
+            : 'Généré, $sections, ${n(m.nbCartes, 'carte')} à vérifier',
+      ),
+      EtatPreparation.genere => (
+        _TexteGris('À valider · ${n(m.nbCartesGenerees, 'carte')}', encre: encre),
+        'Généré, $sections, toutes les cartes vérifiées, à valider',
+      ),
+      _ when m.sansCarte => (_TexteGris('Sans carte', encre: encre), 'Validé, $sections, sans carte'),
+      _ when m.etatProgression == EtatProgression.bloque => (
+        _TexteGris(n(m.nbCartes, 'carte'), encre: encre),
+        'Validé, bloqué, $sections, ${n(m.nbCartes, 'carte')}',
+      ),
+      _ when m.cartesDuJour > 0 => (
+        _Etiquette(
+          texte: '${m.cartesDuJour} à réviser aujourd’hui',
+          fond: CouleursStrata.alerteFond,
+          encre: CouleursStrata.alerteTexte,
+        ),
+        'Validé, ${_progression(m.etatProgression)}, $sections, ${n(m.cartesDuJour, 'carte')} à réviser aujourd’hui',
+      ),
+      _ => (
+        _TexteGris('À jour · ${n(m.nbCartes, 'carte')}', encre: encre),
+        'Validé, ${_progression(m.etatProgression)}, $sections, à jour, ${n(m.nbCartes, 'carte')}',
+      ),
+    };
     final style = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(fontWeight: FontWeight.w700, height: 1, color: encre ?? CouleursStrata.texte);
-    final restantes = module.nbCartes;
-    final entamee = module.nbCartesVerifiees > 0;
-    // Plus rien à vérifier : pas de pastille « 0 » (essai du 27/11).
-    final finie = module.nbCartesGenerees > 0 && restantes == 0;
-    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
-    final etiquette = finie
-        ? 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')}, toutes vérifiées'
-        : entamee
-        ? 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')}, $restantes restant à vérifier'
-        : 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')} à vérifier';
-    Widget compteur(String cle, IconData icone, int nombre) => Row(
-      key: ValueKey(cle),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icone, size: 18, color: encre ?? CouleursStrata.marine),
-        const SizedBox(width: 4),
-        Text('$nombre', style: style),
-      ],
-    );
     return Semantics(
       container: true,
       excludeSemantics: true,
       label: etiquette,
       child: Row(
         children: [
-          compteur('sections', Icons.toc, module.nbSections),
-          const SizedBox(width: 14),
-          compteur('cartes', Icons.style_outlined, module.nbCartesGenerees),
-          if (entamee && !finie) ...[
-            const SizedBox(width: 10),
-            Container(
-              key: const ValueKey('restantes'),
-              constraints: const BoxConstraints(minWidth: 24),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(color: CouleursStrata.orangePale, borderRadius: BorderRadius.circular(999)),
-              child: Text(
-                '$restantes',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.orangeFonce),
-              ),
-            ),
-          ],
+          Row(
+            key: const ValueKey('sections'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.toc, size: 18, color: encre ?? CouleursStrata.marine),
+              const SizedBox(width: 4),
+              Text('${m.nbSections}', style: style),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Flexible(child: info),
         ],
       ),
     );
   }
+
+  static String _progression(EtatProgression etat) => switch (etat) {
+    EtatProgression.bloque => 'bloqué',
+    EtatProgression.debloque => 'débloqué',
+    EtatProgression.maitrise => 'maîtrisé',
+    EtatProgression.aConsolider => 'à consolider',
+  };
+}
+
+/// Étiquette pâle de ce qu'il reste à faire, chiffre et mot (« 16 à vérifier sur 28 »).
+class _Etiquette extends StatelessWidget {
+  const _Etiquette({required this.texte, required this.fond, required this.encre, this.suite});
+  final String texte;
+  final String? suite;
+  final Color fond;
+  final Color encre;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('a-faire'),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(12)),
+    child: Text.rich(
+      TextSpan(
+        text: texte,
+        children: [
+          if (suite != null)
+            TextSpan(
+              text: ' $suite',
+              style: const TextStyle(fontWeight: FontWeight.w400),
+            ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+    ),
+  );
+}
+
+/// Rien à faire : un texte gris (« À jour · 20 cartes », « Sans carte »).
+class _TexteGris extends StatelessWidget {
+  const _TexteGris(this.texte, {this.encre});
+  final String texte;
+  final Color? encre;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    texte,
+    key: const ValueKey('a-faire'),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(fontSize: 13, color: encre ?? CouleursStrata.texteSecondaire),
+  );
+}
+
+/// Jauge de rétention d'un module validé, avec les repères des seuils de 50 % (déblocage) et 80 % (maîtrise) ;
+/// vide tant que la progression n'est pas calculée (US-17).
+class _JaugeRetention extends StatelessWidget {
+  const _JaugeRetention({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 7,
+    child: LayoutBuilder(
+      builder: (_, contraintes) => Stack(
+        children: [
+          Positioned(left: 0, right: 0, bottom: 0, height: 4, child: const ColoredBox(color: CouleursStrata.grisClair)),
+          for (final seuil in const [.5, .8])
+            Positioned(
+              left: contraintes.maxWidth * seuil,
+              bottom: 0,
+              width: 2,
+              height: 7,
+              child: const ColoredBox(color: CouleursStrata.grisMoyen),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Fenêtre « Nouveau module » : un nom, ajouté à la fin du cours (US-02 CA-1).

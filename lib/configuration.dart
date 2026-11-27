@@ -16,6 +16,10 @@ const plafondCartesDepart = 30;
 const plafondCartesMin = 5;
 const plafondCartesMax = 100;
 
+/// Série du jour (RG-25) : 20 cartes au plus, dont 10 cartes nouvelles au plus.
+const cartesParSerie = 20;
+const nouvellesParJour = 10;
+
 /// Service d'IA (DT-07) : modèles appelés pour générer les cartes, réglés par le prototype T-09.
 /// Changeables à la construction (--dart-define), sans toucher au code de la génération.
 const modeleClaude = String.fromEnvironment('STRATA_MODELE_CLAUDE', defaultValue: 'claude-opus-5-5');
