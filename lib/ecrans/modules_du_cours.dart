@@ -493,39 +493,17 @@ class LigneModule extends StatelessWidget {
                           color: CouleursStrata.danger,
                         ),
                       ),
-                    )
-                  else if (_genere)
-                    SizedBox(
-                      width: 44,
-                      child: Center(
-                        child: Icon(
-                          Icons.fact_check_outlined,
-                          key: const ValueKey('droite'),
-                          size: 28,
-                          color: encre ?? CouleursStrata.marine,
-                          semanticLabel: 'Cartes à vérifier',
-                        ),
-                      ),
-                    )
-                  else if (module.modifiable)
-                    SizedBox(
-                      width: 44,
-                      child: Center(
-                        child: Icon(
-                          Icons.edit_note,
-                          key: const ValueKey('droite'),
-                          size: 30,
-                          color: (encre ?? CouleursStrata.marine).withValues(alpha: .75),
-                        ),
-                      ),
                     ),
                   // Pas de flèche d'ouverture : toute la ligne s'ouvre (maquette de la ligne de module, version 13).
-                  SizedBox(width: module.modifiable || _genere ? 6 : 12),
+                  // À droite, seulement ce qui renseigne : la génération en cours ou son échec ; ni « en préparation »
+                  // ni « à vérifier », que la ligne dit déjà (essai du 27/11).
+                  SizedBox(width: _iconeDroite ? 6 : 12),
                 ],
               ),
             ),
             // Vérification commencée : jauge en bas de la ligne (maquette de la ligne de module, cas 6).
-            if (_genere && module.nbCartesVerifiees > 0)
+            // Vérification commencée et pas finie : une jauge pleine n'apprend rien (essai du 27/11).
+            if (_genere && module.nbCartesVerifiees > 0 && module.nbCartes > 0)
               Positioned(
                 left: 8,
                 right: 0,
@@ -546,6 +524,8 @@ class LigneModule extends StatelessWidget {
 
   /// Module généré, cartes à vérifier (maquette de la ligne de module, cas 5 et 6, US-07 CA-13).
   bool get _genere => module.etatPreparation == EtatPreparation.genere;
+
+  bool get _iconeDroite => module.modifiable && (enGeneration || (module.generationEchouee && !enVol));
 
   Widget _iconeGauche() {
     // Un module généré montre ses cartes à vérifier, pas encore sa progression (cas 5 et 6).
@@ -670,8 +650,12 @@ class _CompteursGenere extends StatelessWidget {
         ?.copyWith(fontWeight: FontWeight.w700, height: 1, color: encre ?? CouleursStrata.texte);
     final restantes = module.nbCartes;
     final entamee = module.nbCartesVerifiees > 0;
+    // Plus rien à vérifier : pas de pastille « 0 » (essai du 27/11).
+    final finie = module.nbCartesGenerees > 0 && restantes == 0;
     String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
-    final etiquette = entamee
+    final etiquette = finie
+        ? 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')}, toutes vérifiées'
+        : entamee
         ? 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')}, $restantes restant à vérifier'
         : 'Généré, ${n(module.nbSections, 'section')}, ${n(module.nbCartesGenerees, 'carte')} à vérifier';
     Widget compteur(String cle, IconData icone, int nombre) => Row(
@@ -692,7 +676,7 @@ class _CompteursGenere extends StatelessWidget {
           compteur('sections', Icons.toc, module.nbSections),
           const SizedBox(width: 14),
           compteur('cartes', Icons.style_outlined, module.nbCartesGenerees),
-          if (entamee) ...[
+          if (entamee && !finie) ...[
             const SizedBox(width: 10),
             Container(
               key: const ValueKey('restantes'),

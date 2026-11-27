@@ -1,6 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
-import '../configuration.dart';
 import '../donnees/depot_verification.dart';
 import '../theme/couleurs_strata.dart';
 import 'notification.dart';
@@ -16,7 +17,6 @@ class EcranVerification extends StatefulWidget {
     required this.nomModule,
     required this.depot,
     this.etapeAssistant,
-    this.balayage = balayageActif,
   });
 
   final int moduleId;
@@ -26,9 +26,6 @@ class EcranVerification extends StatefulWidget {
   /// Étape de l'assistant de création quand il ouvre la vérification (US-24) : jauge en tête (CA-11) ;
   /// null depuis la fiche du module.
   final int? etapeAssistant;
-
-  /// Balayage de la carte (CA-10), essayé sur le téléphone avant d'être retenu (réglage d'essai).
-  final bool balayage;
 
   @override
   State<EcranVerification> createState() => _EtatVerification();
@@ -43,6 +40,7 @@ class _EtatVerification extends State<EcranVerification> {
   List<MotifRejet> _motifs = const [];
   bool _sectionOuverte = false;
   bool _occupe = false;
+  final _cleSection = GlobalKey();
 
   /// Décalage horizontal de la carte pendant un balayage, et si le doigt la tient encore.
   double _decalage = 0;
@@ -96,7 +94,7 @@ class _EtatVerification extends State<EcranVerification> {
       () => widget.depot.accepter(carte.id),
       'Carte acceptée',
       NatureNotification.confirmation,
-      Icons.check_circle,
+      Icons.thumb_up,
     );
   }
 
@@ -136,6 +134,21 @@ class _EtatVerification extends State<EcranVerification> {
       if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
     }
     await _charger();
+  }
+
+  /// Déplier la section la fait venir en haut de l'écran, pour qu'on la lise sans chercher (essai du 27/11).
+  void _basculerSection() {
+    setState(() => _sectionOuverte = !_sectionOuverte);
+    if (!_sectionOuverte) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final contexte = _cleSection.currentContext;
+      if (contexte == null || !contexte.mounted) return;
+      Scrollable.ensureVisible(
+        contexte,
+        duration: MediaQuery.disableAnimationsOf(contexte) ? Duration.zero : const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   // ------------------------------------------------------------------------------------------ balayage
@@ -183,27 +196,39 @@ class _EtatVerification extends State<EcranVerification> {
           if (assistant != null) _JaugeAssistant(etape: assistant),
           if (avancement != null) _Compteur(avancement: avancement),
           Expanded(
-            child: switch ((avancement, carte)) {
-              (null, _) => const Center(child: CircularProgressIndicator()),
-              (final Avancement a, null) => _Fin(avancement: a),
-              (_, final CarteAVerifier c) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _balayable(
-                      _VueCarte(key: const ValueKey('carte'), carte: c, corriger: _occupe ? null : _corrigerPalier),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: switch ((avancement, carte)) {
+                    (null, _) => const Center(child: CircularProgressIndicator()),
+                    (final Avancement a, null) => _Fin(avancement: a),
+                    (_, final CarteAVerifier c) => SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _balayable(
+                            _VueCarte(
+                              key: const ValueKey('carte'),
+                              carte: c,
+                              corriger: _occupe ? null : _corrigerPalier,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _VueSection(
+                            key: _cleSection,
+                            section: c.section,
+                            ouverte: _sectionOuverte,
+                            basculer: _basculerSection,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    _VueSection(
-                      section: c.section,
-                      ouverte: _sectionOuverte,
-                      basculer: () => setState(() => _sectionOuverte = !_sectionOuverte),
-                    ),
-                  ],
+                  },
                 ),
-              ),
-            },
+                if (_signe() case final signe?) Center(child: IgnorePointer(child: signe)),
+              ],
+            ),
           ),
         ],
       ),
@@ -212,14 +237,8 @@ class _EtatVerification extends State<EcranVerification> {
   }
 
   Widget _balayable(Widget carte) {
-    if (!widget.balayage) return carte;
     final largeur = MediaQuery.sizeOf(context).width;
     final sansAnimation = MediaQuery.disableAnimationsOf(context);
-    final repere = _decalage > 8
-        ? const _Repere(accepter: true)
-        : _decalage < -8
-        ? const _Repere(accepter: false)
-        : null;
     return GestureDetector(
       onHorizontalDragUpdate: _occupe ? null : _glisser,
       onHorizontalDragEnd: _occupe ? null : _lacher,
@@ -228,15 +247,19 @@ class _EtatVerification extends State<EcranVerification> {
         curve: Curves.easeOut,
         transformAlignment: const Alignment(0, 1.4),
         transform: Matrix4.translationValues(_decalage, 0, 0)..rotateZ(_decalage / largeur * 0.25),
-        child: Stack(
-          children: [
-            carte,
-            if (repere != null)
-              Positioned(top: 14, left: repere.accepter ? 14 : null, right: repere.accepter ? null : 14, child: repere),
-          ],
-        ),
+        child: carte,
       ),
     );
+  }
+
+  /// Le signe du balayage, au centre de l'écran (CA-10, essai du 27/11) : rien avant un centimètre, pour éviter
+  /// les faux signes en faisant défiler ; puis il se précise, et il est net quand lâcher la carte décide.
+  Widget? _signe() {
+    final distance = _decalage.abs();
+    if (!_tenue || distance <= unCentimetre) return null;
+    final seuil = MediaQuery.sizeOf(context).width / 3;
+    final nettete = ((distance - unCentimetre) / (seuil - unCentimetre)).clamp(.25, 1.0);
+    return SigneBalayage(accepter: _decalage > 0, nettete: nettete);
   }
 
   Widget _barre() => DecoratedBox(
@@ -264,7 +287,7 @@ class _EtatVerification extends State<EcranVerification> {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _occupe ? null : _accepter,
-                icon: const Icon(Icons.check),
+                icon: const Icon(Icons.thumb_up),
                 label: const Text('Accepter'),
               ),
             ),
@@ -364,7 +387,7 @@ const _paliers = {
   'expert': (Icons.signal_cellular_alt, 'Expert', 'Raisonner sur un cas, repérer un piège.'),
 };
 
-/// La carte en entier (CA-1) : type, palier et « Corriger », question, réponse ou propositions, éclaircissement.
+/// La carte en entier (CA-1) : type, palier et « Corriger » (crayon), question, réponse ou propositions, éclaircissement.
 class _VueCarte extends StatelessWidget {
   const _VueCarte({super.key, required this.carte, required this.corriger});
   final CarteAVerifier carte;
@@ -387,36 +410,46 @@ class _VueCarte extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            // « Corriger » : icône seule, fixée à droite (essai du 27/11 : le bouton avec son libellé passait à la
+            // ligne) ; exception à la charte des boutons, comme les cadres de réglages.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _Etiquette(
-                  icone: carte.qcm ? Icons.checklist : Icons.short_text,
-                  libelle: carte.qcm ? 'QCM' : 'Question ouverte',
-                  fond: CouleursStrata.etatGris,
-                ),
-                Semantics(
-                  label: 'Palier : $palier${carte.palierCorrige != null ? ', corrigé' : ''}',
-                  excludeSemantics: true,
-                  child: _Etiquette(
-                    icone: iconePalier,
-                    libelle: palier,
-                    fond: CouleursStrata.etatBleu,
-                    note: carte.palierCorrige != null ? 'corrigé' : null,
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _Etiquette(
+                        icone: carte.qcm ? Icons.checklist : Icons.short_text,
+                        libelle: carte.qcm ? 'QCM' : 'Question ouverte',
+                        fond: CouleursStrata.etatGris,
+                      ),
+                      Semantics(
+                        label: 'Palier : $palier${carte.palierCorrige != null ? ', corrigé' : ''}',
+                        excludeSemantics: true,
+                        child: _Etiquette(
+                          icone: iconePalier,
+                          libelle: palier,
+                          fond: CouleursStrata.etatBleu,
+                          note: carte.palierCorrige != null ? 'corrigé' : null,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    // 40 dp visibles, 48 au toucher (zone élargie par Material).
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    tapTargetSize: MaterialTapTargetSize.padded,
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  key: const ValueKey('corriger'),
+                  tooltip: 'Corriger le palier',
+                  style: IconButton.styleFrom(
+                    backgroundColor: CouleursStrata.marine,
+                    foregroundColor: CouleursStrata.blanc,
+                    minimumSize: const Size(48, 48),
                   ),
                   onPressed: corriger,
-                  icon: const Icon(Icons.tune, size: 20),
-                  label: Semantics(label: 'Corriger le palier', excludeSemantics: true, child: const Text('Corriger')),
+                  icon: const Icon(Icons.edit),
                 ),
               ],
             ),
@@ -586,7 +619,7 @@ class _BlocCode extends StatelessWidget {
 
 /// La section d'origine, repliée sous la carte ; elle se déplie sur place (CA-12, EF-06).
 class _VueSection extends StatelessWidget {
-  const _VueSection({required this.section, required this.ouverte, required this.basculer});
+  const _VueSection({super.key, required this.section, required this.ouverte, required this.basculer});
   final SectionOrigine section;
   final bool ouverte;
   final VoidCallback basculer;
@@ -853,46 +886,44 @@ class _VoletPaliers extends StatelessWidget {
 
 // ------------------------------------------------------------------------------------- balayage, fin
 
-/// Repère qui dit ce que va faire le balayage (CA-10) : une icône et un mot.
-class _Repere extends StatelessWidget {
-  const _Repere({required this.accepter});
+/// Un centimètre à l'écran, en dp (160 dp par pouce) : en deçà, un balayage ne montre rien.
+const unCentimetre = 160 / 2.54;
+
+/// Signe du balayage (CA-10) : un gros pouce vert pour accepter, une grosse croix rouge pour rejeter, sur un disque
+/// blanc qui le détache du texte de la carte. Purement visuel : la décision est annoncée par le bandeau.
+class SigneBalayage extends StatelessWidget {
+  const SigneBalayage({super.key, required this.accepter, required this.nettete});
   final bool accepter;
 
+  /// De 0,25 (le geste commence) à 1 (lâcher la carte décide).
+  final double nettete;
+
   @override
-  Widget build(BuildContext context) => Transform.rotate(
-    angle: accepter ? -0.1 : 0.1,
-    child: Container(
-      height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: accepter ? CouleursStrata.vertVif : CouleursStrata.danger,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: accepter ? CouleursStrata.vertFonce : CouleursStrata.dangerFonce, width: 2),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            accepter ? Icons.check : Icons.close,
-            size: 20,
-            color: accepter ? CouleursStrata.marine : CouleursStrata.blanc,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            accepter ? 'Accepter' : 'Rejeter',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-              color: accepter ? CouleursStrata.marine : CouleursStrata.blanc,
+  Widget build(BuildContext context) {
+    final couleur = accepter ? CouleursStrata.vertFonce : CouleursStrata.danger;
+    return ExcludeSemantics(
+      child: Opacity(
+        opacity: nettete,
+        child: Transform.scale(
+          scale: .8 + .2 * nettete,
+          child: Container(
+            width: 132,
+            height: 132,
+            decoration: BoxDecoration(
+              color: CouleursStrata.blanc.withValues(alpha: .92),
+              shape: BoxShape.circle,
+              border: Border.all(color: couleur, width: 4),
+              boxShadow: [BoxShadow(color: CouleursStrata.marine.withValues(alpha: .25), blurRadius: 16)],
             ),
+            child: Icon(accepter ? Icons.thumb_up : Icons.close, size: 76, color: couleur),
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// Toutes les cartes sont vérifiées : les nombres. Le récapitulatif et « Valider » viendront avec US-10.
+/// Toutes les cartes sont vérifiées : un feu d'artifice (essai du 27/11), puis les nombres. Le récapitulatif et « Valider » viendront avec US-10.
 class _Fin extends StatelessWidget {
   const _Fin({required this.avancement});
   final Avancement avancement;
@@ -907,7 +938,7 @@ class _Fin extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.task_alt, size: 48, color: CouleursStrata.vertFonce),
+            const FeuArtifice(),
             const SizedBox(height: 12),
             Text(
               'Toutes les cartes sont vérifiées',
@@ -926,4 +957,98 @@ class _Fin extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Un feu d'artifice simple, joué une fois (1,6 s) : trois gerbes aux couleurs de Strata. Si le téléphone demande
+/// de réduire les animations, seule l'icône de fête est montrée (accessibilité).
+class FeuArtifice extends StatefulWidget {
+  const FeuArtifice({super.key});
+
+  @override
+  State<FeuArtifice> createState() => _EtatFeuArtifice();
+}
+
+class _EtatFeuArtifice extends State<FeuArtifice> with SingleTickerProviderStateMixin {
+  late final _temps = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.disableAnimationsOf(context) && !_temps.isAnimating && _temps.value == 0) _temps.forward();
+  }
+
+  @override
+  void dispose() {
+    _temps.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return const Icon(Icons.celebration, key: ValueKey('feu-fixe'), size: 56, color: CouleursStrata.ambre);
+    }
+    return ExcludeSemantics(
+      child: SizedBox(
+        key: const ValueKey('feu-artifice'),
+        width: 200,
+        height: 130,
+        child: AnimatedBuilder(
+          animation: _temps,
+          // Les gerbes, puis l'icône de fête qui reste une fois le feu éteint.
+          builder: (_, _) => CustomPaint(
+            painter: _Gerbes(_temps.value),
+            child: Center(
+              child: Opacity(
+                opacity: ((_temps.value - .55) / .45).clamp(0.0, 1.0),
+                child: const Icon(Icons.celebration, size: 56, color: CouleursStrata.ambre),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Gerbes extends CustomPainter {
+  _Gerbes(this.t);
+
+  /// Avancement de l'animation, de 0 à 1.
+  final double t;
+
+  /// (centre relatif, départ, couleur) de chaque gerbe.
+  static const _gerbes = [
+    (Offset(.5, .42), 0.0, CouleursStrata.ambre),
+    (Offset(.24, .55), .18, CouleursStrata.vertVif),
+    (Offset(.76, .5), .32, CouleursStrata.orange),
+  ];
+  static const _eclats = 16;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (centre, depart, couleur) in _gerbes) {
+      // Chaque gerbe dure 60 % de l'animation, à partir de son départ.
+      final u = ((t - depart) / .6).clamp(0.0, 1.0);
+      if (u == 0 || u == 1) continue;
+      final origine = Offset(centre.dx * size.width, centre.dy * size.height);
+      final rayon = size.height * .42 * Curves.easeOut.transform(u);
+      final peinture = Paint()
+        ..color = couleur.withValues(alpha: 1 - u)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 3;
+      for (var i = 0; i < _eclats; i++) {
+        final angle = 2 * math.pi * i / _eclats;
+        final direction = Offset(math.cos(angle), math.sin(angle));
+        // La gravité fait retomber les éclats en fin de course.
+        final chute = Offset(0, 18 * u * u);
+        final bout = origine + direction * rayon + chute;
+        final queue = origine + direction * rayon * .7 + chute * .7;
+        canvas.drawLine(queue, bout, peinture);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Gerbes ancien) => ancien.t != t;
 }

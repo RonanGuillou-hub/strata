@@ -267,7 +267,7 @@ void main() {
     }
   }
 
-  testWidgets('US-03 CA-18 : la ligne d’un module en préparation compte ressources et sections, icône edit_note', (
+  testWidgets('US-03 CA-18 : la ligne d’un module en préparation compte ressources et sections, sans icône à droite', (
     tester,
   ) async {
     await creer(['Vide', 'Rempli', 'Généré']);
@@ -300,9 +300,8 @@ void main() {
     expect(compteur('Vide', 'ressources').style?.color, CouleursStrata.danger);
     expect(compteur('Vide', 'sections').data, '0');
 
-    final droite = tester.widget<Icon>(dansLigne('Rempli', find.byKey(const ValueKey('droite'))));
-    expect(droite.icon, Icons.edit_note);
-    expect(droite.color, CouleursStrata.marine.withValues(alpha: .75));
+    // Essai du 27/11 : l'icône « en préparation » n'apprenait rien, la ligne le dit déjà.
+    expect(dansLigne('Rempli', find.byKey(const ValueKey('droite'))), findsNothing);
     expect(dansLigne('Rempli', find.byIcon(Icons.chevron_right)), findsNothing, reason: 'pas de flèche (version 13)');
 
     expect(
@@ -370,8 +369,12 @@ void main() {
       'une pastille des cartes restantes et une jauge', (tester) async {
     final neuf = await creerModuleGenere(base, python, 'Neuf');
     final entame = await creerModuleGenere(base, python, 'Entamé');
+    final fini = await creerModuleGenere(base, python, 'Fini');
     final verification = DepotVerification(base);
     await verification.accepter((await verification.prochaine(entame))!.id);
+    for (var i = 0; i < 3; i++) {
+      await verification.accepter((await verification.prochaine(fini))!.id);
+    }
     expect(neuf, isNot(entame));
     await ouvrirPython(tester);
 
@@ -387,8 +390,7 @@ void main() {
       expect(iconeCompteur(nom, 'sections').icon, Icons.toc);
       expect(compteur(nom, 'cartes').data, '3');
       expect(iconeCompteur(nom, 'cartes').icon, Icons.style_outlined);
-      final droite = tester.widget<Icon>(dansLigne(nom, find.byKey(const ValueKey('droite'))));
-      expect(droite.icon, Icons.fact_check_outlined);
+      expect(dansLigne(nom, find.byKey(const ValueKey('droite'))), findsNothing, reason: 'pas d’icône à droite');
       expect(dansLigne(nom, find.byKey(const ValueKey('etat'))), findsNothing, reason: 'ni poignée ni progression');
     }
 
@@ -412,5 +414,10 @@ void main() {
 
     expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes à vérifier'), findsOneWidget);
     expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, 2 restant à vérifier'), findsOneWidget);
+
+    // Tout vérifié : ni pastille « 0 » ni jauge pleine (essai du 27/11) ; le lecteur d'écran le dit.
+    expect(dansLigne('Fini', find.byKey(const ValueKey('restantes'))), findsNothing);
+    expect(dansLigne('Fini', find.byKey(const ValueKey('jauge'))), findsNothing);
+    expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, toutes vérifiées'), findsOneWidget);
   });
 }

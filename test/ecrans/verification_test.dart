@@ -9,7 +9,6 @@ import 'package:strata/donnees/depot_ressources.dart';
 import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/verification.dart';
-import 'package:strata/theme/couleurs_strata.dart';
 import 'package:strata/theme/theme_strata.dart';
 
 import '../aides/ecrans.dart';
@@ -30,20 +29,14 @@ void main() {
   });
   tearDown(() => base.close());
 
-  Future<void> ouvrir(WidgetTester tester, {int? etape, bool balayage = false}) async {
+  Future<void> ouvrir(WidgetTester tester, {int? etape}) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         theme: themeStrata(),
-        home: EcranVerification(
-          moduleId: module,
-          nomModule: 'Preprocessing',
-          depot: depot,
-          etapeAssistant: etape,
-          balayage: balayage,
-        ),
+        home: EcranVerification(moduleId: module, nomModule: 'Preprocessing', depot: depot, etapeAssistant: etape),
       ),
     );
     await attendreBase(tester);
@@ -159,7 +152,19 @@ void main() {
 
   testWidgets('US-07 CA-8 : « Corriger » ouvre les paliers ; le palier choisi est enregistré à part', (tester) async {
     await ouvrir(tester);
-    await tester.tap(bouton('Corriger'));
+    // Icône seule (crayon) marine, fixée à droite sur la ligne du type et du palier (essai du 27/11).
+    final corriger = find.byTooltip('Corriger le palier');
+    expect(find.descendant(of: corriger, matching: find.byIcon(Icons.edit)), findsOneWidget);
+    expect(
+      tester.getBottomLeft(corriger).dy,
+      lessThan(tester.getTopLeft(find.text(qcm)).dy),
+      reason: 'sur la ligne du type',
+    );
+    expect(
+      tester.getTopRight(corriger).dx,
+      closeTo(tester.getTopRight(find.byKey(const ValueKey('carte'))).dx - 16, 1),
+    );
+    await tester.tap(corriger);
     await tester.pumpAndSettle();
     expect(find.text('Corriger le palier'), findsOneWidget);
     expect(find.text('Proposé'), findsOneWidget);
@@ -202,7 +207,7 @@ void main() {
   });
 
   testWidgets('US-07 CA-10 : balayer vers la droite accepte ; en deçà du seuil, la carte revient', (tester) async {
-    await ouvrir(tester, balayage: true);
+    await ouvrir(tester);
     final carte = find.byKey(const ValueKey('carte'));
     final largeur = tester.getSize(find.byType(Scaffold)).width;
 
@@ -217,7 +222,7 @@ void main() {
   });
 
   testWidgets('US-07 CA-10 : balayer vers la gauche ouvre les motifs ; les fermer ramène la carte', (tester) async {
-    await ouvrir(tester, balayage: true);
+    await ouvrir(tester);
     final largeur = tester.getSize(find.byType(Scaffold)).width;
     await tester.drag(find.byKey(const ValueKey('carte')), Offset(-largeur / 2, 0));
     await tester.pumpAndSettle();
@@ -226,14 +231,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(await decision(qcm), 'a_verifier');
     expect(find.text(qcm), findsOneWidget);
-  });
-
-  testWidgets('US-07 CA-10 : sans le réglage d’essai, balayer ne décide rien', (tester) async {
-    await ouvrir(tester);
-    final largeur = tester.getSize(find.byType(Scaffold)).width;
-    await tester.drag(find.byKey(const ValueKey('carte')), Offset(largeur / 2, 0));
-    await tester.pumpAndSettle();
-    expect(await decision(qcm), 'a_verifier');
   });
 
   testWidgets('US-07 CA-11 : ouverte par l’assistant, la jauge « Étape 4 sur 4 » ; depuis la fiche, aucune', (
@@ -262,9 +259,66 @@ void main() {
       expect(find.text('3 cartes : 2 acceptées, 1 rejetée'), findsOneWidget);
       expect(bouton('Accepter'), findsNothing);
       expect(bouton('Rejeter'), findsNothing);
-      expect(tester.widget<Icon>(find.byIcon(Icons.task_alt)).color, CouleursStrata.vertFonce);
+      expect(find.byKey(const ValueKey('feu-artifice')), findsOneWidget);
     },
   );
+
+  testWidgets('US-07 CA-4 : si le téléphone réduit les animations, une icône fixe remplace le feu d’artifice', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    for (var i = 0; i < 3; i++) {
+      await depot.accepter((await depot.prochaine(module))!.id);
+    }
+    await ouvrir(tester);
+    expect(find.byKey(const ValueKey('feu-artifice')), findsNothing);
+    expect(find.byKey(const ValueKey('feu-fixe')), findsOneWidget);
+  });
+
+  testWidgets('US-07 CA-12 : déplier la section la fait venir en haut de l’écran', (tester) async {
+    // Une longue section, comme celle d'un vrai cours.
+    await base.rawUpdate(
+      'UPDATE section SET contenu = ? WHERE section_id = (SELECT section_id FROM carte WHERE question = ?)',
+      ['Before doing any preprocessing…\n${'Une ligne du cours.\n' * 60}', qcm],
+    );
+    await ouvrir(tester);
+    final section = find.text('Section d’origine');
+    final hautVisible = tester.getBottomLeft(find.text('0 carte vérifiée sur 3')).dy;
+    expect(tester.getTopLeft(section).dy - hautVisible, greaterThan(200), reason: 'repliée, sous la carte');
+    await tester.tap(section);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Before doing any preprocessing…'), findsOneWidget);
+    expect(tester.getTopLeft(section).dy - hautVisible, lessThan(60));
+  });
+
+  testWidgets('US-07 CA-10 : le signe du balayage paraît au-delà d’un centimètre : pouce à droite, croix à gauche', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    final signe = find.byType(SigneBalayage);
+    final geste = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('carte'))));
+    await geste.moveBy(const Offset(20, 0));
+    await geste.moveBy(const Offset(unCentimetre - 30, 0));
+    await tester.pump();
+    expect(signe, findsNothing, reason: 'moins d’un centimètre');
+
+    await geste.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(find.descendant(of: signe, matching: find.byIcon(Icons.thumb_up)), findsOneWidget);
+    final centre = tester.getCenter(signe);
+    final ecran = tester.getSize(find.byType(Scaffold));
+    expect(centre.dx, closeTo(ecran.width / 2, 2), reason: 'au centre');
+
+    await geste.moveBy(const Offset(-2 * unCentimetre - 60, 0));
+    await tester.pump();
+    expect(find.descendant(of: signe, matching: find.byIcon(Icons.close)), findsOneWidget);
+    await geste.moveBy(const Offset(unCentimetre + 30, 0));
+    await geste.up();
+    await tester.pumpAndSettle();
+    expect(signe, findsNothing);
+    expect(await decision(qcm), 'a_verifier', reason: 'lâchée près du départ, la carte revient');
+  });
 
   testWidgets(
     'US-07 CA-6 : « Vérifier » de la fiche ouvre la vérification ; au retour, la fiche compte les cartes vérifiées',
