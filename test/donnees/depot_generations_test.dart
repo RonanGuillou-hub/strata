@@ -111,6 +111,36 @@ void main() {
     expect(cartes[1]['eclaircissement'], 'Parce que.');
   });
 
+  test('US-05 CA-12 : généré, le module passe après les modules figés, devant ceux en préparation, et prend '
+      'le déblocage s’il devient premier', () async {
+    final modules = DepotModules(base);
+    final coursId =
+        (await base.query('module', where: 'module_id = ?', whereArgs: [module])).single['cours_id']! as int;
+    final avant = await modules.creer(coursId: coursId, nom: 'Avant');
+    final dernier = await modules.creer(coursId: coursId, nom: 'Dernier');
+    // Preprocessing (en préparation) est premier ; on génère « Dernier », troisième.
+    await DepotRessources(base).ajouter(dernier.id, lue('C.pdf', 1));
+    final sections = await depot.sections(dernier.id);
+    final id = await depot.commencer(moduleId: dernier.id, serviceIa: 'claude-opus-5-5');
+    await depot.terminer(id, cartes: [carte(sections.first)], serviceIa: 'claude-opus-5-5');
+
+    var liste = await modules.lister(coursId);
+    expect([for (final m in liste) m.nom], ['Dernier', 'Preprocessing', 'Avant']);
+    expect([for (final m in liste) m.rang], [1, 2, 3]);
+    expect(
+      [for (final m in liste) m.etatProgression],
+      [EtatProgression.debloque, EtatProgression.bloque, EtatProgression.bloque],
+    );
+
+    // Un second module généré se range à la suite du premier, pas devant.
+    await DepotRessources(base).ajouter(avant.id, lue('D.pdf', 1));
+    final id2 = await depot.commencer(moduleId: avant.id, serviceIa: 'claude-opus-5-5');
+    await depot.terminer(id2, cartes: [carte((await depot.sections(avant.id)).first)], serviceIa: 'claude-opus-5-5');
+    liste = await modules.lister(coursId);
+    expect([for (final m in liste) m.nom], ['Dernier', 'Avant', 'Preprocessing']);
+    expect(liste.first.etatProgression, EtatProgression.debloque);
+  });
+
   test('US-05 CA-10 : une génération arrêtée ou échouée n’a aucune carte, et le module reste en préparation', () async {
     for (final issue in [IssueGeneration.interrompue, IssueGeneration.echouee]) {
       final id = await depot.commencer(moduleId: module, serviceIa: 'claude-opus-5-5');
