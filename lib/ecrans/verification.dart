@@ -172,6 +172,51 @@ class _EtatVerification extends State<EcranVerification> {
     });
   }
 
+  /// « Valider » (US-10 CA-3) : une fenêtre prévient que les décisions deviendront définitives ; confirmée, la
+  /// validation est enregistrée et l'écran se ferme en rendant le nombre de cartes actives à la fiche (CA-7).
+  Future<void> _valider() async {
+    final acceptees = _avancement!.acceptees;
+    final cartes = acceptees == 0
+        ? 'Aucune carte n’est acceptée : le module sera « sans carte » et ne bloquera pas le suivant.'
+        : '${acceptees > 1 ? '$acceptees cartes acceptées entreront' : '1 carte acceptée entrera'} en révision.';
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (contexte) => AlertDialog(
+        title: const Text('Valider le module ?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Les décisions deviendront définitives.'),
+            const SizedBox(height: 12),
+            Text(cartes, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+          ],
+        ),
+        actions: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(false),
+            icon: const Icon(Icons.close),
+            label: const Text('Annuler'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(true),
+            icon: const Icon(Icons.verified),
+            label: const Text('Valider'),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true || !mounted) return;
+    setState(() => _occupe = true);
+    try {
+      final actives = await widget.depot.valider(widget.moduleId);
+      if (mounted) Navigator.of(context).pop(actives);
+    } on DecisionImpossible catch (refus) {
+      if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
+      await _charger();
+    }
+  }
+
   // ------------------------------------------------------------------------------------------ balayage
 
   void _glisser(DragUpdateDetails d) => setState(() {
@@ -276,7 +321,11 @@ class _EtatVerification extends State<EcranVerification> {
           ),
         ],
       ),
-      bottomNavigationBar: carte == null ? null : _barre(),
+      bottomNavigationBar: carte != null
+          ? _barre()
+          : (avancement?.terminee ?? false)
+          ? _BarreValider(valider: _occupe ? null : _valider)
+          : null,
     );
   }
 
@@ -967,7 +1016,35 @@ class SigneBalayage extends StatelessWidget {
   }
 }
 
-/// Toutes les cartes sont vérifiées : un feu d'artifice (essai du 27/11), puis les nombres. Le récapitulatif et « Valider » viendront avec US-10.
+/// « Valider », fixé en bas comme les boutons de décision (maquette de l'écran Vérification, A10 ; US-10 CA-1).
+class _BarreValider extends StatelessWidget {
+  const _BarreValider({required this.valider});
+  final VoidCallback? valider;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    key: const ValueKey('barre-valider'),
+    decoration: const BoxDecoration(
+      color: CouleursStrata.blanc,
+      border: Border(top: BorderSide(color: CouleursStrata.filet)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: valider,
+          icon: const Icon(Icons.verified),
+          label: const Text('Valider'),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Toutes les cartes sont vérifiées : un feu d'artifice (essai du 27/11), le récapitulatif (US-10 CA-1) et ce
+/// que fera la validation. Le récapitulatif et « Valider » viendront avec US-10.
 class _Fin extends StatelessWidget {
   const _Fin({required this.avancement});
   final Avancement avancement;
@@ -995,6 +1072,15 @@ class _Fin extends StatelessWidget {
               '${n(avancement.rejetees, 'rejetée')}',
               textAlign: TextAlign.center,
               style: textes.bodyLarge,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              avancement.acceptees == 0
+                  ? 'Aucune carte acceptée : validé, le module portera la mention « sans carte » et ne bloquera pas '
+                        'le suivant.'
+                  : 'Valider le module rend les décisions définitives et fait entrer les cartes acceptées en révision.',
+              textAlign: TextAlign.center,
+              style: textes.bodyMedium?.copyWith(color: CouleursStrata.texte),
             ),
           ],
         ),

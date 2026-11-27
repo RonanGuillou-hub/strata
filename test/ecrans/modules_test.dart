@@ -420,4 +420,20 @@ void main() {
     expect(dansLigne('Fini', find.byKey(const ValueKey('jauge'))), findsNothing);
     expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, toutes vérifiées'), findsOneWidget);
   });
+
+  testWidgets('US-10 CA-5 : la ligne d’un module validé sans carte le dit, sans cadenas ni coupe', (tester) async {
+    final sans = await creerModuleGenere(base, python, 'Rejeté');
+    final verification = DepotVerification(base);
+    for (var c = await verification.prochaine(sans); c != null; c = await verification.prochaine(sans)) {
+      await verification.rejeter(c.id, 'fausse');
+    }
+    await verification.valider(sans);
+    await ouvrirPython(tester);
+    expect(dansLigne('Rejeté', find.text('Sans carte')), findsOneWidget);
+    expect(dansLigne('Rejeté', find.byKey(const ValueKey('etat'))), findsNothing);
+    expect(
+      tester.widget<Container>(dansLigne('Rejeté', find.byKey(const ValueKey('bande')))).color,
+      CouleursStrata.vertVif,
+    );
+  });
 }

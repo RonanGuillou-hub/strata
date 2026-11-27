@@ -369,6 +369,8 @@ class _CarteEnVol extends StatelessWidget {
 
 /// Texte sous le nom d'un module : son nombre de cartes, ou rien s'il n'en a pas.
 String? texteCartes(Module module) {
+  // Module validé dont toutes les cartes sont rejetées (US-10 CA-5, RG-23).
+  if (module.sansCarte) return 'Sans carte';
   final n = module.nbCartes;
   if (n == 0) return null;
   final cartes = n == 1 ? '1 carte' : '$n cartes';
@@ -530,6 +532,8 @@ class LigneModule extends StatelessWidget {
   Widget _iconeGauche() {
     // Un module généré montre ses cartes à vérifier, pas encore sa progression (cas 5 et 6).
     if (_genere) return const SizedBox(width: 2);
+    // Un module sans carte n'a pas de progression : ni cadenas ni coupe, la mention « Sans carte » suffit (RG-23).
+    if (module.sansCarte) return const SizedBox(width: 2);
     // Pendant la génération, le module ne se déplace pas : pas de poignée.
     if (module.modifiable && enGeneration) return const SizedBox(width: 2);
     if (module.modifiable) {

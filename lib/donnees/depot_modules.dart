@@ -75,7 +75,7 @@ class Module {
   bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
 
   /// Module validé dont toutes les cartes ont été rejetées (US-10 CA-5, RG-23) : il ne bloque pas le suivant.
-  bool get sansCarte => etatPreparation == EtatPreparation.valide && nbCartes == 0;
+  bool get sansCarte => etatPreparation == EtatPreparation.valide && nbCartes == 0 && nbCartesGenerees > 0;
 
   /// Fiabilité des cartes d'un module validé (US-10 CA-4, RG-22) : acceptées sur vérifiées ; null sinon.
   Fiabilite? get fiabilite => etatPreparation == EtatPreparation.valide && nbCartesGenerees > 0
@@ -279,8 +279,9 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
   final liste = await txn.rawQuery(
     '''
     SELECT module_id, etat_progression,
-      etat_preparation = 'valide' AND NOT EXISTS
-        (SELECT 1 FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee') AS sans_carte
+      etat_preparation = 'valide' AND EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id)
+        AND NOT EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee')
+        AS sans_carte
     FROM module m WHERE cours_id = ? AND archive = 0 ORDER BY rang''',
     [coursId],
   );
