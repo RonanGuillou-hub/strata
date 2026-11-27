@@ -141,6 +141,32 @@ void main() {
       expect(const LineSplitter().convert(contenu).first, 'Each round keeps a weight Dt(i) for each observation.');
     });
 
+    test('US-03 CA-3 : une lettre mathématique abîmée par l’extraction est rétablie, un reste illisible retiré', () {
+      expect(texteLisible('multiplied by \uD835\u0C52 +α'), 'multiplied by 𝑒 +α');
+      expect(texteLisible('constant \uD835\u0C4D so'), 'constant 𝑍 so');
+      expect(texteLisible('intact 𝑒 📚'), 'intact 𝑒 📚');
+      expect(texteLisible('orphelin \uD835a \uDC52 \uFFFD fin'), 'orphelin a   fin');
+    });
+
+    test('US-03 CA-3 : une fraction écrite sur deux niveaux se lit « 1/4 »', () {
+      final doc = PdfDocument();
+      final page = doc.pages.add();
+      final police = PdfStandardFont(PdfFontFamily.helvetica, 11);
+      final petite = PdfStandardFont(PdfFontFamily.helvetica, 8);
+      const debut = 'Four observations start with weights =';
+      page.graphics.drawString(debut, police, bounds: const Rect.fromLTWH(0, 10, 400, 20));
+      final x = police.measureString(debut).width + 4;
+      page.graphics.drawString('1', petite, bounds: Rect.fromLTWH(x, 5, 20, 12));
+      page.graphics.drawString('4', petite, bounds: Rect.fromLTWH(x, 15, 20, 12));
+      for (var i = 2; i <= 4; i++) {
+        page.graphics.drawString(corps, police, bounds: Rect.fromLTWH(0, 20.0 * i, 500, 20));
+      }
+      final pdf = Uint8List.fromList(doc.saveSync());
+      doc.dispose();
+      final contenu = lireRessource(codeType: 'pdf', nomFichier: 'b.pdf', octets: pdf).sections.single.contenu;
+      expect(const LineSplitter().convert(contenu).first, 'Four observations start with weights = 1/4');
+    });
+
     test('US-03 CA-7 : un PDF sans texte exploitable est refusé, avec un conseil', () {
       final pdf = fabriquerPdf([('Page 1', 9, false), ('', 0, false), ('Page 2', 9, false)]);
       expect(
@@ -248,6 +274,9 @@ void main() {
       // Les espaces autour des symboles suivent les mesures de la police mathématique : on n'exige que la même ligne.
       expect(section.contenu, matches(RegExp(r'weight 𝐷 ?𝑡 ?\(𝑖 ?\) for each observation')));
       expect(lue.contenu, isNot(contains('\uFFFD')));
+      expect(lue.contenu, contains('multiplied by 𝑒'));
+      expect(lue.contenu, contains('= 1/4'));
+      expect(RegExp(r'[\u0C00-\u0FFF]').hasMatch(lue.contenu), isFalse, reason: 'plus de lettre abîmée');
       expect(const LineSplitter().convert(lue.contenu).where((l) => l.trim() == '𝑡'), isEmpty);
     }, skip: !present || !File('import/xgboost-boosting.pdf').existsSync());
 

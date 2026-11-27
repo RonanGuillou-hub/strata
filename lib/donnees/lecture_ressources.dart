@@ -165,14 +165,26 @@ List<_Ligne> _lireLignes(PdfDocument doc) {
 
   final lignes = <_Ligne>[];
   for (final (page, bande, mots0) in groupes) {
-    final mots = [...mots0]..sort((a, b) => a.bounds.left.compareTo(b.bounds.left));
+    // De gauche à droite ; à même position, de haut en bas (le numérateur d'une fraction avant son dénominateur).
+    final mots = [...mots0]
+      ..sort((a, b) {
+        final gauche = a.bounds.left.compareTo(b.bounds.left);
+        return (a.bounds.left - b.bounds.left).abs() > 1 ? gauche : a.bounds.top.compareTo(b.bounds.top);
+      });
     final texte = StringBuffer(mots.first.text.trim());
     for (var i = 1; i < mots.length; i++) {
-      final ecart = mots[i].bounds.left - mots[i - 1].bounds.right;
-      if (ecart > 0.2 * mots[i].fontSize) texte.write(' ');
+      final (avant, mot) = (mots[i - 1].bounds, mots[i].bounds);
+      // Deux mots l'un sous l'autre, qui se recouvrent en largeur : une fraction (« 1/4 » et non « 14 »).
+      final superposes =
+          mot.left < avant.right - 1 && (mot.top - avant.top).abs() > .5 * math.min(mot.height, avant.height);
+      if (superposes) {
+        texte.write('/');
+      } else if (mot.left - avant.right > 0.2 * mots[i].fontSize) {
+        texte.write(' ');
+      }
       texte.write(mots[i].text.trim());
     }
-    final propre = texte.toString().replaceAll('\uFFFD', '').trim();
+    final propre = texteLisible(texte.toString()).trim();
     if (propre.isEmpty) continue;
     bool motGras(TextWord m) => m.fontStyle.contains(PdfFontStyle.bold) || m.fontName.toLowerCase().contains('bold');
     final lettres = mots.where((m) => RegExp(r'[A-Za-zÀ-ÿ0-9]').hasMatch(m.text)).toList();
@@ -186,6 +198,29 @@ List<_Ligne> _lireLignes(PdfDocument doc) {
     return a.gauche.compareTo(b.gauche);
   });
   return lignes;
+}
+
+/// Répare le texte qu'extrait la bibliothèque PDF (règle 7) : elle abîme les lettres mathématiques (𝑒, 𝑦, 𝑍…),
+/// écrites en deux unités de code, en perdant le haut de la seconde (« \uD835\u0C52 » au lieu de « \uD835\uDC52 ») ;
+/// on la rétablit. Les unités orphelines qui restent et les caractères « \uFFFD » sont retirés.
+String texteLisible(String brut) {
+  final unites = brut.codeUnits;
+  final sortie = <int>[];
+  for (var i = 0; i < unites.length; i++) {
+    final u = unites[i];
+    if (u >= 0xD800 && u <= 0xDBFF) {
+      final suivante = i + 1 < unites.length ? unites[i + 1] : -1;
+      final reparee = suivante >= 0xDC00 && suivante <= 0xDFFF ? suivante : suivante | 0xD000;
+      if (suivante >= 0 && reparee >= 0xDC00 && reparee <= 0xDFFF) {
+        sortie.addAll([u, reparee]);
+        i++;
+      }
+      continue;
+    }
+    if ((u >= 0xDC00 && u <= 0xDFFF) || u == 0xFFFD) continue;
+    sortie.add(u);
+  }
+  return String.fromCharCodes(sortie);
 }
 
 /// Taille du corps : parmi les tailles qui portent au moins 20 % des caractères, la plus grande (règle 4).
