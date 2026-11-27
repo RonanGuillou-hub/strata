@@ -83,6 +83,10 @@ abstract final class CouleursStrata {
   static const orangePale = Color(0xFFFCE6CC);
   static const orangeFonce = Color(0xFF8A4B00);
 
+  /// Jauge de la vérification sur la ligne d'un module généré : l'ambre de la bande, plus foncé pour se détacher
+  /// du gris clair (3,9:1 ; maquette de la ligne de module, version 18).
+  static const ambreFonce = Color(0xFFA86E00);
+
   /// Étiquette des cartes du jour sur la ligne d'un module (maquette de la ligne de module) : rose pâle, chiffre
   /// rouge foncé (6,8:1), distinct du rouge des erreurs.
   static const alerteFond = Color(0xFFFDE2DD);

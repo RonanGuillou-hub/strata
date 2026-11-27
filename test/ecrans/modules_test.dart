@@ -55,33 +55,26 @@ void main() {
     for (final l in tester.widgetList<LigneModule>(find.byType(LigneModule))) l.module.nom,
   ];
 
-  testWidgets('US-21 CA-7 : la fenêtre « Nouveau module » suit la charte : « Annuler » à contour, « Créer » plein', (
-    tester,
-  ) async {
-    await ouvrirPython(tester);
+  /// « + » ouvre l'assistant (US-24) : un nom, « Suivant » ou la touche du clavier, puis « Plus tard ».
+  Future<void> creerParAssistant(WidgetTester tester, String nom, {bool clavier = false}) async {
     await tester.tap(find.byTooltip('Ajouter un module'));
     await tester.pumpAndSettle();
-    expect(tester.widget(bouton('Annuler')), isA<OutlinedButton>());
-    expect(tester.widget(bouton('Créer')), isA<FilledButton>());
-    for (final libelle in ['Annuler', 'Créer']) {
-      expect(
-        find.descendant(of: bouton(libelle), matching: find.byType(Icon)),
-        findsOneWidget,
-        reason: libelle,
-      );
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), nom);
+    await tester.pump();
+    if (clavier) {
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+    } else {
+      await tester.tap(bouton('Suivant'));
     }
-  });
-
-  testWidgets('US-02 ENF-05 : dans « Nouveau module », la touche « Valider » du clavier crée le module', (
-    tester,
-  ) async {
-    await ouvrirPython(tester);
-    await tester.tap(find.byTooltip('Ajouter un module'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Bases');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
     await attendreBase(tester);
-    expect(find.text('Nouveau module'), findsNothing);
+  }
+
+  testWidgets('US-02 ENF-05 : à l’étape 1 de l’assistant, la touche du clavier crée le module (US-24)', (tester) async {
+    await ouvrirPython(tester);
+    await creerParAssistant(tester, 'Bases', clavier: true);
+    expect(find.text('Étape 2 sur 4'), findsOneWidget);
+    await tester.tap(bouton('Plus tard'));
+    await attendreBase(tester);
     expect(nomsAffiches(tester), ['Bases']);
   });
 
@@ -118,26 +111,21 @@ void main() {
     expect(find.byType(EcranFicheModule), findsOneWidget);
   });
 
-  testWidgets('US-02 CA-1 : « + », un nom, « Créer » : le module s’ajoute à la fin ; un nom pris est refusé', (
+  testWidgets('US-02 CA-1 : « + », un nom, « Suivant » : le module s’ajoute à la fin ; un nom pris est refusé', (
     tester,
   ) async {
     await creer(['Bases']);
     await ouvrirPython(tester);
-    await tester.tap(find.byTooltip('Ajouter un module'));
-    await tester.pumpAndSettle();
-    expect(find.text('Nouveau module'), findsOneWidget);
-
-    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'bases');
-    await tester.pump();
-    await tester.tap(bouton('Créer'));
-    await attendreBase(tester);
+    await creerParAssistant(tester, 'bases');
     expect(find.text('Un module porte déjà ce nom dans ce cours.'), findsOneWidget);
+    expect(find.text('Étape 1 sur 4'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Fonctions');
     await tester.pump();
-    await tester.tap(bouton('Créer'));
+    await tester.tap(bouton('Suivant'));
     await attendreBase(tester);
-    expect(find.text('Nouveau module'), findsNothing);
+    await tester.tap(bouton('Plus tard'));
+    await attendreBase(tester);
     expect(nomsAffiches(tester), ['Bases', 'Fonctions']);
   });
 
@@ -462,6 +450,7 @@ void main() {
     expect(dansLigne('Fini', find.byKey(const ValueKey('jauge'))), findsNothing);
     final jauge = tester.widget<LinearProgressIndicator>(dansLigne('Entamé', find.byKey(const ValueKey('jauge'))));
     expect(jauge.value, closeTo(1 / 3, .001));
+    expect(jauge.color, CouleursStrata.ambreFonce, reason: 'la teinte de la bande, plus foncée (version 18)');
   });
 
   testWidgets('US-10 CA-5 : la ligne d’un module validé sans carte le dit, sans cadenas ni coupe', (tester) async {

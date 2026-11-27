@@ -11,6 +11,7 @@ import '../donnees/depot_ressources.dart';
 import '../regles/generateur.dart';
 import 'fiche_module.dart';
 import 'notification.dart';
+import 'selecteur_fichier.dart';
 
 /// Écran 2, Modules du cours : les modules dans l'ordre d'étude (US-02, EF-02), selon la maquette validée
 /// le 24 novembre 2026. La rétention de chaque module (EF-21) viendra avec la story qui la calcule.
@@ -21,10 +22,16 @@ class EcranModulesDuCours extends StatefulWidget {
     required this.depotModules,
     this.generateur,
     this.parametres,
+    this.choisir = choisirAvecAndroid,
+    this.lire = lireEnArrierePlan,
   });
 
   final Cours cours;
   final DepotModules depotModules;
+
+  /// Sélecteur et lecture des fichiers, passés à la fiche et à l'assistant ; doublures dans les tests d'écran.
+  final ChoisirFichier choisir;
+  final LireFichier lire;
 
   /// Génération des cartes (US-05) ; absent dans les tests qui ne s'en servent pas.
   final Generateur? generateur;
@@ -69,15 +76,28 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
     setState(() => _modules = modules);
   }
 
+  /// « + » ouvre l'assistant de création à l'étape 1, le nom (US-24 CA-1) ; il remplace la fenêtre
+  /// « Nouveau module » d'US-02.
   Future<void> _ajouter() async {
-    final cree = await showDialog<bool>(
-      context: context,
-      builder: (_) => _NouveauModule(coursId: widget.cours.id, depot: widget.depotModules),
+    final sortie = await Navigator.of(context).push(
+      MaterialPageRoute<SortieAssistant>(
+        builder: (_) => EcranAssistantModule(
+          coursId: widget.cours.id,
+          depotModules: widget.depotModules,
+          depotRessources: DepotRessources(widget.depotModules.base),
+          generateur: widget.generateur,
+          parametres: widget.parametres,
+          choisir: widget.choisir,
+          lire: widget.lire,
+        ),
+      ),
     );
-    if (cree == true) await _charger();
+    await _charger();
+    // Fermé aux étapes 3 et 4, ou après la validation : la fiche du module prend le relais (US-24 CA-5, CA-6).
+    if (sortie != null && mounted) await _ouvrir(sortie.module, annonce: sortie.annonce);
   }
 
-  Future<void> _ouvrir(Module module) async {
+  Future<void> _ouvrir(Module module, {String? annonce}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranFicheModule(
@@ -86,6 +106,9 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
           depotRessources: DepotRessources(widget.depotModules.base),
           generateur: widget.generateur,
           parametres: widget.parametres,
+          choisir: widget.choisir,
+          lire: widget.lire,
+          annonce: annonce,
         ),
       ),
     );
@@ -513,7 +536,8 @@ class LigneModule extends StatelessWidget {
                   key: const ValueKey('jauge'),
                   value: module.nbCartesVerifiees / module.nbCartesGenerees,
                   minHeight: 4,
-                  color: CouleursStrata.marine,
+                  // La teinte de la bande, plus foncée pour le contraste (version 18).
+                  color: CouleursStrata.ambreFonce,
                   backgroundColor: CouleursStrata.grisClair,
                 ),
               ),
@@ -785,6 +809,9 @@ class _TexteGris extends StatelessWidget {
 class _JaugeRetention extends StatelessWidget {
   const _JaugeRetention({super.key});
 
+  // Remplie par la progression (US-17), en vert foncé : la teinte de la bande d'un module validé, plus foncée pour
+  // le contraste (4,4:1 ; maquette de la ligne de module, version 18).
+
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 7,
@@ -804,79 +831,6 @@ class _JaugeRetention extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Fenêtre « Nouveau module » : un nom, ajouté à la fin du cours (US-02 CA-1).
-class _NouveauModule extends StatefulWidget {
-  const _NouveauModule({required this.coursId, required this.depot});
-
-  final int coursId;
-  final DepotModules depot;
-
-  @override
-  State<_NouveauModule> createState() => _EtatNouveauModule();
-}
-
-class _EtatNouveauModule extends State<_NouveauModule> {
-  final _nom = TextEditingController();
-  String? _erreur;
-  bool _enCours = false;
-
-  @override
-  void dispose() {
-    _nom.dispose();
-    super.dispose();
-  }
-
-  Future<void> _creer() async {
-    setState(() => _enCours = true);
-    try {
-      await widget.depot.creer(coursId: widget.coursId, nom: _nom.text);
-      if (mounted) Navigator.of(context).pop(true);
-    } on NomDejaPris {
-      setState(() {
-        _erreur = 'Un module porte déjà ce nom dans ce cours.';
-        _enCours = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rempli = _nom.text.trim().isNotEmpty;
-    return AlertDialog(
-      title: const Text('Nouveau module'),
-      content: TextField(
-        controller: _nom,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        // La touche du clavier crée le module (ENF-05).
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) {
-          if (_nom.text.trim().isNotEmpty && !_enCours) _creer();
-        },
-        decoration: InputDecoration(
-          labelText: 'Nom du module',
-          helperText: 'Il s’ajoute à la fin de la liste.',
-          errorText: _erreur,
-          errorMaxLines: 2,
-        ),
-        onChanged: (_) => setState(() => _erreur = null),
-      ),
-      actions: [
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).pop(false),
-          icon: const Icon(Icons.close),
-          label: const Text('Annuler'),
-        ),
-        FilledButton.icon(
-          onPressed: rempli && !_enCours ? _creer : null,
-          icon: const Icon(Icons.add),
-          label: const Text('Créer'),
-        ),
-      ],
-    );
-  }
 }
 
 /// Aperçu de l'écran dans VS Code (Widget Preview), avec un module dans chaque état.
