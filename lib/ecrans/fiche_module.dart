@@ -301,7 +301,7 @@ class _EtatFicheModule extends State<EcranFicheModule> {
                     _cadreNom(module),
                     const SizedBox(height: 20),
                     const _TitreSection('Informations'),
-                    _Informations(infos: _infos!),
+                    _Informations(infos: _infos!, enGeneration: _enGeneration),
                     const SizedBox(height: 20),
                     const _TitreSection('Ressources'),
                     _listeRessources(),
@@ -542,13 +542,17 @@ class _Cadre extends StatelessWidget {
 
 /// Bloc « Informations », en lecture seule : états en étiquettes, dates qui existent, cartes (US-03 CA-10).
 class _Informations extends StatelessWidget {
-  const _Informations({required this.infos});
+  const _Informations({required this.infos, this.enGeneration = false});
   final InformationsModule infos;
+
+  /// Les cartes ne sont enregistrées qu'à la fin : pendant la génération, « Cartes » le dit plutôt que « Aucune ».
+  final bool enGeneration;
 
   @override
   Widget build(BuildContext context) {
     final m = infos.module;
     final cartes = switch (m.etatPreparation) {
+      _ when enGeneration => 'Génération en cours',
       _ when m.nbCartes == 0 => 'Aucune',
       EtatPreparation.genere => '${m.nbCartes} à vérifier',
       _ => '${m.nbCartes} actives',
