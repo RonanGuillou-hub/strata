@@ -450,6 +450,7 @@ void main() {
     expect(dansLigne('Fini', find.byKey(const ValueKey('jauge'))), findsNothing);
     final jauge = tester.widget<LinearProgressIndicator>(dansLigne('Entamé', find.byKey(const ValueKey('jauge'))));
     expect(jauge.value, closeTo(1 / 3, .001));
+    expect(jauge.color, CouleursStrata.ambreFonce, reason: 'la teinte de la bande, plus foncée (version 18)');
   });
 
   testWidgets('US-10 CA-5 : la ligne d’un module validé sans carte le dit, sans cadenas ni coupe', (tester) async {

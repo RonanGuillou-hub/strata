@@ -536,7 +536,8 @@ class LigneModule extends StatelessWidget {
                   key: const ValueKey('jauge'),
                   value: module.nbCartesVerifiees / module.nbCartesGenerees,
                   minHeight: 4,
-                  color: CouleursStrata.marine,
+                  // La teinte de la bande, plus foncée pour le contraste (version 18).
+                  color: CouleursStrata.ambreFonce,
                   backgroundColor: CouleursStrata.grisClair,
                 ),
               ),
@@ -807,6 +808,9 @@ class _TexteGris extends StatelessWidget {
 /// vide tant que la progression n'est pas calculée (US-17).
 class _JaugeRetention extends StatelessWidget {
   const _JaugeRetention({super.key});
+
+  // Remplie par la progression (US-17), en vert foncé : la teinte de la bande d'un module validé, plus foncée pour
+  // le contraste (4,4:1 ; maquette de la ligne de module, version 18).
 
   @override
   Widget build(BuildContext context) => SizedBox(
