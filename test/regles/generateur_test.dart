@@ -146,10 +146,11 @@ void main() {
   });
 
   test('US-05 CA-6 : une erreur du service laisse le module en préparation, avec son message', () async {
-    for (final (erreur, parametres) in [
-      (const SansConnexion(), false),
-      (const ServiceIndisponible(), false),
-      (const CleRefuseeParLeService(), true),
+    for (final (erreur, parametres, cause) in [
+      (const SansConnexion(), false, CauseEchec.connexion),
+      (const ServiceIndisponible(), false, CauseEchec.service),
+      (const CleRefuseeParLeService(), true, CauseEchec.cle),
+      (const ReponseCoupee(), false, CauseEchec.reponse),
     ]) {
       final fin = generateur.lancer(module);
       await jusquAuService();
@@ -158,6 +159,9 @@ void main() {
       final etat = generateur.suivre(module).value! as GenerationEchoueeEtat;
       expect(etat.message, erreur.message);
       expect(etat.versParametres, parametres);
+      // La cause reste connue après la fermeture du message, pour la ligne du module (maquette, cas 4).
+      generateur.oublier(module);
+      expect(generateur.causeEchec(module), cause);
     }
     expect(await etatModule(), 'en_preparation');
     expect((await base.query('generation')).map((g) => g['issue']), everyElement('echouee'));

@@ -118,6 +118,7 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
       for (final m in _modules ?? const <Module>[])
         if (widget.generateur?.enCours(m.id) ?? false) m.id,
     },
+    causesEchec: {for (final m in _modules ?? const <Module>[]) m.id: ?widget.generateur?.causeEchec(m.id)},
   );
 }
 
@@ -134,9 +135,13 @@ class VueModulesDuCours extends StatefulWidget {
     required this.ouvrir,
     required this.deplacer,
     this.enGeneration = const {},
+    this.causesEchec = const {},
   });
 
   final String titre;
+
+  /// Cause connue du dernier échec de génération, par module (maquette de la ligne de module, cas 4).
+  final Map<int, CauseEchec> causesEchec;
 
   /// Modules dont les cartes sont en cours de génération (US-05 CA-11).
   final Set<int> enGeneration;
@@ -296,6 +301,7 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                             ouvrir: () => widget.ouvrir(module),
                             poignee: (icone) => _poignee(module, cle, icone),
                             enGeneration: widget.enGeneration.contains(module.id),
+                            causeEchec: widget.causesEchec[module.id],
                           ),
                         ),
                         if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
@@ -388,10 +394,14 @@ class LigneModule extends StatelessWidget {
     this.poignee,
     this.enVol = false,
     this.enGeneration = false,
+    this.causeEchec,
   });
 
   final Module module;
   final VoidCallback ouvrir;
+
+  /// Cause du dernier échec, si elle est connue : icône rouge sous le nom (maquette de la ligne de module, cas 4).
+  final CauseEchec? causeEchec;
   final Widget Function(Widget icone)? poignee;
   final bool enVol;
 
@@ -442,7 +452,7 @@ class LigneModule extends StatelessWidget {
                       ),
                       if (module.modifiable) ...[
                         const SizedBox(height: 5),
-                        _Compteurs(module: module, encre: encre, enGeneration: enGeneration),
+                        _Compteurs(module: module, encre: encre, enGeneration: enGeneration, cause: causeEchec),
                       ] else if (sousTitre != null)
                         Text(sousTitre, style: textes.bodySmall?.copyWith(color: encre)),
                     ],
@@ -465,6 +475,13 @@ class LigneModule extends StatelessWidget {
                         Icon(Icons.auto_awesome, size: 20, color: CouleursStrata.marine),
                       ],
                     ),
+                  ),
+                )
+              else if (module.modifiable && module.generationEchouee && !enVol)
+                const SizedBox(
+                  width: 44,
+                  child: Center(
+                    child: Icon(Icons.error_outline, key: ValueKey('droite'), size: 28, color: CouleursStrata.danger),
                   ),
                 )
               else if (module.modifiable)
@@ -524,12 +541,12 @@ class LigneModule extends StatelessWidget {
 }
 
 /// Ce que l'étiquette du lecteur d'écran dit d'un module en préparation (US-03 CA-18).
-String etiquettePreparation(Module module, {bool enGeneration = false}) {
+String etiquettePreparation(Module module, {bool enGeneration = false, CauseEchec? cause}) {
   String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
   final etat = enGeneration
       ? 'Génération en cours'
       : module.generationEchouee
-      ? 'Génération échouée'
+      ? (cause == null ? 'Génération échouée' : 'Génération échouée : ${cause.libelle}')
       : 'En préparation';
   return '$etat, ${n(module.nbRessources, 'ressource')}, ${n(module.nbSections, 'section')}';
 }
@@ -537,11 +554,12 @@ String etiquettePreparation(Module module, {bool enGeneration = false}) {
 /// Sous le nom d'un module en préparation : nombre de ressources, puis de sections (maquette de la ligne de module,
 /// version 12). Sans ressource, le compteur est en rouge, avec une icône d'ajout de fichier.
 class _Compteurs extends StatelessWidget {
-  const _Compteurs({required this.module, this.encre, this.enGeneration = false});
+  const _Compteurs({required this.module, this.encre, this.enGeneration = false, this.cause});
 
   final Module module;
   final Color? encre;
   final bool enGeneration;
+  final CauseEchec? cause;
 
   @override
   Widget build(BuildContext context) {
@@ -566,7 +584,7 @@ class _Compteurs extends StatelessWidget {
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: etiquettePreparation(module, enGeneration: enGeneration),
+      label: etiquettePreparation(module, enGeneration: enGeneration, cause: cause),
       child: Row(
         children: [
           compteur(
@@ -577,11 +595,23 @@ class _Compteurs extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           compteur('sections', Icons.toc, module.nbSections),
+          if (module.generationEchouee && !enGeneration && cause != null) ...[
+            const SizedBox(width: 14),
+            Icon(_icones[cause]!, key: const ValueKey('cause'), size: 18, color: encre ?? CouleursStrata.danger),
+          ],
         ],
       ),
     );
   }
 }
+
+/// Icône de chaque cause d'échec, sous le nom du module.
+const _icones = {
+  CauseEchec.connexion: Icons.wifi_off,
+  CauseEchec.cle: Icons.key_off,
+  CauseEchec.service: Icons.cloud_off,
+  CauseEchec.reponse: Icons.report_outlined,
+};
 
 /// Fenêtre « Nouveau module » : un nom, ajouté à la fin du cours (US-02 CA-1).
 class _NouveauModule extends StatefulWidget {

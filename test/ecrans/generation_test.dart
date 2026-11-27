@@ -169,6 +169,9 @@ void main() {
     expect(bouton('Arrêter'), findsOneWidget);
     expect(bouton('Ajouter'), findsNothing, reason: 'les ressources ne changent plus pendant la génération');
     expect(find.byType(TextField), findsNothing, reason: 'le nom s’affiche en simple texte');
+    // Remarque de l'essai du 27/11 : la ligne « Cartes » ne dit pas « Aucune » pendant que le compteur avance.
+    expect(find.text('Génération en cours'), findsOneWidget);
+    expect(find.text('Aucune'), findsNothing);
 
     service.recevoir('{"cartes": [{"question": "Q1"}, {"question": "Q2"');
     await tester.pump();
@@ -277,6 +280,11 @@ void main() {
     navigateur.currentState!.pop();
     await attendreBase(tester);
     expect(tester.widget<Container>(find.byKey(const ValueKey('bande'))).color, CouleursStrata.danger);
-    expect(find.bySemanticsLabel(RegExp('Génération échouée')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Génération échouée : pas de connexion')), findsOneWidget);
+    // Maquette de la ligne de module, cas 4 : la cause en rouge sous le nom, l'icône « error » en rouge à droite.
+    final cause = tester.widget<Icon>(find.byKey(const ValueKey('cause')));
+    expect((cause.icon, cause.color), (Icons.wifi_off, CouleursStrata.danger));
+    final droite = tester.widget<Icon>(find.byKey(const ValueKey('droite')));
+    expect((droite.icon, droite.color), (Icons.error_outline, CouleursStrata.danger));
   });
 }
