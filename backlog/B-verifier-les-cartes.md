@@ -65,12 +65,12 @@ Exigences : EF-13, ENF-03, ENF-05 · Règles : RG-20 à RG-23, RG-40 · Écran :
 En tant qu'auteur, je veux relire le récapitulatif de mes décisions puis valider le module, afin de faire entrer ses cartes acceptées en révision.
 
 **Critères d'acceptation**
-1. Étant donné toutes les cartes du module vérifiées, quand la dernière décision est prise, alors le récapitulatif s'affiche (par exemple « 28 cartes : 24 acceptées, 4 rejetées ») avec le bouton « Valider le module ».
+1. Étant donné toutes les cartes du module vérifiées, quand la dernière décision est prise, alors le récapitulatif s'affiche (par exemple « 28 cartes : 24 acceptées, 4 rejetées »), avec ce que fera la validation, et le bouton « Valider » fixé en bas (un mot, selon la charte des boutons ; maquette de l'écran Vérification, A10).
 2. Étant donné des cartes encore à vérifier, quand je cherche à valider, alors la validation n'est pas possible.
 3. Étant donné le récapitulatif, quand j'appuie sur « Valider le module », alors une fenêtre prévient que les décisions deviendront définitives ; quand je confirme, le module passe à « validé », ses cartes acceptées deviennent des cartes actives, et les décisions deviennent définitives.
 4. Étant donné un module validé, quand on calcule la fiabilité des cartes (C2), alors elle vaut cartes acceptées ÷ cartes vérifiées (RG-22).
-5. Étant donné un module dont toutes les cartes sont rejetées, quand je le valide, alors il porte la mention « sans carte » et ne bloque pas le module suivant (RG-23).
+5. Étant donné un module dont toutes les cartes sont rejetées, quand je le valide, alors il porte la mention « sans carte » (sur sa ligne, sans cadenas ni coupe, et sur sa fiche) et ne bloque pas le module suivant (RG-23) : le déblocage passe au premier module qui n'est pas « sans carte » (US-02 CA-2).
 6. Étant donné un module déjà débloqué mais pas encore validé, quand je le valide, alors ses cartes actives peuvent entrer dans les séances suivantes (RG-40).
 7. Étant donné la validation confirmée, quand elle se termine, alors je reviens à la fiche du module, un bandeau annonce « Module validé : N cartes actives », et sa bande passe au vert.
-8. Étant donné un module dont toutes les cartes sont vérifiées mais qui n'est pas validé, quand j'appuie sur « Vérifier les cartes », alors le récapitulatif s'affiche directement.
+8. Étant donné un module dont toutes les cartes sont vérifiées mais qui n'est pas validé, quand j'appuie sur « Vérifier », alors le récapitulatif s'affiche directement.
 9. Étant donné un module validé, quand j'ouvre sa fiche, alors un bloc « Fiabilité des cartes » montre les cartes acceptées sur les cartes vérifiées, avec le pourcentage (par exemple « 24 sur 28 · 86 % », RG-22).
