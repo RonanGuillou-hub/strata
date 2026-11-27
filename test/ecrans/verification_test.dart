@@ -224,7 +224,7 @@ void main() {
   testWidgets('US-07 CA-2 : la carte décidée part du côté choisi, la suivante apparaît à sa place', (tester) async {
     await ouvrir(tester);
     final partante = find.byWidgetPredicate(
-      (w) => w.key is ValueKey<String> && '${(w.key! as ValueKey<String>).value}'.startsWith('partante'),
+      (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('partante'),
     );
     await tester.tap(bouton('Accepter'));
     for (var i = 0; i < 5; i++) {
