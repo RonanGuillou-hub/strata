@@ -1,0 +1,371 @@
+<title>Maquette de l'écran Vérification</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Didact+Gothic&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+/* Mise en page : une planche par variante, des téléphones à la taille du Galaxy A55 (411 × 891 dp) côte à côte, une légende sous chacun. */
+:root {
+  /* Page autour des téléphones (suit le thème du lecteur) */
+  --page: #FFFFFF; --page-alt: #F2F2F2; --page-ink: #333333; --page-muted: #5C5C5C; --page-line: #D0D0D0; --page-brand: #001749;
+  /* Application Strata : thème clair seulement, comme l'application (tokens du design system) */
+  --surface: #FFFFFF; --surface-alt: #F2F2F2; --ink: #333333; --ink-muted: #808080; --line: #D0D0D0;
+  --brand: #001749; --on-brand: #FFFFFF; --accent: #FFB000; --on-accent: #001749;
+  --success: #2BB34A; --on-success: #001749; --danger: #C2412B; --warning: #CC7400; --on-warning: #001749; --etat-gris: #F2F2F2; --etat-ambre: #FFF1CC; --etat-vert: #DFF4E4; --etat-bleu: #E6EBF5; --etat-orange: #FCEBD5;
+  --f-titre: "Didact Gothic", "Century Gothic", "Segoe UI", system-ui, sans-serif;
+  --f-texte: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-ref: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #001233; --page-alt: #0B2257; --page-ink: #F2F2F2; --page-muted: #B8C1D6; --page-line: #23386E; --page-brand: #8FA8E8; color-scheme: dark } }
+:root[data-theme="dark"] { --page: #001233; --page-alt: #0B2257; --page-ink: #F2F2F2; --page-muted: #B8C1D6; --page-line: #23386E; --page-brand: #8FA8E8; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--page); color: var(--page-ink); font: 16px/1.5 var(--f-texte); margin: 0 }
+.enveloppe { max-width: 1400px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+h1, h2 { font-family: var(--f-titre); font-weight: 400; text-wrap: balance; color: var(--page-brand) }
+h1 { font-size: 32px; line-height: 40px; margin: 0 0 8px }
+h2 { font-size: 24px; line-height: 30px; margin: 48px 0 8px; padding-top: 24px; border-top: 1px solid var(--page-line) }
+.chapeau { max-width: 68ch; color: var(--page-ink) }
+.chapeau p { margin: 0 0 12px }
+.muet { color: var(--page-muted) }
+code, .ref { font-family: var(--f-ref); font-size: 13px }
+.planche { display: flex; flex-wrap: wrap; gap: 32px 24px; margin-top: 24px; align-items: flex-start }
+figure { margin: 0; width: min(411px, 100%); display: flex; flex-direction: column; gap: 10px }
+figcaption { font-size: 14px; line-height: 20px; color: var(--page-ink); min-width: 0 }
+figcaption b { color: var(--page-brand) }
+.bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 32px; margin-top: 16px; max-width: 1100px }
+.bilan > div { min-width: 0 }
+.bilan h3 { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 6px; color: var(--page-ink) }
+.bilan ul { margin: 0; padding-left: 20px }
+.bilan li { margin-bottom: 4px }
+.tableau { overflow-x: auto; margin-top: 16px }
+table { border-collapse: collapse; min-width: 640px; max-width: 1100px; width: 100% }
+th { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--page-muted) }
+td { padding: 10px 12px; vertical-align: top; font-size: 15px; line-height: 22px }
+tbody tr:nth-child(odd) td { background: var(--page-alt) }
+td:first-child { white-space: nowrap; font-weight: 700 }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 100%; aspect-ratio: 411 / 891; max-width: 100%; border-radius: 28px; border: 6px solid #1A1A1A; background: var(--surface); color: var(--ink); overflow: hidden; position: relative; display: flex; flex-direction: column; font-family: var(--f-texte); color-scheme: light }
+.etat { height: 26px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 12px; font-weight: 700; background: var(--brand); color: var(--on-brand) }
+.etat .ms { font-size: 15px }
+.barre { height: 60px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--brand); color: var(--on-brand) }
+.barre .titre { font: 22px/28px var(--f-titre); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.btn-ic { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; flex: none }
+.corps { flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px; position: relative; min-height: 0 }
+.geste { height: 22px; flex: none; display: grid; place-items: center }
+.geste::after { content: ""; width: 108px; height: 4px; border-radius: 2px; background: #333 }
+.ms { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; user-select: none }
+.ms.plein { font-variation-settings: "FILL" 1 }
+
+.section-titre { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); margin: 0 0 -8px }
+.cadre { border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+.lignes-info { padding: 4px 16px }
+.info { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 15px }
+.info + .info { border-top: 1px solid var(--line) }
+.info .cle { color: var(--ink) }
+.info .val { display: flex; align-items: center; gap: 6px; font-weight: 700; text-align: right }
+.pastille { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.25) }
+.p-prep { background: var(--line) } .p-gen { background: var(--accent) } .p-val { background: var(--success) }
+.nom { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 16px }
+.nom .txt { flex: 1; min-width: 0 }
+.nom .lib { font-size: 13px; color: var(--ink) }
+.nom .v { font-size: 17px; font-weight: 700 }
+
+.ressource { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 12px; min-height: 64px }
+.ressource + .ressource { border-top: 1px solid var(--line) }
+.ressource .ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-alt); color: var(--brand); flex: none }
+.ressource .txt { flex: 1; min-width: 0 }
+.ressource .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ressource .s { font-size: 14px; color: var(--ink) }
+.reserve { position: relative; outline: 2px dashed #7A5AF8; outline-offset: 2px; border-radius: 999px }
+.reserve::after { content: attr(data-story); position: absolute; top: -12px; right: -6px; background: #7A5AF8; color: #fff; font: 700 10px/14px var(--f-texte); padding: 1px 5px; border-radius: 4px }
+
+.btn { height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border-radius: 999px; font: 700 15px/1 var(--f-texte); white-space: nowrap; border: 1.5px solid var(--brand); background: transparent; color: var(--brand) }
+.btn .ms { font-size: 20px }
+.btn.plein { background: var(--brand); color: var(--on-brand) }
+.btn.petit { height: 36px; padding: 0 12px; font-size: 14px; margin: 6px 0 }
+.btn.inactif { border-color: var(--line); color: #6B6B6B }
+.btn.plein.inactif { background: var(--line); color: #4D4D4D }
+.btn.large { width: 100%; justify-content: center; height: 52px; font-size: 16px }
+.actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap }
+
+.vide { text-align: center; padding: 20px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px }
+.vide .ms { font-size: 40px; color: var(--brand) }
+.vide .t { font: 20px/26px var(--f-titre); color: var(--brand) }
+.vide p { margin: 0; font-size: 15px }
+
+.bandeau { position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; z-index: 3 }
+.bandeau.ok { background: var(--success); color: var(--on-success) }
+.bandeau.avert { background: var(--accent); color: var(--on-accent) }
+
+.alerte { border: 1.5px solid var(--danger); border-radius: 10px; padding: 12px 14px; display: flex; gap: 10px; background: #FDF3F1 }
+.alerte .ms { color: var(--danger) }
+.alerte .t { font-weight: 700; color: #8F2A18 }
+.alerte p { margin: 4px 0 0; font-size: 14px; line-height: 20px }
+.alerte .actions { margin-top: 8px; justify-content: flex-start }
+
+.voile { position: absolute; inset: 0; background: rgba(0, 18, 51, .45); z-index: 4 }
+.volet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 20px 22px; z-index: 5; display: flex; flex-direction: column; gap: 14px }
+.volet .poignee { width: 36px; height: 4px; border-radius: 2px; background: var(--ink-muted); margin: 0 auto 4px }
+.volet .t { font: 22px/28px var(--f-titre); color: var(--brand) }
+.ronds { display: flex; gap: 28px; justify-content: center; padding: 4px 0 }
+.rond { display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--brand) }
+.rond .disque { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--brand); background: var(--surface) }
+.rond .disque .ms { font-size: 30px }
+.rond.petit .disque { width: 48px; height: 48px } .rond.petit .disque .ms { font-size: 24px }
+.rond.petit { font-size: 13px; gap: 4px }
+.aide { font-size: 14px; line-height: 20px; margin: 0 }
+
+.dialogue { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); background: var(--surface); border-radius: 22px; padding: 22px 22px 18px; z-index: 5; display: flex; flex-direction: column; gap: 12px }
+.dialogue .t { font: 22px/28px var(--f-titre); color: var(--brand) }
+.dialogue p { margin: 0; font-size: 15px; line-height: 22px }
+
+.etapes-gen { padding: 8px 16px }
+.eg { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px }
+.eg .ms { color: var(--success) }
+.eg.attente { color: #5C5C5C } .eg.attente .ms { color: var(--ink-muted) }
+.eg.encours { font-weight: 700 }
+.rouet { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--brand); flex: none; margin: 0 1px }
+@media (prefers-reduced-motion: no-preference) { .rouet { animation: tourne 1s linear infinite } .fil-anim { animation: fil 1.4s ease-in-out infinite } }
+@keyframes tourne { to { transform: rotate(360deg) } }
+.fil { height: 4px; border-radius: 2px; background: var(--surface-alt); overflow: hidden; position: relative }
+.fil i { position: absolute; top: 0; bottom: 0; width: 40%; background: var(--brand); border-radius: 2px }
+@keyframes fil { from { left: -40% } to { left: 100% } }
+.verrou { color: var(--ink); font-size: 14px; display: flex; gap: 6px; align-items: center }
+.verrou .ms { font-size: 18px }
+
+/* ---------- Variante B : parcours en étapes ---------- */
+.entete-b { background: var(--brand); color: var(--on-brand); padding: 4px 16px 16px; flex: none; display: flex; flex-direction: column; gap: 10px }
+.entete-b .n { display: flex; align-items: center; gap: 4px }
+.entete-b .n .titre { font: 24px/30px var(--f-titre); flex: 1; min-width: 0 }
+.puces { display: flex; gap: 8px; flex-wrap: wrap }
+.puce { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); font-size: 14px; font-weight: 700 }
+.puce .ms { font-size: 18px }
+.puce .pastille { border-color: rgba(255,255,255,.6) }
+.parcours { display: flex; flex-direction: column }
+.etape { display: grid; grid-template-columns: 36px 1fr; column-gap: 12px }
+.etape .rail { display: flex; flex-direction: column; align-items: center }
+.etape .num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; border: 2px solid var(--line); color: #5C5C5C; background: var(--surface); flex: none }
+.etape .trait { width: 2px; flex: 1; background: var(--line); min-height: 14px }
+.etape.active .num { background: var(--brand); border-color: var(--brand); color: var(--on-brand) }
+.etape.faite .num { background: var(--success); border-color: var(--success); color: var(--on-success) }
+.etape .contenu { padding: 4px 0 18px; min-width: 0; display: flex; flex-direction: column; gap: 10px }
+.etape .et { font: 20px/26px var(--f-titre); color: var(--brand) }
+.etape.attente .et { color: #5C5C5C }
+.etape .es { font-size: 14px; line-height: 20px; margin: -6px 0 0 }
+.mini { font-size: 14px; display: flex; align-items: center; gap: 8px; min-height: 32px }
+.mini .ms { font-size: 20px; color: var(--brand) }
+.mini .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700 }
+.pied-b { flex: none; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface) }
+.plier { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 16px; min-height: 48px; font-weight: 700 }
+
+/* ---------- Version 2 : couleurs des états, barre d'action fixe, refus dans la liste ---------- */
+.puce-etat { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px; border-radius: 4px; font: 700 14px/1 var(--f-texte); white-space: nowrap; color: var(--brand) }
+.puce-etat .ms { font-size: 17px; color: var(--brand) }
+.puce-etat .pastille { width: 10px; height: 10px; border: 1px solid rgba(0,0,0,.3) }
+.e-prep, .e-bloque { background: var(--etat-gris) }
+.e-gen { background: var(--etat-ambre) }
+.e-val, .e-maitrise { background: var(--etat-vert) }
+.e-debloque { background: var(--etat-bleu) }
+.e-consolider { background: var(--etat-orange) }
+.pied-a { flex: none; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface); display: flex; gap: 12px; flex-wrap: nowrap }
+.pied-a .btn { flex: 1; justify-content: center; height: 52px; font-size: 16px; min-width: 0 }
+.ressource.refus { background: #FDF3F1 }
+.ressource.refus .ico { background: #FBE1DB; color: var(--danger) }
+.ressource.refus .s { color: #8F2A18; white-space: normal }
+.ressource .poub { color: var(--brand) }
+.ressource .poub.reserve { border-radius: 50% }
+.legende { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px 32px; margin-top: 16px; max-width: 1100px }
+.legende > div { min-width: 0; display: flex; flex-direction: column; gap: 8px }
+.legende .l { display: flex; align-items: center; gap: 12px; font-size: 15px }
+.legende .l .puce-etat { flex: none; min-width: 150px; color-scheme: light }
+.legende h3 { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; margin: 0; color: var(--page-ink) }
+
+/* ---------- Assistant de création (variante B, version 2) ---------- */
+.avance { flex: none; padding: 12px 16px 14px; background: var(--brand); color: var(--on-brand); display: flex; flex-direction: column; gap: 8px }
+.avance .l1 { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700 }
+.avance .jauge { height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden }
+.avance .jauge i { display: block; height: 100%; background: var(--accent); border-radius: 3px }
+.q { font: 24px/30px var(--f-titre); color: var(--brand); margin: 0 }
+.q-s { margin: -8px 0 0; font-size: 15px; line-height: 22px }
+.recap { padding: 4px 16px }
+
+/* ---------- Bloc Progression (US-17) ---------- */
+.prog { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; position: relative }
+.prog.reserve-bloc { outline: 2px dashed #7A5AF8; outline-offset: 3px }
+.prog.reserve-bloc::after { content: attr(data-story); position: absolute; top: -11px; right: 8px; background: #7A5AF8; color: #fff; font: 700 10px/14px var(--f-texte); padding: 1px 5px; border-radius: 4px }
+.prog .haut { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+.prog .grand { font: 32px/36px var(--f-titre); color: var(--brand) }
+.prog .grand small { font: 700 14px/1 var(--f-texte); color: var(--ink); margin-left: 6px }
+.prog .cap { font-size: 14px; font-weight: 700; color: var(--brand); text-align: right }
+.regle { position: relative; height: 10px; border-radius: 5px; background: var(--surface-alt); box-shadow: inset 0 0 0 1px var(--line) }
+.regle i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--success) }
+.regle b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--brand) }
+.graduation { position: relative; height: 16px; font-size: 12px; color: var(--ink) }
+.graduation span { position: absolute; transform: translateX(-50%); white-space: nowrap }
+.prog .info { min-height: 34px }
+
+/* ---------- Fiche du module, version 3 : formulaire classique, barre qui change ---------- */
+.champ { position: relative; border: 1px solid #8C8C8C; border-radius: 4px; padding: 14px 14px 12px; margin-top: 6px }
+.champ .lab { position: absolute; top: -9px; left: 10px; background: var(--surface); padding: 0 4px; font-size: 12px; color: var(--ink) }
+.champ .val { font-size: 17px }
+.champ.focus { border: 2px solid var(--brand) } .champ.focus .lab { color: var(--brand) }
+.caret { display: inline-block; width: 2px; height: 20px; background: var(--brand); vertical-align: -4px; margin-left: 1px }
+.nom-lecture { padding: 2px 2px 0 }
+.nom-lecture .lib { font-size: 13px; color: var(--ink) } .nom-lecture .v { font-size: 19px; font-weight: 700 }
+.ajout-ligne { padding: 8px 12px 10px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end }
+.vide .btn .ms { font-size: 20px; color: inherit }
+.note-enreg { font-size: 13px; color: #4D4D4D; text-align: center; margin: -4px 0 0 }
+
+/* ---------- Écran Vérification (US-07) ---------- */
+.compte { flex: none; padding: 10px 16px 12px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 8px }
+.compte .l1 { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px }
+.compte .l1 b { font-size: 17px; color: var(--brand) }
+.barre-av { height: 6px; border-radius: 3px; background: var(--surface-alt); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden }
+.barre-av i { display: block; height: 100%; background: var(--brand); border-radius: 3px }
+.corps.serre { gap: 12px; padding: 14px 14px 16px }
+.carte { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 3px rgba(0, 23, 73, .12); flex: none }
+.carte.coupee-haut { border-top-left-radius: 0; border-top-right-radius: 0; border-top: none; padding-top: 4px; margin-top: -14px }
+.etiquettes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.etiquettes .btn.petit { margin: 0 0 0 auto; height: 34px }
+.e-type { background: var(--etat-gris) } .e-palier { background: var(--etat-bleu) }
+.puce-etat .note { font-weight: 400; font-size: 13px; margin-left: 2px }
+.question { font: 21px/27px var(--f-titre); color: var(--brand); margin: 0 }
+.rubrique { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); margin: 0 0 4px }
+.texte { margin: 0; font-size: 16px; line-height: 23px }
+.texte + .texte { margin-top: 6px }
+.propositions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.propositions li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 15px; line-height: 21px }
+.propositions li .ms { font-size: 20px; color: #8C8C8C; margin-top: 1px }
+.propositions li.juste { border: 1.5px solid #1F8A38; background: #F1FAF3 }
+.propositions li.juste .ms { color: #1F8A38 }
+.propositions li .marque { display: block; font-size: 13px; font-weight: 700; color: #17692B }
+.code { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: #F2F4F8; border: 1px solid #DDE2EC; font: 500 13px/19px var(--f-ref); color: #1F2A44; white-space: pre-wrap; overflow-wrap: anywhere }
+.filet { height: 1px; background: var(--line); margin: 2px 0 }
+.source { display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 12px; min-height: 64px }
+.source .ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-alt); color: var(--brand); flex: none }
+.source .txt { flex: 1; min-width: 0 }
+.source .lib { font-size: 13px; color: var(--ink) }
+.source .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.source .s { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.source .btn-ic { color: var(--brand) }
+.extrait { border-top: 1px solid var(--line); padding: 12px 16px 14px; font-size: 15px; line-height: 22px; display: flex; flex-direction: column; gap: 8px }
+.extrait p { margin: 0 }
+.extrait .code { margin: 0 }
+.surligne { background: #FFF1CC; box-shadow: 0 0 0 2px #FFF1CC; border-radius: 2px }
+.suite { font-size: 13px; color: var(--ink); display: flex; align-items: center; gap: 6px }
+.suite .ms { font-size: 18px }
+
+/* Balayage : la carte suit le doigt, s'incline, et un repère dit ce qui va se passer */
+.carte.vers-droite { transform: translateX(78px) rotate(6deg); transform-origin: 50% 120% }
+.carte.vers-gauche { transform: translateX(-78px) rotate(-6deg); transform-origin: 50% 120% }
+.repere { position: absolute; top: 14px; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; font: 700 15px/1 var(--f-texte); z-index: 2; border: 2px solid }
+.repere .ms { font-size: 20px }
+.repere.ok { left: 14px; background: var(--success); color: var(--on-success); border-color: #1F8A38; transform: rotate(-6deg) }
+.repere.non { right: 14px; background: var(--danger); color: #FFFFFF; border-color: #8F2A18; transform: rotate(6deg) }
+.seuil { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed #7A5AF8; z-index: 1 }
+.seuil::after { content: attr(data-l); position: absolute; top: 6px; left: 4px; background: #7A5AF8; color: #fff; font: 700 10px/14px var(--f-texte); padding: 1px 5px; border-radius: 4px; white-space: nowrap }
+.doigt { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 23, 73, .18); border: 2px solid rgba(0, 23, 73, .45); z-index: 3 }
+
+/* Volets (motifs, palier) */
+.volet .tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -8px -4px 0 }
+.volet .tete .btn-ic { color: var(--brand) }
+.choix { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 4px; border-top: 1px solid var(--line) }
+.choix .ms { color: var(--brand); flex: none }
+.choix .txt { flex: 1; min-width: 0 }
+.choix .t { font-weight: 700; font-size: 16px; color: var(--brand) }
+.choix .s { font-size: 14px; line-height: 19px }
+.choix.actuel { background: var(--etat-bleu); border-radius: 8px; border-top-color: transparent; padding-left: 10px; padding-right: 10px }
+.choix.actuel + .choix { border-top-color: transparent }
+.propose { font: 700 12px/1 var(--f-texte); color: var(--brand); border: 1px solid var(--brand); border-radius: 4px; padding: 3px 6px; white-space: nowrap }
+
+/* Bandeau de décision (marine pour un rejet : ce n'est pas une erreur) */
+.bandeau.info { background: var(--brand); color: var(--on-brand) }
+.bandeau .btn.petit { margin: 0 0 0 auto; height: 36px }
+.bandeau.info .btn.petit { border-color: var(--on-brand); color: var(--on-brand) }
+.bandeau.ok .btn.petit { border-color: var(--on-success); color: var(--on-success) }
+
+/* Variante B : onglets Carte | Section */
+.onglets { flex: none; display: flex; margin: 12px 16px 0; border: 1.5px solid var(--brand); border-radius: 999px; overflow: hidden; height: 44px }
+.onglet { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 15px; color: var(--brand) }
+.onglet .ms { font-size: 20px }
+.onglet.actif { background: var(--brand); color: var(--on-brand) }
+.rappel { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; font-size: 15px; line-height: 21px }
+.rappel .lib { font-size: 13px; color: var(--ink); display: block }
+.rappel b { color: var(--brand) }
+.recap-v { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 16px }
+.recap-v .ms { font-size: 48px; color: #1F8A38 }
+.recap-v .t { font: 24px/30px var(--f-titre); color: var(--brand) }
+.recap-v .chiffres { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center }
+.pied-a .btn.reserve { border-radius: 999px }
+.bilan.trois { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) }
+</style>
+
+<div class="enveloppe">
+  <h1>Écran Vérification</h1>
+  <div class="chapeau">
+    <p><b>Version 2, validée par l'utilisateur le 27 novembre 2026 : variante A retenue</b> (section repliée sous la carte).
+    La variante B est gardée pour mémoire. Décisions en fin de page.</p>
+    <p>Écran 4 du cahier des charges, pour US-07 (vérifier les cartes une par une), avec la place des stories qui viennent sur
+    cet écran, en violet pointillé : US-08 (annuler la dernière décision) et US-10 (récapitulatif et validation).
+    Téléphones à la taille du Galaxy A55 (411 × 891 dp).</p>
+    <p>Question à trancher : sur un téléphone, la section d'origine ne peut pas être « à côté » de la carte (EF-06). Variante A :
+    repliée sous la carte. Variante B : un onglet « Carte | Section ». Le balayage (CA-10) est une autre question, qui se
+    tranche à l'essai sur le téléphone : il est montré dans A et vaut pour les deux.</p>
+    <p class="muet">Exemple : de vraies cartes produites par le prototype T-09 sur le module « Preprocessing with sklearn » d'un
+    cours écrit (21 cartes, comme ton essai d'US-05).</p>
+  </div>
+
+  <h2>Variante A, retenue : section repliée sous la carte</h2>
+  <div class="planche"><figure><div class="tel" role="img" aria-label="Fiche du module, vérification commencée"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span></div><div class="corps"><div class="nom-lecture"><div class="lib">Nom du module</div><div class="v">Preprocessing with sklearn</div></div><p class="section-titre">Informations</p><div class="cadre lignes-info"><div class="info"><span class="cle">Préparation</span><span class="val"><span class="puce-etat e-gen"><span class="pastille p-gen"></span>Généré</span></span></div><div class="info"><span class="cle">Progression</span><span class="val"><span class="puce-etat e-bloque"><span class="ms">lock</span>Bloqué</span></span></div><div class="info"><span class="cle">Généré le</span><span class="val">26 novembre 2026</span></div><div class="info"><span class="cle">Cartes</span><span class="val">5 vérifiées sur 21</span></div></div><p class="section-titre">Ressources</p><div class="cadre"><div class="ressource"><span class="ico ms">data_object</span><div class="txt"><div class="t">03-Preprocessing_with_sklearn.ipynb</div><div class="s">Notebook · 13 sections</div></div></div></div><p class="verrou"><span class="ms">lock</span>Ressources figées depuis la génération.</p></div><div class="pied-a"><span class="btn plein"><span class="ms">fact_check</span>Vérifier</span></div><div class="geste"></div></div><figcaption><b>A1. Entrée par la fiche.</b> « Vérifier » s'allume quand le module est généré. La ligne « Cartes » dit où en est la vérification ; « Vérifier » reprend à la première carte non vérifiée (CA-6), sans autre question.</figcaption></figure><figure><div class="tel" role="img" aria-label="Carte QCM"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>5</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:24%"></i></div></div><div class="corps serre"><div class="carte "><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div><div class="cadre"><div class="source"><span class="ico ms">data_object</span><div class="txt"><div class="lib">Section d'origine</div><div class="t">Train-test splitting</div><div class="s">03-Preprocessing_with_sklearn.ipynb</div></div><span class="btn-ic ms" aria-label="Déplier la section">expand_more</span></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>A2. Une carte QCM.</b> Tout est visible sans appui : type, palier, question, les quatre propositions avec la bonne marquée en vert, icône et mention « Bonne réponse » (pas la couleur seule), puis « En savoir plus ». La section d'origine est repliée sous la carte. Avancement en tête, annoncé au lecteur d'écran. « Accepter » à droite, sous le pouce.</figcaption></figure><figure><div class="tel" role="img" aria-label="Question ouverte avec code, section dépliée, écran défilé"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>6</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:29%"></i></div></div><div class="corps serre"><div class="carte  coupee-haut"><div><p class="rubrique">En savoir plus</p><p class="texte">Sans lui, le découpage change à chaque exécution de la cellule ; chaque valeur donne un découpage différent mais reproductible.</p><pre class="code">train_test_split(X, Y, test_size=0.2,
+                 random_state=0)</pre></div></div><div class="cadre"><div class="source"><span class="ico ms">data_object</span><div class="txt"><div class="lib">Section d'origine</div><div class="t">Train-test splitting</div><div class="s">03-Preprocessing_with_sklearn.ipynb</div></div><span class="btn-ic ms" aria-label="Replier la section">expand_less</span></div><div class="extrait"><p>Before doing any preprocessing, let's put a little part (10-20%) of the dataset aside. This data will be refered to as the <i>test set</i> and won't be used to train the model.</p><pre class="code"># First : always divide dataset into train set &amp; test set !!
+X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, <span class="surligne">random_state=0</span>)
+# <span class="surligne">random_state is an argument that can be found in all functions that have a pseudo-random behaviour</span></pre><div class="suite"><span class="ms">unfold_more</span>Texte complet de la section, extraits de code compris</div></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>A3. Section dépliée (écran défilé).</b> Une question ouverte dont l'éclaircissement contient du code : il passe à la ligne au lieu de défiler de côté. Dépliée, la section montre son texte sous la carte ; on compare en faisant défiler. Le surlignage des passages qui justifient la carte est une idée, pas un critère : il demanderait que la génération les cite.</figcaption></figure><figure><div class="tel" role="img" aria-label="Corriger le palier"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>5</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:24%"></i></div></div><div class="corps serre"><div class="carte "><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div><div class="cadre"><div class="source"><span class="ico ms">data_object</span><div class="txt"><div class="lib">Section d'origine</div><div class="t">Train-test splitting</div><div class="s">03-Preprocessing_with_sklearn.ipynb</div></div><span class="btn-ic ms" aria-label="Déplier la section">expand_more</span></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div><div class="voile"></div><div class="volet" role="dialog" aria-label="Corriger le palier"><div class="poignee"></div><div class="tete"><span class="t">Corriger le palier</span><span class="btn-ic ms" aria-label="Fermer">close</span></div><div><div class="choix" role="button"><span class="ms">signal_cellular_alt_1_bar</span><div class="txt"><div class="t">Simple</div><div class="s">Une définition, un fait à retenir.</div></div></div><div class="choix actuel" role="button"><span class="ms">signal_cellular_alt_2_bar</span><div class="txt"><div class="t">Intermédiaire</div><div class="s">Relier deux notions, savoir quand les appliquer.</div></div><span class="propose">Proposé</span><span class="ms">check</span></div><div class="choix" role="button"><span class="ms">signal_cellular_alt</span><div class="txt"><div class="t">Expert</div><div class="s">Raisonner sur un cas, repérer un piège.</div></div></div></div><p class="aide">Le palier proposé par la génération est gardé à part ; on peut encore le changer tant que le module n'est pas validé.</p></div></div><figcaption><b>A4. Corriger le palier (CA-8).</b> « Corriger » ouvre un volet : un appui sur un palier l'enregistre et ferme le volet. Le palier proposé reste marqué « Proposé » ; la carte affiche ensuite « Simple · corrigé ». Seule modification permise sur une carte (CA-5).</figcaption></figure><figure><div class="tel" role="img" aria-label="Rejeter, volet des motifs"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>5</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:24%"></i></div></div><div class="corps serre"><div class="carte "><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div><div class="cadre"><div class="source"><span class="ico ms">data_object</span><div class="txt"><div class="lib">Section d'origine</div><div class="t">Train-test splitting</div><div class="s">03-Preprocessing_with_sklearn.ipynb</div></div><span class="btn-ic ms" aria-label="Déplier la section">expand_more</span></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div><div class="voile"></div><div class="volet" role="dialog" aria-label="Motif du rejet"><div class="poignee"></div><div class="tete"><span class="t">Pourquoi la rejeter ?</span><span class="btn-ic ms" aria-label="Fermer">close</span></div><div><div class="choix" role="button"><span class="ms">cancel</span><div class="txt"><div class="t">Fausse</div><div class="s">La réponse est inexacte, ou la section d'où elle vient ne la justifie pas.</div></div></div><div class="choix" role="button"><span class="ms">location_off</span><div class="txt"><div class="t">Hors sujet</div><div class="s">La carte ne porte pas sur ce que le module enseigne.</div></div></div><div class="choix" role="button"><span class="ms">content_copy</span><div class="txt"><div class="t">En double</div><div class="s">Elle répète une autre carte.</div></div></div><div class="choix" role="button"><span class="ms">help</span><div class="txt"><div class="t">Mal formulée</div><div class="s">La question est confuse, trop longue, ou mêle plusieurs idées.</div></div></div></div></div></div><figcaption><b>A5. Rejeter (CA-3, CA-9).</b> « Rejeter » ouvre le volet des quatre motifs, avec leur définition ; un seul appui rejette la carte. La croix, le retour d'Android ou un toucher sur le voile ferment le volet sans rien décider.</figcaption></figure><figure><div class="tel" role="img" aria-label="Carte suivante, bandeau du rejet"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>6</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:29%"></i></div></div><div class="corps serre"><div class="carte "><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">short_text</span>Question ouverte</span><span class="puce-etat e-palier" aria-label="Palier : Simple"><span class="ms">signal_cellular_alt_1_bar</span>Simple</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quoi sert le paramètre random_state d'une fonction comme train_test_split ?</p><div><p class="rubrique">Réponse</p><p class="texte">Il fixe le résultat d'une fonction pseudo-aléatoire : avec une valeur donnée, la fonction produit le même résultat à chaque exécution.</p></div><div><p class="rubrique">En savoir plus</p><p class="texte">Sans lui, le découpage change à chaque exécution de la cellule ; chaque valeur donne un découpage différent mais reproductible.</p><pre class="code">train_test_split(X, Y, test_size=0.2,
+                 random_state=0)</pre></div></div><div class="bandeau info" role="status"><span class="ms">close</span><span>Carte rejetée : hors sujet</span><span class="btn petit reserve" data-story="US-08"><span class="ms">undo</span>Annuler</span></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>A6. Après une décision.</b> La carte suivante arrive aussitôt ; un bandeau rappelle la décision (marine pour un rejet, vert pour une acceptation : « Carte acceptée »). Son bouton « Annuler » et la flèche de la barre du haut sont réservés à US-08 (sprint 2, juste après).</figcaption></figure><figure><div class="tel" role="img" aria-label="Balayage vers la droite"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>5</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:24%"></i></div></div><div class="corps serre"><span class="seuil" style="left:33%" data-l="1/3"></span><div class="carte vers-droite"><span class="repere ok"><span class="ms">check</span>Accepter</span><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div><span class="doigt" style="left:62%;top:46%"></span></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>A7. Balayage vers la droite (CA-10, si retenu).</b> La carte suit le doigt et s'incline ; le repère « Accepter » apparaît. Lâchée au-delà d'un tiers de l'écran, elle est acceptée ; en deçà, elle revient. Le geste part du milieu de la carte, jamais du bord (retour d'Android).</figcaption></figure><figure><div class="tel" role="img" aria-label="Balayage vers la gauche"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>5</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:24%"></i></div></div><div class="corps serre"><span class="seuil" style="left:67%" data-l="1/3"></span><div class="carte vers-gauche"><span class="repere non"><span class="ms">close</span>Rejeter</span><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div><span class="doigt" style="left:24%;top:46%"></span></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>A8. Balayage vers la gauche.</b> Repère « Rejeter » en rouge ; au-delà du seuil, le volet des motifs s'ouvre (A5). Le fermer sans choisir ramène la carte. Les boutons restent là pendant tout le geste.</figcaption></figure><figure><div class="tel" role="img" aria-label="Ouverte par l'assistant"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Fermer l'assistant">close</span><span class="titre">Préparer le module</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="avance"><div class="l1"><span>Vérification des cartes</span><span>Étape 4 sur 4</span></div><div class="jauge"><i style="width:100%"></i></div></div><div class="compte" aria-live="polite"><div class="l1"><span><b>0</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:0%"></i></div></div><div class="corps serre"><div class="carte "><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div><div class="cadre"><div class="source"><span class="ico ms">data_object</span><div class="txt"><div class="lib">Section d'origine</div><div class="t">Train-test splitting</div><div class="s">03-Preprocessing_with_sklearn.ipynb</div></div><span class="btn-ic ms" aria-label="Déplier la section">expand_more</span></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>A9. Ouverte par l'assistant (CA-11).</b> La jauge « Étape 4 sur 4 » reste en tête, au-dessus du compteur de cartes ; la croix ferme l'assistant (la vérification reprendra depuis la fiche). Ouverte depuis la fiche, pas de jauge (A2).</figcaption></figure><figure><div class="tel" role="img" aria-label="Toutes les cartes vérifiées"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>21</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:100%"></i></div></div><div class="corps serre"><div class="recap-v prog reserve-bloc" data-story="US-10"><span class="ms plein">task_alt</span><span class="t">Toutes les cartes sont vérifiées</span><p class="texte">21 cartes : 19 acceptées, 2 rejetées</p><p class="aide">Valider le module rend les décisions définitives et fait entrer les cartes acceptées en révision.</p></div></div><div class="pied-a"><span class="btn plein reserve" data-story="US-10"><span class="ms">verified</span>Valider</span></div><div class="geste"></div></div><figcaption><b>A10. Fin de la vérification.</b> Après la dernière décision, le récapitulatif (US-10, réservé en violet) : nombres, puis « Valider ». Tant qu'US-10 n'est pas faite, US-07 s'arrête sur ce récapitulatif sans le bouton.</figcaption></figure></div>
+  <div class="bilan">
+    <div><h3>Pour</h3><ul><li>La carte et sa source sur le même fil : on vérifie en faisant défiler, sans changer de vue.</li>
+    <li>La ligne de section repliée rappelle d'où vient la carte, même sans la déplier.</li>
+    <li>Aucun composant nouveau : la ligne se déplie comme une ressource de la fiche.</li>
+    <li>Pas de conflit avec le balayage.</li></ul></div>
+    <div><h3>Contre</h3><ul><li>Une carte longue (question ouverte avec code) pousse la section sous la ligne de flottaison :
+    il faut défiler pour la voir.</li><li>Dépliée, une longue section allonge beaucoup l'écran ; il faut la replier ou
+    remonter pour revoir la question.</li></ul></div>
+  </div>
+
+  <h2>Variante B, écartée : onglets « Carte | Section »</h2>
+  <div class="planche"><figure><div class="tel" role="img" aria-label="Onglet Carte"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>5</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:24%"></i></div></div><div class="onglets" role="tablist"><span class="onglet actif" role="tab" aria-selected="true"><span class="ms">style</span>Carte</span><span class="onglet" role="tab"><span class="ms">article</span>Section</span></div><div class="corps serre"><div class="carte "><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>B1. Onglet « Carte ».</b> Mêmes éléments que A2, sans la ligne de section : la carte a toute la hauteur. Les onglets sont sous le compteur, en bouton segmenté.</figcaption></figure><figure><div class="tel" role="img" aria-label="Onglet Section"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Retour">arrow_back</span><span class="titre">Preprocessing with sklearn</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="compte" aria-live="polite"><div class="l1"><span><b>5</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:24%"></i></div></div><div class="onglets" role="tablist"><span class="onglet" role="tab"><span class="ms">style</span>Carte</span><span class="onglet actif" role="tab" aria-selected="true"><span class="ms">article</span>Section</span></div><div class="corps serre"><div class="rappel"><span class="lib">Carte vérifiée</span><b>À quel moment faut-il faire le train/test split ?</b></div><div class="cadre"><div class="source"><span class="ico ms">data_object</span><div class="txt"><div class="t">Train-test splitting</div><div class="s">03-Preprocessing_with_sklearn.ipynb</div></div></div><div class="extrait"><p>Before doing any preprocessing, let's put a little part (10-20%) of the dataset aside. This data will be refered to as the <i>test set</i> and won't be used to train the model.</p><pre class="code"># First : always divide dataset into train set &amp; test set !!
+X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, <span class="surligne">random_state=0</span>)
+# <span class="surligne">random_state is an argument that can be found in all functions that have a pseudo-random behaviour</span></pre><div class="suite"><span class="ms">unfold_more</span>Texte complet de la section, extraits de code compris</div></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>B2. Onglet « Section ».</b> La section d'origine en entier, avec un rappel de la question en tête. On passe d'un onglet à l'autre pour comparer ; les boutons restent en bas, on peut décider depuis cet onglet.</figcaption></figure><figure><div class="tel" role="img" aria-label="Assistant, onglet Carte"><div class="etat"><span>10:52</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms" aria-label="Fermer l'assistant">close</span><span class="titre">Préparer le module</span><span class="btn-ic ms reserve" data-story="US-08" aria-label="Annuler la dernière décision" title="Annuler la dernière décision">undo</span></div><div class="avance"><div class="l1"><span>Vérification des cartes</span><span>Étape 4 sur 4</span></div><div class="jauge"><i style="width:100%"></i></div></div><div class="compte" aria-live="polite"><div class="l1"><span><b>0</b> cartes vérifiées sur 21</span></div><div class="barre-av"><i style="width:0%"></i></div></div><div class="onglets" role="tablist"><span class="onglet actif" role="tab" aria-selected="true"><span class="ms">style</span>Carte</span><span class="onglet" role="tab"><span class="ms">article</span>Section</span></div><div class="corps serre"><div class="carte "><div class="etiquettes"><span class="puce-etat e-type"><span class="ms">checklist</span>QCM</span><span class="puce-etat e-palier" aria-label="Palier : Intermédiaire"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span><span class="btn petit" aria-label="Corriger le palier"><span class="ms">tune</span>Corriger</span></div><p class="question">À quel moment faut-il faire le train/test split ?</p><div><p class="rubrique">Propositions</p><ul class="propositions"><li class="juste"><span class="ms plein">check_circle</span><span>Avant toute transformation avec scikit-learn<span class="marque">Bonne réponse</span></span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'imputation des valeurs manquantes</span></li><li><span class="ms">radio_button_unchecked</span><span>Après la standardisation des variables</span></li><li><span class="ms">radio_button_unchecked</span><span>Après l'entraînement du modèle</span></li></ul></div><div><p class="rubrique">En savoir plus</p><p class="texte">Les suppressions faites avec pandas (colonnes inutiles, outliers) peuvent précéder le découpage. En revanche, l'imputation, la standardisation ou l'encodage avec scikit-learn viennent après, une fois le test set mis de côté.</p></div></div></div><div class="pied-a"><span class="btn"><span class="ms">close</span>Rejeter</span><span class="btn plein"><span class="ms">check</span>Accepter</span></div><div class="geste"></div></div><figcaption><b>B3. Ouverte par l'assistant.</b> Trois bandeaux empilés en tête (jauge, compteur, onglets) : environ 190 dp de moins pour la carte, qui défile plus souvent.</figcaption></figure></div>
+  <div class="bilan">
+    <div><h3>Pour</h3><ul><li>La carte occupe tout l'écran : moins de défilement pour la lire.</li>
+    <li>La section en entier dans son onglet, avec un rappel de la question.</li></ul></div>
+    <div><h3>Contre</h3><ul><li>On ne voit jamais la carte et la section ensemble : comparer demande des allers-retours, alors
+    que c'est le cœur de la vérification (motif « fausse » : la section ne justifie pas la réponse).</li>
+    <li>Le glissement entre onglets doit être désactivé à cause du balayage : un réflexe d'Android perdu.</li>
+    <li>Un composant nouveau (bouton segmenté) et un bandeau de plus en tête, encore un dans l'assistant (B3).</li>
+    <li>Risque de décider sans avoir ouvert la section, qui est cachée.</li></ul></div>
+  </div>
+
+  <h2>Balayage : boutons seuls ou boutons et balayage</h2>
+  <div class="chapeau">
+    <p>Le balayage ne se juge pas sur une image : la maquette le montre (A7, A8), le choix se fait au doigt. Proposition : le
+    coder derrière un réglage d'essai, comme le lancement lent (<span class="ref">--dart-define</span>), installer les deux
+    versions sur le Galaxy, et trancher sur 20 vraies cartes. Les boutons restent dans tous les cas (gestes jamais obligatoires).</p>
+    <p>Risque connu : un balayage involontaire en faisant défiler. Garde-fous prévus : seuil d'un tiers de l'écran, départ au
+    milieu de la carte, mouvement d'abord horizontal, et l'annulation d'US-08.</p>
+  </div>
+
+  <h2>Grille d'ergonomie</h2>
+  <div class="tableau"><table><thead><tr><th>Point</th><th>Section repliée sous la carte (A)</th><th>Onglets Carte | Section (B)</th></tr></thead><tbody><tr><td>1. États</td><td>Entrée par la fiche, QCM, question ouverte avec code, section dépliée, palier corrigé, volet des motifs, bandeau après décision, balayage à droite et à gauche, assistant, fin (réservée US-10).</td><td>Onglet carte, onglet section, assistant ; les autres états sont ceux de A.</td></tr><tr><td>2. Geste principal</td><td colspan="2">« Accepter », plein, à droite dans la barre fixée en bas, sous le pouce ; « Rejeter » en contour à sa gauche. Le balayage double les boutons sans les remplacer.</td></tr><tr><td>3. Retours</td><td colspan="2">Carte suivante aussitôt ; bandeau qui rappelle la décision ; compteur annoncé au lecteur d'écran (« polite ») ; repère « Accepter » / « Rejeter » pendant le balayage.</td></tr><tr><td>4. Accessibilité</td><td colspan="2">Zones de 48 dp (boutons, croix, chevron, « Corriger » : 34 dp visibles, 48 au toucher) ; texte d'au moins 4,5:1 (« Bonne réponse » en vert foncé #17692B, 6,4:1) ; bonne réponse marquée par une icône et un mot, pas la couleur seule ; le balayage a toujours son bouton (gestes non obligatoires) ; onglets annoncés comme tels (B).</td></tr><tr><td>5. Focus et clavier</td><td colspan="2">Aucun champ de saisie : pas de clavier. Après une décision, le focus du lecteur d'écran va à la question de la carte suivante.</td></tr><tr><td>6. Android</td><td>Retour : ferme le volet ouvert, sinon revient à la fiche (les décisions sont déjà enregistrées, rien à abandonner). Le balayage part du milieu de la carte, pas des bords.</td><td>Le glissement entre onglets, réflexe d'Android, serait désactivé : il se confondrait avec le balayage.</td></tr><tr><td>7. Cohérence</td><td>Barre fixée en bas, volets et voile de l'écran Module ; étiquettes au style des étiquettes d'état ; bandeau des notifications. Nouveau : bloc de code, bandeau marine pour une décision neutre.</td><td>Bouton segmenté : composant nouveau, absent du design system.</td></tr><tr><td>8. Taille réelle</td><td>411 × 891 dp. Une carte QCM tient sans défiler avec la section repliée ; une question ouverte avec code et sa section dépliée défilent.</td><td>La carte a 60 dp de plus (pas de ligne de section) ; l'assistant en reprend 130.</td></tr><tr><td>9. Comparaison</td><td>Relecture d'une suggestion dans Google Docs : la modification et son contexte sur le même fil.</td><td>Fiches d'Anki : recto et verso, un appui pour passer de l'un à l'autre.</td></tr></tbody></table></div>
+
+  <h2>Décisions du 27 novembre 2026</h2>
+  <div class="chapeau">
+    <p>1. Variante A : la section d'origine est repliée sous la carte, et se déplie sur place.</p>
+    <p>2. Le balayage est codé derrière un réglage d'essai (<span class="ref">--dart-define</span>) ; les deux versions
+    (boutons seuls, boutons et balayage) sont essayées sur le Galaxy avant le choix. Les boutons restent dans tous les cas.</p>
+    <p>3. « Corriger », à côté du palier, ouvre le volet des paliers ; un appui enregistre et ferme (A4).</p>
+    <p>4. L'annulation d'US-08 : flèche dans la barre du haut et « Annuler » dans le bandeau (réservés ici).</p>
+    <p>5. Backlog : US-07 CA-11 passe à « Étape 4 sur 4 » (assistant en quatre étapes depuis le 26/11).</p>
+  </div>
+</div>
