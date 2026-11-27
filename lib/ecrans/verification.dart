@@ -32,7 +32,7 @@ class EcranVerification extends StatefulWidget {
 }
 
 /// Étapes de l'assistant de création (US-24, quatre depuis le 26/11/2026).
-const _etapesAssistant = 4;
+const etapesAssistant = 4;
 
 class _EtatVerification extends State<EcranVerification> {
   CarteAVerifier? _carte;
@@ -294,7 +294,7 @@ class _EtatVerification extends State<EcranVerification> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (assistant != null) _JaugeAssistant(etape: assistant),
+          if (assistant != null) JaugeAssistant(etape: assistant, titre: 'Vérification des cartes'),
           if (avancement != null) _Compteur(avancement: avancement),
           Expanded(
             child: Stack(
@@ -427,10 +427,12 @@ class _EtatVerification extends State<EcranVerification> {
 
 // -------------------------------------------------------------------------------------------- en tête
 
-/// Jauge de l'assistant de création, quand il a ouvert la vérification (CA-11).
-class _JaugeAssistant extends StatelessWidget {
-  const _JaugeAssistant({required this.etape});
+/// Jauge de l'assistant de création (US-24) : le titre de l'étape et « Étape N sur 4 » ; reprise par la
+/// vérification quand l'assistant l'a ouverte (US-07 CA-11).
+class JaugeAssistant extends StatelessWidget {
+  const JaugeAssistant({super.key, required this.etape, required this.titre});
   final int etape;
+  final String titre;
 
   @override
   Widget build(BuildContext context) {
@@ -445,18 +447,18 @@ class _JaugeAssistant extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Flexible(
-                  child: Text('Vérification des cartes', style: style, overflow: TextOverflow.ellipsis),
+                Flexible(
+                  child: Text(titre, style: style, overflow: TextOverflow.ellipsis),
                 ),
                 const SizedBox(width: 12),
-                Text('Étape $etape sur $_etapesAssistant', style: style),
+                Text('Étape $etape sur $etapesAssistant', style: style),
               ],
             ),
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
-                value: etape / _etapesAssistant,
+                value: etape / etapesAssistant,
                 minHeight: 6,
                 color: CouleursStrata.ambre,
                 backgroundColor: Colors.white24,

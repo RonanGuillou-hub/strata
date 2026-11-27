@@ -15,6 +15,8 @@ import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'verification.dart';
 
+part 'assistant_module.dart';
+
 /// Écran 3, Module : la fiche d'un module, qu'on ouvre pour le consulter ou le modifier (maquette validée le
 /// 25/11/2026, variante A ; formulaire classique depuis l'essai sur le téléphone, 26/11/2026). US-02 et US-03 :
 /// nom directement modifiable, informations, ressources et ajout d'une ressource, barre qui change.
@@ -30,9 +32,13 @@ class EcranFicheModule extends StatefulWidget {
     this.lire = lireEnArrierePlan,
     this.generateur,
     this.parametres,
+    this.annonce,
   });
 
   final Module module;
+
+  /// Bandeau à montrer à l'ouverture (assistant fermé sur la fiche après la validation, US-24 CA-5).
+  final String? annonce;
   final DepotModules depotModules;
   final DepotRessources depotRessources;
 
@@ -55,14 +61,136 @@ class EcranFicheModule extends StatefulWidget {
 /// Un fichier refusé, affiché à son tour dans la liste des ressources (US-03 CA-13).
 typedef _Refus = ({String nom, String message});
 
-class _EtatFicheModule extends State<EcranFicheModule> {
-  InformationsModule? _infos;
+/// L'encart des ressources et leur ajout, partagés par la fiche du module et l'assistant de création (US-03,
+/// US-24 CA-2) : liste, ligne « Lecture du fichier… », refus dans la liste, « Ajouter » qui ouvre le sélecteur.
+mixin _GestionRessources<T extends StatefulWidget> on State<T> {
   List<Ressource>? _ressources;
 
   /// Codes des types de ressource acceptés (table type_ressource, types archivés exclus).
   List<String> _types = const [];
   final _refus = <_Refus>[];
   String? _enLecture;
+
+  int get _idModule;
+  DepotRessources get _depotRessources;
+  ChoisirFichier get _choisir;
+  LireFichier get _lire;
+
+  /// Les ressources se modifient (module en préparation, pas en génération).
+  bool get _modifiable;
+
+  /// Relit l'écran après un ajout.
+  Future<void> _charger();
+
+  Future<void> _chargerRessources() async {
+    final ressources = await _depotRessources.lister(_idModule);
+    final types = await _depotRessources.types();
+    if (mounted) {
+      setState(() {
+        _ressources = ressources;
+        _types = [for (final (code, _) in types) code];
+      });
+    }
+  }
+
+  int get _nbSections => (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections);
+
+  /// « Ajouter » ouvre directement le sélecteur de fichiers ; le type se reconnaît à l'extension (CA-1, CA-2).
+  Future<void> _ajouter() async {
+    setState(_refus.clear); // un refus reste affiché jusqu'au prochain ajout
+    // Le bandeau de l'ajout précédent ne concerne plus ce qu'on fait, et il cacherait le bas de la liste.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final fichier = await _choisir();
+    if (fichier == null || !mounted) return; // sélecteur fermé : rien ne change (CA-9)
+    final codeType = typeDuFichier(fichier.nom);
+    if (codeType == null || !_types.contains(codeType)) {
+      setState(() => _refus.add((nom: fichier.nom, message: const FormatNonAccepte().message)));
+      return;
+    }
+    if (await _depotRessources.dejaPresent(_idModule, fichier.nom)) {
+      setState(() => _refus.add((nom: fichier.nom, message: const DejaDansLeModule().message)));
+      return;
+    }
+    setState(() => _enLecture = fichier.nom);
+    try {
+      final lue = await _lire(codeType, fichier.nom, Uint8List.fromList(fichier.octets));
+      final ressource = await _depotRessources.ajouter(_idModule, lue);
+      await _charger();
+      if (mounted) signaler(context, 'Ressource ajoutée : ${_sections(ressource.nbSections)}');
+    } on RessourceRefusee catch (refus) {
+      if (mounted) setState(() => _refus.add((nom: fichier.nom, message: refus.message)));
+    } finally {
+      if (mounted) setState(() => _enLecture = null);
+    }
+  }
+
+  Widget _listeRessources() {
+    final ressources = _ressources ?? const <Ressource>[];
+    final ajouterPermis = _modifiable && _enLecture == null;
+    if (ressources.isEmpty && _enLecture == null && _refus.isEmpty) {
+      // Liste vide : « Ajouter » dans l'encart, à droite et plein, comme sous une liste remplie (CA-14).
+      return _Cadre(
+        child: _AucuneRessource(
+          ajouter: _modifiable
+              ? FilledButton.icon(onPressed: _ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter'))
+              : null,
+        ),
+      );
+    }
+    final lignes = <Widget>[
+      for (final r in ressources)
+        _LigneRessource(
+          icone: _iconeType(r.codeType),
+          titre: r.titre,
+          detail: '${r.libelleType} · ${_sections(r.nbSections)}',
+        ),
+      if (_enLecture != null) _LigneRessource(icone: Icons.hourglass_top, titre: _enLecture!, lecture: true),
+      for (final refus in _refus)
+        _LigneRessource(
+          icone: Icons.error_outline,
+          titre: refus.nom,
+          detail: refus.message,
+          refus: true,
+          fermer: () => setState(() => _refus.remove(refus)),
+        ),
+    ];
+    return _Cadre(
+      child: Column(
+        children: [
+          for (final (i, l) in lignes.indexed) ...[if (i > 0) const Divider(height: 1, color: CouleursStrata.filet), l],
+          // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
+          // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
+          if (_modifiable) ...[
+            const Divider(height: 1, color: CouleursStrata.filet),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: ajouterPermis ? _ajouter : null,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Ajouter'),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
+  InformationsModule? _infos;
+
+  @override
+  int get _idModule => widget.module.id;
+  @override
+  DepotRessources get _depotRessources => widget.depotRessources;
+  @override
+  ChoisirFichier get _choisir => widget.choisir;
+  @override
+  LireFichier get _lire => widget.lire;
 
   late final _nom = TextEditingController(text: widget.module.nom);
   bool _enregistrement = false;
@@ -78,6 +206,7 @@ class _EtatFicheModule extends State<EcranFicheModule> {
   bool get _enGeneration => _generation is GenerationEnCours;
 
   /// Le nom et les ressources ne changent qu'en préparation (RG-05), et pas pendant la génération.
+  @override
   bool get _modifiable => _module.modifiable && !_enGeneration;
 
   ValueListenable<EtatGeneration?>? _suivi;
@@ -88,6 +217,11 @@ class _EtatFicheModule extends State<EcranFicheModule> {
     _charger();
     _suivi = widget.generateur?.suivre(widget.module.id)?..addListener(_surGeneration);
     _generation = _suivi?.value;
+    if (widget.annonce case final annonce?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) signaler(context, annonce);
+      });
+    }
     // Une génération finie pendant qu'on était ailleurs s'annonce au retour sur la fiche (CA-11).
     if (_generation is GenerationTerminee || _generation is GenerationArreteeEtat) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _surGeneration());
@@ -187,17 +321,11 @@ class _EtatFicheModule extends State<EcranFicheModule> {
     if (confirme == true) widget.generateur!.lancer(widget.module.id);
   }
 
+  @override
   Future<void> _charger() async {
     final infos = await widget.depotModules.informations(widget.module.id);
-    final ressources = await widget.depotRessources.lister(widget.module.id);
-    final types = await widget.depotRessources.types();
-    if (mounted) {
-      setState(() {
-        _infos = infos;
-        _ressources = ressources;
-        _types = [for (final (code, _) in types) code];
-      });
-    }
+    await _chargerRessources();
+    if (mounted) setState(() => _infos = infos);
   }
 
   // ---------------------------------------------------------------------------------------------- nom
@@ -258,37 +386,6 @@ class _EtatFicheModule extends State<EcranFicheModule> {
     if (abandonner == true && mounted) {
       _nom.text = _module.nom; // le retour ne redemande plus
       Navigator.of(context).pop();
-    }
-  }
-
-  // ------------------------------------------------------------------------------------------ ajout
-
-  /// « Ajouter » ouvre directement le sélecteur de fichiers ; le type se reconnaît à l'extension (CA-1, CA-2).
-  Future<void> _ajouter() async {
-    setState(_refus.clear); // un refus reste affiché jusqu'au prochain ajout
-    // Le bandeau de l'ajout précédent ne concerne plus ce qu'on fait, et il cacherait le bas de la liste.
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    final fichier = await widget.choisir();
-    if (fichier == null || !mounted) return; // sélecteur fermé : rien ne change (CA-9)
-    final codeType = typeDuFichier(fichier.nom);
-    if (codeType == null || !_types.contains(codeType)) {
-      setState(() => _refus.add((nom: fichier.nom, message: const FormatNonAccepte().message)));
-      return;
-    }
-    if (await widget.depotRessources.dejaPresent(_module.id, fichier.nom)) {
-      setState(() => _refus.add((nom: fichier.nom, message: const DejaDansLeModule().message)));
-      return;
-    }
-    setState(() => _enLecture = fichier.nom);
-    try {
-      final lue = await widget.lire(codeType, fichier.nom, Uint8List.fromList(fichier.octets));
-      final ressource = await widget.depotRessources.ajouter(_module.id, lue);
-      await _charger();
-      if (mounted) signaler(context, 'Ressource ajoutée : ${_sections(ressource.nbSections)}');
-    } on RessourceRefusee catch (refus) {
-      if (mounted) setState(() => _refus.add((nom: fichier.nom, message: refus.message)));
-    } finally {
-      if (mounted) setState(() => _enLecture = null);
     }
   }
 
@@ -391,61 +488,6 @@ class _EtatFicheModule extends State<EcranFicheModule> {
       onSubmitted: (_) => _enregistrer(),
       onChanged: (_) => setState(() => _erreurNom = null),
       decoration: InputDecoration(labelText: 'Nom du module', errorText: _erreurNom, errorMaxLines: 2),
-    );
-  }
-
-  Widget _listeRessources() {
-    final ressources = _ressources ?? const <Ressource>[];
-    final ajouterPermis = _modifiable && _enLecture == null;
-    if (ressources.isEmpty && _enLecture == null && _refus.isEmpty) {
-      // Liste vide : « Ajouter » dans l'encart, à droite et plein, comme sous une liste remplie (CA-14).
-      return _Cadre(
-        child: _AucuneRessource(
-          ajouter: _modifiable
-              ? FilledButton.icon(onPressed: _ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter'))
-              : null,
-        ),
-      );
-    }
-    final lignes = <Widget>[
-      for (final r in ressources)
-        _LigneRessource(
-          icone: _iconeType(r.codeType),
-          titre: r.titre,
-          detail: '${r.libelleType} · ${_sections(r.nbSections)}',
-        ),
-      if (_enLecture != null) _LigneRessource(icone: Icons.hourglass_top, titre: _enLecture!, lecture: true),
-      for (final refus in _refus)
-        _LigneRessource(
-          icone: Icons.error_outline,
-          titre: refus.nom,
-          detail: refus.message,
-          refus: true,
-          fermer: () => setState(() => _refus.remove(refus)),
-        ),
-    ];
-    return _Cadre(
-      child: Column(
-        children: [
-          for (final (i, l) in lignes.indexed) ...[if (i > 0) const Divider(height: 1, color: CouleursStrata.filet), l],
-          // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
-          // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
-          if (_modifiable) ...[
-            const Divider(height: 1, color: CouleursStrata.filet),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: ajouterPermis ? _ajouter : null,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter'),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 
