@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_verification.dart';
 import '../theme/couleurs_strata.dart';
+import 'composants_carte.dart';
 import 'notification.dart';
 
 /// Écran 4, Vérification (US-07 ; maquette validée le 27/11/2026, variante A) : les cartes générées d'un module,
@@ -317,13 +318,14 @@ class _EtatVerification extends State<EcranVerification> {
                                 _VueCarte(
                                   key: const ValueKey('carte'),
                                   carte: c,
+                                  module: widget.nomModule,
                                   corriger: _occupe ? null : _corrigerPalier,
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(height: 12),
-                          _VueSection(
+                          VueSection(
                             key: _cleSection,
                             section: c.section,
                             ouverte: _sectionOuverte,
@@ -345,7 +347,7 @@ class _EtatVerification extends State<EcranVerification> {
                         depart: depart,
                         sens: sens,
                         fin: () => setState(() => _partante = null),
-                        child: _VueCarte(carte: carte, corriger: null),
+                        child: _VueCarte(carte: carte, module: widget.nomModule, corriger: null),
                       ),
                     ),
                   ),
@@ -506,26 +508,17 @@ class _Compteur extends StatelessWidget {
 
 // ---------------------------------------------------------------------------------------------- carte
 
-const _paliers = {
-  'simple': (Icons.signal_cellular_alt_1_bar, 'Simple', 'Une définition, un fait à retenir.'),
-  'intermediaire': (
-    Icons.signal_cellular_alt_2_bar,
-    'Intermédiaire',
-    'Relier deux notions, savoir quand les appliquer.',
-  ),
-  'expert': (Icons.signal_cellular_alt, 'Expert', 'Raisonner sur un cas, repérer un piège.'),
-};
-
 /// La carte en entier (CA-1) : type, palier et « Corriger » (crayon), question, réponse ou propositions, éclaircissement.
 class _VueCarte extends StatelessWidget {
-  const _VueCarte({super.key, required this.carte, required this.corriger});
+  const _VueCarte({super.key, required this.carte, required this.module, required this.corriger});
   final CarteAVerifier carte;
+  final String module;
   final VoidCallback? corriger;
 
   @override
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
-    final (iconePalier, palier, _) = _paliers[carte.palierAffiche]!;
+    final (iconePalier, palier, _) = paliersCarte[carte.palierAffiche]!;
     return Material(
       color: CouleursStrata.blanc,
       elevation: 1,
@@ -550,7 +543,7 @@ class _VueCarte extends StatelessWidget {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _Etiquette(
+                      EtiquetteCarte(
                         icone: carte.qcm ? Icons.checklist : Icons.short_text,
                         libelle: carte.qcm ? 'QCM' : 'Question ouverte',
                         fond: CouleursStrata.etatGris,
@@ -558,7 +551,7 @@ class _VueCarte extends StatelessWidget {
                       Semantics(
                         label: 'Palier : $palier${carte.palierCorrige != null ? ', corrigé' : ''}',
                         excludeSemantics: true,
-                        child: _Etiquette(
+                        child: EtiquetteCarte(
                           icone: iconePalier,
                           libelle: palier,
                           fond: CouleursStrata.etatBleu,
@@ -582,256 +575,27 @@ class _VueCarte extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            LigneContexte(module: module, section: carte.section),
+            const SizedBox(height: 6),
             Text(
               carte.question,
               style: textes.titleLarge?.copyWith(fontSize: 21, height: 1.3, color: CouleursStrata.marine),
             ),
             const SizedBox(height: 14),
             if (carte.qcm) ...[
-              const _Rubrique('Propositions'),
-              for (final p in carte.propositions) _Proposition(texte: p, juste: p == carte.reponse),
+              const RubriqueCarte('Propositions'),
+              for (final p in carte.propositions)
+                PropositionQcm(texte: p, etat: p == carte.reponse ? EtatProposition.juste : EtatProposition.neutre),
             ] else ...[
-              const _Rubrique('Réponse'),
+              const RubriqueCarte('Réponse'),
               Text(carte.reponse, style: textes.bodyLarge),
             ],
             const SizedBox(height: 14),
-            const _Rubrique('En savoir plus'),
-            _TexteAvecCode(eclaircissement(carte.eclaircissement)),
+            const RubriqueCarte('En savoir plus'),
+            TexteAvecCode(eclaircissement(carte.eclaircissement)),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// L'éclaircissement sans le libellé « En savoir plus : » qui l'ouvre souvent : la rubrique le porte déjà.
-String eclaircissement(String texte) {
-  final sans = texte.replaceFirst(RegExp(r'^\s*En savoir plus\s*:\s*', caseSensitive: false), '');
-  return sans.isEmpty ? sans : sans[0].toUpperCase() + sans.substring(1);
-}
-
-class _Rubrique extends StatelessWidget {
-  const _Rubrique(this.titre);
-  final String titre;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(
-      titre.toUpperCase(),
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: CouleursStrata.texte),
-    ),
-  );
-}
-
-/// Étiquette d'information (type, palier) : coins presque carrés et fond pâle, comme les étiquettes d'état.
-class _Etiquette extends StatelessWidget {
-  const _Etiquette({required this.icone, required this.libelle, required this.fond, this.note});
-  final IconData icone;
-  final String libelle;
-  final Color fond;
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(4)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icone, size: 17, color: CouleursStrata.marine),
-        const SizedBox(width: 6),
-        Text(
-          libelle,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: CouleursStrata.marine),
-        ),
-        if (note != null) ...[
-          const Text(' · ', style: TextStyle(fontSize: 13, color: CouleursStrata.marine)),
-          Text(note!, style: const TextStyle(fontSize: 13, color: CouleursStrata.marine)),
-        ],
-      ],
-    ),
-  );
-}
-
-/// Une proposition d'un QCM ; la bonne est marquée par une icône et la mention « Bonne réponse » (CA-12).
-class _Proposition extends StatelessWidget {
-  const _Proposition({required this.texte, required this.juste});
-  final String texte;
-  final bool juste;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    key: juste ? const ValueKey('juste') : null,
-    margin: const EdgeInsets.only(bottom: 6),
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-    decoration: BoxDecoration(
-      color: juste ? CouleursStrata.vertClair : null,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: juste ? CouleursStrata.vertFonce : CouleursStrata.filet, width: juste ? 1.5 : 1),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          juste ? Icons.check_circle : Icons.radio_button_unchecked,
-          size: 20,
-          color: juste ? CouleursStrata.vertFonce : CouleursStrata.grisMoyen,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(texte, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 15)),
-              if (juste)
-                const Text(
-                  'Bonne réponse',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.vertTexte),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Un texte qui peut contenir des extraits de code entre ``` : chaque extrait va dans un bloc à chasse fixe,
-/// qui passe à la ligne au lieu de défiler de côté (remarque d'US-07).
-class _TexteAvecCode extends StatelessWidget {
-  const _TexteAvecCode(this.texte);
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    final morceaux = <Widget>[];
-    var debut = 0;
-    for (final m in RegExp(r'```[\w+-]*\n?([\s\S]*?)```').allMatches(texte)) {
-      _ajouterTexte(context, morceaux, texte.substring(debut, m.start));
-      morceaux.add(_BlocCode(m.group(1)!.trimRight()));
-      debut = m.end;
-    }
-    _ajouterTexte(context, morceaux, texte.substring(debut));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: morceaux);
-  }
-
-  void _ajouterTexte(BuildContext context, List<Widget> morceaux, String bout) {
-    final propre = bout.trim();
-    if (propre.isEmpty) return;
-    morceaux.add(Text(propre, style: Theme.of(context).textTheme.bodyLarge));
-  }
-}
-
-class _BlocCode extends StatelessWidget {
-  const _BlocCode(this.code);
-  final String code;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: 8),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(
-      color: CouleursStrata.codeFond,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: CouleursStrata.codeFilet),
-    ),
-    child: Text(
-      code,
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.45, color: CouleursStrata.codeTexte),
-    ),
-  );
-}
-
-// -------------------------------------------------------------------------------------------- section
-
-/// La section d'origine, repliée sous la carte ; elle se déplie sur place (CA-12, EF-06).
-class _VueSection extends StatelessWidget {
-  const _VueSection({super.key, required this.section, required this.ouverte, required this.basculer});
-  final SectionOrigine section;
-  final bool ouverte;
-  final VoidCallback basculer;
-
-  @override
-  Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    return Material(
-      color: CouleursStrata.blanc,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: CouleursStrata.filet),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: basculer,
-            child: Semantics(
-              button: true,
-              expanded: ouverte,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 64),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: CouleursStrata.grisClair,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          section.typeRessource == 'notebook' ? Icons.data_object : Icons.picture_as_pdf_outlined,
-                          color: CouleursStrata.marine,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Section d’origine', style: textes.bodySmall?.copyWith(color: CouleursStrata.texte)),
-                            Text(
-                              section.titre ?? section.fichier,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: textes.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            Text(
-                              section.fichier,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textes.bodySmall?.copyWith(color: CouleursStrata.texte),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(ouverte ? Icons.expand_less : Icons.expand_more, color: CouleursStrata.marine),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (ouverte)
-            DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: CouleursStrata.filet)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                child: _TexteAvecCode(section.contenu),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -965,7 +729,7 @@ class _VoletPaliers extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _TeteVolet('Corriger le palier'),
-          for (final MapEntry(key: code, value: (icone, libelle, explication)) in _paliers.entries)
+          for (final MapEntry(key: code, value: (icone, libelle, explication)) in paliersCarte.entries)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: _Choix(
