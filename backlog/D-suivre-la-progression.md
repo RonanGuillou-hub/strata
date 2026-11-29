@@ -27,6 +27,23 @@ En tant qu'apprenant, je veux voir l'état et la rétention de chaque module, af
 
 ---
 
+## US-28 Voir les cartes déjà vues dans la jauge de rétention
+Épic D · Tranche 2 · Taille S
+Exigences : EF-21 · Règles : RG-35 · Écran : 2. Modules du cours, 3. Module · Dépend de : US-17
+
+En tant qu'apprenant, je veux voir dans la jauge de rétention les cartes que j'ai déjà vues, afin de voir mon travail avancer avant que les cartes soient retenues durablement.
+
+**Critères d'acceptation**
+1. Étant donné un module validé dont des cartes ont été vues, quand sa ligne s'affiche, alors la jauge montre, derrière le vert foncé des cartes retenues durablement, la part des cartes vues en vert pâle, pondérée comme la rétention (RG-35).
+2. Étant donné la fiche du module, quand le bloc « Progression » s'affiche, alors la réglette montre les deux mêmes parts, avec une légende « Vues » et « Retenues ».
+3. Étant donné des cartes vues mais pas retenues, quand la jauge se remplit de vert pâle, alors les seuils de 50 % et de 80 % restent comparés à la rétention seule : le vert pâle ne débloque ni ne maîtrise rien.
+4. Étant donné le lecteur d'écran, quand il lit la jauge ou la réglette, alors il dit les deux parts (« Rétention 12 %, cartes vues 40 % »).
+5. Étant donné les deux verts, quand ils sont côte à côte, alors ils se distinguent par un contraste d'au moins 3:1 ou par un filet, et la légende dit leur sens (la couleur ne porte pas seule le sens, ENF-05).
+
+Remarque : idée de l'essai d'US-17 (29 novembre 2026) : les premières semaines, aucune carte n'atteint 21 jours et la jauge vide décourage. Retenue à la revue du sprint 3 pour le sprint 4. Pas encore « prête » : les maquettes de la ligne de module et de l'écran Module sont à compléter avant le code. Hérite d'US-17 la jauge, la réglette et le calcul (`Retention`), d'où la taille S.
+
+---
+
 ## US-18 Voir les cartes du jour et le prochain cap sur l'accueil
 Épic D · Tranche 2 · Taille M
 Exigences : EF-22 · Règles : RG-25, RG-37, RG-39 · Écran : 1. Accueil · Dépend de : US-11, US-17
@@ -47,7 +64,7 @@ Remarque : CA-5 et CA-6 viennent de la maquette de l'accueil, validée le 27 nov
 
 ## US-26 Voir le fil de mes séances
 Épic D · Tranche 2 · Taille M
-Exigences : EF-22 (exigence propre à créer à la revue du sprint 3) · Règles : RG-32, RG-33 · Écran : 1. Accueil · Dépend de : US-15
+Exigences : EF-31 · Règles : RG-32, RG-33 · Écran : 1. Accueil · Dépend de : US-15
 
 En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd'hui, afin de voir le chemin parcouru.
 
@@ -60,7 +77,7 @@ En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd
 6. Étant donné le lecteur d'écran, quand il lit une séance du fil, alors il la dit en une phrase (« jeudi 26 novembre, Machine learning, 16 justes sur 18 ») ; à l'ouverture, le focus va à la carte du jour.
 7. Étant donné des séances passées, quand la carte du jour s'affiche, alors elle donne une durée estimée de la séance, d'après la durée moyenne par carte des séances passées (« environ 10 min »).
 
-Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Absent du cahier des charges : exigence et écran 1 à ajouter à la revue du sprint 3. Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18 (sprint 5).
+Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Exigence EF-31 et écran 1 ajoutés au cahier des charges 0.34 (revue du sprint 3). Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18 (sprint 5).
 
 ---
 
