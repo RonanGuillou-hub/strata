@@ -79,8 +79,9 @@ En tant qu'auteur, je veux retirer une ressource d'un module, afin de corriger u
 **Critères d'acceptation**
 1. Étant donné un module « en préparation », quand j'appuie sur la poubelle d'une ressource, alors elle disparaît de la liste, avec ses sections, et n'est pas utilisée pour la génération.
 2. Étant donné un module « généré » ou « validé », quand je l'ouvre, alors la poubelle n'apparaît pas.
+3. Étant donné la poubelle touchée, quand la fenêtre « Retirer cette ressource ? » s'affiche, alors elle nomme la ressource et ses sections ; « Retirer » la retire, et un bandeau le confirme (« Ressource retirée : nom ») ; « Annuler » ne change rien.
 
-Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien critère 1 d'US-04 y est passé (backlog 2.0). Le retrait se fait par une poubelle sans libellé au bout de la ligne, étiquetée « Retirer » pour les lecteurs d'écran (maquette de l'écran Module, 25 novembre 2026).
+Remarque : la liste des ressources est montrée dès US-03 (CA-10) ; l'ancien critère 1 d'US-04 y est passé (backlog 2.0). Le retrait se fait par une poubelle sans libellé au bout de la ligne, étiquetée « Retirer » pour les lecteurs d'écran (maquette de l'écran Module, 25 novembre 2026). CA-3 ajouté le 29 novembre 2026, à l'essai de la story : une confirmation avant de retirer.
 
 ---
 
