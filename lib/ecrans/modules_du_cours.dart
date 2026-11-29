@@ -541,12 +541,16 @@ class LigneModule extends StatelessWidget {
                   backgroundColor: CouleursStrata.grisClair,
                 ),
               ),
-            // Module validé qu'on révise : la jauge de rétention et ses seuils de 50 et 80 % (cas 8 à 11) ; elle se
-            // remplira avec la progression (US-17).
+            // Module validé qu'on révise : la jauge de rétention et ses seuils de 50 et 80 % (cas 8 à 11, US-17).
             if (module.etatPreparation == EtatPreparation.valide &&
                 !module.sansCarte &&
                 module.etatProgression != EtatProgression.bloque)
-              const Positioned(left: 8, right: 0, bottom: 0, child: _JaugeRetention(key: ValueKey('jauge-retention'))),
+              Positioned(
+                left: 8,
+                right: 0,
+                bottom: 0,
+                child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: module.retention),
+              ),
           ],
         ),
       ),
@@ -800,30 +804,45 @@ class _TexteGris extends StatelessWidget {
   );
 }
 
-/// Jauge de rétention d'un module validé, avec les repères des seuils de 50 % (déblocage) et 80 % (maîtrise) ;
-/// vide tant que la progression n'est pas calculée (US-17).
+/// Jauge de rétention d'un module validé, avec les repères des seuils de 50 % (déblocage) et 80 % (maîtrise)
+/// (US-17 CA-9). Remplie en vert foncé : la teinte de la bande d'un module validé, plus foncée pour le contraste
+/// (4,4:1 ; maquette de la ligne de module, version 18). Le lecteur d'écran lit la rétention.
 class _JaugeRetention extends StatelessWidget {
-  const _JaugeRetention({super.key});
-
-  // Remplie par la progression (US-17), en vert foncé : la teinte de la bande d'un module validé, plus foncée pour
-  // le contraste (4,4:1 ; maquette de la ligne de module, version 18).
+  const _JaugeRetention({super.key, required this.retention});
+  final Retention retention;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 7,
-    child: LayoutBuilder(
-      builder: (_, contraintes) => Stack(
-        children: [
-          Positioned(left: 0, right: 0, bottom: 0, height: 4, child: const ColoredBox(color: CouleursStrata.grisClair)),
-          for (final seuil in const [.5, .8])
+  Widget build(BuildContext context) => Semantics(
+    label: retention.revise ? 'Rétention ${retention.pourcentage} %' : 'Pas encore révisé',
+    child: SizedBox(
+      height: 7,
+      child: LayoutBuilder(
+        builder: (_, contraintes) => Stack(
+          children: [
             Positioned(
-              left: contraintes.maxWidth * seuil,
+              left: 0,
+              right: 0,
               bottom: 0,
-              width: 2,
-              height: 7,
-              child: const ColoredBox(color: CouleursStrata.grisMoyen),
+              height: 4,
+              child: const ColoredBox(color: CouleursStrata.grisClair),
             ),
-        ],
+            Positioned(
+              left: 0,
+              bottom: 0,
+              height: 4,
+              width: contraintes.maxWidth * retention.valeur,
+              child: const ColoredBox(key: ValueKey('jauge-remplie'), color: CouleursStrata.vertFonce),
+            ),
+            for (final seuil in const [.5, .8])
+              Positioned(
+                left: contraintes.maxWidth * seuil,
+                bottom: 0,
+                width: 2,
+                height: 7,
+                child: const ColoredBox(color: CouleursStrata.grisMoyen),
+              ),
+          ],
+        ),
       ),
     ),
   );

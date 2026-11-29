@@ -460,8 +460,17 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     ],
                     _cadreNom(module),
                     const SizedBox(height: 20),
+                    // Module validé qu'on révise : sa progression (US-17 CA-10, CA-11 ; maquette de l'écran Module,
+                    // A10 et A11).
+                    if (module.etatPreparation == EtatPreparation.valide && !module.sansCarte) ...[
+                      const _TitreSection('Progression'),
+                      _Progression(module: module, maitrise: _infos!.premiereMaitrise),
+                      const SizedBox(height: 20),
+                    ],
                     // Module validé : la fiabilité de ses cartes (US-10 CA-9 ; maquette de l'écran Module, A10 et A11).
-                    if (_infos!.module.fiabilite case final fiabilite?) ...[
+                    // Une fois le module révisé, la fiabilité n'apprend plus rien : les ressources remontent (US-17
+                    // CA-13, essai du 29/11).
+                    if (_infos!.module.fiabilite case final fiabilite? when !module.retention.revise) ...[
                       const _TitreSection('Fiabilité des cartes'),
                       _CadreInfos(
                         key: const ValueKey('fiabilite'),
@@ -640,7 +649,7 @@ class _TitreSection extends StatelessWidget {
 
 /// Cadre clair, filet gris, coins arrondis (comme les cadres des Paramètres).
 class _Cadre extends StatelessWidget {
-  const _Cadre({required this.child});
+  const _Cadre({super.key, required this.child});
   final Widget child;
 
   @override
@@ -652,6 +661,193 @@ class _Cadre extends StatelessWidget {
       side: const BorderSide(color: CouleursStrata.filet),
     ),
     child: child,
+  );
+}
+
+const _moisCourts = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', //
+  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+];
+
+/// Bloc « Progression » d'un module validé (US-17 CA-10) : la rétention en grand, une réglette qui la situe par
+/// rapport aux seuils de 50 % (déblocage du suivant) et de 80 % (maîtrise), les cartes vues et retenues. Avant la
+/// première carte révisée, il le dit au lieu d'afficher 0 % (CA-11).
+class _Progression extends StatelessWidget {
+  const _Progression({required this.module, this.maitrise});
+  final Module module;
+
+  /// Première maîtrise (« Maîtrisé depuis le 12 déc. »), dite seulement si le module est maîtrisé.
+  final DateTime? maitrise;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = module.retention;
+    if (!r.revise) {
+      return const _Cadre(
+        key: ValueKey('progression'),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.schedule, color: CouleursStrata.marine),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pas encore révisé',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'La rétention s’affichera après la première séance.',
+                      style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final depuis = module.etatProgression == EtatProgression.maitrise && maitrise != null
+        ? 'Maîtrisé depuis le ${maitrise!.toLocal().day} ${_moisCourts[maitrise!.toLocal().month - 1]}'
+        : null;
+    Widget ligne(String cle, String valeur) => ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 34),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(cle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+          ),
+          _valeurInfo(valeur),
+        ],
+      ),
+    );
+    return _Cadre(
+      key: const ValueKey('progression'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text.rich(
+                  key: const ValueKey('retention'),
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${r.pourcentage} %',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontSize: 32, height: 36 / 32, color: CouleursStrata.marine),
+                      ),
+                      const TextSpan(
+                        text: '  de rétention',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                if (depuis != null)
+                  Flexible(
+                    child: Text(
+                      depuis,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _Reglette(valeur: r.valeur, pourcentage: r.pourcentage),
+            const SizedBox(height: 6),
+            ligne('Cartes vues', '${r.vues} sur ${r.cartes}'),
+            ligne('Retenues durablement', '${r.retenues}'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Réglette de la rétention : remplie en vert foncé (comme la jauge de la ligne de module), avec les repères marine
+/// des seuils de 50 % et 80 % et leur légende dessous.
+class _Reglette extends StatelessWidget {
+  const _Reglette({required this.valeur, required this.pourcentage});
+  final double valeur;
+  final int pourcentage;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: 'Rétention $pourcentage %, seuils 50 % et 80 %',
+    child: ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (_, c) {
+          final l = c.maxWidth;
+          const style = TextStyle(fontSize: 12, color: CouleursStrata.texte);
+          return SizedBox(
+            key: const ValueKey('reglette'),
+            height: 18 + 18,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 4,
+                  height: 10,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: CouleursStrata.grisClair,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: CouleursStrata.filet),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  top: 4,
+                  height: 10,
+                  width: l * valeur,
+                  child: DecoratedBox(
+                    key: const ValueKey('reglette-remplie'),
+                    decoration: BoxDecoration(color: CouleursStrata.vertFonce, borderRadius: BorderRadius.circular(5)),
+                  ),
+                ),
+                for (final s in const [.5, .8])
+                  Positioned(
+                    left: l * s - 1,
+                    top: 0,
+                    width: 2,
+                    height: 18,
+                    child: const ColoredBox(color: CouleursStrata.marine),
+                  ),
+                Positioned(
+                  top: 20,
+                  left: l * .5 - 80,
+                  width: 160,
+                  child: const Text('50 % déblocage', textAlign: TextAlign.center, style: style),
+                ),
+                Positioned(
+                  top: 20,
+                  left: l * .8 - 80,
+                  width: 160,
+                  child: const Text('80 % maîtrise', textAlign: TextAlign.center, style: style),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
   );
 }
 

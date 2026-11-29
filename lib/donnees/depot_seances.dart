@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
+import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_verification.dart' show SectionOrigine;
 
 export '../regles/serie_du_jour.dart' show CarteCandidate, SerieDuJour;
@@ -320,6 +321,9 @@ class DepotSeances {
           'UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees + 1, comptee = 1 WHERE seance_id = ?',
           [seanceId],
         );
+        // La rétention du module est recalculée, son état et le déblocage du suivant avec (US-17 CA-3, RG-36).
+        final cours = await txn.query('seance', columns: ['cours_id'], where: 'seance_id = ?', whereArgs: [seanceId]);
+        await ajusterDeblocage(txn, cours.single['cours_id']! as int, seanceId: seanceId, quand: _horloge());
         return Verdict(juste: note != Note.aRevoir, echeance: memoire.dateEcheance!);
       });
 }
