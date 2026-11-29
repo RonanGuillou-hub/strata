@@ -77,3 +77,18 @@ En tant qu'auteur, je veux relire le récapitulatif de mes décisions puis valid
 10. Étant donné un module « validé », quand j'ouvre la liste des modules, alors sa ligne montre, sous le nom (en gras, 19 px, aligné sur les autres lignes sans poignée), le nombre de sections et le nombre de cartes actives (pas de compteur à zéro), puis ce qu'il reste à faire : une étiquette rose pâle « N à réviser aujourd'hui », ou en gris « À jour » ou « Sans carte » ; rien pour un module bloqué. À droite, le cadenas (bloqué) ou la coupe (maîtrisé, avec des confettis ; à consolider), rien pour un module débloqué ; en bas, la jauge de rétention en vert foncé (la teinte de la bande), avec ses seuils de 50 et 80 % (maquette de la ligne de module, version 18, cas 7 à 13). Tant que la série du jour n'existe pas (US-11), « à réviser aujourd'hui » compte les cartes nouvelles du module, au plus 10 (RG-25).
 
 Remarque : maquette de la ligne de module version 15 (27 novembre 2026), après l'essai d'US-10 : l'utilisateur a jugé que l'information principale est ce qu'il reste à faire, et retenu la variante « chiffre et mot sous le nom », avec le nombre de sections ; version 16, le même jour : le total de cartes revient sous le nom, entre les sections et l'étiquette (remarque de l'utilisateur ; un rond à droite a été écarté, il se lirait comme un compteur de notifications).
+
+---
+
+## US-27 Présenter la vérification comme la séance
+Épic B · Tranche 2 · Taille S
+Exigences : EF-06 · Écran : 4. Vérification · Dépend de : US-07, US-12
+
+En tant qu'auteur, je veux retrouver sur l'écran de vérification la même présentation que pendant une séance, afin de lire les cartes de la même façon d'un écran à l'autre.
+
+**Critères d'acceptation**
+1. Étant donné la vérification ouverte, quand je regarde le haut de l'écran, alors le bandeau marine de la séance s'affiche : le nom du module, l'avancement en grand (« Carte 12 sur 28 ») et une barre de l'avancement.
+2. Étant donné une carte affichée, quand je la regarde, alors les étiquettes, la question, les propositions, la réponse, « En savoir plus » et la section d'origine sont les composants partagés avec la séance, aux mêmes tailles (question en 18, textes en 14).
+3. Étant donné la vérification ouverte par l'assistant de création (US-24), quand elle s'affiche, alors la jauge « Étape 4 sur 4 » reste en tête, au-dessus du bandeau (US-07 CA-11).
+
+Remarque : demandée par l'utilisateur le 29 novembre 2026, à la maquette de la séance : un même élément graphique a la même forme partout. Pas encore « prête » : il faut une maquette de l'en-tête de la vérification (couleurs de la barre pour les cartes acceptées et rejetées, place du compteur « dont N rejetées » et de « Annuler la dernière décision »).

@@ -30,7 +30,7 @@ Remarque : d'après la maquette de l'accueil, validée le 27 novembre 2026 (`doc
 ---
 
 ## US-12 Répondre à un QCM
-Épic C · Tranche 1 · Taille S
+Épic C · Tranche 1 · Taille M
 Exigences : EF-15 · Règles : RG-27, RG-29 à RG-31 · Écran : 5. Séance · Dépend de : US-11, T-08
 
 En tant qu'apprenant, je veux choisir une réponse à un QCM puis voir la correction, afin de savoir tout de suite si je connais la réponse.
@@ -41,7 +41,11 @@ En tant qu'apprenant, je veux choisir une réponse à un QCM puis voir la correc
 3. Étant donné une carte QCM, quand je choisis une mauvaise proposition, alors la correction montre la bonne réponse et la mienne, et la révision est enregistrée avec la note « à revoir » (point ouvert PO-01).
 4. Étant donné une carte ratée, quand la séance continue, alors cette carte ne revient pas dans la même séance (RG-30).
 5. Étant donné une révision enregistrée, quand on la consulte, alors elle porte sa date, son résultat, sa durée et l'indication « jugée par l'application » (RG-31).
+6. Étant donné une carte QCM affichée, quand je la regarde, alors elle a la forme de la carte de la vérification, avec les mêmes composants et les mêmes tailles : étiquettes de type et de palier, question, rubrique « Propositions », chaque proposition avec un rond à cocher et une zone d'appui d'au moins 48 dp. Un seul appui répond, sans bouton « Valider ».
+7. Étant donné la correction affichée, quand je la regarde, alors ma proposition fausse est sur fond ambre pâle, marquée « Votre réponse » en ambre plein, et la bonne sur fond vert pâle, cochée, marquée « Bonne réponse » (pas par la couleur seule, et sans rouge). Le verdict s'affiche dans la notification habituelle de l'application, en bas, qui disparaît seule : verte « Juste : elle reviendra dans 4 jours. », ou ambre « Fausse : elle reviendra à la prochaine séance. ». La barre du bas garde la hauteur de celle de la vérification et porte « Pause » et « Suivante ».
+8. Étant donné la correction affichée, avec l'éclaircissement et la section d'origine repliée, quand je la regarde sur le téléphone, alors tout tient sur un écran, sans défiler (question en 18, textes en 14).
 
+Remarque : CA-6 à CA-8 viennent de la maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S1 à S3. Les composants communs (étiquettes, propositions, section d'origine) sortent de l'écran de vérification dans cette story, et la vérification les reprend avec US-27. Taille M (29 novembre 2026) : la story construit l'écran de séance et sort ces composants partagés.
 ---
 
 ## US-13 Répondre à une question ouverte et se noter
@@ -51,45 +55,48 @@ Exigences : EF-16, ENF-05 · Règles : RG-27 à RG-31 · Écran : 5. Séance · 
 En tant qu'apprenant, je veux réfléchir à ma réponse, révéler la bonne réponse et juger moi-même si je la connaissais, afin de réviser les notions qui ne se corrigent pas automatiquement.
 
 **Critères d'acceptation**
-1. Étant donné une question ouverte affichée, tant que je n'ai pas appuyé sur « Révéler la réponse », alors la réponse reste cachée.
-2. Étant donné la réponse révélée, quand l'écran s'affiche, alors quatre niveaux sont proposés, de ★ à ★★★★, chacun avec sa définition (RG-28).
-3. Étant donné la réponse révélée, quand je choisis un niveau, alors la révision est enregistrée avec la note correspondante (★ → à revoir, ★★ → difficile, ★★★ → bien, ★★★★ → facile), et l'indication « jugée par l'apprenant ».
+1. Étant donné une question ouverte affichée, tant que je ne l'ai pas révélée, alors la réponse est floutée à sa place, illisible, avec « Touchez pour révéler » ; le lecteur d'écran annonce seulement « Réponse masquée, touchez pour révéler ». Si les effets sont coupés sur le téléphone, un cache uni remplace le flou.
+2. Étant donné la réponse révélée, quand l'écran s'affiche, alors quatre niveaux sont proposés sous « Vous la connaissiez ? », de ★ à ★★★★, chacun avec son nom et sa définition courte (RG-28), fixés en bas de l'écran.
+3. Étant donné la réponse révélée, quand je choisis un niveau, alors la révision est enregistrée avec la note correspondante (★ → à revoir, ★★ → difficile, ★★★ → bien, ★★★★ → facile), et l'indication « jugée par l'apprenant », et la carte suivante s'affiche.
 4. Étant donné une carte notée ★, quand la séance continue, alors cette carte ne revient pas dans la même séance (RG-30).
 5. Étant donné le téléphone tenu d'une main, quand je choisis un niveau, alors les quatre boutons sont à portée de pouce (ENF-05).
+6. Étant donné la réponse floutée, quand je touche le flou ou « Révéler » dans la barre du bas, alors la réponse devient nette.
 
+Remarque : CA-1, CA-2 et CA-6 viennent de la maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S4 et S5. « Révéler », en un mot (charte des boutons), remplace « Révéler la réponse » ; le texte complet des définitions de RG-28 reste dans l'aide.
 ---
 
 ## US-14 Voir la section d'origine d'une carte
-Épic C · Tranche 2 · Taille S
+Épic C · Tranche 1 · Taille S
 Exigences : EF-17 · Règles : RG-07 · Écran : 5. Séance · Dépend de : US-12, US-13
 
 En tant qu'apprenant, je veux voir la section de la ressource d'où vient une carte, une fois la réponse révélée, afin de relire le passage du cours quand je me suis trompé.
 
 **Critères d'acceptation**
-1. Étant donné la réponse révélée ou la correction affichée, quand j'appuie sur « Voir la section », alors le texte de la section d'origine s'affiche.
-2. Étant donné une carte dont la réponse est encore cachée, quand je regarde l'écran, alors le bouton « Voir la section » n'apparaît pas.
-3. Étant donné la section affichée, quand je la ferme, alors je reviens à la carte, là où j'en étais.
+1. Étant donné la correction d'un QCM ou la réponse révélée d'une question ouverte, quand je regarde sous la carte, alors la ligne « Section d'origine » nomme la section et sa ressource, comme à la vérification ; quand je la touche, alors le texte se déplie sur place, extraits de code compris, et l'écran défile pour l'amener en haut ; « Pause » et « Suivante » restent en bas.
+2. Étant donné une carte dont la réponse est encore cachée, quand je regarde l'écran, alors la ligne « Section d'origine » n'apparaît pas.
+3. Étant donné la section dépliée, quand je la touche de nouveau, alors elle se replie, et je retrouve la carte là où j'en étais.
 
+Remarque : remontée de la tranche 2 au sprint 3 le 29 novembre 2026, à la demande de l'utilisateur (maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S2, S3 et S3 bis) : la section reprend le composant de la vérification (US-07 CA-12) au lieu d'un bouton « Voir la section ».
 ---
 
 ## US-15 Suivre l'avancement, interrompre et terminer une séance
 Épic C · Tranche 1 · Taille M
 Exigences : EF-18, EF-19, ENF-03, ENF-04 · Règles : RG-26, RG-32, RG-33 · Décisions : DT-10 · Écrans : 5. Séance, 1. Accueil · Dépend de : US-12, US-13
 
-En tant qu'apprenant, je veux voir où j'en suis et pouvoir m'arrêter entre deux cartes, afin de réviser au rythme de ma journée.
+En tant qu'apprenant, je veux voir où j'en suis et pouvoir faire une pause entre deux cartes, afin de réviser au rythme de ma journée.
 
 **Critères d'acceptation**
-1. Étant donné une séance en cours, quand une carte s'affiche, alors l'avancement s'affiche aussi (par exemple « carte 5 sur 20 »).
+1. Étant donné une séance en cours, quand une carte s'affiche, alors l'avancement s'affiche aussi, en haut, dans le bandeau marine : le nom du cours, « Carte 5 sur 20 » et la barre de la séance (justes en vert, fausses en ambre, le reste à venir).
 2. Étant donné une carte notée, quand je passe à la suivante, alors elle s'affiche en moins d'une seconde (ENF-04).
-3. Étant donné une séance en cours, quand j'appuie sur « Arrêter » entre deux cartes, alors la séance s'arrête, et les cartes déjà révisées restent enregistrées.
+3. Étant donné une séance en cours, quand j'appuie sur « Pause » (toujours dans la barre du bas) ou sur le retour d'Android, alors une feuille « Faire une pause ? » rappelle que les cartes déjà révisées sont enregistrées ; « Continuer » la ferme, et « Pause » arrête la séance et ramène à l'accueil, les cartes déjà révisées restant enregistrées. Pendant le choix du niveau d'une question ouverte, « Pause » s'efface de la barre (il revient à la carte suivante) ; seul le retour d'Android ouvre alors la feuille.
 4. Étant donné 20 cartes révisées, ou une série épuisée, quand la dernière carte est notée, alors la séance se termine, et sa durée est enregistrée (RG-32).
-5. Étant donné une séance interrompue après au moins une carte révisée, quand on compte les séances, alors elle compte pour C1. Ses cartes non vues restent à revoir (RG-33).
+5. Étant donné une séance mise en pause après au moins une carte révisée, quand on compte les séances, alors elle compte pour C1. Ses cartes non vues restent à revoir (RG-33).
 6. Étant donné une deuxième séance le même jour sur le même cours, quand elle se termine, alors elle a repris les cartes restantes, mais une seule séance est comptée pour ce jour, en date locale (RG-33, DT-10).
 7. Étant donné l'application fermée brutalement pendant une séance, quand je la rouvre, alors les cartes déjà révisées sont enregistrées (ENF-03).
-8. Étant donné une séance arrêtée avant la fin, quand je reviens à l'accueil, alors la carte du jour a la forme de la carte à réviser : le nom du cours, les cartes restantes en grand, leur part à revoir et nouvelles, ce qui est déjà fait (« 8 sur 20 déjà révisées ») et « Reprendre », qui reprend les cartes restantes (CA-6).
+8. Étant donné une séance mise en pause avant la fin, quand je reviens à l'accueil, alors la carte du jour a la forme de la carte à réviser : le nom du cours, les cartes restantes en grand, leur part à revoir et nouvelles, ce qui est déjà fait (« 8 sur 20 déjà révisées ») et « Reprendre », qui reprend les cartes restantes (CA-6).
 9. Étant donné la dernière carte de la série notée, quand la séance se termine, alors je reviens à l'accueil, et la carte du jour, verte, donne le score de la séance (cartes justes sur cartes révisées, avec une barre verte et ambre), sa durée et la prochaine séance prévue, sans « Réviser ».
 
-Remarque : CA-8 et CA-9 viennent de la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A5 et A6). CA-9 tient lieu de fin de séance tant que le bilan (US-16) n'existe pas. Une carte est « juste » quand sa note est autre que « à revoir » (★★ « difficile » compris, ou QCM juste), « fausse » sinon.
+Remarque : CA-8 et CA-9 viennent de la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A5 et A6). CA-9 tient lieu de fin de séance tant que le bilan (US-16) n'existe pas. Une carte est « juste » quand sa note est autre que « à revoir » (★★ « difficile » compris, ou QCM juste), « fausse » sinon. « Pause » remplace « Arrêter » (maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S1 et S6) : le mot répond à « Reprendre » et dit que rien n'est perdu.
 
 ---
 
@@ -100,7 +107,7 @@ Exigences : EF-20 · Écran : 6. Fin de séance · Dépend de : US-15, US-17
 En tant qu'apprenant, je veux voir le bilan de ma séance, afin de mesurer ce que j'ai fait et ce que j'ai fait progresser.
 
 **Critères d'acceptation**
-1. Étant donné une séance terminée ou arrêtée, quand le bilan s'affiche, alors il indique les cartes révisées, justes et fausses, et la durée.
+1. Étant donné une séance terminée ou mise en pause, quand le bilan s'affiche, alors il indique les cartes révisées, justes et fausses, et la durée.
 2. Étant donné un module débloqué, devenu maîtrisé ou passé « à consolider » pendant la séance, quand le bilan s'affiche, alors il mentionne ce changement (par exemple « Module 2 débloqué »).
 3. Étant donné le bilan, quand je le ferme, alors je reviens à l'accueil.
 
@@ -109,15 +116,15 @@ Une carte « juste » est une carte notée autre chose que « à revoir » (★�
 ---
 
 ## US-23 Voir le palier et lire l'éclaircissement d'une carte
-Épic C · Tranche 2 · Taille S
+Épic C · Tranche 1 · Taille S
 Exigences : EF-28 · Règles : RG-47, RG-48 · Écran : 5. Séance · Dépend de : US-12, US-13
 
 En tant qu'apprenant, je veux voir l'effort qu'une carte demande et pouvoir lire un éclaircissement après la réponse, afin de comprendre ce que je révise, pas seulement de le retenir.
 
 **Critères d'acceptation**
-1. Étant donné une carte affichée en séance, quand je la regarde, alors son palier s'affiche : le palier corrigé s'il existe, sinon le palier proposé (RG-47).
-2. Étant donné la réponse révélée ou la correction affichée, quand j'appuie sur « En savoir plus », alors l'éclaircissement s'affiche ; un extrait de code s'y lit en police à espacement fixe, sans défilement horizontal sur le téléphone (RG-48).
-3. Étant donné une carte dont la réponse est encore cachée, quand je regarde l'écran, alors le bouton « En savoir plus » n'apparaît pas.
-4. Étant donné l'éclaircissement affiché, quand je le ferme, alors je reviens à la carte, là où j'en étais.
+1. Étant donné une carte affichée en séance, quand je la regarde, alors son palier s'affiche dans la même étiquette qu'à la vérification : le palier corrigé s'il existe, sinon le palier proposé (RG-47).
+2. Étant donné la correction affichée ou la réponse révélée, quand je regarde la carte, alors la rubrique « En savoir plus » montre l'éclaircissement sous la réponse, comme à la vérification ; un extrait de code s'y lit en police à espacement fixe, sans défilement horizontal sur le téléphone (RG-48).
+3. Étant donné une carte dont la réponse est encore cachée, quand je regarde l'écran, alors la rubrique « En savoir plus » n'apparaît pas.
+4. Étant donné un éclaircissement long, quand la carte ne tient plus sur un écran, alors elle défile, et les boutons restent fixés en bas.
 
-Remarque : demandée par l'utilisateur pendant T-09 (24 novembre 2026), comme le palier. Proche de US-14 (même moment, même type de bouton), gardée à part pour rester petite.
+Remarque : demandée par l'utilisateur pendant T-09 (24 novembre 2026), comme le palier. Remontée de la tranche 2 au sprint 3 le 29 novembre 2026, à sa demande (maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5)) : l'éclaircissement s'affiche dans la carte, comme à la vérification, au lieu d'un bouton « En savoir plus ».
