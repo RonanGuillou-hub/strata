@@ -214,6 +214,19 @@ class DepotSeances {
     ];
   }
 
+  /// Les séances des 7 derniers jours, aujourd'hui compris, tous cours confondus (bandeau, US-18 CA-5) : une par
+  /// jour et par cours, si au moins une carte a été révisée (RG-33).
+  Future<int> seancesSur7Jours() async {
+    final h = _horloge().toLocal();
+    final debut = _jourLocal(DateTime(h.year, h.month, h.day - 6));
+    final l = (await _base.rawQuery(
+      'SELECT COUNT(*) AS n FROM (SELECT DISTINCT date_jour, cours_id FROM seance '
+      'WHERE date_jour >= ? AND date_jour <= ? AND nb_cartes_revisees > 0)',
+      [debut, _jourLocal(h)],
+    )).single;
+    return l['n']! as int;
+  }
+
   /// La durée moyenne d'une carte dans les séances passées, pour estimer celle de la séance du jour (US-26 CA-7) ;
   /// null avant la première carte révisée.
   Future<Duration?> dureeParCarte() async {

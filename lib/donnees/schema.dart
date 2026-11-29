@@ -260,3 +260,7 @@ const migrationSeanceV5 = <String>[
   'ALTER TABLE seance ADD COLUMN serie TEXT',
   'ALTER TABLE seance ADD COLUMN duree_secondes INTEGER',
 ];
+
+/// Mise à jour du schéma version 6 (US-18, 29/11/2026) : le choix de l'apprenant de réduire le bandeau de l'onglet
+/// Révisions, gardé d'une ouverture à l'autre (US-18 CA-6). Déplié au départ.
+final migrationParametresV6 = <String>['ALTER TABLE parametres ADD COLUMN ${_booleen('bandeau_reduit')}'];

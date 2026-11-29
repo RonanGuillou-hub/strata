@@ -10,8 +10,10 @@ import '../donnees/depot_ressources.dart';
 import '../donnees/depot_seances.dart';
 import '../donnees/service_ia.dart';
 import '../regles/generateur.dart';
+import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import 'bandeau.dart';
 import 'carte_du_jour.dart';
 import 'fil_seances.dart';
 import 'fiche_module.dart';
@@ -138,6 +140,10 @@ class _EtatAccueil extends State<EcranAccueil> {
   Duration? _dureeParCarte;
   static const _page = 20;
 
+  /// Le bandeau : séances des 7 derniers jours, et le choix de l'apprenant de le réduire (US-18).
+  var _seances7 = 0;
+  var _bandeauReduit = false;
+
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
   late final _generateur = Generateur(
     base: widget.depotModules.base,
@@ -168,9 +174,13 @@ class _EtatAccueil extends State<EcranAccueil> {
     ];
     final fil = await seances.fil(limite: _page);
     final duree = await seances.dureeParCarte();
+    final seances7 = await seances.seancesSur7Jours();
+    final reduit = await widget.depotParametres.bandeauReduit();
     if (mounted) {
       setState(() {
         _cours = liste;
+        _seances7 = seances7;
+        _bandeauReduit = reduit;
         _fil = fil;
         _finDuFil = fil.length < _page;
         _dureeParCarte = duree;
@@ -273,6 +283,12 @@ class _EtatAccueil extends State<EcranAccueil> {
     fil: _fil,
     chargerSuite: _chargerSuite,
     dureeParCarte: _dureeParCarte,
+    seancesSur7Jours: _seances7,
+    bandeauReduit: _bandeauReduit,
+    basculerBandeau: () {
+      setState(() => _bandeauReduit = !_bandeauReduit);
+      widget.depotParametres.reglerBandeau(reduit: _bandeauReduit);
+    },
   );
 }
 
@@ -293,9 +309,17 @@ class VueAccueil extends StatelessWidget {
     this.fil = const [],
     this.chargerSuite,
     this.dureeParCarte,
+    this.seancesSur7Jours = 0,
+    this.bandeauReduit = false,
+    this.basculerBandeau,
   });
 
   final List<CoursDuJour>? cours;
+
+  /// Le bandeau (US-18) : les séances des 7 derniers jours, le choix de le réduire, et l'appui qui le bascule.
+  final int seancesSur7Jours;
+  final bool bandeauReduit;
+  final VoidCallback? basculerBandeau;
 
   /// Les séances passées, de la plus récente à la plus ancienne (US-26).
   final List<SeanceDuFil> fil;
@@ -352,6 +376,16 @@ class VueAccueil extends StatelessWidget {
                   : switch (onglet) {
                       Onglet.revisions => _Revisions(
                         etat: etatDuJour(liste),
+                        bandeau: DonneesBandeau(
+                          cartes: switch (etatDuJour(liste)) {
+                            JourAReviser(:final blocs) => blocs.fold(0, (n, b) => n + b.serie.taille),
+                            _ => 0,
+                          },
+                          seances: seancesSur7Jours,
+                          cap: prochainCap([for (final c in liste) c.modules]),
+                        ),
+                        bandeauReduit: bandeauReduit,
+                        basculerBandeau: basculerBandeau ?? () {},
                         aujourdhui: aujourdhui,
                         reviser: reviser ?? (_) {},
                         ouvrir: ouvrirModule ?? (_, _) {},
@@ -402,13 +436,17 @@ class _Invitation extends StatelessWidget {
   );
 }
 
-/// Onglet Révisions : le fil des séances passées, qui descend jusqu'à la carte du jour, en bas au-dessus du menu
-/// (US-26, maquette de l'accueil, cas A3). La liste part du bas : elle s'ouvre sur la carte du jour, et le lecteur
-/// d'écran la lit en premier (CA-2, CA-6) ; on remonte pour voir les séances plus anciennes, chargées au fil du
-/// défilement.
-class _Revisions extends StatelessWidget {
+/// Onglet Révisions : en haut, le bandeau (US-18), dans le prolongement de la barre du haut ; dessous, le fil des
+/// séances passées, qui descend jusqu'à la carte du jour, en bas au-dessus du menu (US-26, maquette de l'accueil,
+/// cas A3). La liste part du bas : elle s'ouvre sur la carte du jour, que le lecteur d'écran lit en premier (CA-2,
+/// CA-6) ; on remonte pour voir les séances plus anciennes, chargées au fil du défilement. Le bandeau se réduit
+/// tout seul quand on remonte, et reprend l'état choisi quand on revient à la carte du jour (US-18 CA-6).
+class _Revisions extends StatefulWidget {
   const _Revisions({
     required this.etat,
+    required this.bandeau,
+    required this.bandeauReduit,
+    required this.basculerBandeau,
     required this.aujourdhui,
     required this.reviser,
     required this.ouvrir,
@@ -417,6 +455,9 @@ class _Revisions extends StatelessWidget {
     this.dureeParCarte,
   });
   final EtatDuJour etat;
+  final DonneesBandeau bandeau;
+  final bool bandeauReduit;
+  final VoidCallback basculerBandeau;
   final DateTime aujourdhui;
   final void Function(Cours) reviser;
   final void Function(Cours, Module?) ouvrir;
@@ -425,29 +466,56 @@ class _Revisions extends StatelessWidget {
   final Duration? dureeParCarte;
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    key: const ValueKey('fil'),
-    reverse: true,
-    padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
-    itemCount: 1 + 2 * fil.length,
-    itemBuilder: (context, k) {
-      if (k == 0) {
-        return CarteDuJour(
-          etat: etat,
-          aujourdhui: aujourdhui,
-          reviser: reviser,
-          ouvrir: ouvrir,
-          dureeParCarte: dureeParCarte,
-        );
-      }
-      // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la plus
-      // ancienne. Près du haut, la page suivante se charge.
-      if (k.isOdd) return LienDuFil(coche: k != 1);
-      final i = (k - 2) ~/ 2;
-      if (i >= fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => chargerSuite?.call());
-      return CarteSeancePassee(key: ValueKey('seance-$i'), seance: fil[i]);
-    },
-  );
+  State<_Revisions> createState() => _EtatRevisions();
+}
+
+class _EtatRevisions extends State<_Revisions> {
+  /// On a remonté le fil, loin de la carte du jour : le bandeau se réduit, le temps d'y revenir.
+  var _remonte = false;
+
+  bool _defiler(ScrollNotification n) {
+    final remonte = n.metrics.pixels > 24;
+    if (remonte != _remonte) setState(() => _remonte = remonte);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    return Column(
+      children: [
+        Bandeau(donnees: w.bandeau, reduit: w.bandeauReduit || _remonte, basculer: w.basculerBandeau),
+        Expanded(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _defiler,
+            child: ListView.builder(
+              key: const ValueKey('fil'),
+              reverse: true,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
+              itemCount: 1 + 2 * w.fil.length,
+              itemBuilder: (context, k) {
+                if (k == 0) {
+                  return CarteDuJour(
+                    etat: w.etat,
+                    aujourdhui: w.aujourdhui,
+                    reviser: w.reviser,
+                    ouvrir: w.ouvrir,
+                    dureeParCarte: w.dureeParCarte,
+                  );
+                }
+                // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la
+                // plus ancienne. Près du haut, la page suivante se charge.
+                if (k.isOdd) return LienDuFil(coche: k != 1);
+                final i = (k - 2) ~/ 2;
+                if (i >= w.fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => w.chargerSuite?.call());
+                return CarteSeancePassee(key: ValueKey('seance-$i'), seance: w.fil[i]);
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Onglet Cours (cas C1, US-11 CA-9) : les cours, leur résumé et leur étiquette « N à réviser aujourd'hui » ;

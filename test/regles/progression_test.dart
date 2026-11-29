@@ -42,9 +42,9 @@ void main() {
   test('US-17 CA-4 : 50 % débloquent le suivant, 49 % non (calcul exact, sans arrondi)', () {
     expect(Retention.de(cartes(10, retenues: 5)).debloqueLeSuivant, isTrue);
     expect(Retention.de(cartes(10, retenues: 4)).debloqueLeSuivant, isFalse);
-    // 99 sur 200 : 49,5 %, affiché 50 %, mais le seuil n'est pas atteint.
+    // 99 sur 200 : 49,5 %, affiché 49 % (arrondi vers le bas, US-18) : le seuil n'est pas atteint.
     final presque = Retention.de(cartes(200, retenues: 99));
-    expect(presque.pourcentage, 50);
+    expect(presque.pourcentage, 49);
     expect(presque.debloqueLeSuivant, isFalse);
   });
 

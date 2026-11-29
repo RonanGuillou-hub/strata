@@ -948,6 +948,12 @@
           "description": "La clé d'accès a-t-elle été vérifiée auprès du service ?"
         },
         {
+          "nom": "bandeau_reduit",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "Le bandeau de l'onglet Révisions est-il réduit ?"
+        },
+        {
           "nom": "date_creation",
           "nature": "Date-heure",
           "obligatoire": true,

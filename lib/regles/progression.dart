@@ -50,8 +50,9 @@ class Retention {
   /// Valeur entre 0 et 1, pour la jauge ; 0 sans carte.
   double get valeur => total == 0 ? 0 : retenu / total;
 
-  /// Pourcentage arrondi à l'unité, pour l'affichage. Les seuils se comparent sans arrondi ([atteint]).
-  int get pourcentage => total == 0 ? 0 : (retenu * 100 / total).round();
+  /// Pourcentage entier, arrondi vers le bas pour ne jamais afficher un seuil qui n'est pas atteint (49,5 % s'affiche
+  /// 49 %, US-18). Les seuils se comparent sans arrondi ([atteint]).
+  int get pourcentage => total == 0 ? 0 : retenu * 100 ~/ total;
 
   /// La rétention atteint [seuil] pour cent, calcul exact en entiers (64 sur 100 n'atteint pas 65).
   bool atteint(int seuil) => total > 0 && retenu * 100 >= seuil * total;

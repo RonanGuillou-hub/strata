@@ -435,6 +435,17 @@ void main() {
       expect([for (final s in suite) s.jour.day], [2, 1]);
     });
 
+    test('US-18 CA-5 : les séances des 7 derniers jours, aujourd’hui compris, une par jour et par cours', () async {
+      await seance('2026-11-22', [true]); // 8 jours avant : non
+      await seance('2026-11-23', [true]);
+      await seance('2026-11-27', [true]);
+      await seance('2026-11-27', [false]); // même jour, même cours : une seule
+      await seance('2026-11-27', [true], surCours: python);
+      await seance('2026-11-28', []); // aucune carte révisée : non
+      await seance('2026-11-29', [true]);
+      expect(await depot.seancesSur7Jours(), 4);
+    });
+
     test('US-26 CA-7 : la durée moyenne d’une carte vient des séances passées', () async {
       expect(await depot.dureeParCarte(), isNull);
       await seance('2026-11-27', [true, true], duree: 20);
