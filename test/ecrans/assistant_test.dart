@@ -206,6 +206,21 @@ void main() {
     expect(suivant().onPressed, isNotNull);
   });
 
+  testWidgets('US-04 CA-1 : à l’étape 2, la poubelle retire la ressource ; « Suivant » s’éteint sans ressource', (
+    tester,
+  ) async {
+    await ouvrirAssistant(tester);
+    await nommer(tester, 'Preprocessing');
+    await ajouterRessource(tester);
+    await tester.tap(find.byTooltip('Retirer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: bouton('Retirer')));
+    await attendreBase(tester);
+    expect(find.text('03-Preprocessing.ipynb'), findsNothing);
+    expect(find.text('Aucune ressource'), findsOneWidget);
+    expect(tester.widget<ButtonStyleButton>(bouton('Suivant')).onPressed, isNull);
+  });
+
   testWidgets('US-24 CA-6 : « Plus tard » à l’étape 2 ramène à la liste, le module y reste en préparation', (
     tester,
   ) async {

@@ -21,7 +21,7 @@ part 'assistant_module.dart';
 /// 25/11/2026, variante A ; formulaire classique depuis l'essai sur le téléphone, 26/11/2026). US-02 et US-03 :
 /// nom directement modifiable, informations, ressources et ajout d'une ressource, barre qui change.
 /// US-05 : « Générer », avertissement, étapes de la génération, « Arrêter », annonce ou erreur (états A3, A7 à A9).
-/// US-07 : « Vérifier » ouvre la vérification des cartes. Le retrait d'une ressource (US-04) viendra s'y ajouter.
+/// US-07 : « Vérifier » ouvre la vérification des cartes. US-04 : la poubelle d'une ressource la retire.
 class EcranFicheModule extends StatefulWidget {
   const EcranFicheModule({
     super.key,
@@ -124,6 +124,39 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     }
   }
 
+  /// La poubelle demande confirmation (US-04 CA-3), puis retire la ressource et ses sections (CA-1) ; un bandeau
+  /// le confirme.
+  Future<void> _retirer(Ressource ressource) async {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (contexte) => AlertDialog(
+        title: const Text('Retirer cette ressource ?'),
+        content: Text(
+          '${ressource.titre} sera retiré du module, avec '
+          '${ressource.nbSections == 1 ? 'sa section' : 'ses ${ressource.nbSections} sections'}. '
+          'Vous pourrez l’ajouter de nouveau.',
+        ),
+        actions: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(false),
+            icon: const Icon(Icons.close),
+            label: const Text('Annuler'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(true),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Retirer'),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true || !mounted) return;
+    await _depotRessources.retirer(_idModule, ressource.id);
+    await _charger();
+    if (mounted) signaler(context, 'Ressource retirée : ${ressource.titre}');
+  }
+
   Widget _listeRessources() {
     final ressources = _ressources ?? const <Ressource>[];
     final ajouterPermis = _modifiable && _enLecture == null;
@@ -143,6 +176,8 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
           icone: _iconeType(r.codeType),
           titre: r.titre,
           detail: '${r.libelleType} · ${_sections(r.nbSections)}',
+          // Pas de poubelle une fois le module généré ou validé (CA-2, RG-06), ni pendant une lecture.
+          retirer: ajouterPermis ? () => _retirer(r) : null,
         ),
       if (_enLecture != null) _LigneRessource(icone: Icons.hourglass_top, titre: _enLecture!, lecture: true),
       for (final refus in _refus)
@@ -728,6 +763,7 @@ class _LigneRessource extends StatelessWidget {
     this.lecture = false,
     this.refus = false,
     this.fermer,
+    this.retirer,
   });
 
   final IconData icone;
@@ -736,6 +772,9 @@ class _LigneRessource extends StatelessWidget {
   final bool lecture;
   final bool refus;
   final VoidCallback? fermer;
+
+  /// La poubelle au bout de la ligne, sans libellé (US-04, maquette de l'écran Module).
+  final VoidCallback? retirer;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -775,6 +814,25 @@ class _LigneRessource extends StatelessWidget {
             ],
           ),
         ),
+        if (retirer != null)
+          Semantics(
+            label: 'Retirer $titre',
+            button: true,
+            excludeSemantics: true,
+            // Bouton rond à contour marine, comme les autres boutons de la charte, aligné à droite sur « Ajouter » (essai
+            // du 29/11).
+            child: IconButton.outlined(
+              key: const ValueKey('retirer'),
+              tooltip: 'Retirer',
+              style: IconButton.styleFrom(
+                foregroundColor: CouleursStrata.marine,
+                side: const BorderSide(color: CouleursStrata.marine, width: 1.5),
+                minimumSize: const Size(48, 48),
+              ),
+              onPressed: retirer,
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ),
         if (fermer != null)
           IconButton(
             tooltip: 'Fermer le message',

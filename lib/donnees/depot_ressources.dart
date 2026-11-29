@@ -1,5 +1,5 @@
 // Accès aux ressources d'un module (tables ressource et section) : les lister, en ajouter une lue et découpée
-// (US-03, EF-03, EF-04). Le retrait viendra avec US-04.
+// (US-03, EF-03, EF-04), en retirer une avant la génération (US-04).
 import 'package:sqflite/sqflite.dart';
 
 import 'depot_modules.dart' show ModuleFige;
@@ -40,12 +40,15 @@ class DepotRessources {
 
   /// Les ressources du module, dans l'ordre d'ajout, avec leur type et leur nombre de sections.
   Future<List<Ressource>> lister(int moduleId) async {
-    final lignes = await _base.rawQuery('''
+    final lignes = await _base.rawQuery(
+      '''
       SELECT r.ressource_id, r.titre, t.code, t.libelle,
              (SELECT COUNT(*) FROM section s WHERE s.ressource_id = r.ressource_id) AS nb_sections
       FROM ressource r JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       WHERE r.module_id = ?
-      ORDER BY r.ressource_id''', [moduleId]);
+      ORDER BY r.ressource_id''',
+      [moduleId],
+    );
     return [
       for (final l in lignes)
         Ressource(
@@ -61,25 +64,37 @@ class DepotRessources {
   /// Le module contient-il déjà un fichier de ce nom (RG-52) ? Les majuscules ne comptent pas.
   /// Sert aussi avant la lecture, pour ne pas lire un fichier qui sera refusé.
   Future<bool> dejaPresent(int moduleId, String nomFichier) async {
-    final n = Sqflite.firstIntValue(await _base.rawQuery(
-      'SELECT COUNT(*) FROM ressource WHERE module_id = ? AND lower(nom_fichier) = lower(?)',
-      [moduleId, nomFichier],
-    ));
+    final n = Sqflite.firstIntValue(
+      await _base.rawQuery('SELECT COUNT(*) FROM ressource WHERE module_id = ? AND lower(nom_fichier) = lower(?)', [
+        moduleId,
+        nomFichier,
+      ]),
+    );
     return (n ?? 0) > 0;
   }
 
   /// Enregistre la ressource [lue] et ses sections dans le module. Lève [ModuleFige] si le module n'est plus en
   /// préparation (RG-06), [DejaDansLeModule] si le fichier y est déjà (RG-52).
   Future<Ressource> ajouter(int moduleId, RessourceLue lue) => _base.transaction((txn) async {
-    final etat = (await txn.query('module', columns: ['etat_preparation'], where: 'module_id = ?', whereArgs: [moduleId]))
-        .single['etat_preparation'];
+    final etat = (await txn.query(
+      'module',
+      columns: ['etat_preparation'],
+      where: 'module_id = ?',
+      whereArgs: [moduleId],
+    )).single['etat_preparation'];
     if (etat != 'en_preparation') throw const ModuleFige();
-    final doublon = Sqflite.firstIntValue(await txn.rawQuery(
-      'SELECT COUNT(*) FROM ressource WHERE module_id = ? AND lower(nom_fichier) = lower(?)',
-      [moduleId, lue.nomFichier],
-    ));
+    final doublon = Sqflite.firstIntValue(
+      await txn.rawQuery('SELECT COUNT(*) FROM ressource WHERE module_id = ? AND lower(nom_fichier) = lower(?)', [
+        moduleId,
+        lue.nomFichier,
+      ]),
+    );
     if ((doublon ?? 0) > 0) throw const DejaDansLeModule();
-    final type = (await txn.query('type_ressource', where: 'code = ? AND archive = 0', whereArgs: [lue.codeType])).single;
+    final type = (await txn.query(
+      'type_ressource',
+      where: 'code = ? AND archive = 0',
+      whereArgs: [lue.codeType],
+    )).single;
     final id = await txn.insert('ressource', {
       'module_id': moduleId,
       'type_ressource_id': type['type_ressource_id'],
@@ -99,5 +114,18 @@ class DepotRessources {
       libelleType: type['libelle']! as String,
       nbSections: lue.sections.length,
     );
+  });
+
+  /// Retire la ressource [ressourceId] du module, avec ses sections (effacées par la base, EF-04) : elle ne sert
+  /// plus à la génération. Lève [ModuleFige] si le module n'est plus en préparation (RG-06).
+  Future<void> retirer(int moduleId, int ressourceId) => _base.transaction((txn) async {
+    final etat = (await txn.query(
+      'module',
+      columns: ['etat_preparation'],
+      where: 'module_id = ?',
+      whereArgs: [moduleId],
+    )).single['etat_preparation'];
+    if (etat != 'en_preparation') throw const ModuleFige();
+    await txn.delete('ressource', where: 'ressource_id = ? AND module_id = ?', whereArgs: [ressourceId, moduleId]);
   });
 }
