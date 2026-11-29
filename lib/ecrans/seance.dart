@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
@@ -9,10 +11,10 @@ import 'composants_carte.dart';
 import 'notification.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
-/// « Carte N sur M » et la barre de la séance (justes en vert, fausses en ambre). Au milieu, la carte, avec les
+/// « Carte N sur M » et la barre de la séance (un segment par carte, dans l'ordre : juste en vert, fausse en ambre). Au milieu, la carte, avec les
 /// composants de la vérification (US-12 CA-6). En bas, la barre fixe : « Pause » et le geste suivant.
-/// US-12 : répondre à un QCM. La question ouverte viendra avec US-13, la feuille « Faire une pause ? » et la fin de
-/// séance sur la carte du jour avec US-15. La série est composée au lancement et ne change plus (RG-26).
+/// US-12 : répondre à un QCM. US-13 : la question ouverte, floutée jusqu'à « Révéler », puis notée de ★ à ★★★★. La
+/// feuille « Faire une pause ? » et la fin de séance sur la carte du jour viendront avec US-15. La série est composée au lancement et ne change plus (RG-26).
 class EcranSeance extends StatefulWidget {
   const EcranSeance({super.key, required this.cours, required this.serie, required this.depot, required this.seanceId});
 
@@ -30,11 +32,15 @@ class EcranSeance extends StatefulWidget {
 class _EtatSeance extends State<EcranSeance> {
   List<CarteDeSeance>? _cartes;
   var _index = 0;
-  var _justes = 0;
-  var _fausses = 0;
+
+  /// Le résultat de chaque carte notée, dans l'ordre de la séance : juste (true) ou fausse (false).
+  final _resultats = <bool>[];
 
   /// La proposition choisie pour la carte affichée ; null tant qu'on n'a pas répondu.
   String? _choix;
+
+  /// La réponse de la question ouverte affichée est-elle révélée (US-13 CA-6) ?
+  var _revelee = false;
   var _enregistrement = false;
   var _sectionOuverte = false;
   late DateTime _debutCarte;
@@ -67,18 +73,44 @@ class _EtatSeance extends State<EcranSeance> {
     if (!mounted) return;
     setState(() {
       _enregistrement = false;
-      verdict.juste ? _justes++ : _fausses++;
+      _resultats.add(verdict.juste);
     });
     // Le verdict passe dans la notification habituelle de l'application (maquette de la séance, version 5).
-    signaler(
-      context,
-      verdict.juste
-          ? 'Juste : elle reviendra ${_quand(verdict.echeance)}.'
-          : 'Fausse : elle reviendra à la prochaine séance.',
-      nature: verdict.juste ? NatureNotification.confirmation : NatureNotification.avertissement,
-      icone: verdict.juste ? null : Icons.replay,
-    );
+    _annoncer(verdict, verdict.juste ? 'Juste' : 'Fausse');
   }
+
+  void _reveler() => setState(() => _revelee = true);
+
+  /// Un appui sur un niveau enregistre la note et passe à la carte suivante (US-13 CA-3) ; le verdict s'affiche
+  /// dans la notification, par-dessus la carte suivante (CA-7).
+  Future<void> _noter(int etoiles) async {
+    if (_enregistrement) return;
+    setState(() => _enregistrement = true);
+    final verdict = await widget.depot.repondreOuverte(
+      seanceId: widget.seanceId,
+      carte: _carte,
+      etoiles: etoiles,
+      duree: widget.depot.maintenant.difference(_debutCarte),
+    );
+    if (!mounted) return;
+    setState(() {
+      _enregistrement = false;
+      _resultats.add(verdict.juste);
+    });
+    _annoncer(verdict, niveaux[etoiles - 1].$1);
+    _passer();
+  }
+
+  /// Le verdict passe dans la notification habituelle de l'application (maquette de la séance, version 5) : verte
+  /// quand la carte est juste, ambre quand elle est à revoir.
+  void _annoncer(Verdict verdict, String libelle) => signaler(
+    context,
+    verdict.juste
+        ? '$libelle : elle reviendra ${_quand(verdict.echeance)}.'
+        : '$libelle : elle reviendra à la prochaine séance.',
+    nature: verdict.juste ? NatureNotification.confirmation : NatureNotification.avertissement,
+    icone: verdict.juste ? null : Icons.replay,
+  );
 
   /// « demain », « dans 4 jours » : une carte révisée aujourd'hui revient au plus tôt demain (décision du 29/11).
   String _quand(DateTime echeance) {
@@ -88,6 +120,11 @@ class _EtatSeance extends State<EcranSeance> {
 
   void _suivante() {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    _passer();
+  }
+
+  /// La carte suivante, ou l'accueil à la fin de la série.
+  void _passer() {
     if (_index + 1 >= _cartes!.length) {
       Navigator.of(context).pop();
       return;
@@ -95,6 +132,7 @@ class _EtatSeance extends State<EcranSeance> {
     setState(() {
       _index++;
       _choix = null;
+      _revelee = false;
       _sectionOuverte = false;
       _debutCarte = widget.depot.maintenant;
     });
@@ -120,19 +158,14 @@ class _EtatSeance extends State<EcranSeance> {
   @override
   Widget build(BuildContext context) {
     final cartes = _cartes;
-    final repondu = _choix != null && !_enregistrement;
+    // La correction (QCM) ou la réponse révélée (question ouverte) : « En savoir plus » et la section la suivent.
+    final repondu = cartes != null && (_carte.qcm ? _choix != null && !_enregistrement : _revelee);
     return Scaffold(
       backgroundColor: CouleursStrata.grisClair,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Bandeau(
-            nomCours: widget.cours.nom,
-            numero: _index + 1,
-            total: widget.serie.taille,
-            justes: _justes,
-            fausses: _fausses,
-          ),
+          _Bandeau(nomCours: widget.cours.nom, numero: _index + 1, total: widget.serie.taille, resultats: _resultats),
           Expanded(
             child: cartes == null
                 ? const Center(child: CircularProgressIndicator())
@@ -142,7 +175,13 @@ class _EtatSeance extends State<EcranSeance> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _VueCarte(carte: _carte, choix: _choix, repondu: repondu, repondre: _repondre),
+                        _VueCarte(
+                          carte: _carte,
+                          choix: _choix,
+                          repondu: repondu,
+                          repondre: _repondre,
+                          reveler: _reveler,
+                        ),
                         if (repondu && _carte.section != null) ...[
                           const SizedBox(height: 10),
                           VueSection(
@@ -166,32 +205,157 @@ class _EtatSeance extends State<EcranSeance> {
         ),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 76,
+          // Pendant le choix du niveau, « Pause » s'efface : la barre ne porte que la question et les niveaux
+          // (maquette, cas S5) ; sinon elle garde la hauteur de celle de la vérification.
+          child: cartes != null && !_carte.qcm && _revelee
+              ? _Niveaux(noter: _enregistrement ? null : _noter)
+              : SizedBox(
+                  height: 76,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                          onPressed: _pause,
+                          icon: const Icon(Icons.pause),
+                          label: const Text('Pause'),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: _geste(cartes, repondu)),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Le geste suivant, dans la barre du bas : « Révéler » une question ouverte, « Suivante » après la correction
+  /// d'un QCM, sinon l'invitation à toucher une proposition.
+  Widget _geste(List<CarteDeSeance>? cartes, bool repondu) {
+    if (cartes != null && !_carte.qcm) {
+      return FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+        onPressed: _reveler,
+        icon: const Icon(Icons.visibility),
+        label: const Text('Révéler'),
+      );
+    }
+    if (repondu) {
+      return FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+        onPressed: _suivante,
+        icon: const Icon(Icons.arrow_forward),
+        label: const Text('Suivante'),
+      );
+    }
+    return const Text(
+      'Touchez une proposition.',
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+    );
+  }
+}
+
+/// Les quatre niveaux d'une question ouverte, du moins sûr au plus sûr : nom et définition courte (RG-28). Le texte
+/// complet des définitions reste dans l'aide.
+const niveaux = [
+  ('Non acquis', 'Je ne savais pas, ou je me suis trompé.'),
+  ('Hésitant', 'Retrouvée avec effort, ou en partie.'),
+  ('Acquis', 'Je saurais l’expliquer sans regarder.'),
+  ('Évident', 'Venue tout de suite, sans effort.'),
+];
+
+/// « Vous la connaissiez ? » et les quatre niveaux, fixés en bas, sous le pouce (US-13 CA-2 et CA-5).
+class _Niveaux extends StatelessWidget {
+  const _Niveaux({required this.noter});
+  final ValueChanged<int>? noter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Vous la connaissiez ?',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18, color: CouleursStrata.marine),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < niveaux.length; i++) ...[
+            if (i > 0) const SizedBox(height: 5),
+            _Niveau(etoiles: i + 1, nom: niveaux[i].$1, definition: niveaux[i].$2, noter: noter),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Niveau extends StatelessWidget {
+  const _Niveau({required this.etoiles, required this.nom, required this.definition, required this.noter});
+  final int etoiles;
+  final String nom;
+  final String definition;
+  final ValueChanged<int>? noter;
+
+  @override
+  Widget build(BuildContext context) {
+    final toucher = noter == null ? null : () => noter!(etoiles);
+    return Semantics(
+      label: '$etoiles ${etoiles > 1 ? 'étoiles' : 'étoile'}, $nom : $definition',
+      button: true,
+      onTap: toucher,
+      excludeSemantics: true,
+      child: Material(
+        key: ValueKey('niveau-$etoiles'),
+        color: CouleursStrata.blanc,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: CouleursStrata.filet, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: toucher,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: Row(
                 children: [
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                    onPressed: _pause,
-                    icon: const Icon(Icons.pause),
-                    label: const Text('Pause'),
+                  SizedBox(
+                    width: 78,
+                    child: Row(
+                      children: [
+                        for (var i = 1; i <= 4; i++)
+                          Icon(i <= etoiles ? Icons.star : Icons.star_border, size: 19, color: CouleursStrata.marine),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: cartes != null && (repondu || !_carte.qcm)
-                        ? FilledButton.icon(
-                            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-                            onPressed: _suivante,
-                            icon: const Icon(Icons.arrow_forward),
-                            label: const Text('Suivante'),
-                          )
-                        : const Text(
-                            'Touchez une proposition.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nom,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 18 / 14,
+                            fontWeight: FontWeight.w700,
+                            color: CouleursStrata.marine,
                           ),
+                        ),
+                        Text(
+                          definition,
+                          style: const TextStyle(fontSize: 12, height: 16 / 12, color: CouleursStrata.texteSecondaire),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -203,24 +367,91 @@ class _EtatSeance extends State<EcranSeance> {
   }
 }
 
-/// Bandeau marine de la séance : nom du cours, avancement et barre de la séance (US-15 CA-1, maquette).
-class _Bandeau extends StatelessWidget {
-  const _Bandeau({
-    required this.nomCours,
-    required this.numero,
-    required this.total,
-    required this.justes,
-    required this.fausses,
-  });
-  final String nomCours;
-  final int numero;
-  final int total;
-  final int justes;
-  final int fausses;
+/// La réponse d'une question ouverte, à sa place mais floutée tant qu'on ne l'a pas révélée : on voit sa longueur
+/// sans pouvoir la lire (US-13 CA-1). Si les effets sont coupés sur le téléphone, un cache uni remplace le flou.
+class _ReponseMasquee extends StatelessWidget {
+  const _ReponseMasquee({required this.texte, required this.reveler});
+  final String texte;
+  final VoidCallback reveler;
 
   @override
   Widget build(BuildContext context) {
-    final restantes = total - justes - fausses;
+    final dessous = MediaQuery.disableAnimationsOf(context)
+        ? DecoratedBox(
+            key: const ValueKey('cache-reponse'),
+            decoration: BoxDecoration(color: CouleursStrata.grisClair, borderRadius: BorderRadius.circular(10)),
+            child: Visibility.maintain(visible: false, child: TexteAvecCode(texte)),
+          )
+        : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5), child: TexteAvecCode(texte));
+    return Semantics(
+      label: 'Réponse masquée, touchez pour révéler',
+      button: true,
+      onTap: reveler,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: reveler,
+        behavior: HitTestBehavior.opaque,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Stack(
+              children: [
+                Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: dessous),
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: const Color(0x59FFFFFF),
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: CouleursStrata.blanc,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: CouleursStrata.marine, width: 1.5),
+                          boxShadow: [BoxShadow(color: CouleursStrata.marine.withValues(alpha: .15), blurRadius: 8)],
+                        ),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.visibility, size: 18, color: CouleursStrata.marine),
+                              SizedBox(width: 6),
+                              Text(
+                                'Touchez pour révéler',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: CouleursStrata.marine,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bandeau marine de la séance : nom du cours, avancement et barre de la séance (US-15 CA-1, maquette).
+class _Bandeau extends StatelessWidget {
+  const _Bandeau({required this.nomCours, required this.numero, required this.total, required this.resultats});
+  final String nomCours;
+  final int numero;
+  final int total;
+  final List<bool> resultats;
+
+  @override
+  Widget build(BuildContext context) {
+    final justes = resultats.where((r) => r).length;
+    final fausses = resultats.length - justes;
     return Material(
       color: CouleursStrata.marine,
       elevation: 4,
@@ -289,26 +520,27 @@ class _Bandeau extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: SizedBox(
+                  key: const ValueKey('barre-avancement'),
                   height: 8,
                   child: Row(
+                    // Étirés en hauteur : sans enfant, un ColoredBox prendrait une hauteur nulle (essai du 29/11).
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    // Un segment par carte, dans l'ordre de la séance (demande de l'utilisateur, 29/11) : on y lit
+                    // le déroulé, pas seulement le bilan ; la carte en cours ressort en blanc plus marqué.
                     children: [
-                      if (justes > 0)
+                      for (var i = 0; i < total; i++) ...[
+                        if (i > 0) const SizedBox(width: 2),
                         Expanded(
-                          flex: justes,
-                          child: const ColoredBox(color: vertBarre),
+                          child: ColoredBox(
+                            key: ValueKey('segment-$i'),
+                            color: i < resultats.length
+                                ? (resultats[i] ? vertBarre : CouleursStrata.ambre)
+                                : i == numero - 1
+                                ? const Color(0xB3FFFFFF)
+                                : const Color(0x33FFFFFF),
+                          ),
                         ),
-                      if (justes > 0 && fausses + restantes > 0) const SizedBox(width: 2),
-                      if (fausses > 0)
-                        Expanded(
-                          flex: fausses,
-                          child: const ColoredBox(color: CouleursStrata.ambre),
-                        ),
-                      if (fausses > 0 && restantes > 0) const SizedBox(width: 2),
-                      if (restantes > 0)
-                        Expanded(
-                          flex: restantes,
-                          child: const ColoredBox(color: Color(0x33FFFFFF)),
-                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -324,11 +556,20 @@ class _Bandeau extends StatelessWidget {
 /// La carte de la séance, avec les composants de la vérification : étiquettes de type et de palier, question,
 /// propositions ; après la réponse, la correction et « En savoir plus » (US-12 CA-6 à CA-8, US-23 CA-1 à CA-3).
 class _VueCarte extends StatelessWidget {
-  const _VueCarte({required this.carte, required this.choix, required this.repondu, required this.repondre});
+  const _VueCarte({
+    required this.carte,
+    required this.choix,
+    required this.repondu,
+    required this.repondre,
+    required this.reveler,
+  });
   final CarteDeSeance carte;
   final String? choix;
+
+  /// La correction est affichée (QCM) ou la réponse révélée (question ouverte).
   final bool repondu;
   final ValueChanged<String> repondre;
+  final VoidCallback reveler;
 
   @override
   Widget build(BuildContext context) {
@@ -379,10 +620,7 @@ class _VueCarte extends StatelessWidget {
               for (final p in carte.propositions) _proposition(p),
             ] else ...[
               const RubriqueCarte('Réponse'),
-              const Text(
-                'Répondre à une question ouverte arrive avec la prochaine version : « Suivante » la passe.',
-                style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
-              ),
+              if (repondu) TexteAvecCode(carte.reponse) else _ReponseMasquee(texte: carte.reponse, reveler: reveler),
             ],
             if (repondu && carte.eclaircissement.isNotEmpty) ...[
               const SizedBox(height: 12),

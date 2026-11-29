@@ -217,4 +217,42 @@ void main() {
       expect([for (final c in (await demain.serieDuJour(cours)).cartes) c.id], contains(qcm.id));
     });
   });
+
+  group('US-13 : répondre à une question ouverte', () {
+    late DepotSeances seances;
+    late int seance;
+    late CarteDeSeance ouverte;
+
+    setUp(() async {
+      seances = DepotSeances(base, horloge: () => maintenant, fsrs: RepetitionEspacee(flou: false));
+      await creerModuleValide(base, cours, 'Preprocessing');
+      final serie = await seances.serieDuJour(cours);
+      seance = await seances.commencer(cours, serie);
+      ouverte = (await seances.cartes(serie))[1];
+    });
+
+    test('US-13 CA-3 : chaque niveau donne sa note, jugée par l’apprenant, sans réponse choisie', () async {
+      for (final (etoiles, code) in [(1, 'a_revoir'), (2, 'difficile'), (3, 'bien'), (4, 'facile')]) {
+        await base.delete('revision');
+        final verdict = await seances.repondreOuverte(
+          seanceId: seance,
+          carte: ouverte,
+          etoiles: etoiles,
+          duree: const Duration(seconds: 9),
+        );
+        expect(verdict.juste, etoiles > 1, reason: 'US-13 CA-7 : ★ compte comme une fausse');
+        final r = (await base.rawQuery('''
+          SELECT r.resultat, r.reponse_choisie, r.duree_secondes, t.juge_par FROM revision r
+          JOIN carte c ON c.carte_id = r.carte_id JOIN type_carte t ON t.type_carte_id = c.type_carte_id''')).single;
+        expect([r['resultat'], r['reponse_choisie'], r['duree_secondes'], r['juge_par']], [code, null, 9, 'apprenant']);
+      }
+    });
+
+    test('US-13 CA-4 : une carte notée ★ ne revient pas dans la série du jour (RG-30)', () async {
+      await seances.repondreOuverte(seanceId: seance, carte: ouverte, etoiles: 1, duree: const Duration(seconds: 3));
+      final apres = await seances.serieDuJour(cours);
+      expect([for (final c in apres.cartes) c.id], isNot(contains(ouverte.id)));
+      expect((await base.query('seance')).single['nb_cartes_revisees'], 1);
+    });
+  });
 }

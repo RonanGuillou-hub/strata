@@ -1,6 +1,6 @@
 // Accès aux séances : la série du jour d'un cours et ce que la carte du jour de l'accueil en dit (US-11, EF-14) ;
-// la séance elle-même et l'enregistrement des réponses à un QCM (US-12, EF-15). La question ouverte viendra avec
-// US-13, l'avancement, la pause et la fin de séance avec US-15.
+// la séance elle-même et l'enregistrement des réponses : QCM (US-12, EF-15) et question ouverte (US-13, EF-16).
+// L'avancement, la pause et la fin de séance viendront avec US-15.
 import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
@@ -181,29 +181,41 @@ class DepotSeances {
   }
 
   /// Enregistre la réponse [choix] au QCM [carte] dans la séance [seanceId] (US-12 CA-2, CA-3, CA-5) : la note est
-  /// jugée par l'application (juste → « bien », faux → « à revoir », T-08 CA-2), FSRS calcule la prochaine révision
-  /// (RG-29), et la révision garde sa date, son résultat, la réponse choisie et sa durée (RG-31). Tout ou rien.
+  /// jugée par l'application (juste → « bien », faux → « à revoir », T-08 CA-2).
   Future<Verdict> repondreQcm({
     required int seanceId,
     required CarteDeSeance carte,
     required String choix,
     required Duration duree,
-  }) => _base.transaction((txn) async {
-    final juste = choix == carte.reponse;
-    final note = Note.deQcm(juste: juste);
-    final ligne = (await txn.query('carte', where: 'carte_id = ?', whereArgs: [carte.id])).single;
-    final memoire = _fsrs.reviser(MemoireCarte.deLigne(ligne), note, le: _horloge());
-    await txn.update('carte', memoire.versLigne(), where: 'carte_id = ?', whereArgs: [carte.id]);
-    await txn.insert('revision', {
-      'carte_id': carte.id,
-      'seance_id': seanceId,
-      'resultat': note.code,
-      'reponse_choisie': choix,
-      'duree_secondes': duree.inSeconds,
-    });
-    await txn.rawUpdate('UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees + 1 WHERE seance_id = ?', [
-      seanceId,
-    ]);
-    return Verdict(juste: juste, echeance: memoire.dateEcheance!);
-  });
+  }) => _noter(seanceId, carte, Note.deQcm(juste: choix == carte.reponse), choix, duree);
+
+  /// Enregistre le niveau [etoiles] (1 à 4) que l'apprenant donne à la question ouverte [carte] (US-13 CA-3) :
+  /// ★ → « à revoir », ★★ → « difficile », ★★★ → « bien », ★★★★ → « facile » (RG-28). Pas de réponse choisie.
+  Future<Verdict> repondreOuverte({
+    required int seanceId,
+    required CarteDeSeance carte,
+    required int etoiles,
+    required Duration duree,
+  }) => _noter(seanceId, carte, Note.deEtoiles(etoiles), null, duree);
+
+  /// FSRS calcule la prochaine révision (RG-29), et la révision garde sa date, son résultat, la réponse choisie et sa
+  /// durée (RG-31) ; qui l'a jugée se lit sur le type de la carte. Tout ou rien. Une carte notée « à revoir » est
+  /// fausse, les autres justes (US-13 CA-7).
+  Future<Verdict> _noter(int seanceId, CarteDeSeance carte, Note note, String? choix, Duration duree) =>
+      _base.transaction((txn) async {
+        final ligne = (await txn.query('carte', where: 'carte_id = ?', whereArgs: [carte.id])).single;
+        final memoire = _fsrs.reviser(MemoireCarte.deLigne(ligne), note, le: _horloge());
+        await txn.update('carte', memoire.versLigne(), where: 'carte_id = ?', whereArgs: [carte.id]);
+        await txn.insert('revision', {
+          'carte_id': carte.id,
+          'seance_id': seanceId,
+          'resultat': note.code,
+          'reponse_choisie': choix,
+          'duree_secondes': duree.inSeconds,
+        });
+        await txn.rawUpdate('UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees + 1 WHERE seance_id = ?', [
+          seanceId,
+        ]);
+        return Verdict(juste: note != Note.aRevoir, echeance: memoire.dateEcheance!);
+      });
 }
