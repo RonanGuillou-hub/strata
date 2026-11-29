@@ -242,7 +242,7 @@ void main() {
     await v3.insert('module', {'cours_id': autre, 'nom': 'Seul', 'rang': 1, 'etat_progression': 'debloque'});
     await v3.close();
 
-    final v4 = await ouvrir();
+    final v4 = await ouvrir(version: 4);
     expect(await v4.getVersion(), 4);
     final lignes = await v4.query('module', where: 'cours_id = ?', whereArgs: [cours], orderBy: 'rang');
     expect([for (final l in lignes) l['nom']], ['Tests', 'XGBoost', 'Arbres', 'Neuf', 'I']);
@@ -255,6 +255,18 @@ void main() {
       'debloque',
     );
     await v4.close();
+  });
+
+  test('US-15 CA-6 : une base version 4 passe en version 5, séances gardées, série et durée en plus', () async {
+    final v4 = await ouvrir(version: 4);
+    final cours = await v4.insert('cours', {'nom': 'Python'});
+    await v4.insert('seance', {'cours_id': cours, 'date_jour': '2026-11-28', 'nb_cartes_prevues': 3});
+    await v4.close();
+    final v5 = await ouvrir();
+    expect(await v5.getVersion(), greaterThanOrEqualTo(5));
+    final seance = (await v5.query('seance')).single;
+    expect([seance['nb_cartes_prevues'], seance['serie'], seance['duree_secondes']], [3, null, null]);
+    await v5.close();
   });
 
   test('T-09 CA-4 : une base neuve contient la consigne 1.0, issue du prototype, en vigueur', () async {

@@ -788,6 +788,18 @@
           "description": "Cartes révisées pendant la séance."
         },
         {
+          "nom": "serie",
+          "nature": "Liste d'identifiants de cartes",
+          "obligatoire": false,
+          "description": "Cartes de la série du jour, dans l'ordre de la séance."
+        },
+        {
+          "nom": "duree_secondes",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Durée de la séance, à sa fin."
+        },
+        {
           "nom": "comptee",
           "nature": "Booléen",
           "obligatoire": true,

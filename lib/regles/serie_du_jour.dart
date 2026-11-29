@@ -29,6 +29,9 @@ class SerieDuJour {
   /// Dans l'ordre de la séance : les cartes à revoir d'abord, puis les nouvelles (RG-25).
   List<CarteCandidate> get cartes => [...aRevoir, ...nouvelles];
 
+  /// Les identifiants des cartes, dans l'ordre de la séance.
+  List<int> get ids => [for (final c in cartes) c.id];
+
   int get taille => aRevoir.length + nouvelles.length;
   bool get estVide => taille == 0;
 

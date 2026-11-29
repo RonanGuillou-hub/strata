@@ -1,6 +1,6 @@
 // Accès aux séances : la série du jour d'un cours et ce que la carte du jour de l'accueil en dit (US-11, EF-14) ;
 // la séance elle-même et l'enregistrement des réponses : QCM (US-12, EF-15) et question ouverte (US-13, EF-16).
-// L'avancement, la pause et la fin de séance viendront avec US-15.
+// La séance du jour enregistre sa série au lancement : la pause, la reprise et la fin de séance (US-15).
 import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
@@ -48,6 +48,40 @@ class CarteDeSeance {
   final String palier;
   final String eclaircissement;
   final SectionOrigine? section;
+}
+
+/// La séance du jour d'un cours, en cours ou terminée (US-15) : sa série, enregistrée au lancement, et ce qui en a
+/// déjà été noté. « Reprendre » continue cette séance à la première carte non notée (CA-6).
+class SeanceOuverte {
+  const SeanceOuverte({
+    required this.id,
+    required this.serie,
+    required this.resultats,
+    required this.restantes,
+    required this.terminee,
+    required this.duree,
+    this.derniereActivite,
+  });
+
+  final int id;
+
+  /// Les identifiants des cartes de la série, dans l'ordre de la séance (RG-26).
+  final List<int> serie;
+
+  /// Le résultat de chaque carte notée, dans l'ordre : juste (true) ou fausse (false).
+  final List<bool> resultats;
+
+  /// Les cartes pas encore notées, avec leur part à revoir et nouvelles (US-15 CA-8).
+  final SerieDuJour restantes;
+  final bool terminee;
+
+  /// Somme des durées des cartes notées, pauses exclues (RG-32).
+  final Duration duree;
+
+  /// La dernière carte notée, en temps universel : « Arrêtée à 8 h 12 » (cas A5 de la maquette de l'accueil).
+  final DateTime? derniereActivite;
+
+  int get justes => resultats.where((r) => r).length;
 }
 
 /// Ce qu'une réponse a donné : juste ou fausse, et la prochaine révision prévue par FSRS (RG-29).
@@ -134,16 +168,82 @@ class DepotSeances {
   }
 
   /// Commence une séance sur le cours, à l'appui sur « Réviser » (US-12, choix du 29/11/2026) : la série vient d'être
-  /// composée et ne changera plus (RG-26). Renvoie l'identifiant de la séance.
+  /// composée et ne changera plus ; elle est enregistrée avec la séance (RG-26, US-15 CA-6). Renvoie l'identifiant
+  /// de la séance.
   Future<int> commencer(int coursId, SerieDuJour serie) => _base.insert('seance', {
     'cours_id': coursId,
     'date_jour': _jourLocal(_horloge()),
     'nb_cartes_prevues': serie.taille,
+    'serie': jsonEncode(serie.ids),
   });
 
-  /// Les cartes de la série, dans son ordre, telles que la séance les affiche.
-  Future<List<CarteDeSeance>> cartes(SerieDuJour serie) async {
-    final ids = [for (final c in serie.cartes) c.id];
+  /// La séance d'aujourd'hui sur le cours, en date locale, ou null s'il n'y en a pas encore (US-15 CA-6 à CA-10) :
+  /// une séance d'un jour précédent n'est pas reprise.
+  Future<SeanceOuverte?> seanceDuJour(int coursId) async {
+    final lignes = await _base.query(
+      'seance',
+      where: 'cours_id = ? AND date_jour = ? AND serie IS NOT NULL',
+      whereArgs: [coursId, _jourLocal(_horloge())],
+      orderBy: 'seance_id DESC',
+      limit: 1,
+    );
+    if (lignes.isEmpty) return null;
+    final l = lignes.single;
+    final id = l['seance_id']! as int;
+    final serie = List<int>.from(jsonDecode(l['serie']! as String) as List);
+    final revisions = await _base.query(
+      'revision',
+      columns: ['carte_id', 'resultat', 'duree_secondes', 'date_creation'],
+      where: 'seance_id = ?',
+      whereArgs: [id],
+      orderBy: 'revision_id',
+    );
+    final notees = {for (final r in revisions) r['carte_id']! as int};
+    final restantes = [
+      for (final c in serie)
+        if (!notees.contains(c)) c,
+    ];
+    final etats = restantes.isEmpty
+        ? const <Map<String, Object?>>[]
+        : await _base.rawQuery(
+            'SELECT carte_id, module_id, etat_memorisation, date_echeance FROM carte '
+            'WHERE carte_id IN (${restantes.join(', ')})',
+          );
+    final parId = {for (final e in etats) e['carte_id']! as int: e};
+    final aRevoir = <CarteCandidate>[];
+    final nouvelles = <CarteCandidate>[];
+    for (final c in restantes) {
+      final e = parId[c];
+      if (e == null) continue;
+      final echeance = _date(e['date_echeance']);
+      final candidate = CarteCandidate(
+        id: c,
+        moduleId: e['module_id']! as int,
+        echeance: e['etat_memorisation'] == 'nouvelle' ? null : echeance,
+      );
+      (candidate.nouvelle ? nouvelles : aRevoir).add(candidate);
+    }
+    return SeanceOuverte(
+      id: id,
+      serie: serie,
+      resultats: [for (final r in revisions) r['resultat'] != Note.aRevoir.code],
+      restantes: SerieDuJour(aRevoir: aRevoir, nouvelles: nouvelles),
+      terminee: l['date_fin'] != null,
+      duree: Duration(seconds: revisions.fold(0, (n, r) => n + (r['duree_secondes']! as int))),
+      derniereActivite: revisions.isEmpty ? null : _date(revisions.last['date_creation']),
+    );
+  }
+
+  /// Termine la séance : sa fin est enregistrée, avec sa durée, somme des durées de ses cartes (US-15 CA-4, RG-32).
+  Future<void> terminer(int seanceId) => _base.rawUpdate(
+    '''UPDATE seance SET date_fin = ?, date_modification = ?,
+         duree_secondes = (SELECT COALESCE(SUM(duree_secondes), 0) FROM revision WHERE seance_id = seance.seance_id)
+       WHERE seance_id = ?''',
+    [_horloge().toUtc().toIso8601String(), _horloge().toUtc().toIso8601String(), seanceId],
+  );
+
+  /// Les cartes [ids], dans cet ordre, telles que la séance les affiche.
+  Future<List<CarteDeSeance>> cartes(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
       SELECT c.carte_id, m.nom AS module, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
@@ -212,10 +312,14 @@ class DepotSeances {
           'resultat': note.code,
           'reponse_choisie': choix,
           'duree_secondes': duree.inSeconds,
+          // L'heure du dépôt, comme FSRS : « Arrêtée à 8 h 12 » (US-15 CA-8) se lit sur la dernière révision.
+          'date_creation': _horloge().toUtc().toIso8601String(),
         });
-        await txn.rawUpdate('UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees + 1 WHERE seance_id = ?', [
-          seanceId,
-        ]);
+        // Dès la première carte notée, la séance compte pour C1 (US-15 CA-5, RG-33).
+        await txn.rawUpdate(
+          'UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees + 1, comptee = 1 WHERE seance_id = ?',
+          [seanceId],
+        );
         return Verdict(juste: note != Note.aRevoir, echeance: memoire.dateEcheance!);
       });
 }

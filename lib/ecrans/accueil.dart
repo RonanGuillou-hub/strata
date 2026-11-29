@@ -29,6 +29,7 @@ class CoursDuJour {
     this.serie = SerieDuJour.vide,
     this.revisable = false,
     this.prochaine,
+    this.seance,
   });
 
   final Cours cours;
@@ -38,6 +39,9 @@ class CoursDuJour {
   /// Le cours a des cartes actives dans un module débloqué, même si aucune n'est à réviser aujourd'hui.
   final bool revisable;
   final ProchaineRevision? prochaine;
+
+  /// La séance d'aujourd'hui sur ce cours, en pause ou terminée (US-15) ; null s'il n'y en a pas encore.
+  final SeanceOuverte? seance;
 
   /// « 8 modules · 3 validés · 1 en vérification », « 1 module en préparation » (onglet Cours, cas C1).
   String get resume {
@@ -54,14 +58,28 @@ class CoursDuJour {
   }
 }
 
-/// Ce que dit la carte du jour, tous cours confondus (US-11) : un bloc par cours à réviser (CA-10, CA-11) ;
-/// sinon « Tout est à jour » et la prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5).
+/// Ce que dit la carte du jour, tous cours confondus (US-11) : un bloc par cours à réviser ou à reprendre (CA-10,
+/// CA-11, US-15 CA-8) ; sinon la séance terminée aujourd'hui (US-15 CA-9) ; sinon « Tout est à jour » et la
+/// prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5). Une seule séance par jour et par cours :
+/// une fois terminée, rien d'autre n'est proposé ce jour-là.
 EtatDuJour etatDuJour(List<CoursDuJour> liste) {
-  final blocs = [
-    for (final c in liste)
-      if (!c.serie.estVide) (c.cours, c.serie),
-  ];
+  bool terminee(SeanceOuverte s) => s.terminee || s.restantes.estVide;
+  final blocs = <BlocDuJour>[];
+  for (final c in liste) {
+    final s = c.seance;
+    if (s == null) {
+      if (!c.serie.estVide) blocs.add(BlocDuJour(c.cours, c.serie));
+    } else if (!terminee(s)) {
+      // Une séance commencée mais sans carte notée se relance comme une nouvelle : « Réviser ».
+      blocs.add(BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s));
+    }
+  }
   if (blocs.isNotEmpty) return JourAReviser(blocs);
+  final terminees = [
+    for (final c in liste)
+      if (c.seance case final s? when terminee(s) && s.resultats.isNotEmpty) (c.cours, s, c.prochaine),
+  ];
+  if (terminees.isNotEmpty) return JourTermine(terminees);
   final revisables = liste.where((c) => c.revisable).toList();
   if (revisables.isNotEmpty) {
     final prochaines = [for (final c in revisables) ?c.prochaine]..sort((a, b) => a.jour.compareTo(b.jour));
@@ -137,6 +155,7 @@ class _EtatAccueil extends State<EcranAccueil> {
           serie: await seances.serieDuJour(c.id),
           revisable: await seances.revisable(c.id),
           prochaine: await seances.prochaineRevision(c.id),
+          seance: await seances.seanceDuJour(c.id),
         ),
     ];
     if (mounted) setState(() => _cours = liste);
@@ -179,17 +198,24 @@ class _EtatAccueil extends State<EcranAccueil> {
     await _charger();
   }
 
-  /// « Réviser » : la série du jour est composée maintenant, au lancement, puis ne change plus (US-11 CA-1, RG-26).
+  /// « Réviser » : la série du jour est composée maintenant, au lancement, puis ne change plus (US-11 CA-1, RG-26) ;
+  /// la séance est créée dès l'appui (US-12, choix du 29/11/2026). « Reprendre » rouvre la séance du jour, à la
+  /// première carte non notée (US-15 CA-6) : une seule séance par jour et par cours.
   Future<void> _reviser(Cours cours) async {
-    final serie = await widget.depotSeances.serieDuJour(cours.id);
+    final depot = widget.depotSeances;
+    var seance = await depot.seanceDuJour(cours.id);
+    if (seance == null) {
+      final serie = await depot.serieDuJour(cours.id);
+      if (!serie.estVide) {
+        await depot.commencer(cours.id, serie);
+        seance = await depot.seanceDuJour(cours.id);
+      }
+    }
     if (!mounted) return;
-    if (!serie.estVide) {
-      // La séance est créée dès l'appui sur « Réviser » (US-12, choix du 29/11/2026).
-      final seanceId = await widget.depotSeances.commencer(cours.id, serie);
-      if (!mounted) return;
+    if (seance != null && !seance.terminee) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EcranSeance(cours: cours, serie: serie, depot: widget.depotSeances, seanceId: seanceId),
+          builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!),
         ),
       );
     }

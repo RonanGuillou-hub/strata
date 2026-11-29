@@ -4,6 +4,7 @@ import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/depot_seances.dart';
 import '../theme/couleurs_strata.dart';
+import 'barre_seance.dart';
 
 /// Vert de la part « nouvelles » des barres (règle de couleur du 27/11/2026) ; l'ambre marque ce qui est à revoir.
 const vertBarre = Color(0xFF5BD27A);
@@ -13,10 +14,25 @@ sealed class EtatDuJour {
   const EtatDuJour();
 }
 
-/// Au moins un cours a des cartes à réviser aujourd'hui : un bloc par cours (cas A3 et A4 de la maquette).
+/// Au moins un cours a des cartes à réviser ou à reprendre aujourd'hui : un bloc par cours (cas A3 à A5).
 class JourAReviser extends EtatDuJour {
   const JourAReviser(this.blocs);
-  final List<(Cours, SerieDuJour)> blocs;
+  final List<BlocDuJour> blocs;
+}
+
+/// Un cours dans la carte du jour : sa série du jour, ou les cartes restantes de la séance en pause [reprise]
+/// (US-15 CA-8, cas A5).
+class BlocDuJour {
+  const BlocDuJour(this.cours, this.serie, {this.reprise});
+  final Cours cours;
+  final SerieDuJour serie;
+  final SeanceOuverte? reprise;
+}
+
+/// La séance du jour est terminée : la carte passe au vert et en donne le score (US-15 CA-9, cas A6).
+class JourTermine extends EtatDuJour {
+  const JourTermine(this.seances);
+  final List<(Cours, SeanceOuverte, ProchaineRevision?)> seances;
 }
 
 /// Aucun module validé et débloqué : la carte dit pourquoi, et mène au module à faire avancer (cas A2, CA-5).
@@ -72,13 +88,26 @@ class CarteDuJour extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final calme = etat is! JourAReviser;
+    final vert = etat is JourTermine;
     final contenu = <Widget>[
       _Tete(date: dateCourte(aujourdhui)),
       ...switch (etat) {
         JourAReviser(:final blocs) => [
-          for (final (i, (cours, serie)) in blocs.indexed) ...[
+          for (final (i, b) in blocs.indexed) ...[
             if (i > 0) const Divider(height: 1, color: Color(0x33FFFFFF)),
-            _Bloc(cours: cours, serie: serie, petit: blocs.length > 1, reviser: () => reviser(cours)),
+            _Bloc(
+              cours: b.cours,
+              serie: b.serie,
+              reprise: b.reprise,
+              petit: blocs.length > 1,
+              reviser: () => reviser(b.cours),
+            ),
+          ],
+        ],
+        JourTermine(:final seances) => [
+          for (final (i, (cours, seance, prochaine)) in seances.indexed) ...[
+            if (i > 0) const Divider(height: 1, color: Color(0x33FFFFFF)),
+            ..._terminee(context, cours, seance, prochaine),
           ],
         ],
         JourEnAttente(:final cours, :final module) => _attente(cours, module),
@@ -93,13 +122,19 @@ class CarteDuJour extends StatelessWidget {
         gradient: LinearGradient(
           begin: const Alignment(-0.6, -1),
           end: const Alignment(0.6, 1),
-          colors: calme
+          colors: vert
+              ? const [Color(0xFF1C7D33), Color(0xFF135F27), Color(0xFF0A4119)]
+              : calme
               ? const [Color(0xFF3A5BAE), Color(0xFF1B3478), Color(0xFF0D2257)]
               : const [Color(0xFF1E3F94), CouleursStrata.marine, Color(0xFF000C2B)],
           stops: calme ? const [0, .6, 1] : const [0, .58, 1],
         ),
         boxShadow: [
-          BoxShadow(color: CouleursStrata.marine.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10)),
+          BoxShadow(
+            color: (vert ? const Color(0xFF0F5A24) : CouleursStrata.marine).withValues(alpha: .35),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
         ],
       ),
       child: Stack(
@@ -155,6 +190,83 @@ class CarteDuJour extends StatelessWidget {
           label: Text(bouton),
         ),
       ),
+    ];
+  }
+
+  /// Séance terminée (US-15 CA-9, cas A6) : score, barre de la séance, durée et prochaine séance, sans bouton.
+  List<Widget> _terminee(BuildContext context, Cours cours, SeanceOuverte seance, ProchaineRevision? prochaine) {
+    final justes = seance.justes;
+    final fausses = seance.resultats.length - justes;
+    final minutes = (seance.duree.inSeconds / 60).round();
+    final duree = minutes < 1 ? 'moins d’une minute' : '$minutes min';
+    final demain = DateTime(aujourdhui.year, aujourdhui.month, aujourdhui.day + 1);
+    final suite = prochaine == null
+        ? ''
+        : ' · prochaine séance ${prochaine.jour == demain ? 'demain' : dateLongue(prochaine.jour)}, '
+              '${_cartes(prochaine.nbCartes)}';
+    Widget legende(Color c, String texte) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(texte, style: const TextStyle(fontSize: 14, color: Color(0xEBFFFFFF))),
+        ),
+      ],
+    );
+    return [
+      _NomCours(cours.nom),
+      const _LigneIcone(icone: Icons.task_alt, titre: 'Séance terminée'),
+      Semantics(
+        label: 'Score : $justes ${justes > 1 ? 'justes' : 'juste'} sur ${seance.resultats.length}',
+        excludeSemantics: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text.rich(
+              TextSpan(
+                style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                  fontSize: 52,
+                  height: 1,
+                  color: CouleursStrata.blanc,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                children: [
+                  TextSpan(text: '$justes'),
+                  TextSpan(
+                    text: '/${seance.resultats.length}',
+                    style: const TextStyle(fontSize: 26, color: Color(0xCCFFFFFF)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              justes > 1 ? 'justes' : 'juste',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18, color: const Color(0xE6FFFFFF)),
+            ),
+          ],
+        ),
+      ),
+      BarreSeance(resultats: seance.resultats, total: seance.resultats.length, hauteur: 10),
+      Wrap(
+        spacing: 14,
+        runSpacing: 4,
+        children: [
+          if (justes > 0) legende(vertBarre, justes > 1 ? '$justes justes' : '1 juste'),
+          if (fausses > 0)
+            legende(
+              CouleursStrata.ambre,
+              fausses > 1 ? '$fausses fausses, à revoir bientôt' : '1 fausse, à revoir bientôt',
+            ),
+        ],
+      ),
+      Text('$duree$suite', style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
     ];
   }
 
@@ -268,9 +380,12 @@ class _LigneIcone extends StatelessWidget {
 
 /// Un cours à réviser : nom, nombre de cartes en grand, part à revoir (ambre) et nouvelles (vert), « Réviser ».
 class _Bloc extends StatelessWidget {
-  const _Bloc({required this.cours, required this.serie, required this.petit, required this.reviser});
+  const _Bloc({required this.cours, required this.serie, this.reprise, required this.petit, required this.reviser});
   final Cours cours;
   final SerieDuJour serie;
+
+  /// La séance en pause dont [serie] est le reste (US-15 CA-8) : « à reprendre », ce qui est fait, « Reprendre ».
+  final SeanceOuverte? reprise;
   final bool petit;
   final VoidCallback reviser;
 
@@ -294,7 +409,7 @@ class _Bloc extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          '${cours.nom} : ${_cartes(serie.taille)} à réviser, $revoir à revoir, '
+          '${cours.nom} : ${_cartes(serie.taille)} ${reprise == null ? 'à réviser' : 'à reprendre'}, $revoir à revoir, '
           '${nouvelles > 1 ? '$nouvelles nouvelles' : '$nouvelles nouvelle'}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,7 +434,9 @@ class _Bloc extends StatelessWidget {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    serie.taille > 1 ? 'cartes à réviser' : 'carte à réviser',
+                    reprise != null
+                        ? (serie.taille > 1 ? 'cartes à reprendre' : 'carte à reprendre')
+                        : (serie.taille > 1 ? 'cartes à réviser' : 'carte à réviser'),
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontSize: 18, color: const Color(0xE6FFFFFF)),
                   ),
@@ -361,24 +478,40 @@ class _Bloc extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              key: ValueKey('reviser-${cours.id}'),
-              style: FilledButton.styleFrom(
-                backgroundColor: CouleursStrata.blanc,
-                foregroundColor: CouleursStrata.marine,
-                elevation: 2,
+          Row(
+            children: [
+              Expanded(
+                child: reprise == null
+                    ? const SizedBox.shrink()
+                    : Text(_arretee(reprise!), style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
               ),
-              onPressed: reviser,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Réviser'),
-            ),
+              const SizedBox(width: 12),
+              FilledButton.icon(
+                key: ValueKey('reviser-${cours.id}'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: CouleursStrata.blanc,
+                  foregroundColor: CouleursStrata.marine,
+                  elevation: 2,
+                ),
+                onPressed: reviser,
+                icon: const Icon(Icons.play_arrow),
+                label: Text(reprise == null ? 'Réviser' : 'Reprendre'),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+/// « Arrêtée à 8 h 12 · 8 sur 20 déjà révisées » (cas A5 de la maquette de l'accueil).
+String _arretee(SeanceOuverte s) {
+  final faites = s.resultats.length;
+  final fait = '$faites sur ${s.serie.length} déjà ${faites > 1 ? 'révisées' : 'révisée'}';
+  final heure = s.derniereActivite?.toLocal();
+  if (heure == null) return fait;
+  return 'Arrêtée à ${heure.hour} h ${heure.minute.toString().padLeft(2, '0')} · $fait';
 }
 
 /// Les couches du fond (strata), décoratives : masquées au lecteur d'écran.
