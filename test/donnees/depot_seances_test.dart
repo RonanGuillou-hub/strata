@@ -115,7 +115,7 @@ void main() {
 
   test('US-11 CA-1 : les cartes de la série se lisent dans son ordre, avec leur question et leur type', () async {
     await creerModuleValide(base, cours, 'Preprocessing');
-    final cartes = await depot.cartes(await depot.serieDuJour(cours));
+    final cartes = await depot.cartes((await depot.serieDuJour(cours)).ids);
     expect(
       [for (final c in cartes) (c.question, c.qcm)],
       [('À quel moment faut-il faire le train/test split ?', true), ('Question 2 ?', false), ('Question 3 ?', false)],
@@ -149,7 +149,7 @@ void main() {
       await creerModuleValide(base, cours, 'Preprocessing');
       final serie = await seances.serieDuJour(cours);
       seance = await seances.commencer(cours, serie);
-      qcm = (await seances.cartes(serie)).first;
+      qcm = (await seances.cartes(serie.ids)).first;
     });
 
     test('US-12 CA-1 : « Réviser » crée la séance du jour, avec ses cartes prévues', () async {
@@ -228,7 +228,7 @@ void main() {
       await creerModuleValide(base, cours, 'Preprocessing');
       final serie = await seances.serieDuJour(cours);
       seance = await seances.commencer(cours, serie);
-      ouverte = (await seances.cartes(serie))[1];
+      ouverte = (await seances.cartes(serie.ids))[1];
     });
 
     test('US-13 CA-3 : chaque niveau donne sa note, jugée par l’apprenant, sans réponse choisie', () async {
@@ -253,6 +253,108 @@ void main() {
       final apres = await seances.serieDuJour(cours);
       expect([for (final c in apres.cartes) c.id], isNot(contains(ouverte.id)));
       expect((await base.query('seance')).single['nb_cartes_revisees'], 1);
+    });
+  });
+
+  group('US-15 : pause, reprise et fin de séance', () {
+    late DepotSeances seances;
+    late int moduleId;
+
+    setUp(() async {
+      seances = DepotSeances(base, horloge: () => maintenant, fsrs: RepetitionEspacee(flou: false));
+      moduleId = await creerModuleValide(base, cours, 'Preprocessing');
+    });
+
+    Future<SeanceOuverte> lancer() async {
+      await seances.commencer(cours, await seances.serieDuJour(cours));
+      return (await seances.seanceDuJour(cours))!;
+    }
+
+    Future<List<CarteDeSeance>> cartesDe(SeanceOuverte s) => seances.cartes(s.serie);
+
+    test('US-15 CA-6 : la série est enregistrée au lancement, dans son ordre', () async {
+      final serie = await seances.serieDuJour(cours);
+      final ouverte = await lancer();
+      expect(ouverte.serie, [for (final c in serie.cartes) c.id]);
+      expect([ouverte.resultats, ouverte.terminee, ouverte.restantes.taille], [<bool>[], false, 3]);
+    });
+
+    test('US-15 CA-6 : reprise, la même séance continue à la première carte non notée', () async {
+      final ouverte = await lancer();
+      final cartes = await cartesDe(ouverte);
+      await seances.repondreQcm(
+        seanceId: ouverte.id,
+        carte: cartes[0],
+        choix: 'Jamais',
+        duree: const Duration(seconds: 4),
+      );
+      final reprise = (await seances.seanceDuJour(cours))!;
+      expect(reprise.id, ouverte.id);
+      expect(reprise.resultats, [false]);
+      expect([for (final c in reprise.restantes.cartes) c.id], ouverte.serie.sublist(1));
+      expect(reprise.derniereActivite, maintenant.toUtc());
+      expect(await base.query('seance'), hasLength(1), reason: 'une seule séance pour le jour (RG-33)');
+    });
+
+    test('US-15 CA-6 : un module débloqué pendant la pause n’entre pas dans la série (RG-26)', () async {
+      final ouverte = await lancer();
+      final autre = await creerModuleValide(base, cours, 'Training');
+      await debloquer(autre);
+      final reprise = (await seances.seanceDuJour(cours))!;
+      expect(reprise.serie, ouverte.serie);
+      expect(reprise.restantes.taille, 3);
+      expect(moduleId, isNot(autre));
+    });
+
+    test('US-15 CA-5 : la séance compte pour C1 dès la première carte notée', () async {
+      final ouverte = await lancer();
+      expect((await base.query('seance')).single['comptee'], 0);
+      final carte = (await cartesDe(ouverte))[1];
+      await seances.repondreOuverte(seanceId: ouverte.id, carte: carte, etoiles: 3, duree: const Duration(seconds: 5));
+      expect((await base.query('seance')).single['comptee'], 1);
+    });
+
+    test('US-15 CA-4 : la fin est enregistrée, avec la durée des cartes, pauses exclues (RG-32)', () async {
+      final ouverte = await lancer();
+      final cartes = await cartesDe(ouverte);
+      await seances.repondreQcm(
+        seanceId: ouverte.id,
+        carte: cartes[0],
+        choix: 'Jamais',
+        duree: const Duration(seconds: 7),
+      );
+      await seances.repondreOuverte(
+        seanceId: ouverte.id,
+        carte: cartes[1],
+        etoiles: 4,
+        duree: const Duration(seconds: 50),
+      );
+      await seances.repondreOuverte(
+        seanceId: ouverte.id,
+        carte: cartes[2],
+        etoiles: 1,
+        duree: const Duration(seconds: 9),
+      );
+      await seances.terminer(ouverte.id);
+      final ligne = (await base.query('seance')).single;
+      expect(ligne['date_fin'], maintenant.toUtc().toIso8601String());
+      expect(ligne['duree_secondes'], 66);
+      final fin = (await seances.seanceDuJour(cours))!;
+      expect(
+        [fin.terminee, fin.resultats, fin.duree],
+        [
+          true,
+          [false, true, false],
+          const Duration(seconds: 66),
+        ],
+      );
+    });
+
+    test('US-15 CA-10 : une séance en pause la veille n’est pas reprise ; une nouvelle série se compose', () async {
+      final hier = DepotSeances(base, horloge: () => maintenant.subtract(const Duration(days: 1)));
+      await hier.commencer(cours, await hier.serieDuJour(cours));
+      expect(await seances.seanceDuJour(cours), isNull);
+      expect((await seances.serieDuJour(cours)).taille, 3);
     });
   });
 }

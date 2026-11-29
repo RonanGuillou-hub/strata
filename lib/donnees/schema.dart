@@ -252,3 +252,11 @@ final migrationOrdreV4 = <String>[
   WHERE archive = 0 AND cours_id NOT IN (SELECT cours_id FROM seance)
     AND etat_progression <> CASE WHEN rang = 1 THEN 'debloque' ELSE 'bloque' END''',
 ];
+
+/// Mise à jour du schéma version 5 (US-15, 29/11/2026) : chaque séance garde sa série, enregistrée au lancement
+/// (identifiants des cartes, en JSON, dans l'ordre), pour que « Reprendre » continue la même séance sans la
+/// recomposer (RG-26) ; et sa durée, à sa fin (RG-32). Les séances déjà enregistrées n'ont ni l'une ni l'autre.
+const migrationSeanceV5 = <String>[
+  'ALTER TABLE seance ADD COLUMN serie TEXT',
+  'ALTER TABLE seance ADD COLUMN duree_secondes INTEGER',
+];

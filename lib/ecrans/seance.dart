@@ -6,24 +6,24 @@ import '../donnees/depot_cours.dart';
 import '../donnees/depot_seances.dart';
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
-import 'carte_du_jour.dart' show vertBarre;
+import 'barre_seance.dart';
 import 'composants_carte.dart';
 import 'notification.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
 /// « Carte N sur M » et la barre de la séance (un segment par carte, dans l'ordre : juste en vert, fausse en ambre). Au milieu, la carte, avec les
 /// composants de la vérification (US-12 CA-6). En bas, la barre fixe : « Pause » et le geste suivant.
-/// US-12 : répondre à un QCM. US-13 : la question ouverte, floutée jusqu'à « Révéler », puis notée de ★ à ★★★★. La
-/// feuille « Faire une pause ? » et la fin de séance sur la carte du jour viendront avec US-15. La série est composée au lancement et ne change plus (RG-26).
+/// US-12 : répondre à un QCM. US-13 : la question ouverte, floutée jusqu'à « Révéler », puis notée de ★ à ★★★★.
+/// US-15 : la feuille « Faire une pause ? », la reprise de la même séance et sa fin, à la dernière carte notée. La série est composée au lancement et ne change plus (RG-26).
 class EcranSeance extends StatefulWidget {
-  const EcranSeance({super.key, required this.cours, required this.serie, required this.depot, required this.seanceId});
+  const EcranSeance({super.key, required this.cours, required this.depot, required this.seance});
 
   final Cours cours;
-  final SerieDuJour serie;
   final DepotSeances depot;
 
-  /// La séance, créée à l'appui sur « Réviser ».
-  final int seanceId;
+  /// La séance du jour, créée à l'appui sur « Réviser », ou reprise après une pause (US-15 CA-6) : sa série,
+  /// enregistrée au lancement, et les cartes déjà notées.
+  final SeanceOuverte seance;
 
   @override
   State<EcranSeance> createState() => _EtatSeance();
@@ -33,8 +33,9 @@ class _EtatSeance extends State<EcranSeance> {
   List<CarteDeSeance>? _cartes;
   var _index = 0;
 
-  /// Le résultat de chaque carte notée, dans l'ordre de la séance : juste (true) ou fausse (false).
-  final _resultats = <bool>[];
+  /// Le résultat de chaque carte notée, dans l'ordre de la séance : juste (true) ou fausse (false). Une séance
+  /// reprise repart de ce qui était déjà noté (US-15 CA-6).
+  late final _resultats = [...widget.seance.resultats];
 
   /// La proposition choisie pour la carte affichée ; null tant qu'on n'a pas répondu.
   String? _choix;
@@ -50,7 +51,8 @@ class _EtatSeance extends State<EcranSeance> {
   void initState() {
     super.initState();
     _debutCarte = widget.depot.maintenant;
-    widget.depot.cartes(widget.serie).then((cartes) {
+    _index = widget.seance.resultats.length;
+    widget.depot.cartes(widget.seance.serie).then((cartes) {
       if (mounted) setState(() => _cartes = cartes);
     });
   }
@@ -65,11 +67,12 @@ class _EtatSeance extends State<EcranSeance> {
       _enregistrement = true;
     });
     final verdict = await widget.depot.repondreQcm(
-      seanceId: widget.seanceId,
+      seanceId: widget.seance.id,
       carte: _carte,
       choix: proposition,
       duree: widget.depot.maintenant.difference(_debutCarte),
     );
+    await _terminerSiDerniere();
     if (!mounted) return;
     setState(() {
       _enregistrement = false;
@@ -81,17 +84,23 @@ class _EtatSeance extends State<EcranSeance> {
 
   void _reveler() => setState(() => _revelee = true);
 
+  /// La dernière carte de la série notée termine la séance : sa fin et sa durée sont enregistrées (US-15 CA-4).
+  Future<void> _terminerSiDerniere() async {
+    if (_index + 1 >= _cartes!.length) await widget.depot.terminer(widget.seance.id);
+  }
+
   /// Un appui sur un niveau enregistre la note et passe à la carte suivante (US-13 CA-3) ; le verdict s'affiche
   /// dans la notification, par-dessus la carte suivante (CA-7).
   Future<void> _noter(int etoiles) async {
     if (_enregistrement) return;
     setState(() => _enregistrement = true);
     final verdict = await widget.depot.repondreOuverte(
-      seanceId: widget.seanceId,
+      seanceId: widget.seance.id,
       carte: _carte,
       etoiles: etoiles,
       duree: widget.depot.maintenant.difference(_debutCarte),
     );
+    await _terminerSiDerniere();
     if (!mounted) return;
     setState(() {
       _enregistrement = false;
@@ -138,7 +147,58 @@ class _EtatSeance extends State<EcranSeance> {
     });
   }
 
-  void _pause() {
+  /// « Pause » ou le retour d'Android : la feuille « Faire une pause ? » (US-15 CA-3, maquette de la séance, cas S6).
+  /// Les cartes notées sont déjà enregistrées ; « Reprendre », sur la carte du jour, continuera la séance.
+  Future<void> _pause() async {
+    final pause = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: CouleursStrata.blanc,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (feuille) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Faire une pause ?',
+                style: Theme.of(feuille).textTheme.titleLarge?.copyWith(fontSize: 21, color: CouleursStrata.marine),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Les cartes déjà révisées sont enregistrées. Les autres vous attendent sur l’accueil : « Reprendre » '
+                'continuera la séance où vous l’avez laissée.',
+                style: TextStyle(fontSize: 15, height: 1.4, color: CouleursStrata.texte),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                      onPressed: () => Navigator.of(feuille).pop(false),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Continuer'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+                      onPressed: () => Navigator.of(feuille).pop(true),
+                      icon: const Icon(Icons.pause),
+                      label: const Text('Pause'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (pause != true || !mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context).pop();
   }
@@ -160,73 +220,85 @@ class _EtatSeance extends State<EcranSeance> {
     final cartes = _cartes;
     // La correction (QCM) ou la réponse révélée (question ouverte) : « En savoir plus » et la section la suivent.
     final repondu = cartes != null && (_carte.qcm ? _choix != null && !_enregistrement : _revelee);
-    return Scaffold(
-      backgroundColor: CouleursStrata.grisClair,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Bandeau(nomCours: widget.cours.nom, numero: _index + 1, total: widget.serie.taille, resultats: _resultats),
-          Expanded(
-            child: cartes == null
-                ? const Center(child: CircularProgressIndicator())
-                : SingleChildScrollView(
-                    key: ValueKey('defilement-${_carte.id}'),
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _VueCarte(
-                          carte: _carte,
-                          choix: _choix,
-                          repondu: repondu,
-                          repondre: _repondre,
-                          reveler: _reveler,
-                        ),
-                        if (repondu && _carte.section != null) ...[
-                          const SizedBox(height: 10),
-                          VueSection(
-                            key: _cleSection,
-                            section: _carte.section!,
-                            ouverte: _sectionOuverte,
-                            basculer: _basculerSection,
+    // Le retour d'Android ouvre la feuille de pause, même pendant le choix du niveau (US-15 CA-3).
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (sorti, _) {
+        if (!sorti) _pause();
+      },
+      child: Scaffold(
+        backgroundColor: CouleursStrata.grisClair,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Bandeau(
+              nomCours: widget.cours.nom,
+              numero: _index + 1,
+              total: widget.seance.serie.length,
+              resultats: _resultats,
+            ),
+            Expanded(
+              child: cartes == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : SingleChildScrollView(
+                      key: ValueKey('defilement-${_carte.id}'),
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _VueCarte(
+                            carte: _carte,
+                            choix: _choix,
+                            repondu: repondu,
+                            repondre: _repondre,
+                            reveler: _reveler,
                           ),
+                          if (repondu && _carte.section != null) ...[
+                            const SizedBox(height: 10),
+                            VueSection(
+                              key: _cleSection,
+                              section: _carte.section!,
+                              ouverte: _sectionOuverte,
+                              basculer: _basculerSection,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: DecoratedBox(
+          key: const ValueKey('barre-seance'),
+          decoration: const BoxDecoration(
+            color: CouleursStrata.blanc,
+            border: Border(top: BorderSide(color: CouleursStrata.filet)),
+          ),
+          child: SafeArea(
+            top: false,
+            // Pendant le choix du niveau, « Pause » s'efface : la barre ne porte que la question et les niveaux
+            // (maquette, cas S5) ; sinon elle garde la hauteur de celle de la vérification.
+            child: cartes != null && !_carte.qcm && _revelee
+                ? _Niveaux(noter: _enregistrement ? null : _noter)
+                : SizedBox(
+                    height: 76,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                            onPressed: _pause,
+                            icon: const Icon(Icons.pause),
+                            label: const Text('Pause'),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: _geste(cartes, repondu)),
+                        ],
+                      ),
                     ),
                   ),
           ),
-        ],
-      ),
-      bottomNavigationBar: DecoratedBox(
-        key: const ValueKey('barre-seance'),
-        decoration: const BoxDecoration(
-          color: CouleursStrata.blanc,
-          border: Border(top: BorderSide(color: CouleursStrata.filet)),
-        ),
-        child: SafeArea(
-          top: false,
-          // Pendant le choix du niveau, « Pause » s'efface : la barre ne porte que la question et les niveaux
-          // (maquette, cas S5) ; sinon elle garde la hauteur de celle de la vérification.
-          child: cartes != null && !_carte.qcm && _revelee
-              ? _Niveaux(noter: _enregistrement ? null : _noter)
-              : SizedBox(
-                  height: 76,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                          onPressed: _pause,
-                          icon: const Icon(Icons.pause),
-                          label: const Text('Pause'),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(child: _geste(cartes, repondu)),
-                      ],
-                    ),
-                  ),
-                ),
         ),
       ),
     );
@@ -517,34 +589,7 @@ class _Bandeau extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 7),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: SizedBox(
-                  key: const ValueKey('barre-avancement'),
-                  height: 8,
-                  child: Row(
-                    // Étirés en hauteur : sans enfant, un ColoredBox prendrait une hauteur nulle (essai du 29/11).
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    // Un segment par carte, dans l'ordre de la séance (demande de l'utilisateur, 29/11) : on y lit
-                    // le déroulé, pas seulement le bilan ; la carte en cours ressort en blanc plus marqué.
-                    children: [
-                      for (var i = 0; i < total; i++) ...[
-                        if (i > 0) const SizedBox(width: 2),
-                        Expanded(
-                          child: ColoredBox(
-                            key: ValueKey('segment-$i'),
-                            color: i < resultats.length
-                                ? (resultats[i] ? vertBarre : CouleursStrata.ambre)
-                                : i == numero - 1
-                                ? const Color(0xB3FFFFFF)
-                                : const Color(0x33FFFFFF),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+              BarreSeance(resultats: resultats, total: total, enCours: numero - 1),
             ],
           ),
         ),

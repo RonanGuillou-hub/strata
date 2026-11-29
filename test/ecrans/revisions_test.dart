@@ -10,10 +10,13 @@ import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/ecrans/accueil.dart';
+import 'package:strata/ecrans/barre_seance.dart';
+import 'package:strata/ecrans/carte_du_jour.dart' show vertBarre;
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
 import 'package:strata/ecrans/seance.dart';
+import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
 import 'package:strata/theme/couleurs_strata.dart';
 import 'package:strata/theme/theme_strata.dart';
 
@@ -237,6 +240,8 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('barre-seance'))).height, moreOrLessEquals(77, epsilon: 1));
 
     await tester.tap(bouton('Pause'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: bouton('Pause')));
     await attendreBase(tester);
     expect(find.byType(EcranSeance), findsNothing);
     expect(find.byType(EcranAccueil), findsOneWidget);
@@ -249,5 +254,91 @@ void main() {
     await tester.tap(dansCarte(bouton('Réviser')));
     await attendreBase(tester);
     expect(find.byType(EcranSeance), findsOneWidget);
+  });
+
+  group('US-15 : la carte du jour après une pause ou en fin de séance', () {
+    late int coursId;
+    late DepotSeances seances;
+
+    setUp(() async {
+      coursId = (await depotCours.creer(nom: 'Machine learning')).id;
+      await creerModuleValide(base, coursId, 'Preprocessing');
+      seances = DepotSeances(base, horloge: () => maintenant, fsrs: RepetitionEspacee(flou: false));
+    });
+
+    /// Lance la séance du jour et note ses premières cartes : un QCM faux, puis les questions ouvertes au niveau
+    /// donné ; une minute par carte.
+    Future<SeanceOuverte> noter(WidgetTester tester, {required int cartes, bool terminer = false}) async {
+      return (await tester.runAsync(() async {
+        final id = await seances.commencer(coursId, await seances.serieDuJour(coursId));
+        final liste = await seances.cartes((await seances.seanceDuJour(coursId))!.serie);
+        const minute = Duration(minutes: 1);
+        for (final (i, c) in liste.take(cartes).indexed) {
+          if (i == 0) {
+            await seances.repondreQcm(seanceId: id, carte: c, choix: 'Jamais', duree: minute);
+          } else {
+            await seances.repondreOuverte(seanceId: id, carte: c, etoiles: 3, duree: minute);
+          }
+        }
+        if (terminer) await seances.terminer(id);
+        return seances.seanceDuJour(coursId);
+      }))!;
+    }
+
+    testWidgets(
+      'US-15 CA-8 : en pause, la carte du jour donne les cartes restantes, ce qui est fait et « Reprendre »',
+      (tester) async {
+        await noter(tester, cartes: 1);
+        await lancer(tester);
+        expect(tester.widget<Text>(find.byKey(ValueKey('nb-$coursId'))).data, '2');
+        expect(dansCarte(find.text('cartes à reprendre')), findsOneWidget);
+        expect(dansCarte(find.text('Arrêtée à 8 h 00 · 1 sur 3 déjà révisée')), findsOneWidget);
+        expect(dansCarte(find.text('2 nouvelles')), findsOneWidget);
+        expect(dansCarte(bouton('Reprendre')), findsOneWidget);
+        expect(dansCarte(bouton('Réviser')), findsNothing);
+      },
+    );
+
+    testWidgets('US-15 CA-7 : « Reprendre » continue la même séance, à la première carte non notée', (tester) async {
+      await noter(tester, cartes: 1);
+      await lancer(tester);
+      await tester.tap(dansCarte(bouton('Reprendre')));
+      await attendreBase(tester);
+      expect(find.byType(EcranSeance), findsOneWidget);
+      expect(find.bySemanticsLabel('Carte 2 sur 3'), findsOneWidget);
+      expect(await tester.runAsync(() => base.query('seance')), hasLength(1));
+    });
+
+    testWidgets('US-15 CA-9 : séance terminée : carte verte, score, barre de la séance, durée, prochaine séance', (
+      tester,
+    ) async {
+      await noter(tester, cartes: 3, terminer: true);
+      await lancer(tester);
+      final degrade = (tester.widget<Container>(carteDuJour()).decoration! as BoxDecoration).gradient!;
+      expect(degrade.colors.first, const Color(0xFF1C7D33));
+      expect(dansCarte(find.text('Séance terminée')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('2 justes sur 3')), findsOneWidget);
+      final segments = [
+        for (var i = 0; i < 3; i++) tester.widget<ColoredBox>(find.byKey(ValueKey('segment-$i'))).color,
+      ];
+      expect(segments, [CouleursStrata.ambre, vertBarre, vertBarre], reason: 'la barre de la séance, dans l’ordre');
+      expect(dansCarte(find.byType(BarreSeance)), findsOneWidget);
+      expect(dansCarte(find.text('2 justes')), findsOneWidget);
+      expect(dansCarte(find.text('1 fausse, à revoir bientôt')), findsOneWidget);
+      expect(dansCarte(find.textContaining('3 min · prochaine séance demain')), findsOneWidget);
+      expect(dansCarte(find.byType(FilledButton)), findsNothing, reason: 'ni « Réviser » ni « Reprendre »');
+    });
+
+    testWidgets('US-15 CA-10 : une séance laissée en pause la veille ne se reprend pas ; « Réviser » repart', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final hier = DepotSeances(base, horloge: () => maintenant.subtract(const Duration(days: 1)));
+        await hier.commencer(coursId, await hier.serieDuJour(coursId));
+      });
+      await lancer(tester);
+      expect(dansCarte(bouton('Réviser')), findsOneWidget);
+      expect(dansCarte(bouton('Reprendre')), findsNothing);
+    });
   });
 }

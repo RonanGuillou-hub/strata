@@ -38,10 +38,12 @@ void main() {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final (serie, seance) = await tester.runAsync(() async {
-      final serie = await depot.serieDuJour(cours.id);
-      return (serie, await depot.commencer(cours.id, serie));
-    }) as (SerieDuJour, int);
+    final seance = await tester.runAsync(() async {
+      if (await depot.seanceDuJour(cours.id) == null) {
+        await depot.commencer(cours.id, await depot.serieDuJour(cours.id));
+      }
+      return depot.seanceDuJour(cours.id);
+    });
     final navigateur = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       MaterialApp(
@@ -52,7 +54,7 @@ void main() {
     );
     navigateur.currentState!.push(
       MaterialPageRoute<void>(
-        builder: (_) => EcranSeance(cours: cours, serie: serie, depot: depot, seanceId: seance),
+        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!),
       ),
     );
     await attendreBase(tester);
@@ -204,10 +206,73 @@ void main() {
     expect(r, hasLength(3), reason: 'la carte ratée n’est pas revenue dans la séance');
   });
 
-  testWidgets('US-12 CA-6 : « Pause » ramène à l’accueil', (tester) async {
+  Finder dansFeuille(Finder f) => find.descendant(of: find.byType(BottomSheet), matching: f);
+
+  testWidgets('US-15 CA-3 : « Pause » ouvre la feuille ; « Continuer » la ferme, « Pause » ramène à l’accueil', (
+    tester,
+  ) async {
     await lancer(tester);
     await tester.tap(bouton('Pause'));
+    await tester.pumpAndSettle();
+    expect(find.text('Faire une pause ?'), findsOneWidget);
+    expect(find.textContaining('déjà révisées sont enregistrées'), findsOneWidget);
+    await tester.tap(dansFeuille(bouton('Continuer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Faire une pause ?'), findsNothing);
+    expect(find.byType(EcranSeance), findsOneWidget);
+    await tester.tap(bouton('Pause'));
+    await tester.pumpAndSettle();
+    await tester.tap(dansFeuille(bouton('Pause')));
     await attendreBase(tester);
+    expect(find.byType(EcranSeance), findsNothing);
+    expect(find.text('Accueil'), findsOneWidget);
+  });
+
+  testWidgets('US-15 CA-3 : le retour d’Android ouvre aussi la feuille, même pendant le choix du niveau', (
+    tester,
+  ) async {
+    await versOuverte(tester);
+    await reveler(tester);
+    expect(bouton('Pause'), findsNothing);
+    final dynamic app = tester.state(find.byType(WidgetsApp));
+    await app.didPopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Faire une pause ?'), findsOneWidget);
+    expect(find.byType(EcranSeance), findsOneWidget);
+  });
+
+  testWidgets('US-15 CA-6 : « Reprendre » continue la même séance, à la première carte non notée', (tester) async {
+    await lancer(tester);
+    await choisir(tester, mauvaise);
+    await tester.tap(bouton('Pause'));
+    await tester.pumpAndSettle();
+    await tester.tap(dansFeuille(bouton('Pause')));
+    await attendreBase(tester);
+    await lancer(tester);
+    expect(find.bySemanticsLabel('Carte 2 sur 3'), findsOneWidget);
+    expect(find.text('Question ouverte'), findsOneWidget);
+    expect(tester.widget<ColoredBox>(find.byKey(const ValueKey('segment-0'))).color, CouleursStrata.ambre);
+    expect(find.text('0 juste · 1 fausse'), findsOneWidget);
+  });
+
+  testWidgets('US-15 CA-4 : la dernière carte notée termine la séance', (tester) async {
+    await lancer(tester);
+    await choisir(tester, bonne);
+    await tester.tap(bouton('Suivante'));
+    await attendreBase(tester);
+    await reveler(tester);
+    await noter(tester, 'Acquis');
+    expect(await tester.runAsync(() async => (await depot.seanceDuJour(cours.id))!.terminee), isFalse);
+    await reveler(tester);
+    await noter(tester, 'Évident');
+    final fin = await tester.runAsync(() => depot.seanceDuJour(cours.id));
+    expect(
+      [fin!.terminee, fin.resultats],
+      [
+        true,
+        [true, true, true],
+      ],
+    );
     expect(find.byType(EcranSeance), findsNothing);
   });
 
