@@ -1,0 +1,61 @@
+// Série du jour (US-11, RG-25) : règle pure, sans base ni écran. Les cartes candidates sont lues par
+// DepotSeances ; cette règle les choisit et les ordonne.
+import 'dart:math' show min;
+
+import '../configuration.dart' show cartesParSerie, nouvellesParJour;
+
+/// Une carte active d'un module débloqué, candidate à la série du jour.
+class CarteCandidate {
+  const CarteCandidate({required this.id, required this.moduleId, this.echeance});
+
+  final int id;
+  final int moduleId;
+
+  /// Prochaine révision prévue par FSRS ; null pour une carte nouvelle (jamais révisée).
+  final DateTime? echeance;
+
+  bool get nouvelle => echeance == null;
+}
+
+/// Les cartes d'une séance, composée au lancement et jamais recomposée ensuite (RG-26).
+class SerieDuJour {
+  const SerieDuJour({this.aRevoir = const [], this.nouvelles = const []});
+
+  final List<CarteCandidate> aRevoir;
+  final List<CarteCandidate> nouvelles;
+
+  static const vide = SerieDuJour();
+
+  /// Dans l'ordre de la séance : les cartes à revoir d'abord, puis les nouvelles (RG-25).
+  List<CarteCandidate> get cartes => [...aRevoir, ...nouvelles];
+
+  int get taille => aRevoir.length + nouvelles.length;
+  bool get estVide => taille == 0;
+
+  /// Nombre de cartes de la série dans chaque module (ligne de module, « N à réviser aujourd'hui »).
+  Map<int, int> get parModule {
+    final compte = <int, int>{};
+    for (final c in cartes) {
+      compte[c.moduleId] = (compte[c.moduleId] ?? 0) + 1;
+    }
+    return compte;
+  }
+}
+
+/// Fin du jour local de [maintenant] : minuit suivant, en heure locale (DT-10).
+DateTime finDuJour(DateTime maintenant) {
+  final local = maintenant.toLocal();
+  return DateTime(local.year, local.month, local.day + 1);
+}
+
+/// Une carte est à revoir aujourd'hui quand sa date de révision tombe aujourd'hui ou avant, en date locale : on
+/// compte au jour près, pas à l'heure (décision du 29 novembre 2026), pour que la série ne change pas dans la journée.
+bool aRevoirAujourdhui(DateTime echeance, DateTime maintenant) => echeance.isBefore(finDuJour(maintenant));
+
+/// Compose la série du jour (RG-25) : d'abord les cartes à revoir, puis des cartes nouvelles, [nouvellesParJour]
+/// au plus, et [cartesParSerie] cartes au plus en tout. Les deux listes arrivent déjà dans l'ordre voulu.
+SerieDuJour composerSerie({required List<CarteCandidate> aRevoir, required List<CarteCandidate> nouvelles}) {
+  final revoir = aRevoir.take(cartesParSerie).toList();
+  final place = min(nouvellesParJour, cartesParSerie - revoir.length);
+  return SerieDuJour(aRevoir: revoir, nouvelles: nouvelles.take(place).toList());
+}

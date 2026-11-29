@@ -1,5 +1,5 @@
 // Aides communes aux tests d'écran (pas de test ici : le nom du fichier ne finit pas par _test.dart).
-import 'package:material_ui/material_ui.dart' show ButtonStyleButton;
+import 'package:material_ui/material_ui.dart' show ButtonStyleButton, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Laisse la base finir son travail : ses opérations ne s'achèvent pas dans le temps simulé des tests d'écran.
@@ -17,3 +17,21 @@ Future<void> attendreBase(WidgetTester tester) async {
 /// `find.widgetWithText(FilledButton, …)` ne trouve pas `FilledButton.icon`, qui est une sous-classe.
 Finder bouton(String libelle) =>
     find.ancestor(of: find.text(libelle), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+
+/// Passe à l'onglet Cours de l'accueil (US-11 CA-8).
+Future<void> ongletCours(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('onglet-cours')));
+  await tester.pumpAndSettle();
+}
+
+/// Ouvre la fenêtre « Nouveau cours » depuis l'accueil : « Créer » sans cours (US-11 CA-12), sinon « Ajouter »
+/// en fin de l'onglet Cours (CA-9).
+Future<void> ouvrirNouveauCours(WidgetTester tester) async {
+  if (bouton('Créer').evaluate().isEmpty) {
+    await ongletCours(tester);
+    await tester.tap(bouton('Ajouter'));
+  } else {
+    await tester.tap(bouton('Créer'));
+  }
+  await tester.pumpAndSettle();
+}

@@ -38,8 +38,7 @@ void main() {
     tester,
   ) async {
     await lancer(tester);
-    await tester.tap(find.byTooltip('Ajouter un cours'));
-    await tester.pumpAndSettle();
+    await ouvrirNouveauCours(tester);
     expect(aLeCurseur(tester, 'Nom du cours'), isTrue, reason: 'curseur placé à l’ouverture');
 
     await tester.enterText(champ('Nom du cours'), 'Python');
@@ -57,14 +56,13 @@ void main() {
 
   testWidgets('US-01 CA-1 : au premier lancement, l’accueil invite à créer un premier cours', (tester) async {
     await lancer(tester);
-    expect(find.text('Créez votre premier cours avec le bouton « + ».'), findsOneWidget);
-    expect(find.byTooltip('Ajouter un cours'), findsOneWidget);
+    expect(find.textContaining('Créez un cours, ajoutez-y un module'), findsOneWidget);
+    expect(bouton('Créer'), findsOneWidget);
   });
 
   testWidgets('US-01 CA-2 : « + », un nom, « Créer » : le cours est créé et apparaît sur l’accueil', (tester) async {
     await lancer(tester);
-    await tester.tap(find.byTooltip('Ajouter un cours'));
-    await tester.pumpAndSettle();
+    await ouvrirNouveauCours(tester);
     expect(find.byType(EcranNouveauCours), findsOneWidget);
 
     await tester.enterText(champ('Nom du cours'), 'Python');
@@ -74,13 +72,12 @@ void main() {
 
     expect(find.byType(EcranNouveauCours), findsNothing);
     expect(find.text('Python'), findsOneWidget);
-    expect(find.text('Créez votre premier cours avec le bouton « + ».'), findsNothing);
+    expect(find.textContaining('Créez un cours, ajoutez-y un module'), findsNothing);
   });
 
   testWidgets('US-01 CA-3 : la description et l’origine saisies sont enregistrées avec le cours', (tester) async {
     await lancer(tester);
-    await tester.tap(find.byTooltip('Ajouter un cours'));
-    await tester.pumpAndSettle();
+    await ouvrirNouveauCours(tester);
     await tester.enterText(champ('Nom du cours'), 'Python');
     await tester.enterText(champ('Description (facultatif)'), 'Bases du langage');
     await tester.enterText(champ('Origine (facultatif)'), 'Un cours écrit');
@@ -89,14 +86,12 @@ void main() {
 
     final cours = (await depot.lister()).single;
     expect([cours.nom, cours.description, cours.origine], ['Python', 'Bases du langage', 'Un cours écrit']);
-    expect(find.text('Bases du langage'), findsOneWidget, reason: 'la description s’affiche sous le nom');
   });
 
   testWidgets('US-01 CA-4 : un nom déjà pris est refusé, avec l’explication', (tester) async {
     await depot.creer(nom: 'Python');
     await lancer(tester);
-    await tester.tap(find.byTooltip('Ajouter un cours'));
-    await tester.pumpAndSettle();
+    await ouvrirNouveauCours(tester);
     await tester.enterText(champ('Nom du cours'), 'python');
     await tester.pump();
     await tester.tap(bouton('Créer'));
@@ -117,8 +112,7 @@ void main() {
 
   testWidgets('US-01 CA-5 : tant que le nom est vide, « Créer » est grisé et rien n’est créé', (tester) async {
     await lancer(tester);
-    await tester.tap(find.byTooltip('Ajouter un cours'));
-    await tester.pumpAndSettle();
+    await ouvrirNouveauCours(tester);
 
     expect(boutonCreer(tester).onPressed, isNull, reason: 'nom vide');
     await tester.enterText(champ('Nom du cours'), '   ');

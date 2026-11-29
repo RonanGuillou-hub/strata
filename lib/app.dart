@@ -6,6 +6,7 @@ import 'donnees/cle_acces.dart';
 import 'donnees/depot_cours.dart';
 import 'donnees/depot_modules.dart';
 import 'donnees/depot_parametres.dart';
+import 'donnees/depot_seances.dart';
 import 'donnees/service_ia.dart';
 import 'ecrans/accueil.dart';
 import 'ecrans/lancement.dart';
@@ -62,6 +63,7 @@ class StrataApp extends StatelessWidget {
   Widget _accueil(Database base) => EcranAccueil(
     depotCours: DepotCours(base),
     depotModules: DepotModules(base),
+    depotSeances: DepotSeances(base),
     depotParametres: DepotParametres(base),
     depotCle: DepotCle(coffre: coffre, base: base, verificateur: verificateur ?? VerificateurHttp()),
     serviceIa: serviceIa,

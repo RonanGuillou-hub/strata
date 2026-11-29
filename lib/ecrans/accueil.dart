@@ -3,45 +3,114 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/cle_acces.dart';
 import '../donnees/depot_cours.dart';
-import '../donnees/depot_modules.dart';
 import '../donnees/depot_generations.dart';
+import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
+import '../donnees/depot_ressources.dart';
+import '../donnees/depot_seances.dart';
 import '../donnees/service_ia.dart';
 import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import 'carte_du_jour.dart';
+import 'fiche_module.dart';
 import 'lancement.dart';
+import 'menu_pilule.dart';
 import 'modules_du_cours.dart';
 import 'nouveau_cours.dart';
 import 'parametres.dart';
+import 'seance.dart';
 
-/// Écran 1, Accueil : la liste des cours et le bouton « + » pour en ajouter un (US-01, EF-01) ;
-/// toucher un cours ouvre ses modules (US-02) ; la roue dentée ouvre les paramètres (US-21).
-/// Les cartes du jour et le prochain cap de chaque cours viendront avec US-18 (EF-22).
+/// Un cours tel que l'accueil le montre : ses modules, sa série du jour et sa prochaine révision.
+class CoursDuJour {
+  const CoursDuJour({
+    required this.cours,
+    this.modules = const [],
+    this.serie = SerieDuJour.vide,
+    this.revisable = false,
+    this.prochaine,
+  });
+
+  final Cours cours;
+  final List<Module> modules;
+  final SerieDuJour serie;
+
+  /// Le cours a des cartes actives dans un module débloqué, même si aucune n'est à réviser aujourd'hui.
+  final bool revisable;
+  final ProchaineRevision? prochaine;
+
+  /// « 8 modules · 3 validés · 1 en vérification », « 1 module en préparation » (onglet Cours, cas C1).
+  String get resume {
+    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
+    if (modules.isEmpty) return 'Aucun module';
+    final valides = modules.where((m) => m.etatPreparation == EtatPreparation.valide).length;
+    final generes = modules.where((m) => m.etatPreparation == EtatPreparation.genere).length;
+    if (valides == 0 && generes == 0) return '${n(modules.length, 'module')} en préparation';
+    return [
+      n(modules.length, 'module'),
+      if (valides > 0) n(valides, 'validé'),
+      if (generes > 0) '$generes en vérification',
+    ].join(' · ');
+  }
+}
+
+/// Ce que dit la carte du jour, tous cours confondus (US-11) : un bloc par cours à réviser (CA-10, CA-11) ;
+/// sinon « Tout est à jour » et la prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5).
+EtatDuJour etatDuJour(List<CoursDuJour> liste) {
+  final blocs = [
+    for (final c in liste)
+      if (!c.serie.estVide) (c.cours, c.serie),
+  ];
+  if (blocs.isNotEmpty) return JourAReviser(blocs);
+  final revisables = liste.where((c) => c.revisable).toList();
+  if (revisables.isNotEmpty) {
+    final prochaines = [for (final c in revisables) ?c.prochaine]..sort((a, b) => a.jour.compareTo(b.jour));
+    if (prochaines.isEmpty) return const JourAJour(null);
+    final jour = prochaines.first.jour;
+    final nb = prochaines.where((p) => p.jour == jour).fold(0, (n, p) => n + p.nbCartes);
+    return JourAJour(ProchaineRevision(jour: jour, nbCartes: nb));
+  }
+  Module? aFaire(CoursDuJour c) =>
+      c.modules.where((m) => m.etatPreparation == EtatPreparation.genere).firstOrNull ??
+      c.modules.where((m) => m.etatPreparation == EtatPreparation.enPreparation).firstOrNull;
+  final choisi = liste.firstWhere((c) => aFaire(c) != null, orElse: () => liste.first);
+  return JourEnAttente(choisi.cours, aFaire(choisi));
+}
+
+/// Écran 1, Accueil (maquette de l'accueil, validée le 27/11/2026, US-11) : barre marine avec le titre de l'onglet
+/// et les paramètres ; onglet Révisions (la carte du jour) et onglet Cours (la liste des cours, « Ajouter ») ;
+/// menu flottant en pilule en bas. Le fil des séances (US-26) et le bandeau (US-18) viendront plus tard.
 class EcranAccueil extends StatefulWidget {
   const EcranAccueil({
     super.key,
     required this.depotCours,
     required this.depotModules,
+    required this.depotSeances,
     required this.depotCle,
     required this.depotParametres,
     this.serviceIa,
+    this.horloge = DateTime.now,
   });
 
   final DepotCours depotCours;
   final DepotModules depotModules;
+  final DepotSeances depotSeances;
   final DepotCle depotCle;
   final DepotParametres depotParametres;
 
   /// Service d'IA de la génération (US-05) : par internet, ou une doublure dans les tests.
   final ServiceIa? serviceIa;
 
+  /// L'instant présent (date de la carte du jour) : l'heure du téléphone, ou une heure fixe dans les tests.
+  final DateTime Function() horloge;
+
   @override
   State<EcranAccueil> createState() => _EtatAccueil();
 }
 
 class _EtatAccueil extends State<EcranAccueil> {
-  List<Cours>? _cours;
+  List<CoursDuJour>? _cours;
+  var _onglet = Onglet.revisions;
 
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
   late final _generateur = Generateur(
@@ -59,8 +128,18 @@ class _EtatAccueil extends State<EcranAccueil> {
   }
 
   Future<void> _charger() async {
-    final cours = await widget.depotCours.lister();
-    if (mounted) setState(() => _cours = cours);
+    final seances = widget.depotSeances;
+    final liste = [
+      for (final c in await widget.depotCours.lister())
+        CoursDuJour(
+          cours: c,
+          modules: await widget.depotModules.lister(c.id),
+          serie: await seances.serieDuJour(c.id),
+          revisable: await seances.revisable(c.id),
+          prochaine: await seances.prochaineRevision(c.id),
+        ),
+    ];
+    if (mounted) setState(() => _cours = liste);
   }
 
   Future<void> _ajouter() async {
@@ -69,16 +148,50 @@ class _EtatAccueil extends State<EcranAccueil> {
     if (cree == true) await _charger();
   }
 
-  Future<void> _ouvrir(Cours cours) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => EcranModulesDuCours(
-        cours: cours,
-        depotModules: widget.depotModules,
-        generateur: _generateur,
-        parametres: _parametres,
+  Future<void> _ouvrirCours(Cours cours) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranModulesDuCours(
+          cours: cours,
+          depotModules: widget.depotModules,
+          generateur: _generateur,
+          parametres: _parametres,
+        ),
       ),
-    ),
-  );
+    );
+    await _charger();
+  }
+
+  /// « Vérifier » ou « Ouvrir » de la carte du jour : la fiche du module à faire avancer (US-11 CA-5).
+  Future<void> _ouvrirModule(Cours cours, Module? module) async {
+    if (module == null) return _ouvrirCours(cours);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranFicheModule(
+          module: module,
+          depotModules: widget.depotModules,
+          depotRessources: DepotRessources(widget.depotModules.base),
+          generateur: _generateur,
+          parametres: _parametres,
+        ),
+      ),
+    );
+    await _charger();
+  }
+
+  /// « Réviser » : la série du jour est composée maintenant, au lancement, puis ne change plus (US-11 CA-1, RG-26).
+  Future<void> _reviser(Cours cours) async {
+    final serie = await widget.depotSeances.serieDuJour(cours.id);
+    if (!mounted) return;
+    if (!serie.estVide) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EcranSeance(cours: cours, serie: serie, depot: widget.depotSeances),
+        ),
+      );
+    }
+    await _charger();
+  }
 
   Future<void> _parametres() => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -87,128 +200,264 @@ class _EtatAccueil extends State<EcranAccueil> {
   );
 
   @override
-  Widget build(BuildContext context) =>
-      VueAccueil(cours: _cours, ajouter: _ajouter, ouvrir: _ouvrir, parametres: _parametres);
+  Widget build(BuildContext context) => VueAccueil(
+    cours: _cours,
+    onglet: _onglet,
+    choisirOnglet: (o) => setState(() => _onglet = o),
+    aujourdhui: widget.horloge(),
+    ajouter: _ajouter,
+    ouvrirCours: _ouvrirCours,
+    ouvrirModule: _ouvrirModule,
+    reviser: _reviser,
+    parametres: _parametres,
+  );
 }
 
 /// Ce que montre l'accueil, sans accès à la base (sert aussi aux aperçus dans VS Code).
 /// [cours] vaut null pendant le chargement.
 class VueAccueil extends StatelessWidget {
-  const VueAccueil({super.key, required this.cours, required this.ajouter, this.ouvrir, this.parametres});
+  const VueAccueil({
+    super.key,
+    required this.cours,
+    required this.ajouter,
+    required this.aujourdhui,
+    this.onglet = Onglet.revisions,
+    this.choisirOnglet,
+    this.ouvrirCours,
+    this.ouvrirModule,
+    this.reviser,
+    this.parametres,
+  });
 
-  final List<Cours>? cours;
+  final List<CoursDuJour>? cours;
+  final Onglet onglet;
+  final ValueChanged<Onglet>? choisirOnglet;
+  final DateTime aujourdhui;
   final VoidCallback ajouter;
-
-  /// Ouvre les modules d'un cours ; absent dans les aperçus.
-  final void Function(Cours)? ouvrir;
-
-  /// Ouvre les paramètres ; absent dans les aperçus.
+  final void Function(Cours)? ouvrirCours;
+  final void Function(Cours, Module?)? ouvrirModule;
+  final void Function(Cours)? reviser;
   final VoidCallback? parametres;
 
   @override
   Widget build(BuildContext context) {
     final liste = cours;
     // Pendant le chargement et sans cours, le logo reste à la place de l'écran de lancement (T-10 CA-6) :
-    // il est posé sur tout l'écran, hors de la zone sûre, comme sur l'écran de lancement.
-    final marque = liste == null || liste.isEmpty;
-    return Scaffold(
-      body: Stack(
-        children: [
-          if (marque)
-            Positioned.fill(
-              child: MarqueStrata(apparition: false, ecart: 16, dessous: liste == null ? null : const _Invitation()),
-            ),
-          SafeArea(
-            child: Stack(
-              children: [
-                if (!marque)
-                  Positioned.fill(
-                    child: _ListeCours(cours: liste, ouvrir: ouvrir),
-                  ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: IconButton(
-                    onPressed: parametres,
-                    tooltip: 'Paramètres',
-                    icon: const Icon(Icons.settings_outlined, color: CouleursStrata.marine),
-                  ),
-                ),
-              ],
-            ),
+    // il est posé sur tout l'écran, derrière la barre du haut, comme sur l'écran de lancement.
+    final vide = liste == null || liste.isEmpty;
+    final basMenu = 16 + MediaQuery.viewPaddingOf(context).bottom;
+    return PopScope(
+      // Retour d'Android (CA-8) : quitte l'application depuis Révisions, revient à Révisions depuis un autre onglet.
+      canPop: onglet == Onglet.revisions,
+      onPopInvokedWithResult: (sorti, _) {
+        if (!sorti) choisirOnglet?.call(Onglet.revisions);
+      },
+      child: Scaffold(
+        backgroundColor: vide ? CouleursStrata.blanc : CouleursStrata.grisClair,
+        extendBodyBehindAppBar: vide,
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Text(
+            onglet.libelle,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
           ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: ajouter,
-        tooltip: 'Ajouter un cours',
-        child: const Icon(Icons.add),
+          actions: [
+            IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),
+          ],
+        ),
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: vide
+                  ? MarqueStrata(
+                      apparition: false,
+                      ecart: 16,
+                      dessous: liste == null ? null : _Invitation(creer: ajouter),
+                    )
+                  : switch (onglet) {
+                      Onglet.revisions => _Revisions(
+                        etat: etatDuJour(liste),
+                        aujourdhui: aujourdhui,
+                        reviser: reviser ?? (_) {},
+                        ouvrir: ouvrirModule ?? (_, _) {},
+                      ),
+                      Onglet.cours => _ListeCours(cours: liste, ouvrir: ouvrirCours, ajouter: ajouter),
+                    },
+            ),
+            // Sans cours, le menu n'aurait rien à proposer et cacherait « Créer », sous le logo centré (T-10 CA-6).
+            if (!vide)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: basMenu,
+                child: Center(
+                  child: MenuPilule(actif: onglet, choisir: choisirOnglet ?? (_) {}),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Premier lancement : invitation à créer un premier cours (US-01 CA-1), sous le logo et la devise (T-10 CA-6).
+/// Aucun cours (cas A1, US-11 CA-12) : sous le logo et la devise (T-10 CA-6), comment commencer, et « Créer ».
 class _Invitation extends StatelessWidget {
-  const _Invitation();
+  const _Invitation({required this.creer});
+  final VoidCallback creer;
 
   @override
-  Widget build(BuildContext context) => Text(
-    'Créez votre premier cours avec le bouton « + ».',
-    style: Theme.of(context).textTheme.bodyLarge,
-    textAlign: TextAlign.center,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 32),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Créez un cours, ajoutez-y un module et ses ressources : vos séances de révision apparaîtront ici.',
+          style: Theme.of(context).textTheme.bodyLarge,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(onPressed: creer, icon: const Icon(Icons.add), label: const Text('Créer')),
+      ],
+    ),
   );
 }
 
-class _ListeCours extends StatelessWidget {
-  const _ListeCours({required this.cours, this.ouvrir});
+/// Onglet Révisions : la carte du jour, seule en bas, au-dessus du menu (en attendant le fil des séances, US-26).
+class _Revisions extends StatelessWidget {
+  const _Revisions({required this.etat, required this.aujourdhui, required this.reviser, required this.ouvrir});
+  final EtatDuJour etat;
+  final DateTime aujourdhui;
+  final void Function(Cours) reviser;
+  final void Function(Cours, Module?) ouvrir;
 
-  final List<Cours> cours;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, contraintes) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: (contraintes.maxHeight - 124).clamp(0, double.infinity)),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [CarteDuJour(etat: etat, aujourdhui: aujourdhui, reviser: reviser, ouvrir: ouvrir)],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Onglet Cours (cas C1, US-11 CA-9) : les cours, leur résumé et leur étiquette « N à réviser aujourd'hui » ;
+/// « Ajouter », en fin de liste, remplace le « + » flottant.
+class _ListeCours extends StatelessWidget {
+  const _ListeCours({required this.cours, required this.ajouter, this.ouvrir});
+
+  final List<CoursDuJour> cours;
+  final VoidCallback ajouter;
   final void Function(Cours)? ouvrir;
 
   @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
+    children: [
+      for (final c in cours)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: _CarteCours(cours: c, ouvrir: ouvrir == null ? null : () => ouvrir!(c.cours)),
+        ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton.icon(onPressed: ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter')),
+      ),
+    ],
+  );
+}
+
+class _CarteCours extends StatelessWidget {
+  const _CarteCours({required this.cours, this.ouvrir});
+  final CoursDuJour cours;
+  final VoidCallback? ouvrir;
+
+  @override
   Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    return ListView(
-      // Marge du bas : le dernier cours reste visible au-dessus du bouton « + ».
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 8, bottom: 16),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Image.asset('assets/images/strata-logo.png', width: 140, semanticLabel: 'Strata'),
+    final aReviser = cours.serie.taille;
+    return Material(
+      color: CouleursStrata.blanc,
+      elevation: 1,
+      shadowColor: CouleursStrata.marine.withValues(alpha: .25),
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: ouvrir,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                cours.cours.nom,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+              ),
+              const SizedBox(height: 2),
+              Text(cours.resume, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
+              if (aReviser > 0) ...[
+                const SizedBox(height: 6),
+                EtiquetteAFaire(texte: '$aReviser à réviser aujourd’hui', icone: Icons.today),
+              ],
+            ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: 8, bottom: 8),
-          child: Text('Mes cours', style: textes.titleLarge),
-        ),
-        for (final c in cours)
-          Card(
-            child: ListTile(
-              title: Text(c.nom),
-              subtitle: c.description == null ? null : Text(c.description!),
-              onTap: ouvrir == null ? null : () => ouvrir!(c),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
 
+/// Étiquette de ce qui est à faire maintenant : ambre plein, texte marine (règle de couleur du 27/11/2026).
+class EtiquetteAFaire extends StatelessWidget {
+  const EtiquetteAFaire({super.key, required this.texte, this.icone});
+  final String texte;
+  final IconData? icone;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    decoration: BoxDecoration(color: CouleursStrata.ambre, borderRadius: BorderRadius.circular(999)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icone != null) ...[Icon(icone, size: 15, color: CouleursStrata.marine), const SizedBox(width: 4)],
+        Flexible(
+          child: Text(
+            texte,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Aperçus de l'accueil dans VS Code (Widget Preview).
-@Preview(name: 'Accueil, premier lancement', size: Size(390, 700))
+@Preview(name: 'Accueil, premier lancement', size: Size(390, 800))
 Widget apercuAccueilVide() => _apercu(const []);
 
-@Preview(name: 'Accueil, avec des cours', size: Size(390, 700))
-Widget apercuAccueilCours() => _apercu(const [
-  Cours(id: 1, nom: 'Machine learning', description: 'Preprocessing, régressions, classification'),
-  Cours(id: 2, nom: 'Python'),
+@Preview(name: 'Accueil, cartes à réviser', size: Size(390, 800))
+Widget apercuAccueilCours() => _apercu([
+  CoursDuJour(
+    cours: const Cours(id: 1, nom: 'Machine learning'),
+    revisable: true,
+    serie: SerieDuJour(
+      aRevoir: [for (var i = 0; i < 9; i++) CarteCandidate(id: i, moduleId: 1, echeance: DateTime(2026, 11, 28))],
+      nouvelles: [for (var i = 0; i < 8; i++) CarteCandidate(id: 10 + i, moduleId: 1)],
+    ),
+  ),
 ]);
 
-Widget _apercu(List<Cours> cours) => MaterialApp(
+Widget _apercu(List<CoursDuJour> cours) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: themeStrata(),
-  home: VueAccueil(cours: cours, ajouter: () {}),
+  home: VueAccueil(cours: cours, ajouter: () {}, aujourdhui: DateTime(2026, 11, 29)),
 );

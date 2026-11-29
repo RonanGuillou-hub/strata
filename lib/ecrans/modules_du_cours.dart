@@ -690,8 +690,8 @@ const _icones = {
 };
 
 /// Sous le nom d'un module généré ou validé : le nombre de sections et le total de cartes, puis ce qu'il reste à
-/// faire (maquette de la ligne de module, version 16, variante B) : « 28 à vérifier » (orange pâle), « 10 à réviser aujourd'hui » (rose
-/// pâle), ou un texte gris quand il n'y a rien à faire (« À valider », « À jour », « Sans carte ») ; rien pour un module bloqué.
+/// faire (maquette de la ligne de module, version 16, variante B) : « 28 à vérifier » et « 10 à réviser aujourd'hui »
+/// en ambre plein, texte marine (règle de couleur du 27/11, US-11 CA-13), ou un texte gris quand il n'y a rien à faire (« À valider », « À jour », « Sans carte ») ; rien pour un module bloqué.
 class _AFaire extends StatelessWidget {
   const _AFaire({required this.module, this.encre});
   final Module module;
@@ -707,11 +707,7 @@ class _AFaire extends StatelessWidget {
     final cartes = n(total, 'carte');
     final (Widget? info, String etiquette) = switch (m.etatPreparation) {
       EtatPreparation.genere when m.nbCartes > 0 => (
-        _Etiquette(
-          texte: '${m.nbCartes} à vérifier',
-          fond: CouleursStrata.orangePale,
-          encre: CouleursStrata.orangeFonce,
-        ),
+        _Etiquette(texte: '${m.nbCartes} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.marine),
         'Généré, $sections, $cartes, ${m.nbCartes} à vérifier',
       ),
       EtatPreparation.genere => (
@@ -723,8 +719,8 @@ class _AFaire extends StatelessWidget {
       _ when m.cartesDuJour > 0 => (
         _Etiquette(
           texte: '${m.cartesDuJour} à réviser aujourd’hui',
-          fond: CouleursStrata.alerteFond,
-          encre: CouleursStrata.alerteTexte,
+          fond: CouleursStrata.ambre,
+          encre: CouleursStrata.marine,
         ),
         'Validé, ${_progression(m.etatProgression)}, $sections, $cartes, ${m.cartesDuJour} à réviser aujourd’hui',
       ),
@@ -767,7 +763,7 @@ class _AFaire extends StatelessWidget {
   };
 }
 
-/// Étiquette pâle de ce qu'il reste à faire, chiffre et mot (« 16 à vérifier »).
+/// Étiquette ambre de ce qu'il reste à faire, chiffre et mot (« 16 à vérifier »).
 class _Etiquette extends StatelessWidget {
   const _Etiquette({required this.texte, required this.fond, required this.encre});
   final String texte;

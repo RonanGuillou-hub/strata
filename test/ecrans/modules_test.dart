@@ -45,6 +45,7 @@ void main() {
   Future<void> ouvrirPython(WidgetTester tester) async {
     await tester.pumpWidget(StrataApp(base: base));
     await attendreBase(tester);
+    await ongletCours(tester);
     await tester.tap(find.text('Python'));
     await attendreBase(tester);
   }
@@ -95,6 +96,7 @@ void main() {
     await creer(['Bases']);
     await tester.pumpWidget(StrataApp(base: base));
     await attendreBase(tester);
+    await ongletCours(tester);
     expect(find.byIcon(Icons.chevron_right), findsNothing, reason: 'accueil : pas de flèche d’ouverture');
     await tester.tap(find.text('Python'));
     await attendreBase(tester);
@@ -350,6 +352,15 @@ void main() {
 
     // Débloqué, jamais révisé : les cartes nouvelles du jour (3, sous le plafond de 10), sans icône à droite.
     expect(aFaire('Débloqué'), '3 à réviser aujourd’hui');
+    // US-11 CA-13 : l'étiquette de ce qui est à faire est en ambre plein, texte marine (règle de couleur du 27/11).
+    expect(
+      tester.widget<Container>(dansLigne('Débloqué', find.byKey(const ValueKey('a-faire')))).decoration,
+      isA<BoxDecoration>().having((d) => d.color, 'fond', CouleursStrata.ambre),
+    );
+    expect(
+      tester.widget<Text>(dansLigne('Débloqué', find.text('3 à réviser aujourd’hui'))).style?.color,
+      CouleursStrata.marine,
+    );
     expect(dansLigne('Débloqué', find.byKey(const ValueKey('etat'))), findsNothing);
     expect(dansLigne('Débloqué', find.byKey(const ValueKey('jauge-retention'))), findsOneWidget);
     expect(compte('Débloqué', 'cartes'), '3', reason: 'total des cartes actives (version 16)');
@@ -390,24 +401,6 @@ void main() {
     expect(tester.getTopLeft(find.text('Débloqué')).dx, tester.getTopLeft(find.text('Généré')).dx);
   });
 
-  test('US-10 CA-7 : les cartes du jour d’un module validé, provisoires avant la série du jour (RG-25)', () {
-    Module module(EtatProgression progression, int nouvelles) => Module(
-      id: 1,
-      coursId: 1,
-      nom: 'M',
-      rang: 1,
-      etatPreparation: EtatPreparation.valide,
-      etatProgression: progression,
-      nbCartes: 30,
-      nbCartesGenerees: 30,
-      nbCartesNouvelles: nouvelles,
-    );
-    expect(module(EtatProgression.debloque, 3).cartesDuJour, 3);
-    expect(module(EtatProgression.debloque, 30).cartesDuJour, 10, reason: 'au plus 10 cartes nouvelles par jour');
-    expect(module(EtatProgression.bloque, 30).cartesDuJour, 0);
-    expect(module(EtatProgression.debloque, 0).cartesDuJour, 0);
-  });
-
   testWidgets('US-07 CA-13 : la ligne d’un module généré dit ses sections et ses cartes à vérifier (version 15)', (
     tester,
   ) async {
@@ -442,7 +435,7 @@ void main() {
     expect(find.text('À valider'), findsOneWidget);
     expect(
       tester.widget<Container>(dansLigne('Neuf', find.byKey(const ValueKey('a-faire')))).decoration,
-      isA<BoxDecoration>().having((d) => d.color, 'fond', CouleursStrata.orangePale),
+      isA<BoxDecoration>().having((d) => d.color, 'fond', CouleursStrata.ambre),
     );
 
     // Jauge de la vérification : seulement commencée et pas finie.

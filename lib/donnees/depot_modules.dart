@@ -2,7 +2,7 @@
 // Aucune suppression (RG-14) ; l'archivage est prévu plus tard (V2-04).
 import 'package:sqflite/sqflite.dart';
 
-import '../configuration.dart' show nouvellesParJour;
+import 'depot_seances.dart' show serieDuJourDe;
 
 import 'depot_cours.dart' show NomDejaPris, NomVide;
 import 'schema.dart' show maintenant;
@@ -44,6 +44,7 @@ class Module {
     this.nbCartes = 0,
     this.nbCartesGenerees = 0,
     this.nbCartesNouvelles = 0,
+    this.cartesDuJour = 0,
     this.nbRessources = 0,
     this.nbSections = 0,
     this.generationEchouee = false,
@@ -67,13 +68,9 @@ class Module {
   /// Cartes actives jamais révisées d'un module validé.
   final int nbCartesNouvelles;
 
-  /// Cartes du module à réviser aujourd'hui (ligne de module, version 15) : 0 pour un module bloqué ou sans carte.
-  /// Provisoire tant que la série du jour n'existe pas (US-11) : les cartes nouvelles, au plus [nouvellesParJour]
-  /// (RG-25) ; la série du jour comptera aussi les cartes à revoir et partagera le plafond entre les modules.
-  int get cartesDuJour {
-    if (etatPreparation != EtatPreparation.valide || etatProgression == EtatProgression.bloque) return 0;
-    return nbCartesNouvelles < nouvellesParJour ? nbCartesNouvelles : nouvellesParJour;
-  }
+  /// Cartes du module dans la série du jour de son cours (ligne de module, « N à réviser aujourd'hui », US-11) :
+  /// cartes à revoir et nouvelles, le plafond de la série étant partagé entre les modules (RG-25).
+  final int cartesDuJour;
 
   /// Cartes déjà vérifiées d'un module généré (pastille de la ligne, US-07).
   int get nbCartesVerifiees => etatPreparation == EtatPreparation.genere ? nbCartesGenerees - nbCartes : 0;
@@ -146,9 +143,11 @@ class InformationsModule {
 }
 
 class DepotModules {
-  DepotModules(this._base);
+  /// [horloge] donne l'instant présent, pour la série du jour : l'heure du téléphone, ou une heure fixe en test.
+  DepotModules(this._base, {DateTime Function()? horloge}) : _horloge = horloge ?? DateTime.now;
 
   final Database _base;
+  final DateTime Function() _horloge;
 
   /// La base, pour les autres dépôts qu'ouvrent les écrans des modules (ressources, US-03).
   Database get base => _base;
@@ -198,6 +197,7 @@ class DepotModules {
       FROM module m WHERE m.cours_id = ? AND m.archive = 0 ORDER BY m.rang''',
       [coursId],
     );
+    final duJour = (await serieDuJourDe(executeur ?? _base, coursId, _horloge())).parModule;
     return [
       for (final l in lignes)
         Module(
@@ -210,6 +210,7 @@ class DepotModules {
           nbCartes: l['nb_cartes'] as int,
           nbCartesGenerees: l['nb_cartes_generees'] as int,
           nbCartesNouvelles: l['nb_cartes_nouvelles'] as int,
+          cartesDuJour: duJour[l['module_id']] ?? 0,
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
