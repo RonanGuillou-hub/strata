@@ -139,8 +139,9 @@ class CarteDuJour extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Les strates couvrent toute la largeur de la carte, collées au bas (essai du 29/11 : décalées à droite).
-          const Positioned(left: 0, right: 0, bottom: 0, height: 150, child: _Couches()),
+          // Le logo de l'application en filigrane, en bas à droite (demande de l'utilisateur, 29/11 : à la place des
+          // strates en escalier), débordant un peu de la carte.
+          const Positioned(right: -28, bottom: -22, width: 180, height: 170, child: _Filigrane()),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: Column(
@@ -514,52 +515,21 @@ String _arretee(SeanceOuverte s) {
   return 'Arrêtée à ${heure.hour} h ${heure.minute.toString().padLeft(2, '0')} · $fait';
 }
 
-/// Les couches du fond (strata), décoratives : masquées au lecteur d'écran.
-class _Couches extends StatelessWidget {
-  const _Couches();
+/// Le logo de l'application (la toque) en silhouette blanche translucide : sur le marine, ses strates marine
+/// disparaîtraient ; en blanc, il se lit sur les trois fonds de la carte (marine, bleu clair, vert). Décoratif :
+/// masqué au lecteur d'écran.
+class _Filigrane extends StatelessWidget {
+  const _Filigrane();
 
   @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
-    child: Opacity(opacity: .5, child: CustomPaint(painter: _PeintreCouches())),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Opacity(
+      key: const ValueKey('filigrane'),
+      opacity: .13,
+      child: ColorFiltered(
+        colorFilter: const ColorFilter.mode(CouleursStrata.blanc, BlendMode.srcIn),
+        child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
+      ),
+    ),
   );
-}
-
-class _PeintreCouches extends CustomPainter {
-  const _PeintreCouches();
-
-  // Quatre strates en escalier qui montent vers la droite, « apprendre par étapes » (essai du 29/11, à la place des
-  // vagues de la maquette) : (hauteur de la première marche, couleur), de la plus haute, au fond, à la plus basse.
-  static const _strates = [
-    (64.0, Color(0x8CFFB000)),
-    (46.0, Color(0x808FA8E8)),
-    (28.0, Color(0x8C4D6FC7)),
-    (10.0, Color(0x668FD3FF)),
-  ];
-  static const _marches = 4;
-
-  /// L'escalier commence au tiers de la carte : le côté gauche, où se lisent le nom et le nombre, reste dégagé.
-  static const _depart = .33;
-  static const _hauteurMarche = 20.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final gauche = size.width * _depart;
-    final largeur = (size.width - gauche) / _marches;
-    for (final (base, couleur) in _strates) {
-      final chemin = Path()..moveTo(gauche, size.height);
-      for (var j = 0; j < _marches; j++) {
-        final y = size.height - base - j * _hauteurMarche;
-        chemin
-          ..lineTo(gauche + j * largeur, y)
-          ..lineTo(gauche + (j + 1) * largeur, y);
-      }
-      chemin
-        ..lineTo(size.width, size.height)
-        ..close();
-      canvas.drawPath(chemin, Paint()..color = couleur);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PeintreCouches oldDelegate) => false;
 }

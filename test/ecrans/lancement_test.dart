@@ -271,6 +271,8 @@ void main() {
     await tester.pumpWidget(StrataApp(base: base, key: UniqueKey()));
     await attendreBase(tester);
     expect(find.byKey(const ValueKey('carte-du-jour')), findsOneWidget);
-    expect(find.image(toque), findsNothing);
+    // La toque ne reste qu'en filigrane dans la carte du jour (demande de l'utilisateur, 29/11).
+    expect(find.image(toque), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('filigrane')), matching: find.image(toque)), findsOneWidget);
   });
 }

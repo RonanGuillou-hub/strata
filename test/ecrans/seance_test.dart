@@ -316,6 +316,102 @@ void main() {
     expect([couleur(0), couleur(1), couleur(2)], [vertBarre, CouleursStrata.ambre, enCours]);
   });
 
+  group('US-14 et US-23 : section d’origine et éclaircissement', () {
+    Future<void> allonger(WidgetTester tester, {String? section, String? eclaircissement}) async {
+      await tester.runAsync(() async {
+        const question = 'À quel moment faut-il faire le train/test split ?';
+        if (section != null) {
+          await base.rawUpdate(
+            'UPDATE section SET contenu = ? WHERE section_id = (SELECT section_id FROM carte WHERE question = ?)',
+            [section, question],
+          );
+        }
+        if (eclaircissement != null) {
+          await base.rawUpdate('UPDATE carte SET eclaircissement = ? WHERE question = ?', [eclaircissement, question]);
+        }
+      });
+    }
+
+    final long = List.filled(40, 'Une ligne du cours, assez longue pour occuper la largeur de l’écran.').join('\n');
+
+    testWidgets('US-14 CA-1 : déplier la section l’amène en haut de l’écran ; les boutons restent en bas', (
+      tester,
+    ) async {
+      await allonger(tester, section: long);
+      await lancer(tester);
+      await choisir(tester, bonne);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      final section = find.text('Section d’origine');
+      expect(tester.getRect(section).top, greaterThan(400), reason: 'repliée, sous la carte');
+      await tester.tap(section);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(section).top, lessThan(260), reason: 'juste sous le bandeau');
+      expect(tester.getRect(find.byKey(const ValueKey('barre-seance'))).bottom, moreOrLessEquals(891, epsilon: 1));
+      expect(bouton('Pause'), findsOneWidget);
+      expect(bouton('Suivante'), findsOneWidget);
+    });
+
+    testWidgets('US-14 CA-3 : la section repliée, on retrouve la carte', (tester) async {
+      await allonger(tester, section: long);
+      await lancer(tester);
+      await choisir(tester, bonne);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Section d’origine'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Section d’origine'));
+      await tester.pumpAndSettle();
+      final question = tester.getRect(find.text('À quel moment faut-il faire le train/test split ?'));
+      expect(question.top, greaterThan(0));
+      expect(question.bottom, lessThan(tester.getRect(find.byKey(const ValueKey('barre-seance'))).top));
+    });
+
+    testWidgets('US-14 CA-1 : la section suit aussi la réponse révélée d’une question ouverte', (tester) async {
+      await versOuverte(tester);
+      expect(find.text('Section d’origine'), findsNothing, reason: 'US-14 CA-2');
+      await reveler(tester);
+      expect(find.text('Model training'), findsWidgets);
+      await tester.tap(find.text('Section d’origine'));
+      await tester.pumpAndSettle();
+      expect(find.text('model.fit(X_train, Y_train)'), findsOneWidget);
+    });
+
+    testWidgets('US-23 CA-2 : le code de l’éclaircissement est en police à espacement fixe, sans défilement latéral', (
+      tester,
+    ) async {
+      await versOuverte(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      await reveler(tester);
+      final code = find.text('train_test_split(X, Y, random_state=0)');
+      expect(code, findsOneWidget);
+      expect(tester.widget<Text>(code).style?.fontFamily, 'monospace');
+      final lateral = find.ancestor(
+        of: code,
+        matching: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.right),
+      );
+      expect(lateral, findsNothing);
+    });
+
+    testWidgets('US-23 CA-4 : un éclaircissement long fait défiler la carte ; les boutons restent fixés en bas', (
+      tester,
+    ) async {
+      await allonger(tester, eclaircissement: long);
+      await lancer(tester);
+      await choisir(tester, bonne);
+      final defilement = tester.state<ScrollableState>(
+        find.descendant(of: find.byType(SingleChildScrollView), matching: find.byType(Scrollable)).first,
+      );
+      expect(defilement.position.maxScrollExtent, greaterThan(0));
+      await tester.dragFrom(const Offset(200, 450), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(defilement.position.pixels, greaterThan(0));
+      expect(tester.getRect(find.byKey(const ValueKey('barre-seance'))).bottom, moreOrLessEquals(891, epsilon: 1));
+      expect(bouton('Suivante'), findsOneWidget);
+    });
+  });
+
   group('US-13 : question ouverte', () {
     testWidgets('US-13 CA-1 : tant qu’on ne l’a pas révélée, la réponse est floutée à sa place', (tester) async {
       await versOuverte(tester);
