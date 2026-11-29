@@ -62,8 +62,9 @@ En tant qu'apprenant, je veux réfléchir à ma réponse, révéler la bonne ré
 4. Étant donné une carte notée ★, quand la séance continue, alors cette carte ne revient pas dans la même séance (RG-30).
 5. Étant donné le téléphone tenu d'une main, quand je choisis un niveau, alors les quatre boutons sont à portée de pouce (ENF-05).
 6. Étant donné la réponse floutée, quand je touche le flou ou « Révéler » dans la barre du bas, alors la réponse devient nette.
+7. Étant donné un niveau choisi, quand la carte suivante s'affiche, alors le verdict passe dans la notification habituelle, comme pour un QCM : verte pour ★★ à ★★★★ (« Acquis : elle reviendra dans 4 jours. »), ambre pour ★ (« Non acquis : elle reviendra à la prochaine séance. »). Dans le bandeau, ★ compte comme une fausse, les autres niveaux comme des justes.
 
-Remarque : CA-1, CA-2 et CA-6 viennent de la maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S4 et S5. « Révéler », en un mot (charte des boutons), remplace « Révéler la réponse » ; le texte complet des définitions de RG-28 reste dans l'aide.
+Remarque : CA-1, CA-2 et CA-6 viennent de la maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S4 et S5. « Révéler », en un mot (charte des boutons), remplace « Révéler la réponse » ; le texte complet des définitions de RG-28 reste dans l'aide. CA-7 : décision de l'utilisateur du 29 novembre 2026, au codage (même notification que le QCM, absente de la maquette). « Jugée par l'apprenant » se lit sur le type de la carte (`type_carte.juge_par`), comme pour le QCM.
 ---
 
 ## US-14 Voir la section d'origine d'une carte
@@ -87,7 +88,7 @@ Exigences : EF-18, EF-19, ENF-03, ENF-04 · Règles : RG-26, RG-32, RG-33 · Dé
 En tant qu'apprenant, je veux voir où j'en suis et pouvoir faire une pause entre deux cartes, afin de réviser au rythme de ma journée.
 
 **Critères d'acceptation**
-1. Étant donné une séance en cours, quand une carte s'affiche, alors l'avancement s'affiche aussi, en haut, dans le bandeau marine : le nom du cours, « Carte 5 sur 20 » et la barre de la séance (justes en vert, fausses en ambre, le reste à venir).
+1. Étant donné une séance en cours, quand une carte s'affiche, alors l'avancement s'affiche aussi, en haut, dans le bandeau marine : le nom du cours, « Carte 5 sur 20 » et la barre de la séance : un segment par carte, dans l'ordre de la série, vert pour une carte juste, ambre pour une fausse, blanc plus marqué pour la carte en cours, blanc translucide pour celles à venir.
 2. Étant donné une carte notée, quand je passe à la suivante, alors elle s'affiche en moins d'une seconde (ENF-04).
 3. Étant donné une séance en cours, quand j'appuie sur « Pause » (toujours dans la barre du bas) ou sur le retour d'Android, alors une feuille « Faire une pause ? » rappelle que les cartes déjà révisées sont enregistrées ; « Continuer » la ferme, et « Pause » arrête la séance et ramène à l'accueil, les cartes déjà révisées restant enregistrées. Pendant le choix du niveau d'une question ouverte, « Pause » s'efface de la barre (il revient à la carte suivante) ; seul le retour d'Android ouvre alors la feuille.
 4. Étant donné 20 cartes révisées, ou une série épuisée, quand la dernière carte est notée, alors la séance se termine, et sa durée est enregistrée (RG-32).
@@ -97,7 +98,7 @@ En tant qu'apprenant, je veux voir où j'en suis et pouvoir faire une pause entr
 8. Étant donné une séance mise en pause avant la fin, quand je reviens à l'accueil, alors la carte du jour a la forme de la carte à réviser : le nom du cours, les cartes restantes en grand, leur part à revoir et nouvelles, ce qui est déjà fait (« 8 sur 20 déjà révisées ») et « Reprendre », qui reprend les cartes restantes (CA-6).
 9. Étant donné la dernière carte de la série notée, quand la séance se termine, alors je reviens à l'accueil, et la carte du jour, verte, donne le score de la séance (cartes justes sur cartes révisées, avec une barre verte et ambre), sa durée et la prochaine séance prévue, sans « Réviser ».
 
-Remarque : CA-8 et CA-9 viennent de la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A5 et A6). CA-9 tient lieu de fin de séance tant que le bilan (US-16) n'existe pas. Une carte est « juste » quand sa note est autre que « à revoir » (★★ « difficile » compris, ou QCM juste), « fausse » sinon. « Pause » remplace « Arrêter » (maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S1 et S6) : le mot répond à « Reprendre » et dit que rien n'est perdu.
+Remarque : CA-8 et CA-9 viennent de la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A5 et A6). CA-9 tient lieu de fin de séance tant que le bilan (US-16) n'existe pas. Une carte est « juste » quand sa note est autre que « à revoir » (★★ « difficile » compris, ou QCM juste), « fausse » sinon. CA-1 : un segment par carte, dans l'ordre, à la demande de l'utilisateur (essai d'US-13, 29 novembre 2026) : la barre montre le déroulé de la séance, pas seulement son bilan ; elle est déjà en place depuis US-12 et US-13. « Pause » remplace « Arrêter » (maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5), cas S1 et S6) : le mot répond à « Reprendre » et dit que rien n'est perdu.
 
 ---
 

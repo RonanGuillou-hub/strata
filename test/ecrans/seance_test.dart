@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_seances.dart';
+import 'package:strata/ecrans/carte_du_jour.dart' show vertBarre;
 import 'package:strata/ecrans/composants_carte.dart';
 import 'package:strata/ecrans/seance.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
@@ -59,6 +60,24 @@ void main() {
 
   Future<void> choisir(WidgetTester tester, String proposition) async {
     await tester.tap(find.text(proposition));
+    await attendreBase(tester);
+  }
+
+  /// Passe le QCM (réponse fausse) pour arriver à la première question ouverte.
+  Future<void> versOuverte(WidgetTester tester) async {
+    await lancer(tester);
+    await choisir(tester, mauvaise);
+    await tester.tap(bouton('Suivante'));
+    await attendreBase(tester);
+  }
+
+  Future<void> reveler(WidgetTester tester) async {
+    await tester.tap(bouton('Révéler'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> noter(WidgetTester tester, String niveau) async {
+    await tester.tap(find.text(niveau));
     await attendreBase(tester);
   }
 
@@ -175,15 +194,14 @@ void main() {
     await attendreBase(tester);
     expect(find.bySemanticsLabel('Carte 2 sur 3'), findsOneWidget);
     expect(find.text('Question ouverte'), findsOneWidget);
-    expect(bouton('Suivante'), findsOneWidget, reason: 'la question ouverte se passe, en attendant US-13');
-    await tester.tap(bouton('Suivante'));
-    await attendreBase(tester);
-    await tester.tap(bouton('Suivante'));
-    await attendreBase(tester);
+    for (var i = 0; i < 2; i++) {
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+    }
     expect(find.byType(EcranSeance), findsNothing);
     expect(find.text('Accueil'), findsOneWidget);
     final r = await tester.runAsync(() => base.query('revision'));
-    expect(r, hasLength(1), reason: 'seul le QCM est noté ; la carte ratée n’est pas revenue dans la séance');
+    expect(r, hasLength(3), reason: 'la carte ratée n’est pas revenue dans la séance');
   });
 
   testWidgets('US-12 CA-6 : « Pause » ramène à l’accueil', (tester) async {
@@ -207,5 +225,120 @@ void main() {
     await tester.tap(find.text('Section d’origine'));
     await tester.pumpAndSettle();
     expect(find.text('Before doing any preprocessing…'), findsNothing);
+  });
+
+  testWidgets('US-15 CA-1 : la barre a un segment par carte, dans l’ordre, et montre la carte en cours', (
+    tester,
+  ) async {
+    await lancer(tester);
+    Color couleur(int i) => tester.widget<ColoredBox>(find.byKey(ValueKey('segment-$i'))).color;
+    const aVenir = Color(0x33FFFFFF);
+    const enCours = Color(0xB3FFFFFF);
+    expect([couleur(0), couleur(1), couleur(2)], [enCours, aVenir, aVenir]);
+    final barre = tester.getSize(find.byKey(const ValueKey('barre-avancement'))).width;
+    for (var i = 0; i < 3; i++) {
+      final taille = tester.getSize(find.byKey(ValueKey('segment-$i')));
+      expect(taille.height, 8, reason: 'essai du 29/11 : les segments avaient une hauteur nulle');
+      expect(taille.width, moreOrLessEquals(barre / 3, epsilon: 4));
+    }
+    await choisir(tester, bonne);
+    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, aVenir, aVenir]);
+    await tester.tap(bouton('Suivante'));
+    await attendreBase(tester);
+    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, enCours, aVenir]);
+    await reveler(tester);
+    await noter(tester, 'Non acquis');
+    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, CouleursStrata.ambre, enCours]);
+  });
+
+  group('US-13 : question ouverte', () {
+    testWidgets('US-13 CA-1 : tant qu’on ne l’a pas révélée, la réponse est floutée à sa place', (tester) async {
+      await versOuverte(tester);
+      expect(find.descendant(of: find.byType(ImageFiltered), matching: find.text('Réponse 2')), findsOneWidget);
+      expect(find.text('Touchez pour révéler'), findsOneWidget);
+      expect(find.bySemanticsLabel('Réponse masquée, touchez pour révéler'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Réponse 2')), findsNothing, reason: 'le lecteur d’écran ne la lit pas');
+      expect(bouton('Révéler'), findsOneWidget);
+      expect(bouton('Pause'), findsOneWidget);
+      expect(find.text('Vous la connaissiez ?'), findsNothing);
+      expect(find.text('EN SAVOIR PLUS'), findsNothing, reason: 'US-23 CA-3');
+      expect(find.text('Section d’origine'), findsNothing, reason: 'US-14 CA-2');
+      expect(tester.getSize(find.byKey(const ValueKey('barre-seance'))).height, moreOrLessEquals(77, epsilon: 1));
+    });
+
+    testWidgets('US-13 CA-1 : effets coupés sur le téléphone, un cache uni remplace le flou', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await versOuverte(tester);
+      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.byKey(const ValueKey('cache-reponse')), findsOneWidget);
+      expect(find.bySemanticsLabel('Réponse masquée, touchez pour révéler'), findsOneWidget);
+    });
+
+    testWidgets('US-13 CA-6 : toucher le flou révèle la réponse', (tester) async {
+      await versOuverte(tester);
+      await tester.tap(find.text('Touchez pour révéler'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.text('Réponse 2'), findsOneWidget);
+      expect(find.text('Vous la connaissiez ?'), findsOneWidget);
+    });
+
+    testWidgets('US-13 CA-2 : quatre niveaux avec nom et définition, fixés en bas sous le pouce (CA-5)', (
+      tester,
+    ) async {
+      await versOuverte(tester);
+      await reveler(tester);
+      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.text('Vous la connaissiez ?'), findsOneWidget);
+      const niveaux = {
+        'Non acquis': 'Je ne savais pas, ou je me suis trompé.',
+        'Hésitant': 'Retrouvée avec effort, ou en partie.',
+        'Acquis': 'Je saurais l’expliquer sans regarder.',
+        'Évident': 'Venue tout de suite, sans effort.',
+      };
+      final barre = tester.getRect(find.byKey(const ValueKey('barre-seance')));
+      expect(barre.bottom, moreOrLessEquals(891, epsilon: 1), reason: 'fixée en bas');
+      expect(barre.top, greaterThan(891 / 2), reason: 'dans la moitié basse, à portée de pouce');
+      var etoiles = 1;
+      for (final MapEntry(key: nom, value: definition) in niveaux.entries) {
+        expect(find.text(definition), findsOneWidget);
+        final niveau = find.ancestor(of: find.text(nom), matching: find.byKey(ValueKey('niveau-$etoiles')));
+        expect(tester.getSize(niveau).height, greaterThanOrEqualTo(48));
+        expect(find.bySemanticsLabel('$etoiles ${etoiles > 1 ? 'étoiles' : 'étoile'}, $nom : $definition'), findsOne);
+        etoiles++;
+      }
+      expect(bouton('Pause'), findsNothing, reason: 'maquette, cas S5');
+      expect(find.text('EN SAVOIR PLUS'), findsOneWidget, reason: 'US-23 CA-2');
+      expect(find.text('Section d’origine'), findsOneWidget, reason: 'US-14 CA-1');
+    });
+
+    testWidgets('US-13 CA-3 : un niveau enregistre la note et passe à la suivante, notification verte (CA-7)', (
+      tester,
+    ) async {
+      await versOuverte(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      expect(find.bySemanticsLabel('Carte 3 sur 3'), findsOneWidget);
+      expect(find.text('Acquis : elle reviendra demain.'), findsOneWidget);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, CouleursStrata.vertVif);
+      expect(find.text('1 juste · 1 fausse'), findsOneWidget);
+      expect(find.byType(ImageFiltered), findsOneWidget, reason: 'la carte suivante arrive floutée');
+      final r = await tester.runAsync(() => base.query('revision', orderBy: 'revision_id'));
+      expect([r!.last['resultat'], r.last['reponse_choisie']], ['bien', null]);
+    });
+
+    testWidgets('US-13 CA-7 : ★ donne la notification ambre et compte comme une fausse', (tester) async {
+      await versOuverte(tester);
+      await reveler(tester);
+      await noter(tester, 'Non acquis');
+      expect(find.text('Non acquis : elle reviendra à la prochaine séance.'), findsOneWidget);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, CouleursStrata.ambre);
+      expect(find.text('0 juste · 2 fausses'), findsOneWidget);
+      final r = await tester.runAsync(() => base.query('revision', orderBy: 'revision_id'));
+      expect(r!.last['resultat'], 'a_revoir');
+    });
   });
 }
