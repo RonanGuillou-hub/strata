@@ -1,0 +1,276 @@
+<title>Maquette de la séance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Didact+Gothic&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+/* Mise en page : planches de téléphones à 411 dp (Galaxy A55), légendes dessous ; fil des séances centré, en quinconce. */
+:root {
+  --page: #FFFFFF; --page-alt: #F2F2F2; --page-ink: #333333; --page-muted: #5C5C5C; --page-line: #D0D0D0; --page-brand: #001749;
+  --surface: #FFFFFF; --fond: #F4F5F8; --ink: #333333; --ink-muted: #6B6B6B; --line: #D0D0D0; --rail: #C5CBDA;
+  --brand: #001749; --on-brand: #FFFFFF; --accent: #FFB000; --success: #1F8A38; --juste: #5BD27A; --fausse: #FFB000;
+  --etat-bleu: #E6EBF5; --etat-vert: #DFF4E4; --nouv: #8FD3FF; --reserve: #7A5AF8;
+  --f-titre: "Didact Gothic", "Century Gothic", "Segoe UI", system-ui, sans-serif;
+  --f-texte: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-ref: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #001233; --page-alt: #0B2257; --page-ink: #F2F2F2; --page-muted: #B8C1D6; --page-line: #23386E; --page-brand: #8FA8E8; color-scheme: dark } }
+:root[data-theme="dark"] { --page: #001233; --page-alt: #0B2257; --page-ink: #F2F2F2; --page-muted: #B8C1D6; --page-line: #23386E; --page-brand: #8FA8E8; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--page); color: var(--page-ink); font: 16px/1.5 var(--f-texte); margin: 0 }
+.enveloppe { max-width: 1340px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+h1, h2 { font-family: var(--f-titre); font-weight: 400; text-wrap: balance; color: var(--page-brand) }
+h1 { font-size: 32px; line-height: 40px; margin: 0 0 8px }
+h2 { font-size: 24px; line-height: 30px; margin: 48px 0 8px; padding-top: 24px; border-top: 1px solid var(--page-line) }
+.chapeau, .texte { max-width: 74ch } .chapeau p, .texte p { margin: 0 0 12px }
+.muet { color: var(--page-muted) }
+.planche { display: flex; flex-wrap: wrap; gap: 32px 24px; margin-top: 24px; align-items: flex-start }
+figure { margin: 0; width: min(411px, 100%); display: flex; flex-direction: column; gap: 10px }
+figcaption { font-size: 14px; line-height: 20px; min-width: 0 }
+figcaption b { color: var(--page-brand) }
+.plus-tard { display: inline-block; background: var(--reserve); color: #fff; font: 700 11px/16px var(--f-texte); padding: 1px 6px; border-radius: 4px; margin-right: 4px }
+.bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 32px; margin-top: 16px; max-width: 1100px }
+.bilan > div { min-width: 0 }
+.bilan h3 { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 6px }
+.bilan ul, .texte ol, .texte ul { margin: 0; padding-left: 20px } .bilan li, .texte li { margin-bottom: 6px }
+.tableau { overflow-x: auto; margin-top: 16px }
+table { border-collapse: collapse; min-width: 560px; max-width: 1000px; width: 100% }
+th { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--page-muted) }
+td { padding: 10px 12px; vertical-align: top; font-size: 15px; line-height: 22px }
+tbody tr:nth-child(odd) td { background: var(--page-alt) }
+td:first-child { white-space: nowrap; font-weight: 700 }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 100%; aspect-ratio: 411 / 891; max-width: 100%; border-radius: 28px; border: 6px solid #1A1A1A; background: var(--fond); color: var(--ink); overflow: hidden; position: relative; display: flex; flex-direction: column; font-family: var(--f-texte); color-scheme: light }
+.etat { height: 26px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 12px; font-weight: 700; background: var(--brand); color: var(--on-brand) }
+.etat .ms { font-size: 15px }
+.barre { height: 60px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; background: var(--brand); color: var(--on-brand) }
+.barre .titre { font: 22px/28px var(--f-titre); flex: 1; min-width: 0 }
+.btn-ic { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; flex: none }
+.corps { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 96px; position: relative; overflow: hidden }
+.geste { height: 22px; flex: none; display: grid; place-items: center; background: var(--fond) }
+.geste::after { content: ""; width: 108px; height: 4px; border-radius: 2px; background: #333 }
+.ms { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; user-select: none }
+.ms.plein { font-variation-settings: "FILL" 1 }
+
+/* Boutons (charte : icône + un mot) ; sur la carte du jour, foncée, le bouton plein devient blanc */
+.btn { height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border-radius: 999px; font: 700 15px/1 var(--f-texte); white-space: nowrap; border: 1.5px solid var(--brand); background: transparent; color: var(--brand); flex: none }
+.btn .ms { font-size: 20px }
+.btn.plein { background: var(--brand); color: var(--on-brand) }
+.btn.blanc { background: #fff; border-color: #fff; color: var(--brand); box-shadow: 0 2px 8px rgba(0,0,0,.25) }
+.btn.contour-blanc { border-color: #fff; color: #fff }
+.btn.petit { height: 40px; padding: 0 14px; font-size: 14px }
+
+/* Menu flottant en pilule */
+.pilule { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); max-width: calc(100% - 32px); display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface); box-shadow: 0 6px 18px rgba(0,23,73,.20), 0 0 0 1px rgba(0,23,73,.08); z-index: 3 }
+.pilule span.o { height: 56px; min-width: 88px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 12px; border-radius: 999px; font: 700 12px/1 var(--f-texte); color: var(--brand); white-space: nowrap }
+.pilule span.o .ms { font-size: 22px }
+.pilule span.o.actif { background: var(--brand); color: var(--on-brand) }
+.voile-bas { position: absolute; left: 0; right: 0; bottom: 22px; height: 112px; background: linear-gradient(to bottom, rgba(244,245,248,0), var(--fond) 62%); z-index: 2; pointer-events: none }
+
+/* Récapitulatif en bandeau, dans le prolongement de la barre */
+.bandeau { background: var(--brand); padding: 0 12px 16px; border-radius: 0 0 24px 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: none; box-shadow: 0 6px 14px rgba(0,23,73,.18); position: relative; z-index: 1 }
+.tuile { background: rgba(255,255,255,.09); border-radius: 16px; padding: 10px 10px 11px; display: flex; flex-direction: column; gap: 5px; color: #fff; min-width: 0 }
+.tuile .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; position: relative }
+.tuile .ic .ms { font-size: 19px }
+.ic.ambre { background: var(--accent); color: var(--brand) }
+.ic.vert { background: #5BD27A; color: var(--brand) }
+.ic.anneau { color: #fff } .ic.anneau svg { position: absolute; inset: 0; transform: rotate(-90deg) }
+.tuile .n { font: 26px/28px var(--f-titre); font-variant-numeric: tabular-nums }
+.tuile .l { font-size: 12px; line-height: 15px; color: #C9D3EE }
+
+.bandeau { padding-bottom: 6px }
+.bandeau .chevron, .bandeau-r .chevron { grid-column: 1 / -1; display: grid; place-items: center; height: 20px; color: #C9D3EE }
+.bandeau .chevron .ms, .bandeau-r .chevron .ms { font-size: 22px }
+.bandeau-r { background: var(--brand); padding: 0 16px 0 18px; border-radius: 0 0 20px 20px; height: 48px; display: flex; align-items: center; gap: 16px; flex: none; color: #fff; box-shadow: 0 6px 14px rgba(0,23,73,.18); position: relative; z-index: 1 }
+.bandeau-r .m { display: inline-flex; align-items: center; gap: 7px; font: 18px/1 var(--f-titre); font-variant-numeric: tabular-nums }
+.bandeau-r .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; position: relative }
+.bandeau-r .ic .ms { font-size: 15px }
+.bandeau-r .ic.anneau svg { position: absolute; inset: 0; transform: rotate(-90deg) }
+.bandeau-r .chevron { margin-left: auto; height: auto }
+
+/* Fil des séances : cartes sur toute la largeur, reliées par un axe central */
+.fil { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; position: relative }
+.fil::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 36px; background: linear-gradient(var(--fond), rgba(244,245,248,0)); z-index: 1 }
+.seance { flex: none; background: var(--surface); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 10px 14px 12px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center }
+.seance .d { font: 700 11px/14px var(--f-texte); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); grid-column: 1 }
+.seance .c { font: 700 16px/21px var(--f-texte); color: var(--ink); grid-column: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.score { grid-column: 2; grid-row: 1 / 3; display: flex; align-items: baseline; gap: 5px; color: var(--brand) }
+.score .v { font: 26px/28px var(--f-titre); font-variant-numeric: tabular-nums }
+.score .v small { font-size: 16px; color: var(--ink-muted) }
+.score .j { font-size: 12px; font-weight: 700; color: var(--ink-muted) }
+.barre-score { grid-column: 1 / -1; display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; margin-top: 6px }
+.barre-score i { display: block; height: 100% }
+.barre-score .ju { background: var(--juste) } .barre-score .fa { background: var(--fausse) }
+.lien { height: 26px; flex: none; position: relative }
+.lien::before { content: ""; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--rail) }
+.lien .point { position: absolute; left: calc(50% - 9px); top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--success); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--fond) }
+.lien .point .ms { font-size: 13px; font-weight: 700 }
+.lien.vers-jour .point { display: none }
+
+/* Carte du jour : dégradé et couches (strata) */
+.jour { position: relative; overflow: hidden; flex: none; border-radius: 22px; padding: 16px 18px 16px; color: #fff; background: linear-gradient(150deg, #1E3F94 0%, #001749 58%, #000C2B 100%); box-shadow: 0 10px 24px rgba(0,23,73,.35); display: flex; flex-direction: column; gap: 10px }
+.jour.vert { background: linear-gradient(150deg, #1C7D33 0%, #135F27 58%, #0A4119 100%); box-shadow: 0 10px 24px rgba(15,90,36,.35) }
+.jour.calme { background: linear-gradient(150deg, #3A5BAE 0%, #1B3478 60%, #0D2257 100%) }
+.jour > * { position: relative; z-index: 1 }
+.jour svg.couches { position: absolute; right: -30px; bottom: -14px; width: 300px; height: 170px; z-index: 0; opacity: .5 }
+.tete { display: flex; align-items: center; gap: 8px }
+.badge-jour { background: var(--accent); color: var(--brand); font: 700 12px/1 var(--f-texte); letter-spacing: .04em; padding: 6px 10px; border-radius: 999px; display: inline-flex; gap: 4px; align-items: center }
+.badge-jour .ms { font-size: 15px }
+.jour .date { font-size: 13px; font-weight: 700; color: rgba(255,255,255,.8) }
+.gros { display: flex; align-items: baseline; gap: 10px }
+.gros .nb { font: 60px/56px var(--f-titre); font-variant-numeric: tabular-nums }
+.gros .u { font: 18px/22px var(--f-titre); color: rgba(255,255,255,.9) }
+.seg { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 3px }
+.seg i { display: block; height: 100% }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: rgba(255,255,255,.92) }
+.legende span { display: inline-flex; align-items: center; gap: 6px }
+.legende i { width: 10px; height: 10px; border-radius: 50%; display: inline-block }
+.pied { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.pied .info { font-size: 14px; color: rgba(255,255,255,.8); min-width: 0 }
+.titre-jour { font: 22px/28px var(--f-titre) }
+.jour .detail { font-size: 15px; line-height: 21px; color: rgba(255,255,255,.92) }
+.jour .detail b { color: #fff }
+.rond-jour { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); flex: none }
+.rond-jour.ambre { background: var(--accent); color: var(--brand) }
+.ligne-ic { display: flex; gap: 12px; align-items: center }
+.bloc-cours { display: flex; flex-direction: column; gap: 8px }
+.bloc-cours + .bloc-cours { border-top: 1px solid rgba(255,255,255,.2); padding-top: 12px }
+.gros.petit .nb { font-size: 44px; line-height: 44px }
+.cours-ligne { display: flex; align-items: center; gap: 12px; padding: 8px 0 }
+.cours-ligne + .cours-ligne { border-top: 1px solid rgba(255,255,255,.18) }
+.cours-ligne .txt { flex: 1; min-width: 0 }
+.cours-ligne .t { font: 700 16px/21px var(--f-texte) }
+.cours-ligne .s { font-size: 14px; color: rgba(255,255,255,.8) }
+.avance { height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden }
+.avance i { display: block; height: 100%; background: #fff; border-radius: 4px }
+.score-jour { display: flex; align-items: baseline; gap: 8px }
+.score-jour .v { font: 52px/52px var(--f-titre); font-variant-numeric: tabular-nums }
+.score-jour .v small { font-size: 26px; color: rgba(255,255,255,.8) }
+.score-jour .j { font: 18px/22px var(--f-titre) }
+
+.nom-cours { display: flex; align-items: center; gap: 8px; font: 700 17px/22px var(--f-texte); color: #fff }
+.nom-cours .ms { font-size: 20px; color: var(--accent) }
+
+/* Vide, cours, progression */
+.vide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 0 24px 40px }
+.vide .rond { width: 88px; height: 88px; border-radius: 50%; background: var(--etat-bleu); display: grid; place-items: center; color: var(--brand) }
+.vide .rond .ms { font-size: 44px }
+.vide .t { font: 24px/30px var(--f-titre); color: var(--brand) }
+.vide p { margin: 0; font-size: 15px; line-height: 22px; max-width: 30ch }
+.liste-cours { display: flex; flex-direction: column; gap: 8px }
+.cours { background: var(--surface); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.10); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px }
+.cours .t { font: 700 17px/22px var(--f-texte) }
+.cours .s { font-size: 14px; color: var(--ink-muted) }
+.etiq { display: inline-flex; align-items: center; gap: 4px; font: 700 13px/1 var(--f-texte); padding: 5px 8px; border-radius: 999px; align-self: flex-start; background: var(--accent); color: var(--brand) }
+.etiq .ms { font-size: 15px }
+.droite { align-self: flex-end }
+.prog-l { display: flex; align-items: center; gap: 10px; font-size: 14px }
+.prog-l .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.prog-l .jg { width: 120px; height: 8px; border-radius: 4px; background: #E4E7EE; position: relative; overflow: hidden; flex: none }
+.prog-l .jg i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px }
+.prog-l .v { width: 40px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums }
+
+/* ---------- Écran de séance ---------- */
+.tel .geste { position: relative; z-index: 6; background: #fff }
+.barre-s { height: 56px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--brand); color: #fff }
+.cours-s { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font: 22px/28px var(--f-titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cours-s .ms { font-size: 22px; color: var(--accent) }
+.avance-s { flex: none; background: var(--brand); color: #fff; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 7px; border-radius: 0 0 20px 20px; box-shadow: 0 6px 14px rgba(0,23,73,.18); position: relative; z-index: 1 }
+.avance-s .lig { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+.avance-s .n { font: 20px/24px var(--f-titre); font-variant-numeric: tabular-nums }
+.avance-s .n small { font: 700 13px/1 var(--f-texte); color: #C9D3EE }
+.avance-s .sc { font-size: 13px; color: #C9D3EE; font-variant-numeric: tabular-nums }
+.prog { display: flex; height: 8px; gap: 2px; border-radius: 4px; overflow: hidden }
+.prog i { display: block; height: 100% }
+.prog .ju { background: var(--juste) } .prog .fa { background: var(--fausse) } .prog .re { background: rgba(255,255,255,.2) }
+
+/* Zone qui défile : la carte, puis la section d'origine (composants de la vérification des cartes, à l'identique) */
+.corps-s { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px; overflow: hidden }
+.carte-v { flex: none; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,23,73,.18); padding: 12px 14px 14px; display: flex; flex-direction: column }
+.etqs { display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0 }
+.etqs .etq { white-space: nowrap; flex: none }
+.etq { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 4px; font: 700 14px/18px var(--f-texte); color: var(--brand); background: #F2F2F2 }
+.etq.bleu { background: var(--etat-bleu) }
+.etq .ms { font-size: 17px }
+.question-v { font: 18px/24px var(--f-titre); color: var(--brand); margin: 10px 0 12px; text-wrap: pretty }
+.rub { font: 700 12px/16px var(--f-texte); letter-spacing: .08em; text-transform: uppercase; color: #333; margin: 0 0 6px }
+.rub.ecart { margin-top: 12px }
+.prop { min-height: 42px; margin-bottom: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #333 }
+.prop > .ms { font-size: 18px; color: #8C8C8C; flex: none; margin-top: 1px }
+.prop .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start }
+.prop.juste { background: #F1FAF3; border: 1.5px solid #1F8A38 } .prop.juste > .ms { color: #1F8A38 }
+.prop.fausse { background: #FFF1CC; border: 1.5px solid var(--accent) } .prop.fausse > .ms { color: var(--brand) }
+.mention-v { font: 700 12px/16px var(--f-texte); color: #17692B }
+.mention-a { font: 700 12px/1 var(--f-texte); color: var(--brand); background: var(--accent); padding: 4px 8px; border-radius: 999px }
+.texte-v { font-size: 14px; line-height: 20px; color: #333; margin: 0 }
+.flou-z { position: relative; border-radius: 10px; overflow: hidden }
+.flou-z .texte-v { filter: blur(5px); user-select: none; padding: 2px 0 }
+.flou-z .voile-f { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255,255,255,.35) }
+.flou-z .puce-f { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1.5px solid var(--brand); color: var(--brand); border-radius: 999px; padding: 8px 14px; font: 700 14px/1 var(--f-texte); box-shadow: 0 2px 8px rgba(0,23,73,.15) }
+.flou-z .puce-f .ms { font-size: 18px }
+.sect { flex: none; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
+.sect .tete-s { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 12px }
+.sect .ic-f { width: 36px; height: 36px; border-radius: 10px; background: #F2F2F2; display: grid; place-items: center; color: var(--brand); flex: none }
+.sect .tx { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.sect .tx .p { font-size: 12px; line-height: 16px; color: #333 }
+.sect .tx .t { font: 700 15px/20px var(--f-texte); color: #333 }
+.sect .tx .f { font-size: 12px; line-height: 16px; color: #5C5C5C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.sect .chev { width: 48px; height: 48px; display: grid; place-items: center; color: var(--brand); flex: none }
+.sect .contenu { border-top: 1px solid var(--line); padding: 10px 14px 12px; font-size: 14px; line-height: 20px; color: #333 }
+.sect .contenu p { margin: 0 0 8px }
+.sect .contenu code { font: 500 13px/20px var(--f-ref); background: #F2F4F8; border: 1px solid #DDE2EC; border-radius: 4px; padding: 1px 5px; color: #1F2A44 }
+
+/* Barre du bas : « Pause » toujours à gauche, le geste suivant à droite (comme Rejeter / Accepter à la vérification) */
+.bas { flex: none; background: #fff; border-top: 1px solid var(--line); padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 2 }
+.bas .rang { display: flex; gap: 12px; align-items: center }
+.bas.fixe { height: 77px; padding-block: 12px; justify-content: center }
+/* Notification commune de l'application (lib/ecrans/notification.dart) : bandeau flottant au-dessus de la barre du bas */
+.notif { position: absolute; left: 16px; right: 16px; bottom: calc(77px + 22px + 12px); z-index: 3; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: var(--brand); font-size: 16px; line-height: 22px; box-shadow: 0 4px 12px rgba(0,0,0,.25) }
+.notif.vert { background: #2BB34A } .notif.ambre { background: var(--accent) }
+.bas .btn { height: 52px; justify-content: center; font-size: 16px }
+.bas .btn.princ { flex: 1 }
+.bas .aide { flex: 1; text-align: center; font-size: 14px; color: #5C5C5C }
+.verdict-l { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; color: #333 }
+.verdict-l b { font: 18px/22px var(--f-titre); color: var(--brand); font-weight: 400 }
+.verdict-l .rond { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--brand) }
+.verdict-l .rond .ms { font-size: 19px }
+.rond.v { background: var(--juste) } .rond.a { background: var(--accent) }
+.niv-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.niv-tete .q { font: 18px/22px var(--f-titre); color: var(--brand) }
+.niv-tete .btn { height: 44px }
+.niveaux { display: flex; flex-direction: column; gap: 5px }
+.niv { min-height: 48px; display: grid; grid-template-columns: 78px 1fr; grid-template-rows: auto auto; align-items: center; gap: 0 10px; padding: 4px 12px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line) }
+.niv .et { grid-row: 1 / 3; display: flex; gap: 1px; color: var(--brand) }
+.niv .et .ms { font-size: 19px } .niv .et .creux { color: #C5CBDA }
+.niv .nm { font: 700 14px/18px var(--f-texte); color: var(--brand) }
+.niv .df { font-size: 12px; line-height: 16px; color: #5C5C5C }
+
+.voile-s { position: absolute; inset: 0; background: rgba(0,12,43,.55); z-index: 4 }
+.feuille { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; color: #333; border-radius: 24px 24px 0 0; padding: 10px 20px 40px; z-index: 5; display: flex; flex-direction: column; gap: 12px }
+.feuille .poignee { width: 36px; height: 4px; border-radius: 2px; background: #C5CBDA; align-self: center }
+.feuille .t { font: 22px/28px var(--f-titre); color: var(--brand) }
+.feuille p { margin: 0; font-size: 15px; line-height: 22px }
+.feuille .boutons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px }
+.feuille .btn { height: 48px }
+.nouveau { display: inline-block; background: var(--accent); color: var(--brand); font: 700 11px/16px var(--f-texte); padding: 1px 6px; border-radius: 4px; margin-right: 4px }
+</style>
+<div class="enveloppe">
+<h1>Séance : une carte, sa correction, l'avancement</h1>
+<div class="chapeau">
+<p><b>Version 5, validée par l'utilisateur le 29 novembre 2026 et figée.</b> Version 5 : le verdict (« Juste » ou « Fausse », et quand la carte reviendra) passe dans la notification habituelle de l'application, en bas, verte ou ambre ; la barre du bas a toujours la même hauteur que celle de la vérification (77 dp), sauf pendant le choix du niveau. Version 4 : étiquettes de type et de palier toujours sur une ligne, comme à la vérification ; plus de « Pause » pendant le choix du niveau d'une question ouverte. Version 3 : textes de la carte ramenés à la taille de la vérification des cartes (question en 18, propositions et textes en 14), espacements resserrés : la correction d'un QCM, avec l'éclaircissement et la section repliée, tient sur un écran sans défiler. Les deux écrans partageront les mêmes composants et les mêmes tailles.  Écran 5 du cahier des charges, pour US-12 (QCM), US-13 (question ouverte) et US-15 (avancement, pause et fin). Les états qui changent sont marqués <span class="nouveau">Version 2</span>.</p>
+<p>Version 2, après vos retours : les couleurs de la variante A (fond clair) ; la carte reprend à l'identique les composants de la vérification des cartes (étiquettes, propositions, éclaircissement, section d'origine dépliable) ; la réponse d'une question ouverte est floutée ; « Pause » passe dans une barre fixe en bas. La variante B (plein écran marine) est écartée.</p>
+<p class="muet">Téléphones à la taille du Galaxy A55 (411 × 891 dp). Exemple : cours « Machine learning », module « Linear regressions », séance de 20 cartes du vendredi 27 novembre au matin.</p>
+</div>
+<h2>Les états de la séance</h2>
+<div class="planche"><figure><div class="tel" role="img" aria-label="Séance, QCM avant la réponse"><div class="etat"><span>8:09</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre-s"><span class="cours-s"><span class="ms plein">school</span>Machine learning</span></div><div class="avance-s"><div class="lig"><span class="n">Carte 5 <small>sur 20</small></span><span class="sc">3 justes · 1 fausse</span></div><div class="prog"><i class="ju" style="flex:3"></i><i class="fa" style="flex:1"></i><i class="re" style="flex:16"></i></div></div><div class="corps-s"><div class="carte-v"><div class="etqs"><span class="etq"><span class="ms">checklist</span>QCM</span><span class="etq bleu"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span></div><p class="question-v">Quelle mesure fait la moyenne des carrés des écarts entre les prédictions et les valeurs réelles ?</p><p class="rub">Propositions</p><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">L'erreur absolue moyenne (MAE)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">L'erreur quadratique moyenne (MSE)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">Le coefficient de détermination (R²)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">La précision (accuracy)</span></div></div></div><div class="bas fixe"><div class="rang"><span class="btn  "><span class="ms plein">pause</span>Pause</span><span class="aide">Touchez une proposition.</span></div></div><div class="geste"></div></div><figcaption><b>S1. QCM, avant la réponse.</b> <span class="nouveau">Version 2</span> La carte reprend à l'identique les composants de la vérification des cartes : étiquettes de type et de palier sur une seule ligne (mêmes formes, couleurs et icônes), question, rubrique « Propositions », chaque proposition avec son rond à cocher (42 dp de haut, 48 dp de zone d'appui avec l'espacement). Rien ne dit la bonne réponse tant qu'on n'a pas touché (US-12 CA-1). En haut, le nom du cours et l'avancement : « Carte 5 sur 20 » et la barre de la séance (US-15 CA-1). En bas, la barre fixe : « Pause » à gauche, toujours au même endroit.</figcaption></figure><figure><div class="tel" role="img" aria-label="Séance, QCM juste"><div class="etat"><span>8:09</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre-s"><span class="cours-s"><span class="ms plein">school</span>Machine learning</span></div><div class="avance-s"><div class="lig"><span class="n">Carte 5 <small>sur 20</small></span><span class="sc">4 justes · 1 fausse</span></div><div class="prog"><i class="ju" style="flex:4"></i><i class="fa" style="flex:1"></i><i class="re" style="flex:15"></i></div></div><div class="corps-s"><div class="carte-v"><div class="etqs"><span class="etq"><span class="ms">checklist</span>QCM</span><span class="etq bleu"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span></div><p class="question-v">Quelle mesure fait la moyenne des carrés des écarts entre les prédictions et les valeurs réelles ?</p><p class="rub">Propositions</p><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">L'erreur absolue moyenne (MAE)</span></div><div class="prop juste"><span class="ms plein">check_circle</span><span class="txt">L'erreur quadratique moyenne (MSE)<span class="mention-v">Bonne réponse · votre réponse</span></span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">Le coefficient de détermination (R²)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">La précision (accuracy)</span></div><p class="rub ecart">En savoir plus</p><p class="texte-v">La MSE élève chaque écart au carré : les grosses erreurs pèsent bien plus que les petites. La MAE fait la moyenne des écarts sans les élever au carré.</p></div><div class="sect"><div class="tete-s"><span class="ic-f"><span class="ms">picture_as_pdf</span></span><span class="tx"><span class="p">Section d'origine</span><span class="t">Évaluer un modèle de régression</span><span class="f">02 - Linear regressions.pdf, page 14</span></span><span class="chev"><span class="ms">expand_more</span></span></div></div></div><div class="bas fixe"><div class="rang"><span class="btn  "><span class="ms plein">pause</span>Pause</span><span class="btn plein princ"><span class="ms plein">arrow_forward</span>Suivante</span></div></div><div class="notif vert" role="status"><span class="ms plein">check_circle</span><span>Juste : elle reviendra dans 4 jours.</span></div><div class="geste"></div></div><figcaption><b>S2. QCM juste.</b> <span class="nouveau">Version 2</span> Comme à la vérification : la bonne proposition en vert pâle, cochée, « Bonne réponse · votre réponse ». La carte s'allonge : la rubrique « En savoir plus » (l'éclaircissement), puis, sous la carte, <b>la section d'origine</b>, repliée. Le verdict passe dans <b>la notification habituelle de l'application</b>, verte, en bas : « Juste : elle reviendra dans 4 jours. » ; elle disparaît seule après 4 secondes. La barre du bas garde sa hauteur : « Pause » et « Suivante ». Note « bien », jugée par l'application (US-12 CA-2).</figcaption></figure><figure><div class="tel" role="img" aria-label="Séance, QCM faux"><div class="etat"><span>8:09</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre-s"><span class="cours-s"><span class="ms plein">school</span>Machine learning</span></div><div class="avance-s"><div class="lig"><span class="n">Carte 5 <small>sur 20</small></span><span class="sc">3 justes · 2 fausses</span></div><div class="prog"><i class="ju" style="flex:3"></i><i class="fa" style="flex:2"></i><i class="re" style="flex:15"></i></div></div><div class="corps-s"><div class="carte-v"><div class="etqs"><span class="etq"><span class="ms">checklist</span>QCM</span><span class="etq bleu"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span></div><p class="question-v">Quelle mesure fait la moyenne des carrés des écarts entre les prédictions et les valeurs réelles ?</p><p class="rub">Propositions</p><div class="prop fausse"><span class="ms plein">cancel</span><span class="txt">L'erreur absolue moyenne (MAE)<span class="mention-a">Votre réponse</span></span></div><div class="prop juste"><span class="ms plein">check_circle</span><span class="txt">L'erreur quadratique moyenne (MSE)<span class="mention-v">Bonne réponse</span></span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">Le coefficient de détermination (R²)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">La précision (accuracy)</span></div><p class="rub ecart">En savoir plus</p><p class="texte-v">La MSE élève chaque écart au carré : les grosses erreurs pèsent bien plus que les petites. La MAE fait la moyenne des écarts sans les élever au carré.</p></div><div class="sect"><div class="tete-s"><span class="ic-f"><span class="ms">picture_as_pdf</span></span><span class="tx"><span class="p">Section d'origine</span><span class="t">Évaluer un modèle de régression</span><span class="f">02 - Linear regressions.pdf, page 14</span></span><span class="chev"><span class="ms">expand_more</span></span></div></div></div><div class="bas fixe"><div class="rang"><span class="btn  "><span class="ms plein">pause</span>Pause</span><span class="btn plein princ"><span class="ms plein">arrow_forward</span>Suivante</span></div></div><div class="notif ambre" role="status"><span class="ms plein">replay</span><span>Fausse : elle reviendra à la prochaine séance.</span></div><div class="geste"></div></div><figcaption><b>S3. QCM faux.</b> <span class="nouveau">Version 2</span> Ma proposition sur fond ambre pâle, bord ambre, marquée « Votre réponse » en ambre plein ; la bonne en vert, « Bonne réponse » (US-12 CA-3). La notification, ambre, dit « Fausse : elle reviendra à la prochaine séance. » (RG-30). Pas de rouge : se tromper n'est pas une erreur de l'application.</figcaption></figure><figure><div class="tel" role="img" aria-label="Séance, QCM faux, section d'origine dépliée"><div class="etat"><span>8:09</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre-s"><span class="cours-s"><span class="ms plein">school</span>Machine learning</span></div><div class="avance-s"><div class="lig"><span class="n">Carte 5 <small>sur 20</small></span><span class="sc">3 justes · 2 fausses</span></div><div class="prog"><i class="ju" style="flex:3"></i><i class="fa" style="flex:2"></i><i class="re" style="flex:15"></i></div></div><div class="corps-s"><div class="sect"><div class="tete-s"><span class="ic-f"><span class="ms">picture_as_pdf</span></span><span class="tx"><span class="p">Section d'origine</span><span class="t">Évaluer un modèle de régression</span><span class="f">02 - Linear regressions.pdf, page 14</span></span><span class="chev"><span class="ms">expand_less</span></span></div><div class="contenu"><p>Pour juger une régression, on compare les prédictions ŷ aux valeurs réelles y.</p><p>L'erreur quadratique moyenne, <code>MSE = mean((y - ŷ)²)</code>, pénalise fortement les grands écarts. Sa racine, la RMSE, s'exprime dans l'unité de y, ce qui la rend plus facile à lire.</p><p>L'erreur absolue moyenne, <code>MAE = mean(|y - ŷ|)</code>, donne le même poids à tous les écarts ; elle résiste mieux aux valeurs aberrantes.</p></div></div></div><div class="bas fixe"><div class="rang"><span class="btn  "><span class="ms plein">pause</span>Pause</span><span class="btn plein princ"><span class="ms plein">arrow_forward</span>Suivante</span></div></div><div class="geste"></div></div><figcaption><b>S3 bis. Section d'origine dépliée.</b> <span class="nouveau">Version 2</span> Un appui sur la section la déplie sur place et la fait venir en haut de l'écran, comme à la vérification (essai du 27/11) : on relit le passage du cours sans quitter la séance. « Pause » et « Suivante » restent en bas ; la notification est déjà partie. Un nouvel appui la replie. C'est US-14 ; « En savoir plus » est US-23.</figcaption></figure><figure><div class="tel" role="img" aria-label="Séance, question ouverte, réponse floutée"><div class="etat"><span>8:09</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre-s"><span class="cours-s"><span class="ms plein">school</span>Machine learning</span></div><div class="avance-s"><div class="lig"><span class="n">Carte 6 <small>sur 20</small></span><span class="sc">4 justes · 1 fausse</span></div><div class="prog"><i class="ju" style="flex:4"></i><i class="fa" style="flex:1"></i><i class="re" style="flex:15"></i></div></div><div class="corps-s"><div class="carte-v"><div class="etqs"><span class="etq"><span class="ms">short_text</span>Question ouverte</span><span class="etq bleu"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span></div><p class="question-v">Pourquoi sépare-t-on les données en un jeu d'entraînement et un jeu de test ?</p><p class="rub">Réponse</p><div class="flou-z"><p class="texte-v">Pour mesurer la performance du modèle sur des données qu'il n'a jamais vues. Un modèle excellent sur l'entraînement mais faible sur le test a appris par cœur : c'est le surapprentissage.</p><div class="voile-f"><span class="puce-f"><span class="ms">visibility</span>Touchez pour révéler</span></div></div></div></div><div class="bas fixe"><div class="rang"><span class="btn  "><span class="ms plein">pause</span>Pause</span><span class="btn plein princ"><span class="ms plein">visibility</span>Révéler</span></div></div><div class="geste"></div></div><figcaption><b>S4. Question ouverte, réponse floutée.</b> <span class="nouveau">Version 2</span> La réponse est déjà à sa place, mais floutée : on voit sa longueur sans pouvoir la lire. Un appui sur le flou, ou sur « Révéler » en bas, la dévoile (US-13 CA-1). Le lecteur d'écran n'annonce pas le texte flouté, seulement « Réponse masquée, touchez pour révéler ».</figcaption></figure><figure><div class="tel" role="img" aria-label="Séance, question ouverte, réponse révélée"><div class="etat"><span>8:09</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre-s"><span class="cours-s"><span class="ms plein">school</span>Machine learning</span></div><div class="avance-s"><div class="lig"><span class="n">Carte 6 <small>sur 20</small></span><span class="sc">4 justes · 1 fausse</span></div><div class="prog"><i class="ju" style="flex:4"></i><i class="fa" style="flex:1"></i><i class="re" style="flex:15"></i></div></div><div class="corps-s"><div class="carte-v"><div class="etqs"><span class="etq"><span class="ms">short_text</span>Question ouverte</span><span class="etq bleu"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span></div><p class="question-v">Pourquoi sépare-t-on les données en un jeu d'entraînement et un jeu de test ?</p><p class="rub">Réponse</p><p class="texte-v">Pour mesurer la performance du modèle sur des données qu'il n'a jamais vues. Un modèle excellent sur l'entraînement mais faible sur le test a appris par cœur : c'est le surapprentissage.</p><p class="rub ecart">En savoir plus</p><p class="texte-v">Le jeu de test reste de côté jusqu'à la fin : si on s'en sert pour régler le modèle, il ne mesure plus rien de neuf.</p></div><div class="sect"><div class="tete-s"><span class="ic-f"><span class="ms">picture_as_pdf</span></span><span class="tx"><span class="p">Section d'origine</span><span class="t">Séparer entraînement et test</span><span class="f">02 - Linear regressions.pdf, page 9</span></span><span class="chev"><span class="ms">expand_more</span></span></div></div></div><div class="bas"><div class="niv-tete"><span class="q">Vous la connaissiez ?</span></div><div class="niveaux"><div class="niv" aria-label="1 étoile, Non acquis : Je ne savais pas, ou je me suis trompé."><span class="et"><span class="ms plein">star</span><span class="ms creux">star</span><span class="ms creux">star</span><span class="ms creux">star</span></span><span class="nm">Non acquis</span><span class="df">Je ne savais pas, ou je me suis trompé.</span></div><div class="niv" aria-label="2 étoiles, Hésitant : Retrouvée avec effort, ou en partie."><span class="et"><span class="ms plein">star</span><span class="ms plein">star</span><span class="ms creux">star</span><span class="ms creux">star</span></span><span class="nm">Hésitant</span><span class="df">Retrouvée avec effort, ou en partie.</span></div><div class="niv" aria-label="3 étoiles, Acquis : Je saurais l'expliquer sans regarder."><span class="et"><span class="ms plein">star</span><span class="ms plein">star</span><span class="ms plein">star</span><span class="ms creux">star</span></span><span class="nm">Acquis</span><span class="df">Je saurais l'expliquer sans regarder.</span></div><div class="niv" aria-label="4 étoiles, Évident : Venue tout de suite, sans effort."><span class="et"><span class="ms plein">star</span><span class="ms plein">star</span><span class="ms plein">star</span><span class="ms plein">star</span></span><span class="nm">Évident</span><span class="df">Venue tout de suite, sans effort.</span></div></div></div><div class="geste"></div></div><figcaption><b>S5. Question ouverte, réponse révélée.</b> <span class="nouveau">Version 2</span> La réponse devient nette, suivie d'« En savoir plus » et de la section d'origine (qui défilent). <b>Les quatre niveaux sont fixés en bas</b>, sous le pouce, avec leurs étoiles, leur nom et leur définition (RG-28, US-13 CA-2 et CA-5). Pendant ce choix, « Pause » s'efface : la barre ne porte que la question et les niveaux. Un appui sur un niveau enregistre la note et passe à la carte suivante (US-15 CA-2), où « Pause » revient dans la barre du bas ; le retour d'Android ouvre toujours la feuille de pause.</figcaption></figure><figure><div class="tel" role="img" aria-label="Séance, confirmation de la pause"><div class="etat"><span>8:12</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre-s"><span class="cours-s"><span class="ms plein">school</span>Machine learning</span></div><div class="avance-s"><div class="lig"><span class="n">Carte 7 <small>sur 20</small></span><span class="sc">5 justes · 1 fausse</span></div><div class="prog"><i class="ju" style="flex:5"></i><i class="fa" style="flex:1"></i><i class="re" style="flex:14"></i></div></div><div class="corps-s"><div class="carte-v"><div class="etqs"><span class="etq"><span class="ms">checklist</span>QCM</span><span class="etq bleu"><span class="ms">signal_cellular_alt_2_bar</span>Intermédiaire</span></div><p class="question-v">Quelle mesure fait la moyenne des carrés des écarts entre les prédictions et les valeurs réelles ?</p><p class="rub">Propositions</p><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">L'erreur absolue moyenne (MAE)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">L'erreur quadratique moyenne (MSE)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">Le coefficient de détermination (R²)</span></div><div class="prop "><span class="ms">radio_button_unchecked</span><span class="txt">La précision (accuracy)</span></div></div></div><div class="bas fixe"><div class="rang"><span class="btn  "><span class="ms plein">pause</span>Pause</span><span class="aide">Touchez une proposition.</span></div></div><div class="voile-s"></div><div class="feuille" role="dialog"><span class="poignee"></span><span class="t">Faire une pause ?</span><p>Vos <b>6 cartes révisées</b> sont enregistrées. Les 14 autres vous attendent sur l'accueil, avec « Reprendre ».</p><div class="boutons"><span class="btn  "><span class="ms plein">play_arrow</span>Continuer</span><span class="btn plein "><span class="ms plein">pause</span>Pause</span></div></div><div class="geste"></div></div><figcaption><b>S6. Faire une pause ?.</b> <span class="nouveau">Version 2</span> « Pause », ou le retour d'Android, ouvre cette feuille : les cartes déjà révisées sont enregistrées, les autres attendent sur l'accueil (US-15 CA-3 et CA-8). « Continuer » ferme la feuille ; « Pause » ramène à l'accueil, sur la carte du jour « Reprendre » (A5 de la maquette de l'accueil).</figcaption></figure></div>
+<div class="bilan"><div><h3>Pour</h3><ul><li>Un seul langage pour les cartes : l'apprenant les a déjà vues ainsi en les vérifiant ; le code de la vérification se réutilise (étiquettes, propositions, section).</li><li>La section d'origine et l'éclaircissement sont là au moment où l'on en a besoin, après la réponse, sans quitter la séance.</li><li>Le flou montre que la réponse existe et sa longueur, sans la dévoiler.</li><li>« Pause » toujours dans la barre du bas, à portée de pouce, à côté du geste suivant.</li></ul></div><div><h3>Contre</h3><ul><li>Après une réponse, la carte s'allonge : avec la section, il faut faire défiler pour tout voir (les boutons restent en bas).</li><li>« Pause » à côté de « Suivante » : risque d'appui de travers, d'où la feuille de confirmation.</li><li>Voir la section (US-14) et « En savoir plus » (US-23) sont en tranche 2 : les montrer dès le sprint 3 grossit le sprint.</li></ul></div></div>
+<h2>Fin de séance</h2>
+<div class="planche"><figure><div class="tel" role="img" aria-label="Révisions, séance terminée"><div class="etat"><span>8:21</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="titre">Révisions</span><span class="btn-ic ms" aria-label="Paramètres">settings</span></div><div class="bandeau"><div class="tuile"><span class="ic ambre"><span class="ms plein">style</span></span><span class="n">0</span><span class="l">cartes à réviser aujourd'hui</span></div><div class="tuile"><span class="ic vert"><span class="ms plein">event_available</span></span><span class="n">5</span><span class="l">séances ces 7 derniers jours</span></div><div class="tuile"><span class="ic anneau"><svg viewBox="0 0 34 34" width="34" height="34"><circle cx="17" cy="17" r="15" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3.5"/><circle cx="17" cy="17" r="15" fill="none" stroke="#5BD27A" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="69.7 94.2"/></svg><span class="ms plein">flag</span></span><span class="n">74 %</span><span class="l">Linear regressions, maîtrisé à 80 %</span></div><span class="chevron" aria-hidden="true"><span class="ms">expand_less</span></span></div><div class="corps"><div class="fil"><div class="seance" aria-label="Lun. 23 nov., Machine learning, 6 justes sur 10"><span class="d">Lun. 23 nov.</span><span class="c">Machine learning</span><div class="score"><span class="v">6<small>/10</small></span><span class="j">justes</span></div><div class="barre-score"><i class="ju" style="flex:6"></i><i class="fa" style="flex:4"></i></div></div><div class="lien"><span class="point"><span class="ms">check</span></span></div><div class="seance" aria-label="Mar. 24 nov., Machine learning, 11 justes sur 14"><span class="d">Mar. 24 nov.</span><span class="c">Machine learning</span><div class="score"><span class="v">11<small>/14</small></span><span class="j">justes</span></div><div class="barre-score"><i class="ju" style="flex:11"></i><i class="fa" style="flex:3"></i></div></div><div class="lien"><span class="point"><span class="ms">check</span></span></div><div class="seance" aria-label="Mer. 25 nov., Machine learning, 15 justes sur 20"><span class="d">Mer. 25 nov.</span><span class="c">Machine learning</span><div class="score"><span class="v">15<small>/20</small></span><span class="j">justes</span></div><div class="barre-score"><i class="ju" style="flex:15"></i><i class="fa" style="flex:5"></i></div></div><div class="lien"><span class="point"><span class="ms">check</span></span></div><div class="seance" aria-label="Jeu. 26 nov., Machine learning, 16 justes sur 18"><span class="d">Jeu. 26 nov.</span><span class="c">Machine learning</span><div class="score"><span class="v">16<small>/18</small></span><span class="j">justes</span></div><div class="barre-score"><i class="ju" style="flex:16"></i><i class="fa" style="flex:2"></i></div></div><div class="lien vers-jour"></div><div class="jour vert"><svg class="couches" viewBox="0 0 300 170" aria-hidden="true"><path d="M0 60 C60 30 120 80 180 52 S270 30 300 44 V170 H0Z" fill="#FFB000" fill-opacity=".55"/><path d="M0 88 C70 62 130 108 200 82 S275 66 300 76 V170 H0Z" fill="#8FA8E8" fill-opacity=".5"/><path d="M0 116 C60 96 140 134 210 112 S280 100 300 108 V170 H0Z" fill="#4D6FC7" fill-opacity=".55"/><path d="M0 142 C80 126 150 158 220 140 S285 132 300 136 V170 H0Z" fill="#8FD3FF" fill-opacity=".4"/></svg><div class="tete"><span class="badge-jour"><span class="ms plein">today</span>Aujourd'hui</span><span class="date">Ven. 27 nov.</span></div><div class="nom-cours"><span class="ms plein">school</span>Machine learning</div><div class="ligne-ic"><span class="rond-jour ms plein">task_alt</span><span class="titre-jour">Séance terminée</span></div><div class="score-jour"><span class="v">15<small>/17</small></span><span class="j">justes</span></div><div class="seg"><i style="flex:15;background:#5BD27A"></i><i style="flex:2;background:#FFB000"></i></div><div class="legende"><span><i style="background:#5BD27A"></i>15 justes</span><span><i style="background:#FFB000"></i>2 fausses, à revoir bientôt</span></div><div class="pied"><span class="info">11 min · prochaine séance demain, 15 cartes</span></div></div></div></div><div class=voile-bas></div><div class="pilule" role="navigation"><span class="o actif"><span class="ms plein">style</span>Révisions</span><span class="o"><span class="ms">school</span>Cours</span><span class="o"><span class="ms">insights</span>Progression</span></div><div class="geste"></div></div><figcaption><b>S7. Fin de séance.</b> Après la dernière carte notée (20 cartes, ou la série épuisée), retour direct à l'accueil : la carte du jour passe au vert avec le score, la durée et la prochaine séance (US-15 CA-4 et CA-9). C'est l'écran A6 de la maquette de l'accueil, déjà validé ; au sprint 3, la carte du jour est seule, sans bandeau ni fil.</figcaption></figure></div>
+<h2>Grille d'ergonomie</h2>
+<div class="tableau"><table><thead><tr><th>Point</th><th>Version 2</th></tr></thead><tbody>
+<tr><td>1. États</td><td>QCM avant, juste, faux ; section dépliée ; question ouverte floutée et révélée ; feuille de pause ; fin de séance (retour à l'accueil, carte verte).</td></tr><tr><td>2. Geste principal</td><td>Propositions dans la carte ; « Suivante », « Révéler » et les quatre niveaux dans la barre fixe du bas, sous le pouce (ENF-05). « Pause » dans cette barre, sauf pendant le choix du niveau (le retour d'Android reste disponible).</td></tr><tr><td>3. Retours</td><td>Correction immédiate en couleur et en mots (« Bonne réponse », « Votre réponse »), notification habituelle (verte si juste, ambre si fausse) avec la date du retour de la carte (RG-29, RG-30), barre de séance mise à jour.</td></tr><tr><td>4. Accessibilité</td><td>Zones d'appui de 48 dp au moins (propositions de 42 dp plus leur espacement, section de 56 dp), 52 dp pour les boutons du bas. Marine sur ambre (9,4:1) ; vert foncé #17692B sur vert pâle (6,6:1). La correction ne repose pas sur la couleur seule : icône et libellé. Texte flouté caché au lecteur d'écran. La notification est annoncée par le lecteur d'écran ; après une réponse, le focus va à « Suivante ». Le flou est remplacé par un cache uni si les effets sont coupés sur le téléphone.</td></tr><tr><td>5. Focus et clavier</td><td>Aucun champ de saisie : on répond de tête.</td></tr><tr><td>6. Android</td><td>Retour = « Pause » : il ouvre la feuille, jamais une sortie sèche. Pas de menu en pilule pendant la séance. L'écran reste allumé.</td></tr><tr><td>7. Charte</td><td>Boutons icône + un mot : « Pause », « Suivante », « Révéler », « Continuer ». Étiquettes, propositions et section : les mêmes composants qu'à la vérification, partagés dans le code.</td></tr><tr><td>8. Couleur</td><td>Ambre pour ce qui est faux (à revoir), vert pour le juste, comme les barres de l'accueil et la vérification ; aucun rouge.</td></tr>
+</tbody></table></div>
+<h2>À trancher</h2>
+<div class="texte"><ol><li><b>« Pause » au lieu d'« Arrêter » :</b> le mot répond à « Reprendre » sur l'accueil et dit que rien n'est perdu. Il faudra changer US-15 (CA-3, CA-5, CA-8) et l'écran 5 du cahier. Je le recommande.</li><li><b>Voir la section et « En savoir plus » dès le sprint 3 :</b> je propose de remonter US-14 (S) et US-23 (S) au sprint 3 : le code de la vérification se réutilise presque tel quel. Le sprint passe de 13 à 15 points ; à défaut, ils restent en tranche 2 et la carte s'arrête aux propositions.</li><li><b>Mêmes composants partout :</b> étiquettes (type, palier), propositions et section d'origine sortent de l'écran de vérification dans des composants partagés, utilisés tels quels par la séance (à prévoir dans US-12).</li><li><b>Un appui pour répondre au QCM</b>, sans « Valider » : rapide ; un appui de travers ne coûte qu'une révision plus tôt.</li><li><b>Le flou</b> pour la réponse cachée (Flutter le fait directement), avec un cache uni si les effets sont coupés.</li><li><b>Confirmation de la pause</b>, car « Pause » est à côté de « Suivante ».</li><li><b>Définitions des niveaux raccourcies</b> à l'écran ; le texte complet de RG-28 dans l'aide.</li><li><b>Fin de séance :</b> retour direct à l'accueil, carte du jour verte (US-15 CA-9, A6 de la maquette de l'accueil), sans écran intermédiaire jusqu'au bilan (US-16).</li></ol></div>
+</div>
