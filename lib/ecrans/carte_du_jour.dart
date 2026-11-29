@@ -1,0 +1,432 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../donnees/depot_cours.dart';
+import '../donnees/depot_modules.dart';
+import '../donnees/depot_seances.dart';
+import '../theme/couleurs_strata.dart';
+
+/// Vert de la part « nouvelles » des barres (règle de couleur du 27/11/2026) ; l'ambre marque ce qui est à revoir.
+const vertBarre = Color(0xFF5BD27A);
+
+/// Ce que la carte du jour dit, tous cours confondus (US-11 CA-5, CA-6, CA-10, CA-11).
+sealed class EtatDuJour {
+  const EtatDuJour();
+}
+
+/// Au moins un cours a des cartes à réviser aujourd'hui : un bloc par cours (cas A3 et A4 de la maquette).
+class JourAReviser extends EtatDuJour {
+  const JourAReviser(this.blocs);
+  final List<(Cours, SerieDuJour)> blocs;
+}
+
+/// Aucun module validé et débloqué : la carte dit pourquoi, et mène au module à faire avancer (cas A2, CA-5).
+/// [module] est le premier module généré (« Vérifier ») ou en préparation (« Ouvrir ») ; null si le cours n'a
+/// pas encore de module.
+class JourEnAttente extends EtatDuJour {
+  const JourEnAttente(this.cours, this.module);
+  final Cours cours;
+  final Module? module;
+}
+
+/// Rien aujourd'hui : la prochaine révision prévue (cas A7, CA-6).
+class JourAJour extends EtatDuJour {
+  const JourAJour(this.prochaine);
+  final ProchaineRevision? prochaine;
+}
+
+const _jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const _mois = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin', //
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+];
+const _joursCourts = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+const _moisCourts = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/// « lundi 30 novembre », « mardi 1er décembre ».
+String dateLongue(DateTime d) => '${_jours[d.weekday - 1]} ${d.day == 1 ? '1er' : d.day} ${_mois[d.month - 1]}';
+
+/// « Dim. 29 nov. ».
+String dateCourte(DateTime d) => '${_joursCourts[d.weekday - 1]} ${d.day} ${_moisCourts[d.month - 1]}';
+
+String _cartes(int n) => n > 1 ? '$n cartes' : '$n carte';
+
+/// La carte du jour, au bout de l'onglet Révisions (maquette de l'accueil, version 10) : dégradé marine et couches,
+/// pastille « Aujourd'hui », nom du cours en titre ; plus claire quand il n'y a rien à lancer. Sur ce fond foncé,
+/// le bouton plein est blanc : exception à la charte des boutons.
+class CarteDuJour extends StatelessWidget {
+  const CarteDuJour({
+    super.key,
+    required this.etat,
+    required this.aujourdhui,
+    required this.reviser,
+    required this.ouvrir,
+  });
+
+  final EtatDuJour etat;
+  final DateTime aujourdhui;
+  final void Function(Cours) reviser;
+
+  /// Ouvre le module à faire avancer, ou le cours s'il n'a pas de module.
+  final void Function(Cours, Module?) ouvrir;
+
+  @override
+  Widget build(BuildContext context) {
+    final calme = etat is! JourAReviser;
+    final contenu = <Widget>[
+      _Tete(date: dateCourte(aujourdhui)),
+      ...switch (etat) {
+        JourAReviser(:final blocs) => [
+          for (final (i, (cours, serie)) in blocs.indexed) ...[
+            if (i > 0) const Divider(height: 1, color: Color(0x33FFFFFF)),
+            _Bloc(cours: cours, serie: serie, petit: blocs.length > 1, reviser: () => reviser(cours)),
+          ],
+        ],
+        JourEnAttente(:final cours, :final module) => _attente(cours, module),
+        JourAJour(:final prochaine) => _aJour(prochaine),
+      },
+    ];
+    return Container(
+      key: const ValueKey('carte-du-jour'),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: const Alignment(-0.6, -1),
+          end: const Alignment(0.6, 1),
+          colors: calme
+              ? const [Color(0xFF3A5BAE), Color(0xFF1B3478), Color(0xFF0D2257)]
+              : const [Color(0xFF1E3F94), CouleursStrata.marine, Color(0xFF000C2B)],
+          stops: calme ? const [0, .6, 1] : const [0, .58, 1],
+        ),
+        boxShadow: [
+          BoxShadow(color: CouleursStrata.marine.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10)),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // Les strates couvrent toute la largeur de la carte, collées au bas (essai du 29/11 : décalées à droite).
+          const Positioned(left: 0, right: 0, bottom: 0, height: 150, child: _Couches()),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, w) in contenu.indexed) ...[if (i > 0) const SizedBox(height: 10), w],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _attente(Cours cours, Module? module) {
+    final (String detail, String bouton, IconData icone) = switch (module) {
+      Module(etatPreparation: EtatPreparation.genere) => (
+        'Les ${_cartes(module.nbCartes)} de ${module.nom} attendent votre vérification. '
+            'Validez le module pour commencer les séances.',
+        'Vérifier',
+        Icons.fact_check_outlined,
+      ),
+      Module() => (
+        '${module.nom} est en préparation. Ajoutez ses ressources et générez ses cartes pour commencer les séances.',
+        'Ouvrir',
+        Icons.folder_open_outlined,
+      ),
+      null => (
+        'Ce cours n’a pas encore de module. Ajoutez-en un pour commencer les séances.',
+        'Ouvrir',
+        Icons.folder_open_outlined,
+      ),
+    };
+    return [
+      _NomCours(cours.nom),
+      const _LigneIcone(icone: Icons.pending_actions, ambre: true, titre: 'Rien à réviser pour l’instant'),
+      Text(detail, style: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xEBFFFFFF))),
+      Align(
+        alignment: Alignment.centerRight,
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: CouleursStrata.blanc,
+            side: const BorderSide(color: CouleursStrata.blanc, width: 1.5),
+          ),
+          onPressed: () => ouvrir(cours, module),
+          icon: Icon(icone),
+          label: Text(bouton),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _aJour(ProchaineRevision? prochaine) => [
+    const _LigneIcone(icone: Icons.event_available, titre: 'Tout est à jour'),
+    Text.rich(
+      TextSpan(
+        style: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xEBFFFFFF)),
+        children: [
+          const TextSpan(text: 'Aucune carte à revoir ni nouvelle aujourd’hui.'),
+          if (prochaine != null) ...[
+            const TextSpan(text: ' Prochaine révision '),
+            TextSpan(
+              text: dateLongue(prochaine.jour),
+              style: const TextStyle(fontWeight: FontWeight.w700, color: CouleursStrata.blanc),
+            ),
+            TextSpan(text: ' : ${_cartes(prochaine.nbCartes)}.'),
+          ],
+        ],
+      ),
+    ),
+  ];
+}
+
+/// Pastille « Aujourd'hui » (ambre plein, texte marine) et la date.
+class _Tete extends StatelessWidget {
+  const _Tete({required this.date});
+  final String date;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: CouleursStrata.ambre, borderRadius: BorderRadius.circular(999)),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.today, size: 15, color: CouleursStrata.marine),
+            SizedBox(width: 4),
+            Text(
+              'Aujourd’hui',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: .5,
+                color: CouleursStrata.marine,
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 8),
+      Text(
+        date,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
+      ),
+    ],
+  );
+}
+
+class _NomCours extends StatelessWidget {
+  const _NomCours(this.nom);
+  final String nom;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(Icons.school, size: 20, color: CouleursStrata.ambre),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          nom,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: CouleursStrata.blanc),
+        ),
+      ),
+    ],
+  );
+}
+
+class _LigneIcone extends StatelessWidget {
+  const _LigneIcone({required this.icone, required this.titre, this.ambre = false});
+  final IconData icone;
+  final String titre;
+  final bool ambre;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: ambre ? CouleursStrata.ambre : const Color(0x29FFFFFF),
+        ),
+        child: Icon(icone, color: ambre ? CouleursStrata.marine : CouleursStrata.blanc),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+          titre,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Un cours à réviser : nom, nombre de cartes en grand, part à revoir (ambre) et nouvelles (vert), « Réviser ».
+class _Bloc extends StatelessWidget {
+  const _Bloc({required this.cours, required this.serie, required this.petit, required this.reviser});
+  final Cours cours;
+  final SerieDuJour serie;
+  final bool petit;
+  final VoidCallback reviser;
+
+  @override
+  Widget build(BuildContext context) {
+    final revoir = serie.aRevoir.length;
+    final nouvelles = serie.nouvelles.length;
+    Widget pastille(Color c) => Container(
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+    );
+    Widget legende(Color c, String texte) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        pastille(c),
+        const SizedBox(width: 6),
+        Text(texte, style: const TextStyle(fontSize: 14, color: Color(0xEBFFFFFF))),
+      ],
+    );
+    return Semantics(
+      container: true,
+      label:
+          '${cours.nom} : ${_cartes(serie.taille)} à réviser, $revoir à revoir, '
+          '${nouvelles > 1 ? '$nouvelles nouvelles' : '$nouvelles nouvelle'}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(child: _NomCours(cours.nom)),
+          const SizedBox(height: 8),
+          ExcludeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '${serie.taille}',
+                  key: ValueKey('nb-${cours.id}'),
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                    fontSize: petit ? 44 : 60,
+                    height: 1,
+                    color: CouleursStrata.blanc,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    serie.taille > 1 ? 'cartes à réviser' : 'carte à réviser',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontSize: 18, color: const Color(0xE6FFFFFF)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: SizedBox(
+              height: 10,
+              child: Row(
+                children: [
+                  if (revoir > 0)
+                    Expanded(
+                      flex: revoir,
+                      child: const ColoredBox(color: CouleursStrata.ambre),
+                    ),
+                  if (revoir > 0 && nouvelles > 0) const SizedBox(width: 3),
+                  if (nouvelles > 0)
+                    Expanded(
+                      flex: nouvelles,
+                      child: const ColoredBox(color: vertBarre),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ExcludeSemantics(
+            child: Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                if (revoir > 0) legende(CouleursStrata.ambre, '$revoir à revoir'),
+                if (nouvelles > 0) legende(vertBarre, nouvelles > 1 ? '$nouvelles nouvelles' : '1 nouvelle'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              key: ValueKey('reviser-${cours.id}'),
+              style: FilledButton.styleFrom(
+                backgroundColor: CouleursStrata.blanc,
+                foregroundColor: CouleursStrata.marine,
+                elevation: 2,
+              ),
+              onPressed: reviser,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Réviser'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Les couches du fond (strata), décoratives : masquées au lecteur d'écran.
+class _Couches extends StatelessWidget {
+  const _Couches();
+
+  @override
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: Opacity(opacity: .5, child: CustomPaint(painter: _PeintreCouches())),
+  );
+}
+
+class _PeintreCouches extends CustomPainter {
+  const _PeintreCouches();
+
+  // Quatre strates en escalier qui montent vers la droite, « apprendre par étapes » (essai du 29/11, à la place des
+  // vagues de la maquette) : (hauteur de la première marche, couleur), de la plus haute, au fond, à la plus basse.
+  static const _strates = [
+    (64.0, Color(0x8CFFB000)),
+    (46.0, Color(0x808FA8E8)),
+    (28.0, Color(0x8C4D6FC7)),
+    (10.0, Color(0x668FD3FF)),
+  ];
+  static const _marches = 4;
+
+  /// L'escalier commence au tiers de la carte : le côté gauche, où se lisent le nom et le nombre, reste dégagé.
+  static const _depart = .33;
+  static const _hauteurMarche = 20.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gauche = size.width * _depart;
+    final largeur = (size.width - gauche) / _marches;
+    for (final (base, couleur) in _strates) {
+      final chemin = Path()..moveTo(gauche, size.height);
+      for (var j = 0; j < _marches; j++) {
+        final y = size.height - base - j * _hauteurMarche;
+        chemin
+          ..lineTo(gauche + j * largeur, y)
+          ..lineTo(gauche + (j + 1) * largeur, y);
+      }
+      chemin
+        ..lineTo(size.width, size.height)
+        ..close();
+      canvas.drawPath(chemin, Paint()..color = couleur);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PeintreCouches oldDelegate) => false;
+}

@@ -261,18 +261,16 @@ void main() {
     expect(t.center.dy, moreOrLessEquals(891 / 2, epsilon: 0.5));
     expect(find.image(nom), findsOneWidget);
     final devise = tester.getRect(find.text('Apprendre par étapes'));
-    final invitation = find.text('Créez votre premier cours avec le bouton « + ».');
+    final invitation = find.textContaining('Créez un cours, ajoutez-y un module');
     expect(tester.getRect(invitation).top, moreOrLessEquals(devise.bottom + 16, epsilon: 0.5));
     expect(find.byTooltip('Paramètres'), findsOneWidget);
-    expect(find.byTooltip('Ajouter un cours'), findsOneWidget);
-    expect(find.image(const AssetImage('assets/images/strata-logo.png')), findsNothing);
+    expect(bouton('Créer'), findsOneWidget, reason: 'US-11 CA-12 : « Créer » remplace le « + »');
 
-    // Avec des cours, l'accueil reste celui d'US-01 : logo en ligne au-dessus de « Mes cours ».
+    // Avec des cours, l'accueil montre ses onglets (US-11) : plus de logo, la carte du jour.
     await tester.runAsync(() => DepotCours(base).creer(nom: 'Data science'));
     await tester.pumpWidget(StrataApp(base: base, key: UniqueKey()));
     await attendreBase(tester);
-    expect(find.text('Mes cours'), findsOneWidget);
-    expect(find.image(const AssetImage('assets/images/strata-logo.png')), findsOneWidget);
+    expect(find.byKey(const ValueKey('carte-du-jour')), findsOneWidget);
     expect(find.image(toque), findsNothing);
   });
 }
