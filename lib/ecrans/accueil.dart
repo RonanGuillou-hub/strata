@@ -184,9 +184,12 @@ class _EtatAccueil extends State<EcranAccueil> {
     final serie = await widget.depotSeances.serieDuJour(cours.id);
     if (!mounted) return;
     if (!serie.estVide) {
+      // La séance est créée dès l'appui sur « Réviser » (US-12, choix du 29/11/2026).
+      final seanceId = await widget.depotSeances.commencer(cours.id, serie);
+      if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EcranSeance(cours: cours, serie: serie, depot: widget.depotSeances),
+          builder: (_) => EcranSeance(cours: cours, serie: serie, depot: widget.depotSeances, seanceId: seanceId),
         ),
       );
     }

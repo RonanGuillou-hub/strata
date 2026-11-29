@@ -7,6 +7,7 @@ import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_ressources.dart';
 import 'package:strata/donnees/depot_verification.dart';
+import 'package:strata/ecrans/composants_carte.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/verification.dart';
 import 'package:strata/theme/theme_strata.dart';
@@ -76,6 +77,15 @@ void main() {
     );
     expect(find.descendant(of: juste, matching: find.text('Bonne réponse')), findsOneWidget);
     expect(find.descendant(of: juste, matching: find.byIcon(Icons.check_circle)), findsOneWidget);
+  });
+
+  testWidgets('US-12 CA-9 : à la vérification aussi, la ligne de contexte donne le module et la section', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    final contexte = find.byKey(const ValueKey('contexte'));
+    expect(find.descendant(of: contexte, matching: find.textContaining('Preprocessing · ')), findsOneWidget);
+    expect(find.byType(LigneContexte), findsOneWidget);
   });
 
   testWidgets('US-07 CA-12 : la section d’origine est repliée sous la carte, et se déplie sur place', (tester) async {

@@ -5,6 +5,7 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_seances.dart';
+import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
 
 import '../aides/cours_revisable.dart';
 import '../aides/module_genere.dart';
@@ -137,4 +138,83 @@ void main() {
       );
     },
   );
+
+  group('US-12 : répondre à un QCM', () {
+    late DepotSeances seances;
+    late int seance;
+    late CarteDeSeance qcm;
+
+    setUp(() async {
+      seances = DepotSeances(base, horloge: () => maintenant, fsrs: RepetitionEspacee(flou: false));
+      await creerModuleValide(base, cours, 'Preprocessing');
+      final serie = await seances.serieDuJour(cours);
+      seance = await seances.commencer(cours, serie);
+      qcm = (await seances.cartes(serie)).first;
+    });
+
+    test('US-12 CA-1 : « Réviser » crée la séance du jour, avec ses cartes prévues', () async {
+      final ligne = (await base.query('seance', where: 'seance_id = ?', whereArgs: [seance])).single;
+      expect(ligne['cours_id'], cours);
+      expect(ligne['date_jour'], '2026-11-29');
+      expect(ligne['nb_cartes_prevues'], 3);
+      expect(ligne['nb_cartes_revisees'], 0);
+      expect(qcm.qcm, isTrue);
+      expect(qcm.propositions, hasLength(4));
+      expect(qcm.palier, 'intermediaire');
+      expect(qcm.section?.titre, 'Train-test splitting');
+    });
+
+    test('US-12 CA-2 : la bonne proposition est enregistrée « bien », jugée par l’application', () async {
+      final verdict = await seances.repondreQcm(
+        seanceId: seance,
+        carte: qcm,
+        choix: 'Avant toute transformation',
+        duree: const Duration(seconds: 7),
+      );
+      expect(verdict.juste, isTrue);
+      final revision = (await base.query('revision')).single;
+      expect(revision['resultat'], 'bien');
+      expect(revision['reponse_choisie'], 'Avant toute transformation');
+      expect(revision['seance_id'], seance);
+      final carte = (await base.query('carte', where: 'carte_id = ?', whereArgs: [qcm.id])).single;
+      expect(carte['etat_memorisation'], isNot('nouvelle'));
+      expect(DateTime.parse(carte['date_echeance']! as String), verdict.echeance);
+      expect((await base.query('seance')).single['nb_cartes_revisees'], 1);
+    });
+
+    test(
+      'US-12 CA-3 : une mauvaise proposition est enregistrée « à revoir », avec la réponse choisie (PO-01)',
+      () async {
+        final verdict = await seances.repondreQcm(
+          seanceId: seance,
+          carte: qcm,
+          choix: 'Jamais',
+          duree: const Duration(seconds: 4),
+        );
+        expect(verdict.juste, isFalse);
+        final revision = (await base.query('revision')).single;
+        expect([revision['resultat'], revision['reponse_choisie']], ['a_revoir', 'Jamais']);
+      },
+    );
+
+    test('US-12 CA-5 : la révision porte sa date, son résultat, sa durée et qui l’a jugée (RG-31)', () async {
+      await seances.repondreQcm(seanceId: seance, carte: qcm, choix: 'Jamais', duree: const Duration(seconds: 12));
+      final r = (await base.rawQuery('''
+        SELECT r.date_creation, r.resultat, r.duree_secondes, t.juge_par FROM revision r
+        JOIN carte c ON c.carte_id = r.carte_id JOIN type_carte t ON t.type_carte_id = c.type_carte_id''')).single;
+      expect(r['date_creation'], isNotNull);
+      expect(r['resultat'], 'a_revoir');
+      expect(r['duree_secondes'], 12);
+      expect(r['juge_par'], 'application');
+    });
+
+    test('US-12 CA-4 : une carte révisée aujourd’hui ne revient pas dans la série avant demain (RG-30)', () async {
+      await seances.repondreQcm(seanceId: seance, carte: qcm, choix: 'Jamais', duree: const Duration(seconds: 3));
+      final apres = await seances.serieDuJour(cours);
+      expect([for (final c in apres.cartes) c.id], isNot(contains(qcm.id)));
+      expect(apres.taille, 2);
+      final demain = DepotSeances(base, horloge: () => maintenant.add(const Duration(days: 1)));
+      expect([for (final c in (await demain.serieDuJour(cours)).cartes) c.id], contains(qcm.id));
+    });
+  });
 }

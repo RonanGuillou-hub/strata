@@ -42,6 +42,17 @@ class SerieDuJour {
   }
 }
 
+/// Début du jour local de [maintenant] : minuit, en heure locale (DT-10).
+DateTime debutDuJour(DateTime maintenant) {
+  final local = maintenant.toLocal();
+  return DateTime(local.year, local.month, local.day);
+}
+
+/// Une carte révisée aujourd'hui ne revient pas avant demain, même si FSRS la prévoit plus tôt (décision du
+/// 29/11/2026) : une seule séance par jour (RG-33), et rien d'autre à réviser une fois la série faite.
+bool revueAujourdhui(DateTime? derniereRevision, DateTime maintenant) =>
+    derniereRevision != null && !derniereRevision.isBefore(debutDuJour(maintenant));
+
 /// Fin du jour local de [maintenant] : minuit suivant, en heure locale (DT-10).
 DateTime finDuJour(DateTime maintenant) {
   final local = maintenant.toLocal();
