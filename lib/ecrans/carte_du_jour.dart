@@ -76,9 +76,14 @@ class CarteDuJour extends StatelessWidget {
     required this.aujourdhui,
     required this.reviser,
     required this.ouvrir,
+    this.dureeParCarte,
   });
 
   final EtatDuJour etat;
+
+  /// Durée moyenne d'une carte dans les séances passées : la carte du jour en tire la durée estimée de la séance
+  /// (US-26 CA-7) ; null avant la première séance.
+  final Duration? dureeParCarte;
   final DateTime aujourdhui;
   final void Function(Cours) reviser;
 
@@ -101,6 +106,7 @@ class CarteDuJour extends StatelessWidget {
               reprise: b.reprise,
               petit: blocs.length > 1,
               reviser: () => reviser(b.cours),
+              dureeParCarte: dureeParCarte,
             ),
           ],
         ],
@@ -381,8 +387,16 @@ class _LigneIcone extends StatelessWidget {
 
 /// Un cours à réviser : nom, nombre de cartes en grand, part à revoir (ambre) et nouvelles (vert), « Réviser ».
 class _Bloc extends StatelessWidget {
-  const _Bloc({required this.cours, required this.serie, this.reprise, required this.petit, required this.reviser});
+  const _Bloc({
+    required this.cours,
+    required this.serie,
+    this.reprise,
+    required this.petit,
+    required this.reviser,
+    this.dureeParCarte,
+  });
   final Cours cours;
+  final Duration? dureeParCarte;
   final SerieDuJour serie;
 
   /// La séance en pause dont [serie] est le reste (US-15 CA-8) : « à reprendre », ce qui est fait, « Reprendre ».
@@ -482,9 +496,15 @@ class _Bloc extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: reprise == null
+                child: reprise != null
+                    ? Text(_arretee(reprise!), style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF)))
+                    : dureeParCarte == null
                     ? const SizedBox.shrink()
-                    : Text(_arretee(reprise!), style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
+                    : Text(
+                        dureeEstimee(serie.taille, dureeParCarte!),
+                        key: ValueKey('duree-${cours.id}'),
+                        style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF)),
+                      ),
               ),
               const SizedBox(width: 12),
               FilledButton.icon(
@@ -504,6 +524,13 @@ class _Bloc extends StatelessWidget {
       ),
     );
   }
+}
+
+/// « Environ 10 min » : la durée estimée d'une séance de [cartes] cartes, d'après la durée moyenne d'une carte dans
+/// les séances passées (US-26 CA-7), arrondie à la minute, une minute au moins.
+String dureeEstimee(int cartes, Duration parCarte) {
+  final minutes = (cartes * parCarte.inMilliseconds / 60000).round();
+  return 'Environ ${minutes < 1 ? 1 : minutes} min';
 }
 
 /// « Arrêtée à 8 h 12 · 8 sur 20 déjà révisées » (cas A5 de la maquette de l'accueil).

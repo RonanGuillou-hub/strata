@@ -105,16 +105,18 @@ Remarque : CA-8 et CA-9 viennent de la maquette de l'accueil, validée le 27 nov
 
 ## US-16 Voir le bilan de la séance
 Épic C · Tranche 2 · Taille S
-Exigences : EF-20 · Écran : 6. Fin de séance · Dépend de : US-15, US-17
+Exigences : EF-20 · Écran : 1. Accueil (carte du jour) · Dépend de : US-15, US-17
 
 En tant qu'apprenant, je veux voir le bilan de ma séance, afin de mesurer ce que j'ai fait et ce que j'ai fait progresser.
 
 **Critères d'acceptation**
-1. Étant donné une séance terminée ou mise en pause, quand le bilan s'affiche, alors il indique les cartes révisées, justes et fausses, et la durée.
-2. Étant donné un module débloqué, devenu maîtrisé ou passé « à consolider » pendant la séance, quand le bilan s'affiche, alors il mentionne ce changement (par exemple « Module 2 débloqué »).
-3. Étant donné le bilan, quand je le ferme, alors je reviens à l'accueil.
+1. Étant donné une séance terminée, quand la carte du jour s'affiche, alors elle indique les cartes révisées, justes et fausses, et la durée (déjà fait par US-15 CA-9).
+2. Étant donné un module débloqué, devenu maîtrisé ou passé « à consolider » pendant la séance, quand la carte du jour terminée s'affiche, alors elle mentionne chaque changement sur une ligne (par exemple « Module 2 débloqué »), lu dans le journal des changements d'état de la séance.
+3. Étant donné une séance sans changement d'état, quand la carte du jour terminée s'affiche, alors elle n'a pas de ligne de changement.
 
 Une carte « juste » est une carte notée autre chose que « à revoir » (★★ « difficile » compris) ; sinon elle est « fausse ». (Vocabulaire aligné le 27 novembre 2026 sur la maquette de l'accueil, qui remplace « réussie » et « ratée ».)
+
+Remarque : décision de l'utilisateur au lancement du sprint 4 (29 novembre 2026) : pas d'écran de fin de séance à part ; le bilan est la carte du jour terminée (US-15 CA-9), complétée des changements d'état. Hérite d'US-15 le score, la barre et la durée, et d'US-17 le journal des changements d'état. L'écran 6 sera retiré du cahier des charges à la revue du sprint 4. Pas encore « prête » : la ligne des changements est à maquetter (carte du jour terminée, A6).
 
 ---
 

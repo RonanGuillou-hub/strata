@@ -86,6 +86,23 @@ class SeanceOuverte {
 }
 
 /// Ce qu'une réponse a donné : juste ou fausse, et la prochaine révision prévue par FSRS (RG-29).
+/// Une séance passée dans le fil des séances (US-26) : un jour et un cours. Deux séances du même jour sur le même
+/// cours n'en font qu'une (CA-4, RG-33).
+class SeanceDuFil {
+  const SeanceDuFil({required this.jour, required this.coursId, required this.cours, required this.resultats});
+
+  /// Le jour de la séance, en date locale (minuit).
+  final DateTime jour;
+  final int coursId;
+  final String cours;
+
+  /// Le résultat de chaque carte révisée, dans l'ordre : juste (true) ou fausse (false).
+  final List<bool> resultats;
+
+  int get justes => resultats.where((r) => r).length;
+  int get revisees => resultats.length;
+}
+
 class Verdict {
   const Verdict({required this.juste, required this.echeance});
   final bool juste;
@@ -166,6 +183,46 @@ class DepotSeances {
     final jour = DateTime(dates.first.year, dates.first.month, dates.first.day);
     final lendemain = DateTime(jour.year, jour.month, jour.day + 1);
     return ProchaineRevision(jour: jour, nbCartes: dates.where((d) => d.isBefore(lendemain)).length);
+  }
+
+  /// Le fil des séances (US-26) : les jours passés où une séance a compté (au moins une carte révisée, RG-33), par
+  /// jour et par cours, du plus récent au plus ancien ; aujourd'hui reste sur la carte du jour (CA-5). Par pages de
+  /// [limite], à partir de la [depuis]-ième (CA-2, chargées au fil du défilement).
+  Future<List<SeanceDuFil>> fil({int depuis = 0, int limite = 20}) async {
+    final jours = await _base.rawQuery(
+      '''
+      SELECT s.date_jour, s.cours_id, c.nom FROM seance s JOIN cours c USING (cours_id)
+      WHERE s.date_jour < ? AND s.nb_cartes_revisees > 0
+      GROUP BY s.date_jour, s.cours_id ORDER BY s.date_jour DESC, c.nom LIMIT ? OFFSET ?''',
+      [_jourLocal(_horloge()), limite, depuis],
+    );
+    return [
+      for (final j in jours)
+        SeanceDuFil(
+          jour: DateTime.parse(j['date_jour']! as String),
+          coursId: j['cours_id']! as int,
+          cours: j['nom']! as String,
+          resultats: [
+            for (final r in await _base.rawQuery(
+              'SELECT r.resultat FROM revision r JOIN seance s USING (seance_id) '
+              'WHERE s.date_jour = ? AND s.cours_id = ? ORDER BY r.revision_id',
+              [j['date_jour'], j['cours_id']],
+            ))
+              r['resultat'] != Note.aRevoir.code,
+          ],
+        ),
+    ];
+  }
+
+  /// La durée moyenne d'une carte dans les séances passées, pour estimer celle de la séance du jour (US-26 CA-7) ;
+  /// null avant la première carte révisée.
+  Future<Duration?> dureeParCarte() async {
+    final l = (await _base.rawQuery(
+      'SELECT AVG(r.duree_secondes) AS moyenne FROM revision r JOIN seance s USING (seance_id) WHERE s.date_jour < ?',
+      [_jourLocal(_horloge())],
+    )).single;
+    final moyenne = l['moyenne'] as num?;
+    return moyenne == null ? null : Duration(milliseconds: (moyenne * 1000).round());
   }
 
   /// Commence une séance sur le cours, à l'appui sur « Réviser » (US-12, choix du 29/11/2026) : la série vient d'être

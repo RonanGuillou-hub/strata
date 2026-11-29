@@ -357,4 +357,90 @@ void main() {
       expect((await seances.serieDuJour(cours)).taille, 3);
     });
   });
+
+  group('US-26 : le fil des séances', () {
+    late int carte;
+    late int python;
+
+    setUp(() async {
+      final m = await creerModuleValide(base, cours, 'Preprocessing');
+      carte = (await base.query('carte', where: 'module_id = ?', whereArgs: [m])).first['carte_id']! as int;
+      python = (await DepotCours(base).creer(nom: 'Python')).id;
+    });
+
+    /// Une séance du [jour] sur le cours, avec une révision par résultat (true : « bien », false : « à revoir »).
+    Future<void> seance(String jour, List<bool> resultats, {int? surCours, int duree = 30}) async {
+      final id = await base.insert('seance', {
+        'cours_id': surCours ?? cours,
+        'date_jour': jour,
+        'nb_cartes_prevues': resultats.length,
+        'nb_cartes_revisees': resultats.length,
+        'comptee': resultats.isEmpty ? 0 : 1,
+      });
+      for (final r in resultats) {
+        await base.insert('revision', {
+          'carte_id': carte,
+          'seance_id': id,
+          'resultat': r ? 'bien' : 'a_revoir',
+          'duree_secondes': duree,
+        });
+      }
+    }
+
+    test('US-26 CA-1 : les séances passées, du plus récent au plus ancien jour, avec leur cours', () async {
+      await seance('2026-11-26', [true, true, false]);
+      await seance('2026-11-28', [true]);
+      await seance('2026-11-28', [false, false], surCours: python);
+      final fil = await depot.fil();
+      expect(
+        [for (final s in fil) (s.jour, s.cours)],
+        [
+          (DateTime(2026, 11, 28), 'Machine learning'),
+          (DateTime(2026, 11, 28), 'Python'),
+          (DateTime(2026, 11, 26), 'Machine learning'),
+        ],
+      );
+    });
+
+    test('US-26 CA-3 : chaque séance donne ses cartes justes sur révisées, dans l’ordre', () async {
+      await seance('2026-11-26', [true, false, true, true]);
+      final [s] = await depot.fil();
+      expect((s.justes, s.revisees), (3, 4));
+      expect(s.resultats, [true, false, true, true]);
+    });
+
+    test('US-26 CA-4 : deux séances le même jour sur le même cours ne font qu’une', () async {
+      await seance('2026-11-27', [true, true]);
+      await seance('2026-11-27', [false]);
+      final [s] = await depot.fil();
+      expect(s.resultats, [true, true, false]);
+    });
+
+    test(
+      'US-26 CA-5 : la séance d’aujourd’hui n’est pas dans le fil ; une séance sans carte révisée non plus',
+      () async {
+        await seance('2026-11-29', [true]);
+        await seance('2026-11-25', []);
+        expect(await depot.fil(), isEmpty);
+      },
+    );
+
+    test('US-26 CA-2 : le fil se lit par pages, des plus récentes aux plus anciennes', () async {
+      for (var j = 1; j <= 5; j++) {
+        await seance('2026-11-0$j', [true]);
+      }
+      final premiere = await depot.fil(limite: 3);
+      final suite = await depot.fil(depuis: 3, limite: 3);
+      expect([for (final s in premiere) s.jour.day], [5, 4, 3]);
+      expect([for (final s in suite) s.jour.day], [2, 1]);
+    });
+
+    test('US-26 CA-7 : la durée moyenne d’une carte vient des séances passées', () async {
+      expect(await depot.dureeParCarte(), isNull);
+      await seance('2026-11-27', [true, true], duree: 20);
+      await seance('2026-11-28', [true, true], duree: 40);
+      await seance('2026-11-29', [true], duree: 300); // aujourd'hui : pas compté
+      expect(await depot.dureeParCarte(), const Duration(seconds: 30));
+    });
+  });
 }

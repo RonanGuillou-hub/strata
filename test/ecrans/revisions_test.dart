@@ -341,4 +341,110 @@ void main() {
       expect(dansCarte(bouton('Reprendre')), findsNothing);
     });
   });
+
+  group('US-26 : le fil des séances', () {
+    late int cours;
+    late int carte;
+
+    setUp(() async {
+      cours = (await depotCours.creer(nom: 'Machine learning')).id;
+      final m = await creerModuleValide(base, cours, 'Preprocessing');
+      carte = (await base.query('carte', where: 'module_id = ?', whereArgs: [m])).first['carte_id']! as int;
+    });
+
+    /// Une séance passée du [jour] (« 2026-11-26 »), avec une révision par résultat.
+    Future<void> seance(String jour, List<bool> resultats, {int duree = 30}) async {
+      final id = await base.insert('seance', {
+        'cours_id': cours,
+        'date_jour': jour,
+        'nb_cartes_prevues': resultats.length,
+        'nb_cartes_revisees': resultats.length,
+        'comptee': 1,
+      });
+      for (final r in resultats) {
+        await base.insert('revision', {
+          'carte_id': carte,
+          'seance_id': id,
+          'resultat': r ? 'bien' : 'a_revoir',
+          'duree_secondes': duree,
+        });
+      }
+    }
+
+    Finder seancePassee(int i) => find.byKey(ValueKey('seance-$i'));
+
+    testWidgets('US-26 CA-1 : les séances passées forment un fil daté, coché, qui aboutit à la carte du jour', (
+      tester,
+    ) async {
+      await seance('2026-11-26', [true, false]);
+      await seance('2026-11-27', [true]);
+      await seance('2026-11-28', [true, true, false]);
+      await lancer(tester);
+      final hauts = [for (var i = 0; i < 3; i++) tester.getTopLeft(seancePassee(i)).dy];
+      expect(hauts[0], greaterThan(hauts[1]), reason: 'la plus récente en bas');
+      expect(hauts[1], greaterThan(hauts[2]));
+      expect(tester.getTopLeft(carteDuJour()).dy, greaterThan(hauts[0]), reason: 'la carte du jour termine le fil');
+      expect(find.byKey(const ValueKey('coche')), findsNWidgets(2), reason: 'entre les séances, pas vers la carte');
+      expect(find.text('SAM. 28 NOV.'), findsOneWidget);
+      // Sur toute la largeur, comme la carte du jour.
+      expect(tester.getSize(seancePassee(0)).width, tester.getSize(carteDuJour()).width);
+    });
+
+    testWidgets('US-26 CA-3 : chaque séance donne son cours, son score et la barre de la séance', (tester) async {
+      await seance('2026-11-28', [true, false, true]);
+      await lancer(tester);
+      final s = seancePassee(0);
+      expect(find.descendant(of: s, matching: find.text('Machine learning')), findsOneWidget);
+      expect(find.descendant(of: s, matching: find.text('2/3  justes', findRichText: true)), findsOneWidget);
+      final segments = [
+        for (var i = 0; i < 3; i++)
+          tester.widget<ColoredBox>(find.descendant(of: s, matching: find.byKey(ValueKey('segment-$i')))).color,
+      ];
+      expect(segments, [vertBarre, CouleursStrata.ambre, vertBarre]);
+    });
+
+    testWidgets('US-26 CA-2 : l’onglet s’ouvre sur la carte du jour ; on remonte pour charger les plus anciennes', (
+      tester,
+    ) async {
+      for (var j = 1; j <= 25; j++) {
+        await seance('2026-10-${j.toString().padLeft(2, '0')}', [true]);
+      }
+      await lancer(tester);
+      expect(tester.getRect(carteDuJour()).bottom, lessThan(891 - 80), reason: 'visible au-dessus du menu');
+      expect(seancePassee(24), findsNothing);
+      await tester.dragUntilVisible(seancePassee(24), find.byKey(const ValueKey('fil')), const Offset(0, 300));
+      await attendreBase(tester);
+      expect(find.text('JEU. 1 OCT.'), findsOneWidget, reason: 'la plus ancienne, chargée en remontant');
+    });
+
+    testWidgets('US-26 CA-5 : la séance d’aujourd’hui reste dans la carte du jour, pas dans le fil', (tester) async {
+      await seance('2026-11-29', [true]);
+      await lancer(tester);
+      expect(seancePassee(0), findsNothing);
+    });
+
+    testWidgets('US-26 CA-6 : le lecteur d’écran dit une séance en une phrase, et lit la carte du jour en premier', (
+      tester,
+    ) async {
+      await seance('2026-11-26', List.generate(18, (i) => i >= 2));
+      await lancer(tester);
+      expect(find.bySemanticsLabel('jeudi 26 novembre, Machine learning, 16 justes sur 18'), findsOneWidget);
+      final fil = tester.widget<ListView>(find.byKey(const ValueKey('fil')));
+      expect(fil.reverse, isTrue, reason: 'la carte du jour est le premier élément de la liste');
+    });
+
+    testWidgets('US-26 CA-7 : la carte du jour estime la durée de la séance d’après les séances passées', (
+      tester,
+    ) async {
+      await seance('2026-11-28', [true, true], duree: 40);
+      await lancer(tester);
+      // 3 cartes nouvelles à 40 s : 2 min.
+      expect(dansCarte(find.text('Environ 2 min')), findsOneWidget);
+    });
+
+    testWidgets('US-26 CA-7 : sans séance passée, pas de durée estimée', (tester) async {
+      await lancer(tester);
+      expect(dansCarte(find.textContaining('Environ')), findsNothing);
+    });
+  });
 }

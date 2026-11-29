@@ -13,6 +13,7 @@ import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'carte_du_jour.dart';
+import 'fil_seances.dart';
 import 'fiche_module.dart';
 import 'lancement.dart';
 import 'menu_pilule.dart';
@@ -130,6 +131,13 @@ class _EtatAccueil extends State<EcranAccueil> {
   List<CoursDuJour>? _cours;
   var _onglet = Onglet.revisions;
 
+  /// Le fil des séances passées, chargé par pages (US-26 CA-2), et la durée moyenne d'une carte (CA-7).
+  var _fil = <SeanceDuFil>[];
+  var _finDuFil = false;
+  var _suiteEnCours = false;
+  Duration? _dureeParCarte;
+  static const _page = 20;
+
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
   late final _generateur = Generateur(
     base: widget.depotModules.base,
@@ -158,7 +166,30 @@ class _EtatAccueil extends State<EcranAccueil> {
           seance: await seances.seanceDuJour(c.id),
         ),
     ];
-    if (mounted) setState(() => _cours = liste);
+    final fil = await seances.fil(limite: _page);
+    final duree = await seances.dureeParCarte();
+    if (mounted) {
+      setState(() {
+        _cours = liste;
+        _fil = fil;
+        _finDuFil = fil.length < _page;
+        _dureeParCarte = duree;
+      });
+    }
+  }
+
+  /// Les séances plus anciennes, quand on remonte le fil (US-26 CA-2).
+  Future<void> _chargerSuite() async {
+    if (_finDuFil || _suiteEnCours) return;
+    _suiteEnCours = true;
+    final suite = await widget.depotSeances.fil(depuis: _fil.length, limite: _page);
+    _suiteEnCours = false;
+    if (mounted) {
+      setState(() {
+        _fil = [..._fil, ...suite];
+        _finDuFil = suite.length < _page;
+      });
+    }
   }
 
   Future<void> _ajouter() async {
@@ -239,6 +270,9 @@ class _EtatAccueil extends State<EcranAccueil> {
     ouvrirModule: _ouvrirModule,
     reviser: _reviser,
     parametres: _parametres,
+    fil: _fil,
+    chargerSuite: _chargerSuite,
+    dureeParCarte: _dureeParCarte,
   );
 }
 
@@ -256,9 +290,21 @@ class VueAccueil extends StatelessWidget {
     this.ouvrirModule,
     this.reviser,
     this.parametres,
+    this.fil = const [],
+    this.chargerSuite,
+    this.dureeParCarte,
   });
 
   final List<CoursDuJour>? cours;
+
+  /// Les séances passées, de la plus récente à la plus ancienne (US-26).
+  final List<SeanceDuFil> fil;
+
+  /// Charge les séances plus anciennes quand on arrive en haut du fil (US-26 CA-2).
+  final VoidCallback? chargerSuite;
+
+  /// Durée moyenne d'une carte dans les séances passées, pour la durée estimée de la séance (US-26 CA-7).
+  final Duration? dureeParCarte;
   final Onglet onglet;
   final ValueChanged<Onglet>? choisirOnglet;
   final DateTime aujourdhui;
@@ -309,6 +355,9 @@ class VueAccueil extends StatelessWidget {
                         aujourdhui: aujourdhui,
                         reviser: reviser ?? (_) {},
                         ouvrir: ouvrirModule ?? (_, _) {},
+                        fil: fil,
+                        chargerSuite: chargerSuite,
+                        dureeParCarte: dureeParCarte,
                       ),
                       Onglet.cours => _ListeCours(cours: liste, ouvrir: ouvrirCours, ajouter: ajouter),
                     },
@@ -353,27 +402,51 @@ class _Invitation extends StatelessWidget {
   );
 }
 
-/// Onglet Révisions : la carte du jour, seule en bas, au-dessus du menu (en attendant le fil des séances, US-26).
+/// Onglet Révisions : le fil des séances passées, qui descend jusqu'à la carte du jour, en bas au-dessus du menu
+/// (US-26, maquette de l'accueil, cas A3). La liste part du bas : elle s'ouvre sur la carte du jour, et le lecteur
+/// d'écran la lit en premier (CA-2, CA-6) ; on remonte pour voir les séances plus anciennes, chargées au fil du
+/// défilement.
 class _Revisions extends StatelessWidget {
-  const _Revisions({required this.etat, required this.aujourdhui, required this.reviser, required this.ouvrir});
+  const _Revisions({
+    required this.etat,
+    required this.aujourdhui,
+    required this.reviser,
+    required this.ouvrir,
+    required this.fil,
+    this.chargerSuite,
+    this.dureeParCarte,
+  });
   final EtatDuJour etat;
   final DateTime aujourdhui;
   final void Function(Cours) reviser;
   final void Function(Cours, Module?) ouvrir;
+  final List<SeanceDuFil> fil;
+  final VoidCallback? chargerSuite;
+  final Duration? dureeParCarte;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, contraintes) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: (contraintes.maxHeight - 124).clamp(0, double.infinity)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [CarteDuJour(etat: etat, aujourdhui: aujourdhui, reviser: reviser, ouvrir: ouvrir)],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => ListView.builder(
+    key: const ValueKey('fil'),
+    reverse: true,
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
+    itemCount: 1 + 2 * fil.length,
+    itemBuilder: (context, k) {
+      if (k == 0) {
+        return CarteDuJour(
+          etat: etat,
+          aujourdhui: aujourdhui,
+          reviser: reviser,
+          ouvrir: ouvrir,
+          dureeParCarte: dureeParCarte,
+        );
+      }
+      // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la plus
+      // ancienne. Près du haut, la page suivante se charge.
+      if (k.isOdd) return LienDuFil(coche: k != 1);
+      final i = (k - 2) ~/ 2;
+      if (i >= fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => chargerSuite?.call());
+      return CarteSeancePassee(key: ValueKey('seance-$i'), seance: fil[i]);
+    },
   );
 }
 

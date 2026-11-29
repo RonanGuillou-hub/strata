@@ -77,7 +77,7 @@ En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd
 6. Étant donné le lecteur d'écran, quand il lit une séance du fil, alors il la dit en une phrase (« jeudi 26 novembre, Machine learning, 16 justes sur 18 ») ; à l'ouverture, le focus va à la carte du jour.
 7. Étant donné des séances passées, quand la carte du jour s'affiche, alors elle donne une durée estimée de la séance, d'après la durée moyenne par carte des séances passées (« environ 10 min »).
 
-Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Exigence EF-31 et écran 1 ajoutés au cahier des charges 0.34 (revue du sprint 3). Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18 (sprint 5).
+Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Exigence EF-31 et écran 1 ajoutés au cahier des charges 0.34 (revue du sprint 3). Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18. Codage (29 novembre 2026) : la barre de chaque séance est celle de la séance, un segment par carte dans l'ordre (composant commun avec la carte du jour, US-15), et non les justes puis les fausses regroupées de la maquette ; seuls les jours passés entrent dans le fil, une séance sans carte révisée n'y entre pas ; la durée estimée vient de la durée moyenne d'une carte des jours passés, arrondie à la minute.
 
 ---
 
@@ -97,7 +97,7 @@ En tant qu'apprenant, je veux voir un tableau de progression du cours, afin de l
 
 ## US-20 Être prévenu des changements d'état des modules
 Épic D · Tranche 2 · Taille S
-Exigences : EF-24 · Règles : RG-37 à RG-39 · Écrans : 5. Séance, 6. Fin de séance · Dépend de : US-17
+Exigences : EF-24 · Règles : RG-37 à RG-39 · Écrans : 5. Séance, 1. Accueil · Dépend de : US-17
 
 En tant qu'apprenant, je veux être prévenu quand un module est débloqué, devient maîtrisé ou passe « à consolider », afin de voir mes progrès au moment où ils arrivent.
 
