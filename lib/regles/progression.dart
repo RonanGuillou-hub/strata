@@ -1,0 +1,74 @@
+// Progression d'un module (US-17, RG-34 à RG-39) : règle pure, sans base ni écran. Les cartes sont lues par
+// la couche données ; cette règle calcule la rétention et l'état qui en découle.
+import '../configuration.dart' show seuilConsolidation, seuilDeblocage, seuilMaitrise;
+import '../donnees/depot_modules.dart' show EtatProgression;
+import 'repetition_espacee.dart' show EtatMemorisation, MemoireCarte;
+
+/// Une carte active d'un module, pour la rétention : son poids (2 pour un QCM, 1 pour une question ouverte, RG-35,
+/// lu dans `type_carte`) et sa mémoire.
+class CarteSuivie {
+  const CarteSuivie({required this.poids, required this.memoire});
+  final int poids;
+  final MemoireCarte memoire;
+}
+
+/// Rétention d'un module (RG-35) : la part pondérée de ses cartes actives retenues durablement (RG-34), cartes
+/// jamais vues comprises.
+class Retention {
+  const Retention({this.total = 0, this.retenu = 0, this.cartes = 0, this.vues = 0, this.retenues = 0});
+
+  /// Calcule la rétention des [cartes] actives d'un module.
+  factory Retention.de(Iterable<CarteSuivie> cartes) {
+    var total = 0, retenu = 0, nombre = 0, vues = 0, retenues = 0;
+    for (final c in cartes) {
+      nombre++;
+      total += c.poids;
+      if (c.memoire.etat != EtatMemorisation.nouvelle) vues++;
+      if (c.memoire.retenueDurablement) {
+        retenues++;
+        retenu += c.poids;
+      }
+    }
+    return Retention(total: total, retenu: retenu, cartes: nombre, vues: vues, retenues: retenues);
+  }
+
+  /// Poids de toutes les cartes, et poids des cartes retenues durablement.
+  final int total;
+  final int retenu;
+
+  /// Nombre de cartes actives, de cartes vues au moins une fois, de cartes retenues durablement (fiche, CA-10).
+  final int cartes;
+  final int vues;
+  final int retenues;
+
+  /// Aucune carte : pas de rétention (module « sans carte », RG-23, ou pas encore validé).
+  bool get mesurable => total > 0;
+
+  /// Au moins une carte révisée : la fiche montre la rétention (US-17 CA-11).
+  bool get revise => vues > 0;
+
+  /// Valeur entre 0 et 1, pour la jauge ; 0 sans carte.
+  double get valeur => total == 0 ? 0 : retenu / total;
+
+  /// Pourcentage arrondi à l'unité, pour l'affichage. Les seuils se comparent sans arrondi ([atteint]).
+  int get pourcentage => total == 0 ? 0 : (retenu * 100 / total).round();
+
+  /// La rétention atteint [seuil] pour cent, calcul exact en entiers (64 sur 100 n'atteint pas 65).
+  bool atteint(int seuil) => total > 0 && retenu * 100 >= seuil * total;
+
+  /// Le module suivant se débloque (RG-39).
+  bool get debloqueLeSuivant => atteint(seuilDeblocage);
+
+  /// Toutes les cartes ont été vues au moins une fois (condition de la maîtrise, RG-37).
+  bool get toutesVues => cartes > 0 && vues == cartes;
+}
+
+/// L'état de progression d'un module révisable après le calcul de sa [retention] (RG-37, RG-38). Un module bloqué
+/// le reste : seul le module précédent le débloque (RG-39). Un module débloqué ne revient jamais à « bloqué ».
+EtatProgression etatApres(EtatProgression actuel, Retention retention) => switch (actuel) {
+  EtatProgression.bloque => EtatProgression.bloque,
+  EtatProgression.maitrise when !retention.atteint(seuilConsolidation) => EtatProgression.aConsolider,
+  EtatProgression.maitrise => EtatProgression.maitrise,
+  _ when retention.toutesVues && retention.atteint(seuilMaitrise) => EtatProgression.maitrise,
+  _ => actuel,
+};

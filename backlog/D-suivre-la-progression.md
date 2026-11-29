@@ -22,6 +22,8 @@ En tant qu'apprenant, je veux voir l'état et la rétention de chaque module, af
 9. Étant donné la liste des modules, quand elle s'affiche, alors chaque module montre son état de préparation, son état de progression et sa rétention.
 10. Étant donné un module validé, quand j'ouvre sa fiche, alors un bloc « Progression », sous le nom, montre sa rétention en grand, une réglette qui la situe par rapport aux seuils de 50 % (déblocage du suivant) et de 80 % (maîtrise), ses cartes vues sur le total et ses cartes retenues durablement.
 11. Étant donné un module validé dont aucune carte n'a encore été révisée, quand j'ouvre sa fiche, alors le bloc « Progression » indique « Pas encore révisé : la rétention s'affichera après la première séance », au lieu d'une rétention de 0 %.
+12. Étant donné un module débloqué qui a déjà atteint 50 % de rétention, quand un module est ajouté ou déplacé juste après lui, alors ce module est débloqué aussitôt (RG-39).
+13. Étant donné un module dont une carte a déjà été révisée, quand j'ouvre sa fiche, alors le bloc « Fiabilité des cartes » n'est plus affiché : la fiabilité sert à la vérification, et les ressources remontent sous la progression.
 
 ---
 

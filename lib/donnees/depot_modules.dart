@@ -5,6 +5,10 @@ import 'package:sqflite/sqflite.dart';
 import 'depot_seances.dart' show serieDuJourDe;
 
 import 'depot_cours.dart' show NomDejaPris, NomVide;
+import '../regles/progression.dart' show CarteSuivie, Retention, etatApres;
+
+export '../regles/progression.dart' show Retention;
+import '../regles/repetition_espacee.dart' show MemoireCarte;
 import 'schema.dart' show maintenant;
 
 export 'depot_cours.dart' show NomDejaPris, NomVide;
@@ -48,6 +52,7 @@ class Module {
     this.nbRessources = 0,
     this.nbSections = 0,
     this.generationEchouee = false,
+    this.retention = const Retention(),
   });
 
   final int id;
@@ -81,6 +86,9 @@ class Module {
 
   /// La dernière génération du module a échoué et il est resté en préparation (bande rouge de la ligne, US-05).
   final bool generationEchouee;
+
+  /// Rétention du module, sur ses cartes actives (US-17, RG-35) ; non mesurable sans carte active.
+  final Retention retention;
 
   /// Seul un module en préparation se renomme et change de place (RG-05).
   bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
@@ -198,6 +206,7 @@ class DepotModules {
       [coursId],
     );
     final duJour = (await serieDuJourDe(executeur ?? _base, coursId, _horloge())).parModule;
+    final retentions = await retentionsDe(executeur ?? _base, coursId);
     return [
       for (final l in lignes)
         Module(
@@ -214,6 +223,7 @@ class DepotModules {
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
+          retention: retentions[l['module_id']] ?? const Retention(),
         ),
     ];
   }
@@ -287,13 +297,17 @@ class DepotModules {
   }
 }
 
-/// Déblocage avant toute révision (US-02 CA-2, décision du 27/11/2026) : tant qu'aucune séance n'a eu lieu dans le
-/// cours, le premier module de la liste est débloqué et les autres sont bloqués, quel que soit leur état de
-/// préparation ; l'écran ne montre cet état que pour un module validé. Ensuite, la progression décide (US-15).
-/// Un module validé « sans carte » ne compte pas : il reste bloqué et le suivant prend sa place (US-10 CA-5, RG-23).
-Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
-  final seances = await txn.rawQuery('SELECT 1 FROM seance WHERE cours_id = ? LIMIT 1', [coursId]);
-  if (seances.isNotEmpty) return;
+/// Déblocage et progression des modules du cours [coursId], à rappeler après chaque changement qui peut les
+/// toucher : carte notée (US-17 CA-3, RG-36), module créé, déplacé, rangé ou validé (CA-12).
+///
+/// Avant toute séance dans le cours (US-02 CA-2, décision du 27/11/2026), le premier module de la liste est
+/// débloqué et les autres sont bloqués, quel que soit leur état de préparation ; l'écran ne montre cet état que pour
+/// un module validé. Un module validé « sans carte » ne compte pas : il reste bloqué et le suivant prend sa place
+/// (US-10 CA-5, RG-23).
+///
+/// Ensuite, la progression décide ([_progresser]). [seanceId] est la séance pendant laquelle un changement a lieu,
+/// gardée dans le journal (CA-8) ; [quand] en donne l'heure (l'horloge du dépôt), l'heure réelle à défaut.
+Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId, DateTime? quand}) async {
   final liste = await txn.rawQuery(
     '''
     SELECT module_id, etat_progression,
@@ -303,6 +317,8 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
     FROM module m WHERE cours_id = ? AND archive = 0 ORDER BY rang''',
     [coursId],
   );
+  final seances = await txn.rawQuery('SELECT 1 FROM seance WHERE cours_id = ? LIMIT 1', [coursId]);
+  if (seances.isNotEmpty) return _progresser(txn, coursId, liste, seanceId, quand);
   final premier = liste.indexWhere((m) => m['sans_carte'] == 0);
   for (final (i, m) in liste.indexed) {
     final voulu = i == premier ? EtatProgression.debloque : EtatProgression.bloque;
@@ -313,6 +329,79 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId) async {
       [voulu.code, m['module_id']],
     );
   }
+}
+
+/// Progression, une fois une séance commencée dans le cours (US-17) : dans l'ordre, un module bloqué dont le
+/// précédent est débloqué et à 50 % de rétention ou plus est débloqué, définitivement (RG-39, CA-4, CA-12) ; puis
+/// chaque module révisable prend l'état que donne sa rétention (maîtrisé, à consolider : RG-37, RG-38). Un module
+/// « sans carte » est sauté : celui qui le suit prend sa place (RG-23, CA-7). Chaque changement va au journal (CA-8).
+Future<void> _progresser(
+  DatabaseExecutor txn,
+  int coursId,
+  List<Map<String, Object?>> liste,
+  int? seanceId,
+  DateTime? quand,
+) async {
+  final retentions = await retentionsDe(txn, coursId);
+  Retention de(int? id) => retentions[id] ?? const Retention();
+  final date = quand == null ? maintenant : "'${quand.toUtc().toIso8601String()}'";
+  Future<void> changer(int moduleId, EtatProgression ancien, EtatProgression nouvel) async {
+    final r = de(moduleId);
+    await txn.rawUpdate(
+      'UPDATE module SET etat_progression = ?, date_modification = $date'
+      '${nouvel == EtatProgression.debloque ? ', date_deblocage = $date' : ''}'
+      '${nouvel == EtatProgression.maitrise ? ', date_premiere_maitrise = COALESCE(date_premiere_maitrise, $date)' : ''}'
+      ' WHERE module_id = ?',
+      [nouvel.code, moduleId],
+    );
+    await txn.rawInsert(
+      'INSERT INTO changement_etat (module_id, seance_id, ancien_etat, nouvel_etat, retention, date_creation) '
+      'VALUES (?, ?, ?, ?, ?, $date)',
+      [moduleId, seanceId, ancien.code, nouvel.code, r.mesurable ? r.retenu * 100 / r.total : 0.0],
+    );
+  }
+
+  EtatProgression? precedent;
+  int? idPrecedent;
+  for (final m in liste) {
+    if (m['sans_carte'] == 1) continue;
+    final id = m['module_id']! as int;
+    var etat = EtatProgression.deCode(m['etat_progression']! as String);
+    if (etat == EtatProgression.bloque &&
+        precedent != null &&
+        precedent != EtatProgression.bloque &&
+        de(idPrecedent).debloqueLeSuivant) {
+      await changer(id, etat, EtatProgression.debloque);
+      etat = EtatProgression.debloque;
+    }
+    final apres = etatApres(etat, de(id));
+    if (apres != etat) {
+      await changer(id, etat, apres);
+      etat = apres;
+    }
+    precedent = etat;
+    idPrecedent = id;
+  }
+}
+
+/// La rétention de chaque module non archivé du cours [coursId] (RG-35), calculée sur ses cartes actives
+/// (acceptées), par identifiant de module. Un module sans carte active n'y figure pas.
+Future<Map<int, Retention>> retentionsDe(DatabaseExecutor base, int coursId) async {
+  final lignes = await base.rawQuery(
+    '''
+    SELECT c.module_id, t.poids, c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte,
+      c.etape
+    FROM carte c JOIN type_carte t USING (type_carte_id) JOIN module m USING (module_id)
+    WHERE m.cours_id = ? AND m.archive = 0 AND c.decision = 'acceptee' ''',
+    [coursId],
+  );
+  final parModule = <int, List<CarteSuivie>>{};
+  for (final l in lignes) {
+    (parModule[l['module_id']! as int] ??= []).add(
+      CarteSuivie(poids: l['poids']! as int, memoire: MemoireCarte.deLigne(l)),
+    );
+  }
+  return {for (final e in parModule.entries) e.key: Retention.de(e.value)};
 }
 
 /// Les modules figés (générés ou validés) restent groupés en tête du cours, dans leur ordre ; les modules en
