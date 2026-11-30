@@ -11,6 +11,7 @@ import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/ecrans/accueil.dart';
 import 'package:strata/ecrans/barre_seance.dart';
+import 'package:strata/ecrans/changements.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
@@ -308,6 +309,51 @@ void main() {
       expect(await tester.runAsync(() => base.query('seance')), hasLength(1));
     });
 
+    /// Écrit au journal un changement d'état du module [nom] pendant la séance du jour.
+    Future<void> changer(WidgetTester tester, String nom, String avant, String apres) => tester.runAsync(() async {
+      final module = (await base.query('module', where: 'nom = ?', whereArgs: [nom])).single['module_id'];
+      final seance = (await base.query('seance')).single['seance_id'];
+      await base.insert('changement_etat', {
+        'module_id': module,
+        'seance_id': seance,
+        'ancien_etat': avant,
+        'nouvel_etat': apres,
+        'retention': 80.0,
+      });
+    });
+
+    testWidgets('US-16 CA-2 : la carte du jour terminée donne une ligne par changement, sous un filet', (tester) async {
+      await tester.runAsync(() => creerModuleValide(base, coursId, 'Linear regressions'));
+      await noter(tester, cartes: 3, terminer: true);
+      await changer(tester, 'Preprocessing', 'debloque', 'maitrise');
+      await changer(tester, 'Linear regressions', 'bloque', 'debloque');
+      await lancer(tester);
+      expect(dansCarte(find.byKey(const ValueKey('changements'))), findsOneWidget);
+      final lignes = tester.widgetList<LigneChangement>(dansCarte(find.byType(LigneChangement))).toList();
+      expect([for (final l in lignes) l.changement.phrase], ['Preprocessing maîtrisé', 'Linear regressions débloqué']);
+      expect(dansCarte(find.byIcon(Icons.emoji_events)), findsOneWidget);
+      expect(dansCarte(find.byIcon(Icons.lock_open)), findsOneWidget);
+      expect(dansCarte(find.text('Preprocessing maîtrisé', findRichText: true)), findsOneWidget);
+    });
+
+    testWidgets('US-16 CA-2 : « à consolider » a son rond ambre plein, icône marine', (tester) async {
+      await noter(tester, cartes: 3, terminer: true);
+      await changer(tester, 'Preprocessing', 'maitrise', 'a_consolider');
+      await lancer(tester);
+      final rond = find
+          .ancestor(of: dansCarte(find.byIcon(Icons.emoji_events)), matching: find.byType(Container))
+          .first;
+      expect((tester.widget<Container>(rond).decoration! as BoxDecoration).color, CouleursStrata.ambre);
+      expect(tester.widget<Icon>(dansCarte(find.byIcon(Icons.emoji_events))).color, CouleursStrata.marine);
+    });
+
+    testWidgets('US-16 CA-3 : sans changement, ni filet ni ligne', (tester) async {
+      await noter(tester, cartes: 3, terminer: true);
+      await lancer(tester);
+      expect(find.byKey(const ValueKey('changements')), findsNothing);
+      expect(find.byType(LigneChangement), findsNothing);
+    });
+
     testWidgets('US-15 CA-9 : séance terminée : carte verte, score, barre de la séance, durée, prochaine séance', (
       tester,
     ) async {
@@ -505,6 +551,22 @@ void main() {
         tester.getTopLeft(find.byKey(const ValueKey('bandeau'))).dy,
         lessThan(tester.getTopLeft(carteDuJour()).dy),
       );
+    });
+
+    testWidgets('US-20 CA-6 : l’anneau du prochain cap porte la coupe pour un cap à 80 %', (tester) async {
+      await lancer(tester);
+      expect(find.descendant(of: tuile(2), matching: find.text('Preprocessing, maîtrisé à 80 %')), findsOneWidget);
+      expect(tester.widget<Icon>(find.byKey(const ValueKey('icone-cap'))).icon, Icons.emoji_events);
+    });
+
+    testWidgets('US-20 CA-6 : l’anneau porte le cadenas ouvert pour un cap à 50 %', (tester) async {
+      await creerModuleValide(base, cours, 'Linear regressions'); // bloqué
+      await lancer(tester);
+      expect(
+        find.descendant(of: tuile(2), matching: find.text('Preprocessing, débloque le suivant à 50 %')),
+        findsOneWidget,
+      );
+      expect(tester.widget<Icon>(find.byKey(const ValueKey('icone-cap'))).icon, Icons.lock_open);
     });
 
     testWidgets('US-18 CA-2 : le prochain cap nomme le module, sa rétention et l’écart (CA-3 : 50 % tant que le '

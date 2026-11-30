@@ -96,6 +96,84 @@ void main() {
     expect(find.text('Section d’origine'), findsNothing, reason: 'US-14 CA-2');
   });
 
+  group('US-20 : changements d’état annoncés pendant la séance', () {
+    // Le QCM de Preprocessing est retenu (2 sur 4 : 50 %) : la série ne garde que les deux questions ouvertes, et la
+    // première carte notée débloque Linear regressions.
+    setUp(() async {
+      await creerModuleValide(base, cours.id, 'Linear regressions');
+      final qcm = (await base.query('carte', orderBy: 'carte_id', limit: 1)).single['carte_id'];
+      await base.update(
+        'carte',
+        {
+          'etat_memorisation': 'revision',
+          'date_revision': maintenant.subtract(const Duration(days: 1)).toUtc().toIso8601String(),
+          'date_echeance': maintenant.add(const Duration(days: 30)).toUtc().toIso8601String(),
+          'stabilite': 30.0,
+          'difficulte': 5.0,
+        },
+        where: 'carte_id = ?',
+        whereArgs: [qcm],
+      );
+    });
+
+    testWidgets(
+      'US-20 CA-1 : le déblocage passe sur une deuxième ligne de la notification du verdict, 6 secondes (CA-3)',
+      (tester) async {
+        await lancer(tester);
+        await reveler(tester);
+        await noter(tester, 'Acquis');
+        expect(find.byType(SnackBar), findsOneWidget, reason: 'un seul message à la fois');
+        expect(find.text('Acquis : elle reviendra dans 3 jours.'), findsOneWidget);
+        final complement = find.byKey(const ValueKey('complement-notification'));
+        expect(find.descendant(of: complement, matching: find.text('Linear regressions débloqué')), findsOneWidget);
+        expect(find.descendant(of: complement, matching: find.byIcon(Icons.lock_open)), findsOneWidget);
+        expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(seconds: 6));
+      },
+    );
+
+    testWidgets('US-20 CA-4 : un déblocage fait éclater le feu d’artifice, qui ne capte aucun appui', (tester) async {
+      await lancer(tester);
+      expect(find.byKey(const ValueKey('feu-artifice')), findsNothing);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      final feu = find.byKey(const ValueKey('feu-artifice'));
+      expect(feu, findsOneWidget);
+      expect(find.ancestor(of: feu, matching: find.byType(IgnorePointer)), findsWidgets);
+      expect(
+        find.descendant(of: feu, matching: find.byIcon(Icons.celebration)),
+        findsNothing,
+        reason: 'il s’éteint',
+      );
+    });
+
+    testWidgets('US-20 CA-4 : pas de feu si le téléphone demande de réduire les animations', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      expect(find.byKey(const ValueKey('feu-artifice')), findsNothing);
+      expect(find.byIcon(Icons.celebration), findsNothing);
+      expect(find.text('Linear regressions débloqué'), findsOneWidget);
+    });
+
+    testWidgets('US-20 CA-3 : sans changement, la notification garde une ligne et 4 secondes, sans feu', (
+      tester,
+    ) async {
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis'); // débloque
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      await reveler(tester);
+      await noter(tester, 'Acquis'); // plus rien à débloquer
+      expect(find.byKey(const ValueKey('complement-notification')), findsNothing);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(seconds: 4));
+    });
+  });
+
   group('US-12 CA-10 : les propositions sont mélangées à chaque affichage', () {
     const stockees = ['Après l’imputation', 'Avant toute transformation', 'Après la standardisation', 'Jamais'];
     List<String> affichees(WidgetTester tester) => [

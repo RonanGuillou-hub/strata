@@ -24,6 +24,14 @@ class DonneesBandeau {
       ? 'Aucun cap pour l’instant'
       : '${cap!.module.nom}, ${cap!.deblocage ? 'débloque le suivant à 50 %' : 'maîtrisé à 80 %'}';
 
+  /// L'icône de l'état visé, celle de son étiquette (US-20 CA-6) : la coupe pour un cap à 80 % (« maîtrisé »), le
+  /// cadenas ouvert pour un cap à 50 % (« débloque le suivant ») ; le drapeau sans cap.
+  IconData get iconeCap => cap == null
+      ? Icons.flag
+      : cap!.deblocage
+      ? Icons.lock_open
+      : Icons.emoji_events;
+
   String get chiffreCap => cap == null ? '–' : '${cap!.pourcentage} %';
 
   /// Pour le lecteur d'écran : « Prochain cap : Linear regressions, 72 %, encore 8 points pour le maîtriser »
@@ -45,7 +53,7 @@ class Bandeau extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = donnees;
-    final anneauCap = _Anneau(valeur: (d.cap?.pourcentage ?? 0) / 100, taille: reduit ? 26 : 34);
+    final anneauCap = _Anneau(valeur: (d.cap?.pourcentage ?? 0) / 100, taille: reduit ? 26 : 34, icone: d.iconeCap);
     final pastilles = [
       _Pastille(couleur: CouleursStrata.ambre, icone: Icons.style, taille: reduit ? 26 : 34),
       _Pastille(couleur: vertBarre, icone: Icons.event_available, taille: reduit ? 26 : 34),
@@ -194,11 +202,12 @@ class _Pastille extends StatelessWidget {
   );
 }
 
-/// L'anneau du prochain cap : le chemin fait (la rétention), en vert, autour du drapeau.
+/// L'anneau du prochain cap : le chemin fait (la rétention), en vert, autour de l'icône de l'état visé.
 class _Anneau extends StatelessWidget {
-  const _Anneau({required this.valeur, required this.taille});
+  const _Anneau({required this.valeur, required this.taille, required this.icone});
   final double valeur;
   final double taille;
+  final IconData icone;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -207,7 +216,7 @@ class _Anneau extends StatelessWidget {
     height: taille,
     child: CustomPaint(
       painter: _PeintreAnneau(valeur.clamp(0, 1)),
-      child: Icon(Icons.flag, size: taille * .5, color: CouleursStrata.blanc),
+      child: Icon(icone, key: const ValueKey('icone-cap'), size: taille * .5, color: CouleursStrata.blanc),
     ),
   );
 }

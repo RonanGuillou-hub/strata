@@ -5,6 +5,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_seances.dart';
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
+import 'changements.dart';
 
 /// Vert de la part « nouvelles » des barres (règle de couleur du 27/11/2026) ; l'ambre marque ce qui est à revoir.
 const vertBarre = Color(0xFF5BD27A);
@@ -273,6 +274,16 @@ class CarteDuJour extends StatelessWidget {
             ),
         ],
       ),
+      // Les changements d'état de la séance, sous un filet (US-16 CA-2) ; rien sans changement (CA-3).
+      if (seance.changements.isNotEmpty)
+        Column(
+          key: const ValueKey('changements'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Divider(height: 1, thickness: 1, color: Color(0x47FFFFFF)),
+            for (final c in seance.changements) ...[const SizedBox(height: 8), LigneChangement(changement: c)],
+          ],
+        ),
       Text('$duree$suite', style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
     ];
   }

@@ -8,7 +8,9 @@ import '../donnees/depot_seances.dart';
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
+import 'changements.dart';
 import 'composants_carte.dart';
+import 'feu_artifice.dart';
 import 'notification.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
@@ -50,6 +52,9 @@ class _EtatSeance extends State<EcranSeance> {
   var _sectionOuverte = false;
   late DateTime _debutCarte;
   final _cleSection = GlobalKey();
+
+  /// Le nombre de feux d'artifice tirés dans la séance : chacun a sa clé, pour rejouer l'animation (US-20 CA-4).
+  var _feux = 0;
 
   @override
   void initState() {
@@ -117,14 +122,20 @@ class _EtatSeance extends State<EcranSeance> {
 
   /// Le verdict passe dans la notification habituelle de l'application (maquette de la séance, version 5) : verte
   /// quand la carte est juste, ambre quand elle est à revoir.
-  void _annoncer(Verdict verdict, String libelle) => signaler(
-    context,
-    verdict.juste
-        ? '$libelle : elle reviendra ${_quand(verdict.echeance)}.'
-        : '$libelle : elle reviendra à la prochaine séance.',
-    nature: verdict.juste ? NatureNotification.confirmation : NatureNotification.avertissement,
-    icone: verdict.juste ? null : Icons.replay,
-  );
+  /// Un module débloqué, maîtrisé ou à consolider s'annonce sur une deuxième ligne de la même notification (US-20
+  /// CA-1, CA-2) ; un progrès fait éclater le feu d'artifice (CA-4).
+  void _annoncer(Verdict verdict, String libelle) {
+    signaler(
+      context,
+      verdict.juste
+          ? '$libelle : elle reviendra ${_quand(verdict.echeance)}.'
+          : '$libelle : elle reviendra à la prochaine séance.',
+      nature: verdict.juste ? NatureNotification.confirmation : NatureNotification.avertissement,
+      icone: verdict.juste ? null : Icons.replay,
+      complements: [for (final c in verdict.changements) (iconeEtat(c.etat), c.phrase)],
+    );
+    if (verdict.changements.any((c) => c.progres)) setState(() => _feux++);
+  }
 
   /// « demain », « dans 4 jours » : une carte révisée aujourd'hui revient au plus tôt demain (décision du 29/11).
   String _quand(DateTime echeance) {
@@ -233,44 +244,64 @@ class _EtatSeance extends State<EcranSeance> {
       },
       child: Scaffold(
         backgroundColor: CouleursStrata.grisClair,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: Stack(
           children: [
-            _Bandeau(
-              nomCours: widget.cours.nom,
-              numero: _index + 1,
-              total: widget.seance.serie.length,
-              resultats: _resultats,
-            ),
-            Expanded(
-              child: cartes == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : SingleChildScrollView(
-                      key: ValueKey('defilement-${_carte.id}'),
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _VueCarte(
-                            carte: _carte,
-                            choix: _choix,
-                            repondu: repondu,
-                            repondre: _repondre,
-                            reveler: _reveler,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Bandeau(
+                  nomCours: widget.cours.nom,
+                  numero: _index + 1,
+                  total: widget.seance.serie.length,
+                  resultats: _resultats,
+                ),
+                Expanded(
+                  child: cartes == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : SingleChildScrollView(
+                          key: ValueKey('defilement-${_carte.id}'),
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _VueCarte(
+                                carte: _carte,
+                                choix: _choix,
+                                repondu: repondu,
+                                repondre: _repondre,
+                                reveler: _reveler,
+                              ),
+                              if (repondu && _carte.section != null) ...[
+                                const SizedBox(height: 10),
+                                VueSection(
+                                  key: _cleSection,
+                                  section: _carte.section!,
+                                  ouverte: _sectionOuverte,
+                                  basculer: _basculerSection,
+                                ),
+                              ],
+                            ],
                           ),
-                          if (repondu && _carte.section != null) ...[
-                            const SizedBox(height: 10),
-                            VueSection(
-                              key: _cleSection,
-                              section: _carte.section!,
-                              ouverte: _sectionOuverte,
-                              basculer: _basculerSection,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                        ),
+                ),
+              ],
             ),
+            // Le feu d'artifice d'un module débloqué ou maîtrisé, par-dessus la carte ; il ne capte aucun appui.
+            if (_feux > 0)
+              Positioned(
+                top: 150,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: SizedBox(
+                      width: 300,
+                      height: 195,
+                      child: FittedBox(child: FeuArtifice(key: ValueKey('feu-$_feux'), ephemere: true)),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
         bottomNavigationBar: DecoratedBox(

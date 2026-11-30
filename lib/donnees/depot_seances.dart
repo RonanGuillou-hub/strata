@@ -8,7 +8,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
-import 'depot_modules.dart' show ajusterDeblocage;
+import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
 import 'depot_verification.dart' show SectionOrigine;
 
 export '../regles/serie_du_jour.dart' show CarteCandidate, SerieDuJour;
@@ -80,6 +80,7 @@ class SeanceOuverte {
     required this.terminee,
     required this.duree,
     this.derniereActivite,
+    this.changements = const [],
   });
 
   final int id;
@@ -99,6 +100,10 @@ class SeanceOuverte {
 
   /// La dernière carte notée, en temps universel : « Arrêtée à 8 h 12 » (cas A5 de la maquette de l'accueil).
   final DateTime? derniereActivite;
+
+  /// Les modules dont l'état a changé pendant la séance, dans l'ordre d'arrivée, chacun avec son état de fin de
+  /// séance (US-16 CA-2, CA-4).
+  final List<ChangementEtat> changements;
 
   int get justes => resultats.where((r) => r).length;
 }
@@ -122,9 +127,35 @@ class SeanceDuFil {
 }
 
 class Verdict {
-  const Verdict({required this.juste, required this.echeance});
+  const Verdict({required this.juste, required this.echeance, this.changements = const []});
   final bool juste;
   final DateTime echeance;
+
+  /// Les changements d'état de modules que la carte notée a provoqués, dans l'ordre (US-20 CA-1, CA-2).
+  final List<ChangementEtat> changements;
+}
+
+/// Un module qui a changé d'état : débloqué, maîtrisé ou à consolider (US-20, US-16).
+class ChangementEtat {
+  const ChangementEtat({required this.module, required this.etat});
+
+  /// Le nom du module.
+  final String module;
+
+  /// Son nouvel état.
+  final EtatProgression etat;
+
+  /// « Logistic regression débloqué », la même phrase dans la séance et sur la carte du jour (maquette, cas SA1, JA1).
+  String get phrase =>
+      '$module ${switch (etat) {
+        EtatProgression.bloque => 'bloqué',
+        EtatProgression.debloque => 'débloqué',
+        EtatProgression.maitrise => 'maîtrisé',
+        EtatProgression.aConsolider => 'à consolider',
+      }}';
+
+  /// Un progrès, que salue le feu d'artifice (US-20 CA-4) ; « à consolider » n'en est pas un.
+  bool get progres => etat == EtatProgression.debloque || etat == EtatProgression.maitrise;
 }
 
 /// Les cartes actives des modules validés et débloqués du cours (RG-25), avec le rang de leur module.
@@ -320,7 +351,33 @@ class DepotSeances {
       terminee: l['date_fin'] != null,
       duree: Duration(seconds: revisions.fold(0, (n, r) => n + (r['duree_secondes']! as int))),
       derniereActivite: revisions.isEmpty ? null : _date(revisions.last['date_creation']),
+      changements: await changementsDe(id),
     );
+  }
+
+  /// Le bilan des changements d'état de la séance [seanceId], lu dans le journal (US-16 CA-2) : un module par ligne,
+  /// dans l'ordre de son premier changement ; seul compte son état de fin de séance, comparé à celui du début, et un
+  /// module revenu à son état de départ n'a pas de ligne (CA-4).
+  Future<List<ChangementEtat>> changementsDe(int seanceId) async {
+    final lignes = await _base.rawQuery(
+      '''SELECT j.module_id, m.nom, j.ancien_etat, j.nouvel_etat
+         FROM changement_etat j JOIN module m ON m.module_id = j.module_id
+         WHERE j.seance_id = ? ORDER BY j.changement_etat_id''',
+      [seanceId],
+    );
+    final debut = <int, String>{};
+    final fin = <int, String>{};
+    final noms = <int, String>{};
+    for (final l in lignes) {
+      final id = l['module_id']! as int;
+      debut.putIfAbsent(id, () => l['ancien_etat']! as String);
+      fin[id] = l['nouvel_etat']! as String;
+      noms[id] = l['nom']! as String;
+    }
+    return [
+      for (final id in debut.keys)
+        if (debut[id] != fin[id]) ChangementEtat(module: noms[id]!, etat: EtatProgression.deCode(fin[id]!)),
+    ];
   }
 
   /// Termine la séance : sa fin est enregistrée, avec sa durée, somme des durées de ses cartes (US-15 CA-4, RG-32).
@@ -411,7 +468,23 @@ class DepotSeances {
         );
         // La rétention du module est recalculée, son état et le déblocage du suivant avec (US-17 CA-3, RG-36).
         final cours = await txn.query('seance', columns: ['cours_id'], where: 'seance_id = ?', whereArgs: [seanceId]);
+        final dernier =
+            (await txn.rawQuery('SELECT COALESCE(MAX(changement_etat_id), 0) AS n FROM changement_etat')).single['n']!
+                as int;
         await ajusterDeblocage(txn, cours.single['cours_id']! as int, seanceId: seanceId, quand: _horloge());
-        return Verdict(juste: note != Note.aRevoir, echeance: memoire.dateEcheance!);
+        // Ce que cette carte a changé : les lignes du journal écrites à l'instant (US-20 CA-1, CA-2).
+        final nouveaux = await txn.rawQuery(
+          '''SELECT m.nom, j.nouvel_etat FROM changement_etat j JOIN module m ON m.module_id = j.module_id
+             WHERE j.changement_etat_id > ? ORDER BY j.changement_etat_id''',
+          [dernier],
+        );
+        return Verdict(
+          juste: note != Note.aRevoir,
+          echeance: memoire.dateEcheance!,
+          changements: [
+            for (final l in nouveaux)
+              ChangementEtat(module: l['nom']! as String, etat: EtatProgression.deCode(l['nouvel_etat']! as String)),
+          ],
+        );
       });
 }
