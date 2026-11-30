@@ -67,6 +67,10 @@ abstract final class CouleursStrata {
   /// Vert foncé de la coche de la bonne proposition d'un QCM (4,4:1, au-dessus des 3:1 d'une icône).
   static const vertFonce = Color(0xFF1F8A38);
 
+  /// Vert pâle des cartes déjà vues, derrière le vert foncé de la rétention (US-28, maquette des cartes vues,
+  /// variante A) : 3,1:1 avec le vert foncé (ENF-05).
+  static const vertVues = Color(0xFFB5E3C0);
+
   /// Vert du texte « Bonne réponse » (6,4:1 sur [vertClair]).
   static const vertTexte = Color(0xFF17692B);
 

@@ -766,7 +766,19 @@ class _Progression extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            _Reglette(valeur: r.valeur, pourcentage: r.pourcentage),
+            _Reglette(retention: r),
+            const SizedBox(height: 4),
+            // La légende des deux verts (US-28 CA-2, CA-5) : la couleur ne porte pas seule le sens.
+            ExcludeSemantics(
+              child: Row(
+                key: const ValueKey('legende-reglette'),
+                children: [
+                  _Legende(couleur: CouleursStrata.vertVues, texte: 'Vues ${r.pourcentageVues} %'),
+                  const SizedBox(width: 16),
+                  _Legende(couleur: CouleursStrata.vertFonce, texte: 'Retenues ${r.pourcentage} %'),
+                ],
+              ),
+            ),
             const SizedBox(height: 6),
             ligne('Cartes vues', '${r.vues} sur ${r.cartes}'),
             ligne('Retenues durablement', '${r.retenues}'),
@@ -780,14 +792,13 @@ class _Progression extends StatelessWidget {
 /// Réglette de la rétention : remplie en vert foncé (comme la jauge de la ligne de module), avec les repères marine
 /// des seuils de 50 % et 80 % et leur légende dessous.
 class _Reglette extends StatelessWidget {
-  const _Reglette({required this.valeur, required this.pourcentage});
-  final double valeur;
-  final int pourcentage;
+  const _Reglette({required this.retention});
+  final Retention retention;
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: 'Rétention $pourcentage %, seuils 50 % et 80 %',
+    label: 'Rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %, seuils 50 % et 80 %',
     child: ExcludeSemantics(
       child: LayoutBuilder(
         builder: (_, c) {
@@ -812,11 +823,22 @@ class _Reglette extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Les cartes vues en vert pâle, derrière la rétention (US-28 CA-2).
                 Positioned(
                   left: 0,
                   top: 4,
                   height: 10,
-                  width: l * valeur,
+                  width: l * retention.valeurVues,
+                  child: DecoratedBox(
+                    key: const ValueKey('reglette-vues'),
+                    decoration: BoxDecoration(color: CouleursStrata.vertVues, borderRadius: BorderRadius.circular(5)),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  top: 4,
+                  height: 10,
+                  width: l * retention.valeur,
                   child: DecoratedBox(
                     key: const ValueKey('reglette-remplie'),
                     decoration: BoxDecoration(color: CouleursStrata.vertFonce, borderRadius: BorderRadius.circular(5)),
@@ -848,6 +870,27 @@ class _Reglette extends StatelessWidget {
         },
       ),
     ),
+  );
+}
+
+/// Une pastille de la légende de la réglette et son texte (US-28 CA-2).
+class _Legende extends StatelessWidget {
+  const _Legende({required this.couleur, required this.texte});
+  final Color couleur;
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 22,
+        height: 10,
+        decoration: BoxDecoration(color: couleur, borderRadius: BorderRadius.circular(5)),
+      ),
+      const SizedBox(width: 6),
+      Text(texte, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+    ],
   );
 }
 

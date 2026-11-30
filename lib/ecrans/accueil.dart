@@ -216,6 +216,7 @@ class _EtatAccueil extends State<EcranAccueil> {
           depotModules: widget.depotModules,
           generateur: _generateur,
           parametres: _parametres,
+          depotParametres: widget.depotParametres,
         ),
       ),
     );
@@ -484,7 +485,7 @@ class _EtatRevisions extends State<_Revisions> {
     final w = widget;
     return Column(
       children: [
-        Bandeau(donnees: w.bandeau, reduit: w.bandeauReduit || _remonte, basculer: w.basculerBandeau),
+        Bandeau(tuiles: w.bandeau.tuiles, reduit: w.bandeauReduit || _remonte, basculer: w.basculerBandeau),
         Expanded(
           child: NotificationListener<ScrollNotification>(
             onNotification: _defiler,

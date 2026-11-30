@@ -7,10 +7,11 @@ import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'carte_du_jour.dart' show dateCourte, dateLongue;
 
-/// Les séances passées sont transparentes, en retrait de la carte du jour (demandes de l'utilisateur du 30/11/2026).
+/// Ce qui est en retrait, transparent : les séances passées, derrière la carte du jour, et les modules validés mais
+/// bloqués de la liste des modules (US-29 CA-5). Les séances passées sont transparentes, en retrait de la carte du jour (demandes de l'utilisateur du 30/11/2026).
 /// À 75 %, le gris habituel tomberait sous le contraste de 4,5 exigé (ENF-05) : ces cartes prennent un gris plus
 /// foncé, qui garde 4,65 une fois la transparence appliquée sur le fond de l'onglet.
-const opaciteSeancePassee = .75;
+const opaciteEnRetrait = .75;
 const _grisSeancePassee = Color(0xFF484848);
 
 /// Une séance passée : sa date, son cours, son score (cartes justes sur révisées) et la barre de la séance (la
@@ -29,7 +30,7 @@ class CarteSeancePassee extends StatelessWidget {
       child: ExcludeSemantics(
         child: Opacity(
           key: const ValueKey('seance-en-retrait'),
-          opacity: opaciteSeancePassee,
+          opacity: opaciteEnRetrait,
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
             decoration: BoxDecoration(

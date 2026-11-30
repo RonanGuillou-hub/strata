@@ -83,4 +83,26 @@ void main() {
     expect(r.debloqueLeSuivant, isFalse);
     expect(r.valeur, 0);
   });
+
+  test('US-28 CA-1 : la part des cartes vues est pondérée comme la rétention (un QCM compte double)', () {
+    // 2 QCM (poids 2) et 4 questions ouvertes (poids 1) : total 8. Vus : 1 QCM retenu, 1 QCM vu, 1 ouverte vue.
+    final r = Retention.de([
+      CarteSuivie(poids: 2, memoire: vue(30)),
+      CarteSuivie(poids: 2, memoire: vue(3)),
+      CarteSuivie(poids: 1, memoire: vue(3)),
+      for (var i = 0; i < 3; i++) const CarteSuivie(poids: 1, memoire: MemoireCarte.nouvelle),
+    ]);
+    expect(r.vu, 5);
+    expect(r.pourcentageVues, 62, reason: '5 sur 8 : 62,5 %, arrondi vers le bas');
+    expect(r.valeurVues, 5 / 8);
+    expect(r.pourcentage, 25);
+    expect(r.vues, 3, reason: 'le compte en cartes reste pour la fiche');
+  });
+
+  test('US-28 CA-3 : les cartes vues ne débloquent ni ne maîtrisent rien', () {
+    final r = Retention.de([for (var i = 0; i < 4; i++) CarteSuivie(poids: 1, memoire: vue(3))]);
+    expect(r.pourcentageVues, 100);
+    expect(r.debloqueLeSuivant, isFalse);
+    expect(etatApres(EtatProgression.debloque, r), EtatProgression.debloque);
+  });
 }

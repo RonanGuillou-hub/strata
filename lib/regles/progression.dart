@@ -15,26 +15,32 @@ class CarteSuivie {
 /// Rétention d'un module (RG-35) : la part pondérée de ses cartes actives retenues durablement (RG-34), cartes
 /// jamais vues comprises.
 class Retention {
-  const Retention({this.total = 0, this.retenu = 0, this.cartes = 0, this.vues = 0, this.retenues = 0});
+  const Retention({this.total = 0, this.retenu = 0, this.vu = 0, this.cartes = 0, this.vues = 0, this.retenues = 0});
 
   /// Calcule la rétention des [cartes] actives d'un module.
   factory Retention.de(Iterable<CarteSuivie> cartes) {
-    var total = 0, retenu = 0, nombre = 0, vues = 0, retenues = 0;
+    var total = 0, retenu = 0, vu = 0, nombre = 0, vues = 0, retenues = 0;
     for (final c in cartes) {
       nombre++;
       total += c.poids;
-      if (c.memoire.etat != EtatMemorisation.nouvelle) vues++;
+      if (c.memoire.etat != EtatMemorisation.nouvelle) {
+        vues++;
+        vu += c.poids;
+      }
       if (c.memoire.retenueDurablement) {
         retenues++;
         retenu += c.poids;
       }
     }
-    return Retention(total: total, retenu: retenu, cartes: nombre, vues: vues, retenues: retenues);
+    return Retention(total: total, retenu: retenu, vu: vu, cartes: nombre, vues: vues, retenues: retenues);
   }
 
   /// Poids de toutes les cartes, et poids des cartes retenues durablement.
   final int total;
   final int retenu;
+
+  /// Poids des cartes vues au moins une fois, pondéré comme la rétention (US-28 CA-1, RG-35).
+  final int vu;
 
   /// Nombre de cartes actives, de cartes vues au moins une fois, de cartes retenues durablement (fiche, CA-10).
   final int cartes;
@@ -53,6 +59,13 @@ class Retention {
   /// Pourcentage entier, arrondi vers le bas pour ne jamais afficher un seuil qui n'est pas atteint (49,5 % s'affiche
   /// 49 %, US-18). Les seuils se comparent sans arrondi ([atteint]).
   int get pourcentage => total == 0 ? 0 : retenu * 100 ~/ total;
+
+  /// La part pondérée des cartes vues, entre 0 et 1, pour le vert pâle de la jauge (US-28 CA-1) ; elle ne compte
+  /// pour aucun seuil (CA-3).
+  double get valeurVues => total == 0 ? 0 : vu / total;
+
+  /// La même, en pour cent entiers arrondis vers le bas (« cartes vues 40 % », CA-4).
+  int get pourcentageVues => total == 0 ? 0 : vu * 100 ~/ total;
 
   /// La rétention atteint [seuil] pour cent, calcul exact en entiers (64 sur 100 n'atteint pas 65).
   bool atteint(int seuil) => total > 0 && retenu * 100 >= seuil * total;

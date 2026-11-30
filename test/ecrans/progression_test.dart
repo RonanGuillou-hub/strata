@@ -91,7 +91,7 @@ void main() {
     expect(find.descendant(of: bloc, matching: find.text('2')), findsOneWidget);
     expect(find.text('50 % déblocage'), findsOneWidget);
     expect(find.text('80 % maîtrise'), findsOneWidget);
-    expect(find.bySemanticsLabel('Rétention 75 %, seuils 50 % et 80 %'), findsOneWidget);
+    expect(find.bySemanticsLabel('Rétention 75 %, cartes vues 100 %, seuils 50 % et 80 %'), findsOneWidget);
     final reglette = tester.getSize(find.byKey(const ValueKey('reglette')));
     expect(
       tester.getSize(find.byKey(const ValueKey('reglette-remplie'))).width,
@@ -136,5 +136,64 @@ void main() {
     await base.update('carte', {'decision': 'rejetee', 'motif_rejet_id': 1});
     await ouvrirFiche(tester);
     expect(find.byKey(const ValueKey('progression')), findsNothing);
+  });
+
+  group('US-28 : les cartes vues dans la jauge et la réglette', () {
+    /// Le QCM (poids 2 sur 4) est vu, mais pas retenu : 50 % de cartes vues, 0 % de rétention.
+    Future<void> voirLeQcm() async {
+      final id = (await base.query('carte', where: 'module_id = ?', whereArgs: [module], orderBy: 'carte_id')).first;
+      final maintenant = DateTime.now().toUtc();
+      await base.update(
+        'carte',
+        {
+          'etat_memorisation': 'revision',
+          'date_revision': maintenant.toIso8601String(),
+          'date_echeance': maintenant.add(const Duration(days: 3)).toIso8601String(),
+          'stabilite': 3.0,
+          'difficulte': 5.0,
+        },
+        where: 'carte_id = ?',
+        whereArgs: [id['carte_id']],
+      );
+    }
+
+    testWidgets('US-28 CA-1 : la jauge montre en vert pâle les cartes vues, pondérées (CA-4 : le lecteur les dit)', (
+      tester,
+    ) async {
+      await voirLeQcm();
+      await tester.pumpWidget(StrataApp(base: base));
+      await attendreBase(tester);
+      await ongletCours(tester);
+      await tester.tap(find.text('Python'));
+      await attendreBase(tester);
+      final jauge = tester.getSize(find.byKey(const ValueKey('jauge-retention')));
+      final vues = find.byKey(const ValueKey('jauge-vues'));
+      expect(tester.getSize(vues).width, moreOrLessEquals(jauge.width / 2, epsilon: 1), reason: 'le QCM compte double');
+      expect(tester.widget<ColoredBox>(vues).color, CouleursStrata.vertVues);
+      expect(tester.getSize(find.byKey(const ValueKey('jauge-remplie'))).width, 0);
+      expect(find.bySemanticsLabel(RegExp('Rétention 0 %, cartes vues 50 %')), findsOneWidget);
+    });
+
+    testWidgets('US-28 CA-2 : la réglette montre les deux parts, avec la légende « Vues » et « Retenues »', (
+      tester,
+    ) async {
+      await voirLeQcm();
+      await ouvrirFiche(tester);
+      final reglette = tester.getSize(find.byKey(const ValueKey('reglette')));
+      expect(tester.getSize(find.byKey(const ValueKey('reglette-vues'))).width, moreOrLessEquals(reglette.width / 2));
+      expect(tester.getSize(find.byKey(const ValueKey('reglette-remplie'))).width, 0);
+      final legende = find.byKey(const ValueKey('legende-reglette'));
+      expect(find.descendant(of: legende, matching: find.text('Vues 50 %')), findsOneWidget);
+      expect(find.descendant(of: legende, matching: find.text('Retenues 0 %')), findsOneWidget);
+      expect(find.bySemanticsLabel('Rétention 0 %, cartes vues 50 %, seuils 50 % et 80 %'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('progression')),
+          matching: find.text('0 %  de rétention', findRichText: true),
+        ),
+        findsOneWidget,
+        reason: 'CA-3 : la rétention seule',
+      );
+    });
   });
 }

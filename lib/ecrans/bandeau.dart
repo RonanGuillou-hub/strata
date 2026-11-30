@@ -8,6 +8,21 @@ import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
 import 'carte_du_jour.dart' show vertBarre;
 
+/// Une tuile du bandeau : son icône (à la taille demandée : 34 dp déplié, 26 dp réduit), son chiffre, son libellé
+/// sous le chiffre, et la phrase du lecteur d'écran. Le même bandeau sert à l'accueil (US-18) et en tête de la liste
+/// des modules (US-29).
+class TuileBandeau {
+  const TuileBandeau({required this.icone, required this.chiffre, required this.libelle, required this.phrase});
+  final Widget Function(double taille) icone;
+  final String chiffre;
+  final String libelle;
+  final String phrase;
+}
+
+/// Pastille ronde d'une tuile, de couleur, avec son icône marine.
+Widget Function(double) pastille(Color couleur, IconData icone) =>
+    (taille) => _Pastille(couleur: couleur, icone: icone, taille: taille);
+
 /// Les trois chiffres du bandeau : les cartes à réviser aujourd'hui (tous cours), les séances des 7 derniers
 /// jours, et le prochain cap (null s'il n'y en a pas).
 class DonneesBandeau {
@@ -38,13 +53,35 @@ class DonneesBandeau {
   /// (US-18 CA-2).
   String get phraseCap =>
       cap == null ? 'Aucun prochain cap' : 'Prochain cap : ${cap!.module.nom}, ${cap!.pourcentage} %, ${cap!.reste}';
+
+  /// Les tuiles de l'accueil : cartes du jour, séances des 7 jours, prochain cap.
+  List<TuileBandeau> get tuiles => [
+    TuileBandeau(
+      icone: pastille(CouleursStrata.ambre, Icons.style),
+      chiffre: '$cartes',
+      libelle: libelleCartes,
+      phrase: '$cartes $libelleCartes',
+    ),
+    TuileBandeau(
+      icone: pastille(vertBarre, Icons.event_available),
+      chiffre: '$seances',
+      libelle: libelleSeances,
+      phrase: '$seances $libelleSeances',
+    ),
+    TuileBandeau(
+      icone: (taille) => _Anneau(valeur: (cap?.pourcentage ?? 0) / 100, taille: taille, icone: iconeCap),
+      chiffre: chiffreCap,
+      libelle: libelleCap,
+      phrase: phraseCap,
+    ),
+  ];
 }
 
 /// Le bandeau, déplié en trois tuiles ou réduit à une ligne ; un appui le bascule (CA-6). Pour le lecteur d'écran,
 /// c'est un bouton (« Réduire le résumé », « Déplier le résumé ») ; réduit, chaque chiffre garde son libellé.
 class Bandeau extends StatelessWidget {
-  const Bandeau({super.key, required this.donnees, required this.reduit, required this.basculer});
-  final DonneesBandeau donnees;
+  const Bandeau({super.key, required this.tuiles, required this.reduit, required this.basculer});
+  final List<TuileBandeau> tuiles;
   final bool reduit;
   final VoidCallback basculer;
 
@@ -52,16 +89,11 @@ class Bandeau extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = donnees;
-    final anneauCap = _Anneau(valeur: (d.cap?.pourcentage ?? 0) / 100, taille: reduit ? 26 : 34, icone: d.iconeCap);
-    final pastilles = [
-      _Pastille(couleur: CouleursStrata.ambre, icone: Icons.style, taille: reduit ? 26 : 34),
-      _Pastille(couleur: vertBarre, icone: Icons.event_available, taille: reduit ? 26 : 34),
-      anneauCap,
-    ];
-    final chiffres = ['${d.cartes}', '${d.seances}', d.chiffreCap];
-    final phrases = ['${d.cartes} ${d.libelleCartes}', '${d.seances} ${d.libelleSeances}', d.phraseCap];
-    final libelles = [d.libelleCartes, d.libelleSeances, d.libelleCap];
+    final pastilles = [for (final t in tuiles) t.icone(reduit ? 26 : 34)];
+    final chiffres = [for (final t in tuiles) t.chiffre];
+    final phrases = [for (final t in tuiles) t.phrase];
+    final libelles = [for (final t in tuiles) t.libelle];
+    final n = tuiles.length;
     final titre = Theme.of(context).textTheme.headlineSmall;
     final contenu = reduit
         ? SizedBox(
@@ -71,7 +103,7 @@ class Bandeau extends StatelessWidget {
               padding: const EdgeInsets.only(left: 18, right: 16),
               child: Row(
                 children: [
-                  for (var i = 0; i < 3; i++) ...[
+                  for (var i = 0; i < n; i++) ...[
                     if (i > 0) const SizedBox(width: 16),
                     Semantics(
                       container: true,
@@ -109,7 +141,7 @@ class Bandeau extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var i = 0; i < 3; i++) ...[
+                      for (var i = 0; i < n; i++) ...[
                         if (i > 0) const SizedBox(width: 8),
                         Expanded(
                           child: Semantics(
