@@ -148,7 +148,18 @@ class MemoireCarte {
 class RepetitionEspacee {
   /// [flou] : léger hasard ajouté aux intervalles par FSRS, pour que des cartes apprises ensemble ne reviennent pas
   /// toutes le même jour. Il reste activé dans l'application ; les tests peuvent l'enlever.
-  RepetitionEspacee({bool flou = true}) : _planificateur = fsrs.Scheduler(enableFuzzing: flou);
+  ///
+  /// Sans étapes dans la journée (correction du 30/11/2026) : par défaut, FSRS refait voir une carte nouvelle ou
+  /// ratée après quelques minutes, ce qui n'a pas de sens avec une séance par jour ; ramenées au lendemain, ces
+  /// étapes faisaient revenir demain une carte juste comme une carte fausse. Désormais une carte nouvelle reçoit tout
+  /// de suite un intervalle en jours (juste : dans 3 jours ; fausse : demain), et une carte ratée revient le
+  /// lendemain, en réapprentissage, avant de reprendre un intervalle long.
+  RepetitionEspacee({bool flou = true})
+    : _planificateur = fsrs.Scheduler(
+        enableFuzzing: flou,
+        learningSteps: const [],
+        relearningSteps: const [Duration(days: 1)],
+      );
 
   final fsrs.Scheduler _planificateur;
 
