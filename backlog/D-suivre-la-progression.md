@@ -102,8 +102,13 @@ Exigences : EF-24 · Règles : RG-37 à RG-39 · Écrans : 5. Séance, 1. Accuei
 En tant qu'apprenant, je veux être prévenu quand un module est débloqué, devient maîtrisé ou passe « à consolider », afin de voir mes progrès au moment où ils arrivent.
 
 **Critères d'acceptation**
-1. Étant donné une carte révisée qui fait débloquer le module suivant, quand la rétention est recalculée, alors un message s'affiche dans l'application (par exemple « Module 2 débloqué »).
-2. Étant donné un module qui devient maîtrisé, ou qui passe « à consolider », quand la rétention est recalculée, alors un message l'annonce.
-3. Étant donné un message affiché, quand je continue la séance, alors il ne m'interrompt pas : il disparaît seul ou d'un geste.
+1. Étant donné une carte révisée qui fait débloquer le module suivant, quand la rétention est recalculée, alors la notification du verdict prend une deuxième ligne, sous un filet, avec le cadenas ouvert et « Logistic regression débloqué » : un seul message à la fois.
+2. Étant donné un module qui devient maîtrisé, ou qui passe « à consolider », quand la rétention est recalculée, alors la deuxième ligne de la notification l'annonce, avec la coupe (« Linear regressions maîtrisé », notification verte ; « Preprocessing à consolider », notification ambre). Plusieurs changements sur une même carte : une ligne chacun.
+3. Étant donné un message affiché, quand je continue la séance, alors il ne m'interrompt pas : il disparaît seul après 6 secondes (4 sans changement) ou d'un glissement.
+4. Étant donné un module débloqué ou maîtrisé, quand la notification l'annonce, alors le feu d'artifice de la vérification (US-07 CA-4) éclate une fois par-dessus la carte, puis s'éteint tout à fait ; il ne capte aucun appui et le lecteur d'écran ne le lit pas ; jamais pour « à consolider » ; pas de feu si le téléphone demande de réduire les animations.
+5. Étant donné le lecteur d'écran, quand la notification porte un changement, alors il le lit dans la même annonce que le verdict (« Juste, elle reviendra dans 3 jours. Logistic regression débloqué. »).
+6. Étant donné le bandeau de l'onglet Révisions (US-18), quand il montre le prochain cap, alors l'anneau porte l'icône de l'état visé : la coupe pour un cap à 80 % (« maîtrisé »), le cadenas ouvert pour un cap à 50 % (« débloque le suivant »), au lieu du drapeau.
 
 Les messages sont internes à l'application ; il n'y a pas de notification du téléphone.
+
+Remarque : maquette des changements d'état validée le 30 novembre 2026 (version 3, variante A, https://claude.ai/artifact/PEtWTSeVpZLLLBs7orWnwc, cas SA1 à SA3) ; la variante B (annonce à part en haut, avec l'étiquette d'état) est écartée : deux messages en même temps. Feu d'artifice, coupe et cadenas dans l'anneau : demandes de l'utilisateur. Hérite de la notification commune (`ecrans/notification.dart`), du feu d'artifice d'US-07 (`FeuArtifice`, à sortir de l'écran de vérification et à faire s'éteindre tout à fait) et du journal des changements d'état d'US-17 : la taille S est gardée. Prête.
