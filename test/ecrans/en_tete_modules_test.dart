@@ -7,6 +7,7 @@ import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
+import 'package:strata/theme/couleurs_strata.dart';
 import 'package:strata/theme/theme_strata.dart';
 
 import '../aides/cours_revisable.dart';
@@ -109,12 +110,15 @@ void main() {
     expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
   });
 
-  testWidgets('US-29 CA-5 : un module validé mais bloqué est en retrait, comme les séances passées du fil', (
-    tester,
-  ) async {
+  testWidgets('US-29 CA-5 : un module validé mais bloqué est en retrait, à 60 %, ses textes en marine', (tester) async {
     await afficher(tester);
     Finder retrait(String nom) => find.ancestor(of: find.text(nom), matching: find.byKey(const ValueKey('en-retrait')));
-    expect(tester.widget<Opacity>(retrait('Decision trees')).opacity, .75);
+    expect(tester.widget<Opacity>(retrait('Decision trees')).opacity, .6);
+    expect(
+      tester.widget<Text>(find.text('Decision trees')).style?.color,
+      CouleursStrata.marine,
+      reason: 'contraste à 60 %',
+    );
     for (final actif in ['Numpy', 'Preprocessing', 'Linear regressions', 'Pandas', 'Classes']) {
       expect(retrait(actif), findsNothing, reason: actif);
     }
@@ -156,5 +160,19 @@ void main() {
       isTrue,
       reason: 'le même que l’accueil',
     );
+  });
+
+  testWidgets('US-29 CA-6 : le logo de l’application en filigrane derrière la liste, fixe, sans appui ni lecture', (
+    tester,
+  ) async {
+    await afficher(tester);
+    final fond = find.byKey(const ValueKey('filigrane-fond'));
+    expect(fond, findsOneWidget);
+    expect(tester.widget<Opacity>(fond).opacity, lessThan(.1));
+    expect(find.ancestor(of: fond, matching: find.byType(IgnorePointer)), findsWidgets);
+    final avant = tester.getRect(fond);
+    await tester.drag(find.text('Numpy'), const Offset(0, -100));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(fond), avant, reason: 'fixe pendant le défilement');
   });
 }

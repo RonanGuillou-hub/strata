@@ -7,8 +7,7 @@ import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'carte_du_jour.dart' show dateCourte, dateLongue;
 
-/// Ce qui est en retrait, transparent : les séances passées, derrière la carte du jour, et les modules validés mais
-/// bloqués de la liste des modules (US-29 CA-5). Les séances passées sont transparentes, en retrait de la carte du jour (demandes de l'utilisateur du 30/11/2026).
+/// Les séances passées sont transparentes, en retrait de la carte du jour (demandes de l'utilisateur du 30/11/2026).
 /// À 75 %, le gris habituel tomberait sous le contraste de 4,5 exigé (ENF-05) : ces cartes prennent un gris plus
 /// foncé, qui garde 4,65 une fois la transparence appliquée sur le fond de l'onglet.
 const opaciteEnRetrait = .75;

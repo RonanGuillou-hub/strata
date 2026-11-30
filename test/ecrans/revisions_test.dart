@@ -13,6 +13,7 @@ import 'package:strata/ecrans/accueil.dart';
 import 'package:strata/ecrans/barre_seance.dart';
 import 'package:strata/ecrans/changements.dart';
 import 'package:strata/ecrans/fiche_module.dart';
+import 'package:strata/ecrans/menu_pilule.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
 import 'package:strata/ecrans/seance.dart';
@@ -97,34 +98,36 @@ void main() {
     expect(find.byType(EcranAccueil), findsOneWidget, reason: 'l’application ne se ferme pas');
   });
 
-  testWidgets('US-30 CA-4 : l’onglet Cours dit le total des modules et des cartes, et montre les trois tuiles', (
-    tester,
-  ) async {
-    final ml = (await depotCours.creer(nom: 'Machine learning')).id;
-    await creerModuleValide(base, ml, 'Preprocessing');
-    await creerModuleGenere(base, ml, 'Linear regressions');
-    await depotCours.creer(nom: 'Statistiques');
-    await lancer(tester);
-    await ongletCours(tester);
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('resume-cours'))).data,
-      matches(RegExp(r'^2 modules · \d+ cartes$')),
-    );
-    expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
-    expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
-    expect(find.bySemanticsLabel('1 module débloqué sur 2'), findsOneWidget);
-    expect(find.bySemanticsLabel('0 module maîtrisé'), findsOneWidget);
-    expect(find.byType(LigneCours), findsNWidgets(2));
-    // Le choix du bandeau réduit est le même réglage que l'onglet Révisions.
-    await tester.tap(find.byKey(const ValueKey('bandeau')));
-    await attendreBase(tester);
-    expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
-    await tester.tap(find.text('Révisions'));
-    await attendreBase(tester);
-    expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
-  });
+  testWidgets(
+    'US-30 CA-4 : l’onglet Cours dit le total des modules et des cartes, et montre les trois tuiles (CA-7 : le logo en fond)',
+    (tester) async {
+      final ml = (await depotCours.creer(nom: 'Machine learning')).id;
+      await creerModuleValide(base, ml, 'Preprocessing');
+      await creerModuleGenere(base, ml, 'Linear regressions');
+      await depotCours.creer(nom: 'Statistiques');
+      await lancer(tester);
+      await ongletCours(tester);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('resume-cours'))).data,
+        matches(RegExp(r'^2 modules · \d+ cartes$')),
+      );
+      expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
+      expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
+      expect(find.bySemanticsLabel('1 module débloqué sur 2'), findsOneWidget);
+      expect(find.bySemanticsLabel('0 module maîtrisé'), findsOneWidget);
+      expect(find.byType(LigneCours), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('filigrane-fond')), findsOneWidget, reason: 'le logo en fond de la liste');
+      // Le choix du bandeau réduit est le même réglage que l'onglet Révisions.
+      await tester.tap(find.byKey(const ValueKey('bandeau')));
+      await attendreBase(tester);
+      expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
+      await tester.tap(find.text('Révisions'));
+      await attendreBase(tester);
+      expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
+    },
+  );
 
-  testWidgets('US-11 CA-9 : l’onglet Cours liste les cours, leur étiquette ambre, et « Ajouter » en fin de liste', (
+  testWidgets('US-11 CA-9 : l’onglet Cours liste les cours, leur étiquette ambre (US-30 CA-6 : « + » flottant)', (
     tester,
   ) async {
     final ml = (await depotCours.creer(nom: 'Machine learning')).id;
@@ -141,18 +144,21 @@ void main() {
       isA<BoxDecoration>().having((d) => d.color, 'fond', CouleursStrata.ambre),
     );
     expect(tester.widget<Text>(find.text('3 à réviser aujourd’hui')).style?.color, CouleursStrata.marine);
-    expect(
-      tester.getTopLeft(bouton('Ajouter')).dy,
-      greaterThan(tester.getBottomLeft(find.text('Aucun module')).dy),
-      reason: 'en fin de liste',
-    );
+    // Le « + » flottant, en bas à droite, au-dessus du menu, comme sur la liste des modules (demande de
+    // l'utilisateur du 30/11, US-30 CA-6) ; plus de bouton « Ajouter » en fin de liste.
+    final plus = find.byTooltip('Ajouter un cours');
+    expect(plus, findsOneWidget);
+    expect(bouton('Ajouter'), findsNothing);
+    final menu = tester.getRect(find.byType(MenuPilule));
+    expect(tester.getRect(plus).bottom, lessThan(menu.top), reason: 'au-dessus du menu');
+    expect(tester.getRect(plus).right, greaterThan(tester.view.physicalSize.width / tester.view.devicePixelRatio - 32));
 
     await tester.tap(find.text('Machine learning'));
     await attendreBase(tester);
     expect(find.byType(EcranModulesDuCours), findsOneWidget);
     await tester.pageBack();
     await attendreBase(tester);
-    await tester.tap(bouton('Ajouter'));
+    await tester.tap(find.byTooltip('Ajouter un cours'));
     await tester.pumpAndSettle();
     expect(find.byType(EcranNouveauCours), findsOneWidget);
   });

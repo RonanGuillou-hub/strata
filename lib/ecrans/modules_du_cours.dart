@@ -11,9 +11,8 @@ import '../theme/theme_strata.dart';
 import '../donnees/depot_ressources.dart';
 import '../regles/generateur.dart';
 import 'bandeau.dart';
-import 'carte_du_jour.dart' show vertBarre;
+import 'carte_du_jour.dart' show FiligraneFond, vertBarre;
 import 'fiche_module.dart';
-import 'fil_seances.dart' show opaciteEnRetrait;
 import 'notification.dart';
 import 'selecteur_fichier.dart';
 
@@ -360,44 +359,49 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                   basculer: widget.basculerBandeau ?? () => setState(() => _reduit = !_reduit),
                 ),
                 Expanded(
-                  child: DragTarget<Module>(
-                    onWillAcceptWithDetails: (_) => true,
-                    onMove: (details) => _viser(details.offset.dy + _hauteur / 2),
-                    onLeave: (_) => setState(() => _cible = null),
-                    onAcceptWithDetails: (details) => _deposer(details.data),
-                    builder: (context, _, _) => ListView.builder(
-                      key: _cleListe,
-                      controller: _defilement,
-                      // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-                      itemCount: liste.length,
-                      itemBuilder: (context, i) {
-                        final module = liste[i];
-                        final cle = _cles.putIfAbsent(module.id, GlobalKey.new);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Opacity(
-                                opacity: _glisse?.id == module.id ? 0.4 : 1,
-                                child: LigneModule(
-                                  key: cle,
-                                  module: module,
-                                  ouvrir: () => widget.ouvrir(module),
-                                  poignee: (icone) => _poignee(module, cle, icone),
-                                  enGeneration: widget.enGeneration.contains(module.id),
-                                  causeEchec: widget.causesEchec[module.id],
-                                ),
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(child: FiligraneFond()),
+                      DragTarget<Module>(
+                        onWillAcceptWithDetails: (_) => true,
+                        onMove: (details) => _viser(details.offset.dy + _hauteur / 2),
+                        onLeave: (_) => setState(() => _cible = null),
+                        onAcceptWithDetails: (details) => _deposer(details.data),
+                        builder: (context, _, _) => ListView.builder(
+                          key: _cleListe,
+                          controller: _defilement,
+                          // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                          itemCount: liste.length,
+                          itemBuilder: (context, i) {
+                            final module = liste[i];
+                            final cle = _cles.putIfAbsent(module.id, GlobalKey.new);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Opacity(
+                                    opacity: _glisse?.id == module.id ? 0.4 : 1,
+                                    child: LigneModule(
+                                      key: cle,
+                                      module: module,
+                                      ouvrir: () => widget.ouvrir(module),
+                                      poignee: (icone) => _poignee(module, cle, icone),
+                                      enGeneration: widget.enGeneration.contains(module.id),
+                                      causeEchec: widget.causesEchec[module.id],
+                                    ),
+                                  ),
+                                  if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
+                                  if (_cible == liste.length && i == liste.length - 1)
+                                    const Positioned(bottom: -9, left: 0, right: 0, child: LigneDeDepot()),
+                                ],
                               ),
-                              if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
-                              if (_cible == liste.length && i == liste.length - 1)
-                                const Positioned(bottom: -9, left: 0, right: 0, child: LigneDeDepot()),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -602,6 +606,9 @@ class LigneCours extends StatelessWidget {
   }
 }
 
+/// Opacité d'un module validé mais bloqué (US-29 CA-5).
+const opaciteModuleBloque = .6;
+
 /// La ligne marine qui montre où tombera le module déplacé.
 class LigneDeDepot extends StatelessWidget {
   const LigneDeDepot({super.key});
@@ -683,14 +690,18 @@ class LigneModule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
-    final encre = enVol ? CouleursStrata.blanc : null;
-    // Validé mais bloqué : en retrait, comme les séances passées du fil (US-29 CA-5, demande de l'utilisateur du
-    // 30/11). Les textes y sont marine ou gris foncé : ils gardent leur contraste à 75 %.
+    // Validé mais bloqué : en retrait, à 60 % (US-29 CA-5 ; 75 % se voyait trop peu, essai du 30/11). Ses textes
+    // passent en marine, qui garde 4,85:1 à cette opacité (le gris foncé tomberait à 3,8:1, ENF-05).
     final enRetrait =
         !enVol &&
         module.etatPreparation == EtatPreparation.valide &&
         module.etatProgression == EtatProgression.bloque &&
         !module.sansCarte;
+    final encre = enVol
+        ? CouleursStrata.blanc
+        : enRetrait
+        ? CouleursStrata.marine
+        : null;
     final ligne = Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -819,7 +830,7 @@ class LigneModule extends StatelessWidget {
         ),
       ),
     );
-    return enRetrait ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteEnRetrait, child: ligne) : ligne;
+    return enRetrait ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: ligne) : ligne;
   }
 
   /// À droite d'un module validé : le cadenas s'il est bloqué, la coupe s'il est maîtrisé (avec des confettis) ou à

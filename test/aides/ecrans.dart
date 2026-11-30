@@ -24,12 +24,12 @@ Future<void> ongletCours(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Ouvre la fenêtre « Nouveau cours » depuis l'accueil : « Créer » sans cours (US-11 CA-12), sinon « Ajouter »
-/// en fin de l'onglet Cours (CA-9).
+/// Ouvre la fenêtre « Nouveau cours » depuis l'accueil : « Créer » sans cours (US-11 CA-12), sinon le « + »
+/// flottant de l'onglet Cours (US-30 CA-6).
 Future<void> ouvrirNouveauCours(WidgetTester tester) async {
   if (bouton('Créer').evaluate().isEmpty) {
     await ongletCours(tester);
-    await tester.tap(bouton('Ajouter'));
+    await tester.tap(find.byTooltip('Ajouter un cours'));
   } else {
     await tester.tap(bouton('Créer'));
   }

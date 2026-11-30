@@ -553,6 +553,33 @@ String _arretee(SeanceOuverte s) {
   return 'Arrêtée à ${heure.hour} h ${heure.minute.toString().padLeft(2, '0')} · $fait';
 }
 
+/// Le logo de l'application (la toque) en fond des listes (liste des modules, onglet Cours), en silhouette marine
+/// très légère, fixe pendant le défilement (demande de l'utilisateur du 30/11). Les lignes sont blanches et
+/// opaques : leurs textes gardent leur contraste. Décoratif : masqué au lecteur d'écran, ne capte aucun appui.
+class FiligraneFond extends StatelessWidget {
+  const FiligraneFond({super.key});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Align(
+        alignment: const Alignment(0, .45),
+        child: FractionallySizedBox(
+          widthFactor: .7,
+          child: Opacity(
+            key: const ValueKey('filigrane-fond'),
+            opacity: .06,
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
+              child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Le logo de l'application (la toque) en silhouette blanche translucide : sur le marine, ses strates marine
 /// disparaîtraient ; en blanc, il se lit sur les trois fonds de la carte (marine, bleu clair, vert). Décoratif :
 /// masqué au lecteur d'écran.

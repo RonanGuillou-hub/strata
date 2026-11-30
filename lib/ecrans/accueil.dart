@@ -396,12 +396,23 @@ class VueAccueil extends StatelessWidget {
                       Onglet.cours => _ListeCours(
                         cours: liste,
                         ouvrir: ouvrirCours,
-                        ajouter: ajouter,
                         bandeauReduit: bandeauReduit,
                         basculerBandeau: basculerBandeau ?? () {},
                       ),
                     },
             ),
+            // Onglet Cours : le « + » flottant, en bas à droite au-dessus du menu, comme sur la liste des modules
+            // (US-30 CA-6, demande de l'utilisateur du 30/11) ; icône seule, comme là-bas.
+            if (!vide && onglet == Onglet.cours)
+              Positioned(
+                right: 16,
+                bottom: basMenu + 64 + 12,
+                child: FloatingActionButton(
+                  onPressed: ajouter,
+                  tooltip: 'Ajouter un cours',
+                  child: const Icon(Icons.add),
+                ),
+              ),
             // Sans cours, le menu n'aurait rien à proposer et cacherait « Créer », sous le logo centré (T-10 CA-6).
             if (!vide)
               Positioned(
@@ -526,19 +537,12 @@ class _EtatRevisions extends State<_Revisions> {
 
 /// Onglet Cours (US-30, maquette de l'onglet Cours, variante A ; avant : cas C1, US-11 CA-9) : le bandeau à trois
 /// tuiles des autres écrans, pour tous les cours (CA-4), puis chaque cours sous la forme d'une ligne de module
-/// (CA-1 à CA-3) ; « Ajouter », en fin de liste, remplace le « + » flottant. Le bandeau se réduit d'un appui (même
+/// (CA-1 à CA-3) ; le « + » flottant, au-dessus du menu, ajoute un cours (CA-6). Le bandeau se réduit d'un appui (même
 /// réglage que l'onglet Révisions) ou quand on fait remonter la liste.
 class _ListeCours extends StatefulWidget {
-  const _ListeCours({
-    required this.cours,
-    required this.ajouter,
-    required this.bandeauReduit,
-    required this.basculerBandeau,
-    this.ouvrir,
-  });
+  const _ListeCours({required this.cours, required this.bandeauReduit, required this.basculerBandeau, this.ouvrir});
 
   final List<CoursDuJour> cours;
-  final VoidCallback ajouter;
   final bool bandeauReduit;
   final VoidCallback basculerBandeau;
   final void Function(Cours)? ouvrir;
@@ -569,32 +573,30 @@ class _EtatListeCours extends State<_ListeCours> {
           basculer: w.basculerBandeau,
         ),
         Expanded(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _defiler,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 112),
-              children: [
-                for (final c in w.cours)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: LigneCours(
-                      key: ValueKey('cours-${c.cours.id}'),
-                      nom: c.cours.nom,
-                      modules: c.modules,
-                      cartesDuJour: c.serie.taille,
-                      ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
-                    ),
-                  ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    onPressed: w.ajouter,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Ajouter'),
-                  ),
+          child: Stack(
+            children: [
+              const Positioned.fill(child: FiligraneFond()),
+              NotificationListener<ScrollNotification>(
+                onNotification: _defiler,
+                child: ListView(
+                  // Marge du bas : la dernière ligne se dégage du menu et du « + » flottant.
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 184),
+                  children: [
+                    for (final c in w.cours)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: LigneCours(
+                          key: ValueKey('cours-${c.cours.id}'),
+                          nom: c.cours.nom,
+                          modules: c.modules,
+                          cartesDuJour: c.serie.taille,
+                          ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],
