@@ -69,6 +69,11 @@ void main() {
     expect(find.descendant(of: tuile(0), matching: find.text('17')), findsOneWidget);
     expect(find.descendant(of: tuile(1), matching: find.text('3/6')), findsOneWidget);
     expect(find.descendant(of: tuile(1), matching: find.text('modules débloqués')), findsOneWidget);
+    expect(
+      find.descendant(of: tuile(1), matching: find.byIcon(Icons.lock_open)),
+      findsOneWidget,
+      reason: 'cadenas ouvert',
+    );
     expect(find.descendant(of: tuile(2), matching: find.text('1')), findsOneWidget);
     expect(find.descendant(of: tuile(2), matching: find.text('module maîtrisé')), findsOneWidget);
     expect(find.bySemanticsLabel('17 cartes à réviser aujourd’hui'), findsOneWidget);

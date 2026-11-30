@@ -97,6 +97,33 @@ void main() {
     expect(find.byType(EcranAccueil), findsOneWidget, reason: 'l’application ne se ferme pas');
   });
 
+  testWidgets('US-30 CA-4 : l’onglet Cours dit le total des modules et des cartes, et montre les trois tuiles', (
+    tester,
+  ) async {
+    final ml = (await depotCours.creer(nom: 'Machine learning')).id;
+    await creerModuleValide(base, ml, 'Preprocessing');
+    await creerModuleGenere(base, ml, 'Linear regressions');
+    await depotCours.creer(nom: 'Statistiques');
+    await lancer(tester);
+    await ongletCours(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('resume-cours'))).data,
+      matches(RegExp(r'^2 modules · \d+ cartes$')),
+    );
+    expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
+    expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 module débloqué sur 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('0 module maîtrisé'), findsOneWidget);
+    expect(find.byType(LigneCours), findsNWidgets(2));
+    // Le choix du bandeau réduit est le même réglage que l'onglet Révisions.
+    await tester.tap(find.byKey(const ValueKey('bandeau')));
+    await attendreBase(tester);
+    expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
+    await tester.tap(find.text('Révisions'));
+    await attendreBase(tester);
+    expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
+  });
+
   testWidgets('US-11 CA-9 : l’onglet Cours liste les cours, leur étiquette ambre, et « Ajouter » en fin de liste', (
     tester,
   ) async {
@@ -107,7 +134,6 @@ void main() {
     await lancer(tester);
     await ongletCours(tester);
     expect(find.text('Machine learning'), findsOneWidget);
-    expect(find.text('2 modules · 1 validé · 1 en vérification'), findsOneWidget);
     expect(find.text('Aucun module'), findsOneWidget);
     final etiquette = find.ancestor(of: find.text('3 à réviser aujourd’hui'), matching: find.byType(Container)).first;
     expect(

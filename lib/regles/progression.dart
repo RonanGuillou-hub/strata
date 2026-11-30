@@ -35,6 +35,21 @@ class Retention {
     return Retention(total: total, retenu: retenu, vu: vu, cartes: nombre, vues: vues, retenues: retenues);
   }
 
+  /// La rétention d'un cours : celles de ses modules validés additionnées, pondérées comme pour un module (US-30
+  /// CA-2, RG-35).
+  factory Retention.somme(Iterable<Retention> modules) {
+    var total = 0, retenu = 0, vu = 0, cartes = 0, vues = 0, retenues = 0;
+    for (final r in modules) {
+      total += r.total;
+      retenu += r.retenu;
+      vu += r.vu;
+      cartes += r.cartes;
+      vues += r.vues;
+      retenues += r.retenues;
+    }
+    return Retention(total: total, retenu: retenu, vu: vu, cartes: cartes, vues: vues, retenues: retenues);
+  }
+
   /// Poids de toutes les cartes, et poids des cartes retenues durablement.
   final int total;
   final int retenu;

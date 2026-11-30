@@ -45,20 +45,6 @@ class CoursDuJour {
 
   /// La séance d'aujourd'hui sur ce cours, en pause ou terminée (US-15) ; null s'il n'y en a pas encore.
   final SeanceOuverte? seance;
-
-  /// « 8 modules · 3 validés · 1 en vérification », « 1 module en préparation » (onglet Cours, cas C1).
-  String get resume {
-    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
-    if (modules.isEmpty) return 'Aucun module';
-    final valides = modules.where((m) => m.etatPreparation == EtatPreparation.valide).length;
-    final generes = modules.where((m) => m.etatPreparation == EtatPreparation.genere).length;
-    if (valides == 0 && generes == 0) return '${n(modules.length, 'module')} en préparation';
-    return [
-      n(modules.length, 'module'),
-      if (valides > 0) n(valides, 'validé'),
-      if (generes > 0) '$generes en vérification',
-    ].join(' · ');
-  }
 }
 
 /// Ce que dit la carte du jour, tous cours confondus (US-11) : un bloc par cours à réviser ou à reprendre (CA-10,
@@ -357,9 +343,22 @@ class VueAccueil extends StatelessWidget {
         extendBodyBehindAppBar: vide,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: Text(
-            onglet.libelle,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                onglet.libelle,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
+              ),
+              // L'onglet Cours dit le total des modules et des cartes (US-30 CA-4).
+              if (onglet == Onglet.cours && !vide)
+                Text(
+                  resumeModulesCartes([for (final c in liste) ...c.modules]),
+                  key: const ValueKey('resume-cours'),
+                  style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
+                ),
+            ],
           ),
           actions: [
             IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),
@@ -394,7 +393,13 @@ class VueAccueil extends StatelessWidget {
                         chargerSuite: chargerSuite,
                         dureeParCarte: dureeParCarte,
                       ),
-                      Onglet.cours => _ListeCours(cours: liste, ouvrir: ouvrirCours, ajouter: ajouter),
+                      Onglet.cours => _ListeCours(
+                        cours: liste,
+                        ouvrir: ouvrirCours,
+                        ajouter: ajouter,
+                        bandeauReduit: bandeauReduit,
+                        basculerBandeau: basculerBandeau ?? () {},
+                      ),
                     },
             ),
             // Sans cours, le menu n'aurait rien à proposer et cacherait « Créer », sous le logo centré (T-10 CA-6).
@@ -519,67 +524,80 @@ class _EtatRevisions extends State<_Revisions> {
   }
 }
 
-/// Onglet Cours (cas C1, US-11 CA-9) : les cours, leur résumé et leur étiquette « N à réviser aujourd'hui » ;
-/// « Ajouter », en fin de liste, remplace le « + » flottant.
-class _ListeCours extends StatelessWidget {
-  const _ListeCours({required this.cours, required this.ajouter, this.ouvrir});
+/// Onglet Cours (US-30, maquette de l'onglet Cours, variante A ; avant : cas C1, US-11 CA-9) : le bandeau à trois
+/// tuiles des autres écrans, pour tous les cours (CA-4), puis chaque cours sous la forme d'une ligne de module
+/// (CA-1 à CA-3) ; « Ajouter », en fin de liste, remplace le « + » flottant. Le bandeau se réduit d'un appui (même
+/// réglage que l'onglet Révisions) ou quand on fait remonter la liste.
+class _ListeCours extends StatefulWidget {
+  const _ListeCours({
+    required this.cours,
+    required this.ajouter,
+    required this.bandeauReduit,
+    required this.basculerBandeau,
+    this.ouvrir,
+  });
 
   final List<CoursDuJour> cours;
   final VoidCallback ajouter;
+  final bool bandeauReduit;
+  final VoidCallback basculerBandeau;
   final void Function(Cours)? ouvrir;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
-    children: [
-      for (final c in cours)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: _CarteCours(cours: c, ouvrir: ouvrir == null ? null : () => ouvrir!(c.cours)),
-        ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: FilledButton.icon(onPressed: ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter')),
-      ),
-    ],
-  );
+  State<_ListeCours> createState() => _EtatListeCours();
 }
 
-class _CarteCours extends StatelessWidget {
-  const _CarteCours({required this.cours, this.ouvrir});
-  final CoursDuJour cours;
-  final VoidCallback? ouvrir;
+class _EtatListeCours extends State<_ListeCours> {
+  var _remonte = false;
+
+  bool _defiler(ScrollNotification n) {
+    final remonte = n.metrics.pixels > 24;
+    if (remonte != _remonte) setState(() => _remonte = remonte);
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final aReviser = cours.serie.taille;
-    return Material(
-      color: CouleursStrata.blanc,
-      elevation: 1,
-      shadowColor: CouleursStrata.marine.withValues(alpha: .25),
-      borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: ouvrir,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                cours.cours.nom,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
-              ),
-              const SizedBox(height: 2),
-              Text(cours.resume, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
-              if (aReviser > 0) ...[
-                const SizedBox(height: 6),
-                EtiquetteAFaire(texte: '$aReviser à réviser aujourd’hui', icone: Icons.today),
+    final w = widget;
+    return Column(
+      children: [
+        Bandeau(
+          tuiles: tuilesModules([
+            for (final c in w.cours) ...c.modules,
+          ], cartesDuJour: w.cours.fold<int>(0, (n, c) => n + c.serie.taille)),
+          reduit: w.bandeauReduit || _remonte,
+          basculer: w.basculerBandeau,
+        ),
+        Expanded(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _defiler,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 112),
+              children: [
+                for (final c in w.cours)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: LigneCours(
+                      key: ValueKey('cours-${c.cours.id}'),
+                      nom: c.cours.nom,
+                      modules: c.modules,
+                      cartesDuJour: c.serie.taille,
+                      ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    onPressed: w.ajouter,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Ajouter'),
+                  ),
+                ),
               ],
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

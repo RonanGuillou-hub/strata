@@ -105,4 +105,20 @@ void main() {
     expect(r.debloqueLeSuivant, isFalse);
     expect(etatApres(EtatProgression.debloque, r), EtatProgression.debloque);
   });
+
+  test('US-30 CA-2 : la rétention d’un cours additionne celles de ses modules, pondérées', () {
+    final a = Retention.de([
+      CarteSuivie(poids: 2, memoire: vue(30)),
+      CarteSuivie(poids: 1, memoire: vue(3)),
+    ]); // total 3, retenu 2, vu 3
+    final b = Retention.de([
+      const CarteSuivie(poids: 1, memoire: MemoireCarte.nouvelle),
+      CarteSuivie(poids: 2, memoire: vue(3)),
+    ]); // total 3, retenu 0, vu 2
+    final cours = Retention.somme([a, b]);
+    expect([cours.total, cours.retenu, cours.vu, cours.cartes, cours.vues, cours.retenues], [6, 2, 5, 4, 3, 1]);
+    expect(cours.pourcentage, 33);
+    expect(cours.pourcentageVues, 83);
+    expect(Retention.somme(const []).mesurable, isFalse);
+  });
 }

@@ -242,52 +242,6 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
     super.dispose();
   }
 
-  /// « 6 modules · 124 cartes » : les cartes de tous les modules, à vérifier ou acceptées (US-29 CA-1).
-  String _resume(List<Module> liste) {
-    final cartes = liste.fold(0, (n, m) => n + m.nbCartes);
-    String n(int nb, String mot) => '$nb ${nb > 1 ? '${mot}s' : mot}';
-    return '${n(liste.length, 'module')} · ${n(cartes, 'carte')}';
-  }
-
-  /// Les trois tuiles de l'en-tête, les mêmes que sur l'accueil (US-29 CA-2, maquette des cartes vues, cas E-A) :
-  /// les cartes à réviser aujourd'hui, les modules débloqués sur le total (un module maîtrisé ou à consolider
-  /// compte comme débloqué), les modules maîtrisés.
-  List<TuileBandeau> _tuiles(List<Module> liste) {
-    final cartes = liste.fold(0, (n, m) => n + m.cartesDuJour);
-    final debloques = liste
-        .where(
-          (m) =>
-              m.etatPreparation == EtatPreparation.valide &&
-              !m.sansCarte &&
-              m.etatProgression != EtatProgression.bloque,
-        )
-        .length;
-    final maitrises = liste.where((m) => m.etatProgression == EtatProgression.maitrise).length;
-    final libelleCartes = cartes > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui';
-    final libelleDebloques = debloques > 1 ? 'modules débloqués' : 'module débloqué';
-    final libelleMaitrises = maitrises > 1 ? 'modules maîtrisés' : 'module maîtrisé';
-    return [
-      TuileBandeau(
-        icone: pastille(CouleursStrata.ambre, Icons.style),
-        chiffre: '$cartes',
-        libelle: libelleCartes,
-        phrase: '$cartes $libelleCartes',
-      ),
-      TuileBandeau(
-        icone: pastille(vertBarre, Icons.view_module),
-        chiffre: '$debloques/${liste.length}',
-        libelle: libelleDebloques,
-        phrase: '$debloques $libelleDebloques sur ${liste.length}',
-      ),
-      TuileBandeau(
-        icone: pastille(vertBarre, Icons.emoji_events),
-        chiffre: '$maitrises',
-        libelle: libelleMaitrises,
-        phrase: '$maitrises $libelleMaitrises',
-      ),
-    ];
-  }
-
   void _commencer(Module module) => setState(() {
     _glisse = module;
     _cible = null;
@@ -389,7 +343,7 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
             Text(widget.titre),
             if (liste != null)
               Text(
-                _resume(liste),
+                resumeModulesCartes(liste),
                 key: const ValueKey('resume-cours'),
                 style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
               ),
@@ -401,7 +355,7 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
           : Column(
               children: [
                 Bandeau(
-                  tuiles: _tuiles(liste),
+                  tuiles: tuilesModules(liste),
                   reduit: (widget.basculerBandeau == null ? _reduit : widget.bandeauReduit) || _remonte,
                   basculer: widget.basculerBandeau ?? () => setState(() => _reduit = !_reduit),
                 ),
@@ -452,6 +406,197 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
         onPressed: widget.ajouter,
         tooltip: 'Ajouter un module',
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+/// « 6 modules · 124 cartes » : les cartes de tous les modules, à vérifier ou acceptées (US-29 CA-1).
+String resumeModulesCartes(Iterable<Module> liste) {
+  final cartes = liste.fold<int>(0, (n, m) => n + m.nbCartes);
+  String n(int nb, String mot) => '$nb ${nb > 1 ? '${mot}s' : mot}';
+  return '${n(liste.length, 'module')} · ${n(cartes, 'carte')}';
+}
+
+/// Les trois tuiles de l'en-tête, les mêmes que sur l'accueil (US-29 CA-2, maquette des cartes vues, cas E-A) ; elles
+/// servent aussi à l'onglet Cours, pour tous les cours, avec [cartesDuJour] (US-30 CA-4) :
+/// les cartes à réviser aujourd'hui, les modules débloqués sur le total (un module maîtrisé ou à consolider
+/// compte comme débloqué, cadenas ouvert), les modules maîtrisés.
+List<TuileBandeau> tuilesModules(Iterable<Module> liste, {int? cartesDuJour}) {
+  final cartes = cartesDuJour ?? liste.fold<int>(0, (n, m) => n + m.cartesDuJour);
+  final debloques = liste
+      .where(
+        (m) =>
+            m.etatPreparation == EtatPreparation.valide && !m.sansCarte && m.etatProgression != EtatProgression.bloque,
+      )
+      .length;
+  final maitrises = liste.where((m) => m.etatProgression == EtatProgression.maitrise).length;
+  final libelleCartes = cartes > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui';
+  final libelleDebloques = debloques > 1 ? 'modules débloqués' : 'module débloqué';
+  final libelleMaitrises = maitrises > 1 ? 'modules maîtrisés' : 'module maîtrisé';
+  return [
+    TuileBandeau(
+      icone: pastille(CouleursStrata.ambre, Icons.style),
+      chiffre: '$cartes',
+      libelle: libelleCartes,
+      phrase: '$cartes $libelleCartes',
+    ),
+    TuileBandeau(
+      icone: pastille(vertBarre, Icons.lock_open),
+      chiffre: '$debloques/${liste.length}',
+      libelle: libelleDebloques,
+      phrase: '$debloques $libelleDebloques sur ${liste.length}',
+    ),
+    TuileBandeau(
+      icone: pastille(vertBarre, Icons.emoji_events),
+      chiffre: '$maitrises',
+      libelle: libelleMaitrises,
+      phrase: '$maitrises $libelleMaitrises',
+    ),
+  ];
+}
+
+/// Un cours de l'onglet Cours, sous la forme d'une ligne de module (US-30 CA-1 à CA-3, maquette de l'onglet Cours,
+/// variante A) : bande verte dès qu'un module est validé, grise sinon ; nom en gras ; compteurs à icônes (modules,
+/// cartes) ; ce qu'il reste à faire ; la coupe quand tous ses modules validés sont maîtrisés ; en bas, la jauge du
+/// cours en deux verts. Le lecteur d'écran la dit en une phrase (CA-5).
+class LigneCours extends StatelessWidget {
+  const LigneCours({
+    super.key,
+    required this.nom,
+    required this.modules,
+    required this.cartesDuJour,
+    required this.ouvrir,
+  });
+  final String nom;
+  final List<Module> modules;
+  final int cartesDuJour;
+  final VoidCallback? ouvrir;
+
+  @override
+  Widget build(BuildContext context) {
+    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
+    final valides = [
+      for (final m in modules)
+        if (m.etatPreparation == EtatPreparation.valide && !m.sansCarte) m,
+    ];
+    final retention = Retention.somme([for (final m in valides) m.retention]);
+    final cartes = modules.fold<int>(0, (s, m) => s + m.nbCartes);
+    final maitrise = valides.isNotEmpty && valides.every((m) => m.etatProgression == EtatProgression.maitrise);
+    final (Widget info, String reste) = switch (modules) {
+      [] => (const _TexteGris('Aucun module'), 'aucun module'),
+      _ when cartesDuJour > 0 => (
+        _Etiquette(
+          texte: '$cartesDuJour à réviser aujourd’hui',
+          fond: CouleursStrata.ambre,
+          encre: CouleursStrata.marine,
+        ),
+        '$cartesDuJour à réviser aujourd’hui',
+      ),
+      _ when retention.mesurable => (const _TexteGris('À jour'), 'à jour'),
+      _ => (const _TexteGris('En préparation'), 'en préparation'),
+    };
+    final phrase = [
+      nom,
+      n(modules.length, 'module'),
+      if (cartes > 0) n(cartes, 'carte'),
+      reste,
+      if (maitrise) 'maîtrisé',
+      if (retention.mesurable) 'rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %',
+    ].join(', ');
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w700, height: 1, color: CouleursStrata.texte);
+    Widget compteur(String cle, IconData icone, int nombre) => Row(
+      key: ValueKey(cle),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icone, size: 18, color: CouleursStrata.marine),
+        const SizedBox(width: 4),
+        Text('$nombre', style: style),
+      ],
+    );
+    return Semantics(
+      container: true,
+      button: ouvrir != null,
+      label: phrase,
+      excludeSemantics: true,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: ouvrir,
+          child: Stack(
+            children: [
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      key: const ValueKey('bande'),
+                      width: 8,
+                      color: valides.isNotEmpty ? CouleursStrata.vertVif : CouleursStrata.grisMoyen,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              nom,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: CouleursStrata.texte,
+                                fontSize: 19,
+                                height: 1.25,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                compteur('modules', Icons.view_module_outlined, modules.length),
+                                if (cartes > 0) ...[
+                                  const SizedBox(width: 12),
+                                  compteur('cartes', Icons.style_outlined, cartes),
+                                ],
+                                const SizedBox(width: 12),
+                                Flexible(child: info),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (maitrise)
+                      const SizedBox(
+                        width: 44,
+                        child: Center(
+                          child: Icon(
+                            Icons.emoji_events_outlined,
+                            key: ValueKey('etat'),
+                            size: 28,
+                            color: CouleursStrata.marine,
+                          ),
+                        ),
+                      ),
+                    SizedBox(width: maitrise ? 6 : 12),
+                  ],
+                ),
+              ),
+              if (retention.mesurable)
+                Positioned(
+                  left: 8,
+                  right: 0,
+                  bottom: 0,
+                  child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
