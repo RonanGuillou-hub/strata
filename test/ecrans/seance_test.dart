@@ -1,5 +1,7 @@
 // US-12 : répondre à un QCM dans l'écran de séance (maquette de la séance, validée le 29/11/2026). Le module
 // d'essai a un QCM (palier intermédiaire), puis deux questions ouvertes. Heure fixe : 29 novembre 2026, 8 h.
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -33,7 +35,7 @@ void main() {
   });
   tearDown(() => base.close());
 
-  Future<void> lancer(WidgetTester tester) async {
+  Future<void> lancer(WidgetTester tester, {Random? hasard}) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -53,7 +55,7 @@ void main() {
     );
     navigateur.currentState!.push(
       MaterialPageRoute<void>(
-        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!),
+        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, hasard: hasard),
       ),
     );
     await attendreBase(tester);
@@ -92,6 +94,38 @@ void main() {
     expect(bouton('Suivante'), findsNothing);
     expect(find.text('EN SAVOIR PLUS'), findsNothing, reason: 'US-23 CA-3');
     expect(find.text('Section d’origine'), findsNothing, reason: 'US-14 CA-2');
+  });
+
+  group('US-12 CA-10 : les propositions sont mélangées à chaque affichage', () {
+    const stockees = ['Après l’imputation', 'Avant toute transformation', 'Après la standardisation', 'Jamais'];
+    List<String> affichees(WidgetTester tester) => [
+      for (final p in tester.widgetList<PropositionQcm>(find.byType(PropositionQcm))) p.texte,
+    ];
+
+    testWidgets('US-12 CA-10 : l’ordre affiché est celui du hasard, pas celui de l’IA', (tester) async {
+      await lancer(tester, hasard: Random(7));
+      expect(affichees(tester), [...stockees]..shuffle(Random(7)));
+      expect(affichees(tester).toSet(), stockees.toSet());
+    });
+
+    test('US-12 CA-10 : la bonne réponse occupe chacune des quatre places, sans changer la carte', () {
+      const carte = CarteDeSeance(id: 1, question: 'Q', qcm: true, reponse: 'B', propositions: ['B', 'A', 'C', 'D']);
+      final hasard = Random(3);
+      final places = <int>{};
+      for (var i = 0; i < 40; i++) {
+        final melangee = carte.melangee(hasard);
+        expect(melangee.reponse, 'B');
+        expect(melangee.propositions.toSet(), {'A', 'B', 'C', 'D'});
+        places.add(melangee.propositions.indexOf('B'));
+      }
+      expect(places, {0, 1, 2, 3});
+      expect(carte.propositions, ['B', 'A', 'C', 'D'], reason: 'la carte d’origine ne bouge pas');
+    });
+
+    test('US-12 CA-10 : une question ouverte reste telle quelle', () {
+      const ouverte = CarteDeSeance(id: 2, question: 'Q', qcm: false, reponse: 'R');
+      expect(identical(ouverte.melangee(Random(1)), ouverte), isTrue);
+    });
   });
 
   testWidgets('US-12 CA-6 : la carte a la forme de la vérification : étiquettes, question, propositions à cocher', (

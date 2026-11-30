@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,7 @@ import 'notification.dart';
 /// US-12 : répondre à un QCM. US-13 : la question ouverte, floutée jusqu'à « Révéler », puis notée de ★ à ★★★★.
 /// US-15 : la feuille « Faire une pause ? », la reprise de la même séance et sa fin, à la dernière carte notée. La série est composée au lancement et ne change plus (RG-26).
 class EcranSeance extends StatefulWidget {
-  const EcranSeance({super.key, required this.cours, required this.depot, required this.seance});
+  const EcranSeance({super.key, required this.cours, required this.depot, required this.seance, this.hasard});
 
   final Cours cours;
   final DepotSeances depot;
@@ -24,6 +25,9 @@ class EcranSeance extends StatefulWidget {
   /// La séance du jour, créée à l'appui sur « Réviser », ou reprise après une pause (US-15 CA-6) : sa série,
   /// enregistrée au lancement, et les cartes déjà notées.
   final SeanceOuverte seance;
+
+  /// Le hasard qui mélange les propositions des QCM à chaque affichage (US-12 CA-10) ; les tests le fixent.
+  final Random? hasard;
 
   @override
   State<EcranSeance> createState() => _EtatSeance();
@@ -53,7 +57,8 @@ class _EtatSeance extends State<EcranSeance> {
     _debutCarte = widget.depot.maintenant;
     _index = widget.seance.resultats.length;
     widget.depot.cartes(widget.seance.serie).then((cartes) {
-      if (mounted) setState(() => _cartes = cartes);
+      final hasard = widget.hasard ?? Random();
+      if (mounted) setState(() => _cartes = [for (final c in cartes) c.melangee(hasard)]);
     });
   }
 

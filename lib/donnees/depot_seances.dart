@@ -2,6 +2,7 @@
 // la séance elle-même et l'enregistrement des réponses : QCM (US-12, EF-15) et question ouverte (US-13, EF-16).
 // La séance du jour enregistre sa série au lancement : la pause, la reprise et la fin de séance (US-15).
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:sqflite/sqflite.dart';
 
@@ -49,6 +50,23 @@ class CarteDeSeance {
   final String palier;
   final String eclaircissement;
   final SectionOrigine? section;
+
+  /// La même carte, ses propositions dans un ordre tiré au [hasard] (US-12 CA-10) : l'IA met presque toujours la
+  /// bonne réponse en premier (17 fois sur 17 aux essais de T-09), et un ordre fixe s'apprendrait à la place de la
+  /// réponse. Une question ouverte reste telle quelle.
+  CarteDeSeance melangee(Random hasard) => !qcm
+      ? this
+      : CarteDeSeance(
+          id: id,
+          question: question,
+          qcm: qcm,
+          module: module,
+          reponse: reponse,
+          propositions: [...propositions]..shuffle(hasard),
+          palier: palier,
+          eclaircissement: eclaircissement,
+          section: section,
+        );
 }
 
 /// La séance du jour d'un cours, en cours ou terminée (US-15) : sa série, enregistrée au lancement, et ce qui en a
