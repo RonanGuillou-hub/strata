@@ -112,12 +112,13 @@ En tant qu'apprenant, je veux voir le bilan de ma séance, afin de mesurer ce qu
 
 **Critères d'acceptation**
 1. Étant donné une séance terminée, quand la carte du jour s'affiche, alors elle indique les cartes révisées, justes et fausses, et la durée (déjà fait par US-15 CA-9).
-2. Étant donné un module débloqué, devenu maîtrisé ou passé « à consolider » pendant la séance, quand la carte du jour terminée s'affiche, alors elle mentionne chaque changement sur une ligne (par exemple « Module 2 débloqué »), lu dans le journal des changements d'état de la séance.
-3. Étant donné une séance sans changement d'état, quand la carte du jour terminée s'affiche, alors elle n'a pas de ligne de changement.
+2. Étant donné un module débloqué, devenu maîtrisé ou passé « à consolider » pendant la séance, quand la carte du jour terminée s'affiche, alors, sous la légende et un filet, elle mentionne chaque changement sur une ligne, dans l'ordre d'arrivée : un rond avec l'icône de l'état (cadenas ouvert, coupe), le nom du module en gras et l'état en mots (« Logistic regression débloqué »), la même phrase que le message de la séance (US-20) ; pour « à consolider », le rond est ambre plein, icône marine. Les changements sont lus dans le journal des changements d'état de la séance.
+3. Étant donné une séance sans changement d'état, quand la carte du jour terminée s'affiche, alors elle n'a ni filet ni ligne de changement.
+4. Étant donné un module qui change plusieurs fois d'état pendant la séance, quand la carte du jour terminée s'affiche, alors seul son état de fin de séance compte, comparé à celui du début : un module qui perd puis retrouve « maîtrisé » n'a pas de ligne.
 
 Une carte « juste » est une carte notée autre chose que « à revoir » (★★ « difficile » compris) ; sinon elle est « fausse ». (Vocabulaire aligné le 27 novembre 2026 sur la maquette de l'accueil, qui remplace « réussie » et « ratée ».)
 
-Remarque : décision de l'utilisateur au lancement du sprint 4 (29 novembre 2026) : pas d'écran de fin de séance à part ; le bilan est la carte du jour terminée (US-15 CA-9), complétée des changements d'état. Hérite d'US-15 le score, la barre et la durée, et d'US-17 le journal des changements d'état. L'écran 6 sera retiré du cahier des charges à la revue du sprint 4. Pas encore « prête » : la ligne des changements est à maquetter (carte du jour terminée, A6).
+Remarque : décision de l'utilisateur au lancement du sprint 4 (29 novembre 2026) : pas d'écran de fin de séance à part ; le bilan est la carte du jour terminée (US-15 CA-9), complétée des changements d'état. Hérite d'US-15 le score, la barre et la durée, et d'US-17 le journal des changements d'état. L'écran 6 sera retiré du cahier des charges à la revue du sprint 4. Maquette des changements d'état validée le 30 novembre 2026 (version 3, variante A, https://claude.ai/artifact/PEtWTSeVpZLLLBs7orWnwc, cas J0, JA1 et JA2) : CA-2 précisé, CA-3 et CA-4 (état final seul) ; prête. Sur le bandeau, l'anneau du prochain cap prend la coupe ou le cadenas (US-20 CA-6).
 
 ---
 
