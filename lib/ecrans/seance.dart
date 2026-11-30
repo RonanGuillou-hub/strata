@@ -589,7 +589,7 @@ class _Bandeau extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 7),
-              BarreSeance(resultats: resultats, total: total, enCours: numero - 1),
+              BarreSeance(resultats: resultats, total: total),
             ],
           ),
         ),

@@ -11,7 +11,6 @@ import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/ecrans/accueil.dart';
 import 'package:strata/ecrans/barre_seance.dart';
-import 'package:strata/ecrans/carte_du_jour.dart' show vertBarre;
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
@@ -318,10 +317,9 @@ void main() {
       expect(degrade.colors.first, const Color(0xFF1C7D33));
       expect(dansCarte(find.text('Séance terminée')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('2 justes sur 3')), findsOneWidget);
-      final segments = [
-        for (var i = 0; i < 3; i++) tester.widget<ColoredBox>(find.byKey(ValueKey('segment-$i'))).color,
-      ];
-      expect(segments, [CouleursStrata.ambre, vertBarre, vertBarre], reason: 'la barre de la séance, dans l’ordre');
+      double largeur(String bloc) => tester.getSize(dansCarte(find.byKey(ValueKey('barre-$bloc')))).width;
+      expect(largeur('justes') / largeur('fausses'), moreOrLessEquals(2, epsilon: .1), reason: 'la répartition');
+      expect(dansCarte(find.byKey(const ValueKey('barre-reste'))), findsNothing);
       expect(dansCarte(find.byType(BarreSeance)), findsOneWidget);
       expect(dansCarte(find.text('2 justes')), findsOneWidget);
       expect(dansCarte(find.text('1 fausse, à revoir bientôt')), findsOneWidget);
@@ -396,11 +394,13 @@ void main() {
       final s = seancePassee(0);
       expect(find.descendant(of: s, matching: find.text('Machine learning')), findsOneWidget);
       expect(find.descendant(of: s, matching: find.text('2/3  justes', findRichText: true)), findsOneWidget);
-      final segments = [
-        for (var i = 0; i < 3; i++)
-          tester.widget<ColoredBox>(find.descendant(of: s, matching: find.byKey(ValueKey('segment-$i')))).color,
-      ];
-      expect(segments, [vertBarre, CouleursStrata.ambre, vertBarre]);
+      double largeur(String bloc) =>
+          tester.getSize(find.descendant(of: s, matching: find.byKey(ValueKey('barre-$bloc')))).width;
+      expect(largeur('justes') / largeur('fausses'), moreOrLessEquals(2, epsilon: .1), reason: 'la répartition');
+      final retrait = find.descendant(of: s, matching: find.byKey(const ValueKey('seance-en-retrait')));
+      expect(tester.widget<Opacity>(retrait).opacity, .75, reason: 'en retrait de la carte du jour');
+      final marqueur = find.descendant(of: s, matching: find.byKey(const ValueKey('marqueur-moitie')));
+      expect((tester.widget<Container>(marqueur).decoration! as BoxDecoration).color, CouleursStrata.marine);
     });
 
     testWidgets('US-26 CA-2 : l’onglet s’ouvre sur la carte du jour ; on remonte pour charger les plus anciennes', (

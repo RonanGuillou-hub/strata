@@ -6,7 +6,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_seances.dart';
-import 'package:strata/ecrans/carte_du_jour.dart' show vertBarre;
 import 'package:strata/ecrans/composants_carte.dart';
 import 'package:strata/ecrans/seance.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
@@ -139,7 +138,7 @@ void main() {
       find.descendant(of: proposition(bonne), matching: find.text('Bonne réponse · votre réponse')),
       findsOneWidget,
     );
-    expect(find.text('Juste : elle reviendra demain.'), findsOneWidget);
+    expect(find.text('Juste : elle reviendra dans 3 jours.'), findsOneWidget);
     expect(tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, CouleursStrata.vertVif);
     expect(bouton('Suivante'), findsOneWidget);
     expect(find.text('1 juste · 0 fausse'), findsOneWidget);
@@ -251,7 +250,8 @@ void main() {
     await lancer(tester);
     expect(find.bySemanticsLabel('Carte 2 sur 3'), findsOneWidget);
     expect(find.text('Question ouverte'), findsOneWidget);
-    expect(tester.widget<ColoredBox>(find.byKey(const ValueKey('segment-0'))).color, CouleursStrata.ambre);
+    expect(find.byKey(const ValueKey('barre-fausses')), findsOneWidget);
+    expect(find.byKey(const ValueKey('barre-justes')), findsNothing);
     expect(find.text('0 juste · 1 fausse'), findsOneWidget);
   });
 
@@ -292,28 +292,27 @@ void main() {
     expect(find.text('Before doing any preprocessing…'), findsNothing);
   });
 
-  testWidgets('US-15 CA-1 : la barre a un segment par carte, dans l’ordre, et montre la carte en cours', (
-    tester,
-  ) async {
+  testWidgets('US-15 CA-1 : la barre montre la répartition des réponses et le reste de la séance', (tester) async {
     await lancer(tester);
-    Color couleur(int i) => tester.widget<ColoredBox>(find.byKey(ValueKey('segment-$i'))).color;
-    const aVenir = Color(0x33FFFFFF);
-    const enCours = Color(0xB3FFFFFF);
-    expect([couleur(0), couleur(1), couleur(2)], [enCours, aVenir, aVenir]);
-    final barre = tester.getSize(find.byKey(const ValueKey('barre-avancement'))).width;
-    for (var i = 0; i < 3; i++) {
-      final taille = tester.getSize(find.byKey(ValueKey('segment-$i')));
-      expect(taille.height, 8, reason: 'essai du 29/11 : les segments avaient une hauteur nulle');
-      expect(taille.width, moreOrLessEquals(barre / 3, epsilon: 4));
+    double largeur(String bloc) {
+      final f = find.byKey(ValueKey('barre-$bloc'));
+      return f.evaluate().isEmpty ? 0 : tester.getSize(f).width;
     }
+
+    final barre = tester.getSize(find.byKey(const ValueKey('barre-avancement'))).width;
+    expect([largeur('justes'), largeur('fausses')], [0, 0]);
+    expect(largeur('reste'), barre);
+    expect(tester.getSize(find.byKey(const ValueKey('barre-reste'))).height, 8, reason: 'essai du 29/11');
     await choisir(tester, bonne);
-    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, aVenir, aVenir]);
+    expect(largeur('justes'), moreOrLessEquals(barre / 3, epsilon: 4));
     await tester.tap(bouton('Suivante'));
     await attendreBase(tester);
-    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, enCours, aVenir]);
     await reveler(tester);
     await noter(tester, 'Non acquis');
-    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, CouleursStrata.ambre, enCours]);
+    expect(largeur('justes'), moreOrLessEquals(barre / 3, epsilon: 4));
+    expect(largeur('fausses'), moreOrLessEquals(barre / 3, epsilon: 4));
+    expect(largeur('reste'), moreOrLessEquals(barre / 3, epsilon: 4));
+    expect(find.byKey(const ValueKey('marqueur-moitie')), findsOneWidget);
   });
 
   group('US-14 et US-23 : section d’origine et éclaircissement', () {
@@ -483,7 +482,7 @@ void main() {
       await reveler(tester);
       await noter(tester, 'Acquis');
       expect(find.bySemanticsLabel('Carte 3 sur 3'), findsOneWidget);
-      expect(find.text('Acquis : elle reviendra demain.'), findsOneWidget);
+      expect(find.text('Acquis : elle reviendra dans 3 jours.'), findsOneWidget);
       expect(tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, CouleursStrata.vertVif);
       expect(find.text('1 juste · 1 fausse'), findsOneWidget);
       expect(find.byType(ImageFiltered), findsOneWidget, reason: 'la carte suivante arrive floutée');
