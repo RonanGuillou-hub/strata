@@ -131,6 +131,9 @@ Décisions : DT-09, DT-10 · Règles : RG-28, RG-29, RG-34 · Dépend de : T-04 
 2. Étant donné un QCM, quand la réponse est juste, alors FSRS reçoit « bien » ; quand elle est fausse, il reçoit « à revoir » (point ouvert PO-01).
 3. Étant donné une carte, quand elle reçoit une note meilleure, alors sa prochaine révision est plus lointaine (RG-29).
 4. Étant donné une révision, quand l'échéance est calculée, alors elle est enregistrée en temps universel, et l'intervalle se calcule par `date_echeance − date_revision` (DT-09, DT-10).
+5. Étant donné une séance par jour, quand une carte est notée, alors elle ne revient jamais le jour même : FSRS n'a pas d'étapes dans la journée ; une carte nouvelle juste revient dans 3 jours, une fausse le lendemain, et une carte ratée revient le lendemain, en réapprentissage (DT-09).
+
+Remarque : CA-5 ajouté le 30 novembre 2026, à l'essai d'US-26 : avec les étapes par défaut de FSRS (1 et 10 minutes), ramenées au lendemain par la règle « une carte révisée aujourd'hui revient au plus tôt demain », une carte juste revenait demain comme une carte fausse.
 
 ---
 
