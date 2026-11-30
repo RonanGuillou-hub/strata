@@ -40,7 +40,23 @@ En tant qu'apprenant, je veux voir dans la jauge de rétention les cartes que j'
 4. Étant donné le lecteur d'écran, quand il lit la jauge ou la réglette, alors il dit les deux parts (« Rétention 12 %, cartes vues 40 % »).
 5. Étant donné les deux verts, quand ils sont côte à côte, alors ils se distinguent par un contraste d'au moins 3:1 ou par un filet, et la légende dit leur sens (la couleur ne porte pas seule le sens, ENF-05).
 
-Remarque : idée de l'essai d'US-17 (29 novembre 2026) : les premières semaines, aucune carte n'atteint 21 jours et la jauge vide décourage. Retenue à la revue du sprint 3 pour le sprint 4. Pas encore « prête » : les maquettes de la ligne de module et de l'écran Module sont à compléter avant le code. Hérite d'US-17 la jauge, la réglette et le calcul (`Retention`), d'où la taille S.
+Remarque : idée de l'essai d'US-17 (29 novembre 2026) : les premières semaines, aucune carte n'atteint 21 jours et la jauge vide décourage. Retenue à la revue du sprint 3 pour le sprint 4. Maquette des cartes vues validée le 30 novembre 2026 (version 3, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) : variante A, deux verts, vert pâle #B5E3C0 derrière le vert foncé (3,1:1, CA-5) ; légende sur la fiche seulement ; les étiquettes de ce qu'il reste à faire de la ligne sont en ambre plein, comme dans l'application ; la variante B (hachures) est écartée. Hérite d'US-17 la jauge, la réglette et le calcul (`Retention`), d'où la taille S ; à ajouter : le poids des cartes vues (CA-1, RG-35), que `Retention` ne compte qu'en nombre. Prête.
+
+---
+
+## US-29 Voir l'essentiel du cours en tête de la liste des modules
+Épic D · Tranche 2 · Taille S
+Exigences : à créer à la revue · Règles : RG-25, RG-37, RG-39 · Écran : 2. Modules du cours · Dépend de : US-18
+
+En tant qu'apprenant, je veux voir en tête de la liste des modules ce qui m'attend dans le cours et où j'en suis, afin de retrouver le même repère que sur l'accueil.
+
+**Critères d'acceptation**
+1. Étant donné la liste des modules d'un cours, quand elle s'affiche, alors la barre du haut donne le nom du cours et, dessous, son nombre de modules et de cartes (« 6 modules · 124 cartes »).
+2. Étant donné la liste, quand elle s'affiche, alors un bandeau marine, dans le prolongement de la barre, montre trois tuiles, les mêmes que sur l'accueil (US-18 CA-5) : les cartes à réviser aujourd'hui dans ce cours (pastille ambre), les modules débloqués sur le total (« 4/6 », un module maîtrisé ou à consolider compte comme débloqué), les modules maîtrisés.
+3. Étant donné la liste qu'on fait défiler vers le haut, quand elle remonte, alors le bandeau se réduit à 48 dp et se déplie au retour en haut, comme sur l'accueil (US-18 CA-6).
+4. Étant donné le lecteur d'écran, quand il lit le bandeau, alors il dit chaque tuile en une phrase (« 17 cartes à réviser aujourd'hui », « 4 modules débloqués sur 6 », « 1 module maîtrisé »).
+
+Remarque : demande de l'utilisateur du 30 novembre 2026, à la maquette d'US-28 : aligner la liste des modules sur l'accueil (maquette des cartes vues, version 3, cas E-A, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) ; la variante E-B (une ligne d'icônes) est écartée. Troisième tuile : les modules maîtrisés ; le prochain cap du cours reste une possibilité, à revoir à l'essai. Hérite du bandeau d'US-18 (tuiles, réduction, choix gardé), d'où la taille S. L'exigence et l'écran 2 sont à compléter au cahier des charges à la revue. Prête ; sprint à décider.
 
 ---
 
