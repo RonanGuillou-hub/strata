@@ -52,12 +52,29 @@ En tant qu'apprenant, je veux voir en tête de la liste des modules ce qui m'att
 
 **Critères d'acceptation**
 1. Étant donné la liste des modules d'un cours, quand elle s'affiche, alors la barre du haut donne le nom du cours et, dessous, son nombre de modules et de cartes (« 6 modules · 124 cartes »).
-2. Étant donné la liste, quand elle s'affiche, alors un bandeau marine, dans le prolongement de la barre, montre trois tuiles, les mêmes que sur l'accueil (US-18 CA-5) : les cartes à réviser aujourd'hui dans ce cours (pastille ambre), les modules débloqués sur le total (« 4/6 », un module maîtrisé ou à consolider compte comme débloqué), les modules maîtrisés.
+2. Étant donné la liste, quand elle s'affiche, alors un bandeau marine, dans le prolongement de la barre, montre trois tuiles, les mêmes que sur l'accueil (US-18 CA-5) : les cartes à réviser aujourd'hui dans ce cours (pastille ambre), les modules débloqués sur le total, avec le cadenas ouvert (« 4/6 », un module maîtrisé ou à consolider compte comme débloqué), les modules maîtrisés.
 3. Étant donné le bandeau, quand je le touche, alors il se réduit à 48 dp ou se déplie, et ce choix est gardé d'une ouverture à l'autre, le même que sur l'accueil (US-18 CA-6) ; quand on fait remonter la liste, il se réduit, et se déplie au retour en haut.
 4. Étant donné le lecteur d'écran, quand il lit le bandeau, alors il dit chaque tuile en une phrase (« 17 cartes à réviser aujourd'hui », « 4 modules débloqués sur 6 », « 1 module maîtrisé »).
 5. Étant donné un module validé mais bloqué, quand sa ligne s'affiche, alors elle est en retrait, à 75 % d'opacité, comme les séances passées du fil (US-26 CA-3) ; un module « sans carte » ne l'est pas.
 
 Remarque : demande de l'utilisateur du 30 novembre 2026, à la maquette d'US-28 : aligner la liste des modules sur l'accueil (maquette des cartes vues, version 3, cas E-A, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) ; la variante E-B (une ligne d'icônes) est écartée. Troisième tuile : les modules maîtrisés ; le prochain cap du cours reste une possibilité, à revoir à l'essai. Hérite du bandeau d'US-18 (tuiles, réduction, choix gardé), d'où la taille S. L'exigence et l'écran 2 sont à compléter au cahier des charges à la revue. Prête ; au sprint 4. Codage (30 novembre 2026) : le bandeau de l'accueil devient un composant à tuiles (`TuileBandeau`), partagé ; CA-3 précisé et CA-5 ajouté à l'essai (demandes de l'utilisateur : choix du bandeau gardé, modules bloqués en retrait) ; le choix du bandeau est le même réglage que sur l'accueil (`parametres.bandeau_reduit`), sans changement du schéma.
+
+---
+
+## US-30 Voir où j'en suis dans chaque cours, dans l'onglet Cours
+Épic D · Tranche 2 · Taille M
+Exigences : à créer à la revue · Règles : RG-25, RG-35, RG-37, RG-39 · Écran : 1. Accueil (onglet Cours) · Dépend de : US-28, US-29
+
+En tant qu'apprenant, je veux voir chaque cours comme je vois chaque module, afin de savoir d'un coup d'œil où j'en suis dans tous mes cours.
+
+**Critères d'acceptation**
+1. Étant donné l'onglet Cours, quand il s'affiche, alors chaque cours a la forme d'une ligne de module : bande à gauche (verte dès qu'un module du cours est validé, grise sinon), nom en gras, compteurs à icônes (modules, cartes), puis l'étiquette ambre « 17 à réviser aujourd'hui », ou « À jour » en gris, ou « En préparation » en gris pour un cours sans carte.
+2. Étant donné un cours qui a des cartes actives, quand sa ligne s'affiche, alors une jauge en bas montre la rétention du cours en vert foncé et ses cartes vues en vert pâle (US-28), avec les repères de 50 % et 80 % ; la rétention d'un cours porte sur toutes les cartes actives de ses modules validés, pondérées comme pour un module (RG-35).
+3. Étant donné un cours dont tous les modules validés sont maîtrisés, quand sa ligne s'affiche, alors elle porte la coupe à droite, comme un module maîtrisé.
+4. Étant donné l'onglet Cours, quand il s'affiche, alors la barre dit le total des modules et des cartes (« 14 modules · 236 cartes »), et le bandeau à trois tuiles des autres écrans (US-18, US-29) montre les cartes à réviser aujourd'hui (tous cours), les modules débloqués sur le total (cadenas ouvert) et les modules maîtrisés ; le choix du bandeau réduit est le même réglage que sur l'accueil.
+5. Étant donné le lecteur d'écran, quand il lit une ligne de cours, alors il la dit en une phrase (« Machine learning, 6 modules, 124 cartes, 17 à réviser aujourd'hui, rétention 38 %, cartes vues 61 % »).
+
+Remarque : demande de l'utilisateur du 30 novembre 2026, après US-28 et US-29 : reprendre la liste des cours pour qu'elle parle le même langage que la liste des modules. Maquette de l'onglet Cours validée le 30 novembre 2026 (version 2, variante A, https://claude.ai/artifact/KDQ59R3de46hXTGm2k4LBv) ; la variante B (carte actuelle et frise des modules) est écartée ; première tuile : les cartes à réviser aujourd'hui, comme partout (décision de l'utilisateur). Remplace le cas C1 de la maquette de l'accueil (résumé en mots). La rétention d'un cours est nouvelle : à ajouter au cahier des charges à la revue, avec l'exigence. Hérite de la ligne de module, de la jauge en deux verts (US-28) et du bandeau à tuiles (US-29) ; taille M pour la rétention du cours et la ligne adaptée. Prête ; sprint à décider.
 
 ---
 
