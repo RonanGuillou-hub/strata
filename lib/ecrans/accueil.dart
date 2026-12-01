@@ -508,7 +508,7 @@ class _EtatRevisions extends State<_Revisions> {
             child: ListView.builder(
               key: const ValueKey('fil'),
               reverse: true,
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
+              padding: EdgeInsets.fromLTRB(14, 12, 14, 112 + MediaQuery.viewPaddingOf(context).bottom),
               itemCount: 1 + 2 * w.fil.length,
               itemBuilder: (context, k) {
                 if (k == 0) {
@@ -576,12 +576,13 @@ class _EtatListeCours extends State<_ListeCours> {
         Expanded(
           child: Stack(
             children: [
-              const Positioned.fill(child: FiligraneFond()),
+              // Au-dessus du menu en pilule, qui couvre le bas de l'onglet.
+              const Positioned.fill(child: FiligraneFond(margeBas: 80)),
               NotificationListener<ScrollNotification>(
                 onNotification: _defiler,
                 child: ListView(
                   // Marge du bas : la dernière ligne se dégage du menu et du « + » flottant.
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 184),
+                  padding: EdgeInsets.fromLTRB(12, 12, 12, 184 + MediaQuery.viewPaddingOf(context).bottom),
                   children: [
                     for (final c in w.cours)
                       Padding(

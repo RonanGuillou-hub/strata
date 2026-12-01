@@ -557,25 +557,32 @@ String _arretee(SeanceOuverte s) {
 /// très légère, en bas à droite et débordant comme sur la carte du jour, fixe pendant le défilement (demande de l'utilisateur du 30/11). Les lignes sont blanches et
 /// opaques : leurs textes gardent leur contraste. Décoratif : masqué au lecteur d'écran, ne capte aucun appui.
 class FiligraneFond extends StatelessWidget {
-  const FiligraneFond({super.key});
+  const FiligraneFond({super.key, this.margeBas = 0});
+
+  /// Ce qui couvre le bas de l'écran en plus de la barre de navigation d'Android (le menu de l'accueil).
+  final double margeBas;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: ExcludeSemantics(
-      // En bas à droite, débordant du bord, comme sur la carte du jour (demande de l'utilisateur du 1/12).
-      child: Align(
-        alignment: Alignment.bottomRight,
-        child: Transform.translate(
-          offset: const Offset(40, 30),
-          child: SizedBox(
-            width: 260,
-            height: 245,
-            child: Opacity(
-              key: const ValueKey('filigrane-fond'),
-              opacity: .06,
-              child: ColorFiltered(
-                colorFilter: const ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
-                child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
+      // En bas à droite, débordant du bord droit, comme sur la carte du jour (demande de l'utilisateur du 1/12),
+      // au-dessus de la barre de navigation d'Android, qui le cachait (essai du 1/12).
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + margeBas),
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Transform.translate(
+            offset: const Offset(40, 0),
+            child: SizedBox(
+              width: 260,
+              height: 245,
+              child: Opacity(
+                key: const ValueKey('filigrane-fond'),
+                opacity: .06,
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
+                  child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
+                ),
               ),
             ),
           ),

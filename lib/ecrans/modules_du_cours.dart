@@ -371,7 +371,7 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                           key: _cleListe,
                           controller: _defilement,
                           // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                          padding: EdgeInsets.fromLTRB(12, 8, 12, 96 + MediaQuery.viewPaddingOf(context).bottom),
                           itemCount: liste.length,
                           itemBuilder: (context, i) {
                             final module = liste[i];
