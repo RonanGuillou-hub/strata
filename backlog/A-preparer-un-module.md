@@ -160,3 +160,21 @@ En tant qu'auteur, je veux modifier le nom, la description et l'origine d'un cou
 5. Étant donné un cours renommé, quand j'enregistre, alors le nouveau nom s'affiche partout : barre de la liste des modules, onglet Cours, carte du jour et fil des séances.
 
 Remarque : besoin relevé par l'utilisateur pendant l'essai du sprint 2 (27 novembre 2026) ; EF-01 étendue à la modification au cahier des charges 0.34 (revue du sprint 3). Critères relus et acceptés par l'utilisateur au lancement du sprint 3. Elle reprend le formulaire de la fiche du module (US-03 CA-14 à CA-17), d'où la taille S. Pas encore « prête » : la fiche du cours demande sa maquette avant le code.
+
+---
+
+## US-32 Archiver un module
+Épic A · Tranche 2 · Taille M
+Exigences : à créer à la revue · Règles : RG-14 (à réécrire), RG-39 · Écrans : 2. Modules du cours, 3. Module · Dépend de : US-17
+
+En tant qu'apprenant, je veux archiver un module dont je n'ai plus besoin, afin qu'il sorte de mes séances et de ma progression sans perdre ce que j'y ai fait.
+
+**Critères d'acceptation**
+1. Étant donné la fiche d'un module, quand je choisis « Archiver », alors une fenêtre de confirmation dit ce que cela change (le module sort de la liste, des séances et de la progression) et propose « Archiver » ou « Annuler ».
+2. Étant donné un module archivé, quand la liste des modules s'affiche, alors il n'y est plus ; ses cartes n'entrent plus dans la série du jour, et il ne compte plus dans la rétention du cours ni dans les tuiles.
+3. Étant donné une séance en cours, quand un de ses modules est archivé, alors les cartes déjà dans la série restent dans la séance, puis ne sont plus reprogrammées.
+4. Étant donné un module archivé qui bloquait le suivant, quand il est archivé, alors le module suivant est débloqué s'il ne l'était pas.
+5. Étant donné un module archivé, quand je veux le retrouver, alors je peux le réactiver, avec ses cartes et leur mémoire, à sa place dans le cours.
+
+Remarque : idée V2-04 du cahier des charges (archiver un module ou un cours, règles déjà écrites), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026. Remplace RG-14 (« un module ne se supprime pas ») pour l'archivage seulement : la suppression reste impossible ; RG-14 est à réécrire au cahier à la revue. Le schéma a déjà les champs `archive` et `date_archivage` (cahier 0.14). Pas encore prête : maquette d'abord (bouton de la fiche, fenêtre de confirmation, accès aux modules archivés pour les réactiver).
+

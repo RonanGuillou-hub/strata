@@ -56,7 +56,7 @@ En tant qu'apprenant, je veux voir en tête de la liste des modules ce qui m'att
 3. Étant donné le bandeau, quand je le touche, alors il se réduit à 48 dp ou se déplie, et ce choix est gardé d'une ouverture à l'autre, le même que sur l'accueil (US-18 CA-6) ; quand on fait remonter la liste, il se réduit, et se déplie au retour en haut.
 4. Étant donné le lecteur d'écran, quand il lit le bandeau, alors il dit chaque tuile en une phrase (« 17 cartes à réviser aujourd'hui », « 4 modules débloqués sur 6 », « 1 module maîtrisé »).
 5. Étant donné un module validé mais bloqué, quand sa ligne s'affiche, alors elle est en retrait, à 60 % d'opacité, ses textes en marine pour garder le contraste exigé (ENF-05) ; un module « sans carte » ne l'est pas.
-6. Étant donné la liste des modules, quand elle s'affiche, alors le logo de l'application (la toque) est en filigrane derrière la liste, en silhouette marine très légère, fixe pendant le défilement ; décoratif, il n'est pas lu et ne capte aucun appui.
+6. Étant donné la liste des modules, quand elle s'affiche, alors le logo de l'application (la toque) est en filigrane derrière la liste, en silhouette marine très légère, en bas à droite et débordant du bord comme sur la carte du jour, fixe pendant le défilement ; décoratif, il n'est pas lu et ne capte aucun appui.
 
 Remarque : demande de l'utilisateur du 30 novembre 2026, à la maquette d'US-28 : aligner la liste des modules sur l'accueil (maquette des cartes vues, version 3, cas E-A, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) ; la variante E-B (une ligne d'icônes) est écartée. Troisième tuile : les modules maîtrisés ; le prochain cap du cours reste une possibilité, à revoir à l'essai. Hérite du bandeau d'US-18 (tuiles, réduction, choix gardé), d'où la taille S. L'exigence et l'écran 2 sont à compléter au cahier des charges à la revue. Prête ; au sprint 4. Codage (30 novembre 2026) : le bandeau de l'accueil devient un composant à tuiles (`TuileBandeau`), partagé ; CA-3 précisé, CA-5 et CA-6 ajoutés à l'essai (demandes de l'utilisateur : choix du bandeau gardé, modules bloqués en retrait à 60 %, textes en marine ; logo en filigrane, `FiligraneFond`) ; le choix du bandeau est le même réglage que sur l'accueil (`parametres.bandeau_reduit`), sans changement du schéma.
 
@@ -106,7 +106,7 @@ Exigences : EF-31 · Règles : RG-32, RG-33 · Écran : 1. Accueil · Dépend de
 En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd'hui, afin de voir le chemin parcouru.
 
 **Critères d'acceptation**
-1. Étant donné des séances passées, quand l'onglet Révisions s'affiche, alors elles forment un fil daté, de la plus ancienne en haut à la plus récente, cartes sur toute la largeur reliées par un axe central coché ; la carte du jour termine le fil.
+1. Étant donné des séances passées, quand l'onglet Révisions s'affiche, alors elles forment un fil daté, de la plus ancienne en haut à la plus récente, cartes sur toute la largeur reliées par un axe central coché ; la carte du jour termine le fil, et le lien qui y mène est coché une fois la séance du jour terminée.
 2. Étant donné l'onglet Révisions, quand il s'ouvre, alors il montre le bas du fil, sur la carte du jour ; on remonte pour voir les séances plus anciennes, chargées au fil du défilement.
 3. Étant donné une séance passée, quand elle s'affiche, alors elle donne sa date, son cours et son score : cartes justes sur cartes révisées (« 16/18 justes »), avec une barre verte (justes) et ambre (fausses), et un trait à la moitié ; la carte est un peu transparente, en retrait de la carte du jour.
 4. Étant donné deux séances le même jour sur le même cours, quand le fil s'affiche, alors elles ne forment qu'une carte (RG-33, DT-10).
@@ -115,6 +115,21 @@ En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd
 7. Étant donné des séances passées, quand la carte du jour s'affiche, alors elle donne une durée estimée de la séance, d'après la durée moyenne par carte des séances passées (« environ 10 min »).
 
 Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Exigence EF-31 et écran 1 ajoutés au cahier des charges 0.34 (revue du sprint 3). Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18. Codage (29 novembre 2026) : la barre de chaque séance est celle de la séance (composant commun avec la carte du jour, US-15) ; d'abord un segment par carte, elle revient à l'essai (30 novembre 2026) aux justes puis aux fausses regroupées de la maquette, avec un trait à la moitié ; les séances passées sont à 75 % d'opacité, avec un gris plus foncé (#484848) pour garder le contraste exigé (ENF-05) ; seuls les jours passés entrent dans le fil, une séance sans carte révisée n'y entre pas ; la durée estimée vient de la durée moyenne d'une carte des jours passés, arrondie à la minute.
+
+---
+
+## US-31 Revoir les cartes d'une séance
+Épic D · Tranche 2 · Taille M
+Exigences : à créer à la revue · Règles : RG-30, RG-33 · Écran : 1. Accueil (fil des séances) · Dépend de : US-26, US-15
+
+En tant qu'apprenant, je veux revoir les cartes d'une séance terminée, afin de relire celles que j'ai ratées sans les noter de nouveau.
+
+**Critères d'acceptation**
+1. Étant donné une séance du fil ou la carte du jour terminée, quand je la touche, alors un écran liste ses cartes, dans l'ordre de la séance, chacune avec sa question, son verdict (juste ou fausse) et, pour un QCM, la réponse choisie.
+2. Étant donné une carte de la liste, quand je l'ouvre, alors elle s'affiche comme dans la séance après la réponse (correction, « En savoir plus », section d'origine), sans rien à noter.
+3. Étant donné une séance revue, quand je reviens, alors ni les notes ni les prochaines révisions n'ont changé, et la séance ne compte pas une deuxième fois (RG-33).
+
+Remarque : idée V2-35 du cahier des charges 0.34 (demande de l'utilisateur du 29 novembre 2026), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026. Lecture seule : les réponses sont lues dans `revision` et `seance.serie`, sans donnée nouvelle. Pas encore prête : maquette d'abord (écran de la séance revue, accès depuis le fil et la carte du jour).
 
 ---
 
