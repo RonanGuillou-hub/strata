@@ -148,19 +148,19 @@ Remarque : idée de l'utilisateur à la maquette de l'écran Module (25 novembre
 
 ## US-25 Modifier un cours
 Épic A · Tranche 2 · Taille S
-Exigences : EF-01 · Écran : 2. Modules du cours · Dépend de : US-01, US-03
+Exigences : EF-01 · Écran : 1. Accueil (onglet Cours), fiche du cours · Dépend de : US-01, US-03, US-30
 
 En tant qu'auteur, je veux modifier le nom, la description et l'origine d'un cours, afin de corriger une faute ou de suivre un changement de programme.
 
 **Critères d'acceptation**
-1. Étant donné la liste des modules d'un cours, quand j'appuie sur le crayon de la barre du haut, alors la fiche du cours s'ouvre : nom, description et origine, en champs directement modifiables.
-2. Étant donné la fiche du cours, quand un champ change, alors une barre « Annuler » et « Enregistrer » apparaît en bas, comme sur la fiche d'un module (US-03 CA-14) ; tant que rien ne change, il n'y a pas de barre. Quand je quitte la fiche avec un changement non enregistré (flèche ou retour d'Android), une fenêtre demande « Abandonner les modifications ? » (US-03 CA-17).
-3. Étant donné un nom vidé, ou déjà pris par un autre cours, quand j'enregistre, alors l'application refuse, et l'erreur s'écrit sous le champ (règles d'US-01 CA-4 et CA-5).
-4. Étant donné un cours dont des modules sont générés ou validés, quand j'ouvre sa fiche, alors le nom, la description et l'origine restent modifiables : un cours ne se fige pas.
-5. Étant donné un cours renommé, quand j'enregistre, alors le nouveau nom s'affiche partout : barre de la liste des modules, onglet Cours, carte du jour et fil des séances.
+1. Étant donné l'onglet Cours, quand j'appuie sur le bouton « ⋮ » en haut à droite d'une ligne de cours (48 dp, « Plus d'actions pour » et le nom du cours pour le lecteur d'écran), alors le volet du cours s'ouvre en bas, de la même forme que le volet des paliers (US-07 CA-8) : le nom du cours en titre, une croix, puis une ligne par action avec son explication, « Modifier » et « Archiver ». « Archiver » est grisé, marqué « Bientôt » et annoncé « désactivé » jusqu'à sa story. La croix, le retour d'Android ou un toucher sur le voile ferment le volet. Toucher la ligne elle-même ouvre toujours la liste des modules (US-30) ; pour un cours maîtrisé, la coupe descend en bas de la colonne de droite, sous le « ⋮ ».
+2. Étant donné le volet du cours, quand j'appuie sur « Modifier », alors le volet se ferme et la fiche du cours s'ouvre, sans clavier : nom, description et origine en champs directement modifiables, puis un bloc « Informations » en lecture (date de création, modules dont validés, cartes actives). En bas, le bouton « Modules », à contour comme « Cartes » sur la fiche d'un module, ouvre la liste des modules du cours ; le retour ramène à la fiche.
+3. Étant donné la fiche du cours, quand un champ change, alors la barre du bas devient « Annuler » et « Enregistrer », comme sur la fiche d'un module (US-03 CA-14) ; « Modules » revient une fois enregistré ou annulé. Quand je quitte la fiche avec un changement non enregistré (flèche ou retour d'Android), une fenêtre demande « Abandonner les modifications ? » (US-03 CA-17).
+4. Étant donné un nom vidé, ou déjà pris par un autre cours, quand j'enregistre, alors l'application refuse, et l'erreur s'écrit sous le champ (règles d'US-01 CA-4 et CA-5).
+5. Étant donné un cours dont des modules sont générés ou validés, quand j'ouvre sa fiche, alors le nom, la description et l'origine restent modifiables : un cours ne se fige pas.
+6. Étant donné un cours modifié, quand j'enregistre, alors la notification « Cours enregistré » s'affiche, et le nouveau nom partout : fiche, onglet Cours, barre de la liste des modules, carte du jour et fil des séances.
 
-Remarque : besoin relevé par l'utilisateur pendant l'essai du sprint 2 (27 novembre 2026) ; EF-01 étendue à la modification au cahier des charges 0.34 (revue du sprint 3). Critères relus et acceptés par l'utilisateur au lancement du sprint 3. Elle reprend le formulaire de la fiche du module (US-03 CA-14 à CA-17), d'où la taille S. Pas encore « prête » : la fiche du cours demande sa maquette avant le code.
-
+Remarque : besoin relevé par l'utilisateur pendant l'essai du sprint 2 (27 novembre 2026) ; EF-01 étendue à la modification au cahier des charges 0.34 (revue du sprint 3). Critères réécrits d'après la maquette validée le 1er décembre 2026 (version 5, variante A : « ⋮ » en haut à droite de la ligne ; l'appui long est écarté) ; prête. Taille S gardée : la fiche reprend le formulaire de la fiche du module (US-03 CA-14 à CA-17) et le volet, celui des paliers. Le même volet sur les lignes de module (« Modifier », « Archiver ») viendra avec US-32.
 ---
 
 ## US-32 Archiver un module
