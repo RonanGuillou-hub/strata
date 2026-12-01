@@ -1,5 +1,7 @@
 // Modifier un cours (US-25) : le volet du cours, ouvert par « ⋮ » sur l'onglet Cours, et la fiche du cours.
 // Maquette de la fiche du cours, version 5 validée le 1/12/2026.
+import 'navigation.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
@@ -172,6 +174,10 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     }
   }
 
+  /// La maison (US-33 CA-3) : avec un changement non enregistré, « Abandonner les modifications ? » d'abord.
+  Future<bool> _avantAccueil() async =>
+      !_modifie || await demanderAbandon(context, 'Les modifications du cours ne sont pas enregistrées.');
+
   Future<void> _voirModules() async {
     await widget.ouvrirModules?.call(_cours);
     await _charger();
@@ -188,7 +194,11 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(_cours.nom),
-          leading: BackButton(onPressed: () => Navigator.of(context).maybePop(_modifieUneFois)),
+          leading: RetourEtAccueil(
+            retour: () => Navigator.of(context).maybePop(_modifieUneFois),
+            avantAccueil: _avantAccueil,
+          ),
+          leadingWidth: largeurRetourEtAccueil,
         ),
         body: SafeArea(
           bottom: false,

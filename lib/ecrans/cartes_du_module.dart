@@ -1,5 +1,7 @@
 // Écran 9, les cartes du module et leur décision (US-09 ; maquette de l'écran 9 validée le 1/12/2026, variante A) :
 // la liste filtrable des cartes, puis la carte ouverte comme à la vérification ; en lecture pour un module validé.
+import 'navigation.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_verification.dart';
@@ -107,7 +109,11 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
     final aVerifier = cartes?.where(FiltreCartes.aVerifier.garde).length ?? 0;
     final visibles = cartes?.where(_filtre.garde).toList() ?? const [];
     return Scaffold(
-      appBar: AppBar(title: TitreModule('Cartes · ${widget.nomModule}', nomCours: widget.nomCours)),
+      appBar: AppBar(
+        leading: const RetourEtAccueil(),
+        leadingWidth: largeurRetourEtAccueil,
+        title: TitreModule('Cartes · ${widget.nomModule}', nomCours: widget.nomCours),
+      ),
       backgroundColor: CouleursStrata.grisClair,
       body: cartes == null
           ? const Center(child: CircularProgressIndicator())

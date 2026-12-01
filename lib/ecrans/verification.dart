@@ -1,3 +1,5 @@
+import 'navigation.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_verification.dart';
@@ -277,13 +279,15 @@ class _EtatVerification extends State<EcranVerification> {
     final assistant = widget.etapeAssistant;
     return Scaffold(
       appBar: AppBar(
+        // Ouverte par l'assistant : sa croix, sans maison (US-33 CA-1).
         leading: assistant == null
-            ? null
+            ? const RetourEtAccueil()
             : IconButton(
                 tooltip: 'Fermer l’assistant',
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
+        leadingWidth: assistant == null ? largeurRetourEtAccueil : null,
         title: TitreModule(widget.nomModule, nomCours: widget.nomCours),
         actions: [
           // Grisée tant qu'aucune carte n'est décidée ; disponible aussi sur l'écran de fin, avant de valider.
@@ -532,7 +536,11 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
   Widget build(BuildContext context) {
     final carte = _carte;
     return Scaffold(
-      appBar: AppBar(title: TitreModule(widget.nomModule, nomCours: widget.nomCours)),
+      appBar: AppBar(
+        leading: const RetourEtAccueil(),
+        leadingWidth: largeurRetourEtAccueil,
+        title: TitreModule(widget.nomModule, nomCours: widget.nomCours),
+      ),
       body: carte == null
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(

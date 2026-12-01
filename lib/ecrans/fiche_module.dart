@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'navigation.dart';
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
@@ -444,6 +446,10 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     FocusScope.of(context).unfocus();
   }
 
+  /// La maison (US-33 CA-3) : avec un nom modifié non enregistré, « Abandonner les modifications ? » d'abord.
+  Future<bool> _avantAccueil() async =>
+      !_modifie || await demanderAbandon(context, 'Le nouveau nom n’est pas enregistré.');
+
   /// Quitter avec un champ modifié non enregistré demande confirmation (CA-17).
   Future<void> _confirmerAbandon() async {
     final abandonner = await demanderAbandon(context, 'Le nouveau nom n’est pas enregistré.');
@@ -464,7 +470,11 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         if (!sorti) _confirmerAbandon();
       },
       child: Scaffold(
-        appBar: AppBar(title: TitreModule(module.nom, nomCours: _cours?.nom)),
+        appBar: AppBar(
+          leading: RetourEtAccueil(avantAccueil: _avantAccueil),
+          leadingWidth: largeurRetourEtAccueil,
+          title: TitreModule(module.nom, nomCours: _cours?.nom),
+        ),
         body: SafeArea(
           bottom: false,
           child: _infos == null

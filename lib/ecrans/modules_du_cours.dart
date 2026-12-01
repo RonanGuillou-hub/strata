@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'navigation.dart';
+
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -336,6 +338,8 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
     return Scaffold(
       // Le nom du cours et, dessous, ses modules et ses cartes (US-29 CA-1).
       appBar: AppBar(
+        leading: const RetourEtAccueil(),
+        leadingWidth: largeurRetourEtAccueil,
         title: TitreBarre(
           widget.titre,
           sousTitre: liste == null ? null : resumeModulesCartes(liste),
