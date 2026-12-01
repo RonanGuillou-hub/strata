@@ -16,6 +16,7 @@ import '../theme/theme_strata.dart';
 import 'bandeau.dart';
 import 'carte_du_jour.dart';
 import 'fil_seances.dart';
+import 'fiche_cours.dart';
 import 'fiche_module.dart';
 import 'lancement.dart';
 import 'menu_pilule.dart';
@@ -209,6 +210,21 @@ class _EtatAccueil extends State<EcranAccueil> {
     await _charger();
   }
 
+  /// « Modifier » dans le volet d'un cours : sa fiche, d'où « Modules » ouvre la liste des modules (US-25 CA-2).
+  Future<void> _modifierCours(Cours cours) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => EcranFicheCours(
+          cours: cours,
+          depotCours: widget.depotCours,
+          depotModules: widget.depotModules,
+          ouvrirModules: _ouvrirCours,
+        ),
+      ),
+    );
+    await _charger();
+  }
+
   /// « Vérifier » ou « Ouvrir » de la carte du jour : la fiche du module à faire avancer (US-11 CA-5).
   Future<void> _ouvrirModule(Cours cours, Module? module) async {
     if (module == null) return _ouvrirCours(cours);
@@ -264,6 +280,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     aujourdhui: widget.horloge(),
     ajouter: _ajouter,
     ouvrirCours: _ouvrirCours,
+    modifierCours: _modifierCours,
     ouvrirModule: _ouvrirModule,
     reviser: _reviser,
     parametres: _parametres,
@@ -290,6 +307,7 @@ class VueAccueil extends StatelessWidget {
     this.onglet = Onglet.revisions,
     this.choisirOnglet,
     this.ouvrirCours,
+    this.modifierCours,
     this.ouvrirModule,
     this.reviser,
     this.parametres,
@@ -321,6 +339,9 @@ class VueAccueil extends StatelessWidget {
   final DateTime aujourdhui;
   final VoidCallback ajouter;
   final void Function(Cours)? ouvrirCours;
+
+  /// « Modifier » du volet d'un cours : sa fiche (US-25 CA-2).
+  final void Function(Cours)? modifierCours;
   final void Function(Cours, Module?)? ouvrirModule;
   final void Function(Cours)? reviser;
   final VoidCallback? parametres;
@@ -396,6 +417,7 @@ class VueAccueil extends StatelessWidget {
                       Onglet.cours => _ListeCours(
                         cours: liste,
                         ouvrir: ouvrirCours,
+                        modifier: modifierCours,
                         bandeauReduit: bandeauReduit,
                         basculerBandeau: basculerBandeau ?? () {},
                       ),
@@ -541,12 +563,21 @@ class _EtatRevisions extends State<_Revisions> {
 /// (CA-1 à CA-3) ; le « + » flottant, au-dessus du menu, ajoute un cours (CA-6). Le bandeau se réduit d'un appui (même
 /// réglage que l'onglet Révisions) ou quand on fait remonter la liste.
 class _ListeCours extends StatefulWidget {
-  const _ListeCours({required this.cours, required this.bandeauReduit, required this.basculerBandeau, this.ouvrir});
+  const _ListeCours({
+    required this.cours,
+    required this.bandeauReduit,
+    required this.basculerBandeau,
+    this.ouvrir,
+    this.modifier,
+  });
 
   final List<CoursDuJour> cours;
   final bool bandeauReduit;
   final VoidCallback basculerBandeau;
   final void Function(Cours)? ouvrir;
+
+  /// « Modifier » du volet du cours, ouvert par le « ⋮ » de chaque ligne (US-25 CA-1).
+  final void Function(Cours)? modifier;
 
   @override
   State<_ListeCours> createState() => _EtatListeCours();
@@ -554,6 +585,10 @@ class _ListeCours extends StatefulWidget {
 
 class _EtatListeCours extends State<_ListeCours> {
   var _remonte = false;
+
+  Future<void> _plusActions(Cours cours) async {
+    if (await ouvrirVoletCours(context, cours) == ActionCours.modifier) widget.modifier?.call(cours);
+  }
 
   bool _defiler(ScrollNotification n) {
     final remonte = n.metrics.pixels > 24;
@@ -593,6 +628,7 @@ class _EtatListeCours extends State<_ListeCours> {
                           modules: c.modules,
                           cartesDuJour: c.serie.taille,
                           ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
+                          plusActions: w.modifier == null ? null : () => _plusActions(c.cours),
                         ),
                       ),
                   ],

@@ -11,6 +11,7 @@ import '../donnees/lecture_ressources.dart';
 import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
 import 'cartes_du_module.dart';
+import 'composants_fiche.dart';
 import 'etiquette_etat.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
@@ -163,7 +164,7 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     final ajouterPermis = _modifiable && _enLecture == null;
     if (ressources.isEmpty && _enLecture == null && _refus.isEmpty) {
       // Liste vide : « Ajouter » dans l'encart, à droite et plein, comme sous une liste remplie (CA-14).
-      return _Cadre(
+      return CadreFiche(
         child: _AucuneRessource(
           ajouter: _modifiable
               ? FilledButton.icon(onPressed: _ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter'))
@@ -190,7 +191,7 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
           fermer: () => setState(() => _refus.remove(refus)),
         ),
     ];
-    return _Cadre(
+    return CadreFiche(
       child: Column(
         children: [
           for (final (i, l) in lignes.indexed) ...[if (i > 0) const Divider(height: 1, color: CouleursStrata.filet), l],
@@ -415,26 +416,8 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
 
   /// Quitter avec un champ modifié non enregistré demande confirmation (CA-17).
   Future<void> _confirmerAbandon() async {
-    final abandonner = await showDialog<bool>(
-      context: context,
-      builder: (contexte) => AlertDialog(
-        title: const Text('Abandonner les modifications ?'),
-        content: const Text('Le nouveau nom n’est pas enregistré.'),
-        actions: [
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(contexte).pop(false),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Continuer'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(contexte).pop(true),
-            icon: const Icon(Icons.delete_sweep_outlined),
-            label: const Text('Abandonner'),
-          ),
-        ],
-      ),
-    );
-    if (abandonner == true && mounted) {
+    final abandonner = await demanderAbandon(context, 'Le nouveau nom n’est pas enregistré.');
+    if (abandonner && mounted) {
       _nom.text = _module.nom; // le retour ne redemande plus
       Navigator.of(context).pop();
     }
@@ -479,7 +462,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     // Module validé qu'on révise : sa progression (US-17 CA-10, CA-11 ; maquette de l'écran Module,
                     // A10 et A11).
                     if (module.etatPreparation == EtatPreparation.valide && !module.sansCarte) ...[
-                      const _TitreSection('Progression'),
+                      const TitreSection('Progression'),
                       _Progression(module: module, maitrise: _infos!.premiereMaitrise),
                       const SizedBox(height: 20),
                     ],
@@ -487,17 +470,17 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     // Une fois le module révisé, la fiabilité n'apprend plus rien : les ressources remontent (US-17
                     // CA-13, essai du 29/11).
                     if (_infos!.module.fiabilite case final fiabilite? when !module.retention.revise) ...[
-                      const _TitreSection('Fiabilité des cartes'),
-                      _CadreInfos(
+                      const TitreSection('Fiabilité des cartes'),
+                      CadreInfos(
                         key: const ValueKey('fiabilite'),
-                        lignes: [('Acceptées à la vérification', _valeurInfo(fiabilite.texte))],
+                        lignes: [('Acceptées à la vérification', valeurInfo(fiabilite.texte))],
                       ),
                       const SizedBox(height: 20),
                     ],
-                    const _TitreSection('Informations'),
+                    const TitreSection('Informations'),
                     _Informations(infos: _infos!, enGeneration: _enGeneration),
                     const SizedBox(height: 20),
-                    const _TitreSection('Ressources'),
+                    const TitreSection('Ressources'),
                     _listeRessources(),
                     if (!module.modifiable)
                       const Padding(
@@ -567,7 +550,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         label: const Text('Cartes'),
       );
       if (_module.etatPreparation == EtatPreparation.genere) {
-        return _BarreUneAction(
+        return BarreUneAction(
           bouton: Row(
             children: [
               Expanded(child: cartes),
@@ -585,12 +568,12 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         );
       }
       if (_module.etatPreparation == EtatPreparation.valide && _module.nbCartesGenerees > 0) {
-        return _BarreUneAction(bouton: cartes);
+        return BarreUneAction(bouton: cartes);
       }
       final generateur = widget.generateur;
       if (generateur == null) return null;
       if (_enGeneration) {
-        return _BarreUneAction(
+        return BarreUneAction(
           bouton: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: () => generateur.arreter(widget.module.id),
@@ -600,7 +583,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         );
       }
       if (_module.modifiable && (_ressources?.isNotEmpty ?? false) && _enLecture == null) {
-        return _BarreUneAction(
+        return BarreUneAction(
           bouton: FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: _generer,
@@ -611,40 +594,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
       }
       return null;
     }
-    return DecoratedBox(
-      key: const ValueKey('barre-actions'),
-      decoration: const BoxDecoration(
-        color: CouleursStrata.blanc,
-        border: Border(top: BorderSide(color: CouleursStrata.filet)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                  onPressed: _enregistrement ? null : _annuler,
-                  icon: const Icon(Icons.close),
-                  label: const Text('Annuler'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                  onPressed: _enregistrement ? null : _enregistrer,
-                  icon: const Icon(Icons.check),
-                  label: const Text('Enregistrer'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return BarreAnnulerEnregistrer(annuler: _annuler, enregistrer: _enregistrer, occupe: _enregistrement);
   }
 }
 
@@ -667,38 +617,6 @@ String dateEnClair(DateTime date) {
   return '${d.day} ${_mois[d.month - 1]} ${d.year}';
 }
 
-/// Titre de section en capitales espacées, couleur du texte (le gris n'atteint que 3,95:1 à cette taille).
-class _TitreSection extends StatelessWidget {
-  const _TitreSection(this.titre);
-  final String titre;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 2, bottom: 8),
-    child: Text(
-      titre.toUpperCase(),
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: CouleursStrata.texte),
-    ),
-  );
-}
-
-/// Cadre clair, filet gris, coins arrondis (comme les cadres des Paramètres).
-class _Cadre extends StatelessWidget {
-  const _Cadre({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: CouleursStrata.blanc,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-      side: const BorderSide(color: CouleursStrata.filet),
-    ),
-    child: child,
-  );
-}
-
 const _moisCourts = [
   'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', //
   'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
@@ -718,7 +636,7 @@ class _Progression extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = module.retention;
     if (!r.revise) {
-      return const _Cadre(
+      return const CadreFiche(
         key: ValueKey('progression'),
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -758,11 +676,11 @@ class _Progression extends StatelessWidget {
           Expanded(
             child: Text(cle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
           ),
-          _valeurInfo(valeur),
+          valeurInfo(valeur),
         ],
       ),
     );
-    return _Cadre(
+    return CadreFiche(
       key: const ValueKey('progression'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
@@ -953,54 +871,16 @@ class _Informations extends StatelessWidget {
     final lignes = <(String, Widget)>[
       ('Préparation', EtiquetteEtat.preparation(m.etatPreparation)),
       ('Progression', EtiquetteEtat.progression(m.etatProgression)),
-      ('Créé le', _valeurInfo(dateEnClair(infos.creation))),
-      if (infos.generation != null) ('Généré le', _valeurInfo(dateEnClair(infos.generation!))),
-      if (infos.deblocage != null) ('Débloqué le', _valeurInfo(dateEnClair(infos.deblocage!))),
-      if (infos.validation != null) ('Validé le', _valeurInfo(dateEnClair(infos.validation!))),
-      if (infos.premiereMaitrise != null) ('Maîtrisé le', _valeurInfo(dateEnClair(infos.premiereMaitrise!))),
-      ('Cartes', _valeurInfo(cartes)),
+      ('Créé le', valeurInfo(dateEnClair(infos.creation))),
+      if (infos.generation != null) ('Généré le', valeurInfo(dateEnClair(infos.generation!))),
+      if (infos.deblocage != null) ('Débloqué le', valeurInfo(dateEnClair(infos.deblocage!))),
+      if (infos.validation != null) ('Validé le', valeurInfo(dateEnClair(infos.validation!))),
+      if (infos.premiereMaitrise != null) ('Maîtrisé le', valeurInfo(dateEnClair(infos.premiereMaitrise!))),
+      ('Cartes', valeurInfo(cartes)),
     ];
-    return _CadreInfos(lignes: lignes);
+    return CadreInfos(lignes: lignes);
   }
 }
-
-/// Un cadre de lignes « libellé : valeur », séparées par un filet (blocs « Informations » et « Fiabilité »).
-class _CadreInfos extends StatelessWidget {
-  const _CadreInfos({super.key, required this.lignes});
-  final List<(String, Widget)> lignes;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Cadre(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          children: [
-            for (final (i, (cle, valeur)) in lignes.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: CouleursStrata.filet),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(cle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
-                    ),
-                    valeur,
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-Widget _valeurInfo(String texte) => Text(
-  texte,
-  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
-);
 
 class _AucuneRessource extends StatelessWidget {
   const _AucuneRessource({this.ajouter});
@@ -1120,25 +1000,6 @@ class _LigneRessource extends StatelessWidget {
   );
 }
 
-/// Barre fixée en bas avec une seule action, pleine largeur (design system : barre d'action fixée en bas).
-class _BarreUneAction extends StatelessWidget {
-  const _BarreUneAction({required this.bouton});
-  final Widget bouton;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    key: const ValueKey('barre-actions'),
-    decoration: const BoxDecoration(
-      color: CouleursStrata.blanc,
-      border: Border(top: BorderSide(color: CouleursStrata.filet)),
-    ),
-    child: SafeArea(
-      top: false,
-      child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: bouton),
-    ),
-  );
-}
-
 /// Avancement de la génération, en tête de la fiche (état A8) : les trois étapes, la courante avec son rouet,
 /// et le nombre de cartes déjà rédigées (US-05 CA-1).
 class _Avancement extends StatelessWidget {
@@ -1177,7 +1038,7 @@ class _Avancement extends StatelessWidget {
       return const Icon(Icons.radio_button_unchecked, color: CouleursStrata.gris, semanticLabel: 'à venir');
     }
 
-    return _Cadre(
+    return CadreFiche(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(

@@ -471,11 +471,15 @@ class LigneCours extends StatelessWidget {
     required this.modules,
     required this.cartesDuJour,
     required this.ouvrir,
+    this.plusActions,
   });
   final String nom;
   final List<Module> modules;
   final int cartesDuJour;
   final VoidCallback? ouvrir;
+
+  /// « ⋮ » en haut à droite de la ligne : le volet du cours (US-25 CA-1). Absent, pas de bouton.
+  final VoidCallback? plusActions;
 
   @override
   Widget build(BuildContext context) {
@@ -519,88 +523,124 @@ class LigneCours extends StatelessWidget {
         Text('$nombre', style: style),
       ],
     );
-    return Semantics(
+    // Avec « ⋮ », la colonne de droite est réservée au bouton, en haut ; la coupe descend en bas (US-25 CA-1).
+    final actions = plusActions;
+    final ligne = Semantics(
       container: true,
       button: ouvrir != null,
       label: phrase,
       excludeSemantics: true,
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: ouvrir,
-          child: Stack(
-            children: [
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      key: const ValueKey('bande'),
-                      width: 8,
-                      color: valides.isNotEmpty ? CouleursStrata.vertVif : CouleursStrata.grisMoyen,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              nom,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: CouleursStrata.texte,
-                                fontSize: 19,
-                                height: 1.25,
-                                fontWeight: FontWeight.w700,
-                              ),
+      child: InkWell(
+        onTap: ouvrir,
+        child: Stack(
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    key: const ValueKey('bande'),
+                    width: 8,
+                    color: valides.isNotEmpty ? CouleursStrata.vertVif : CouleursStrata.grisMoyen,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nom,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: CouleursStrata.texte,
+                              fontSize: 19,
+                              height: 1.25,
+                              fontWeight: FontWeight.w700,
                             ),
-                            const SizedBox(height: 5),
-                            Row(
-                              children: [
-                                compteur('modules', Icons.view_module_outlined, modules.length),
-                                if (cartes > 0) ...[
-                                  const SizedBox(width: 12),
-                                  compteur('cartes', Icons.style_outlined, cartes),
-                                ],
-                                const SizedBox(width: 12),
-                                Flexible(child: info),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (maitrise)
-                      const SizedBox(
-                        width: 44,
-                        child: Center(
-                          child: Icon(
-                            Icons.emoji_events_outlined,
-                            key: ValueKey('etat'),
-                            size: 28,
-                            color: CouleursStrata.marine,
                           ),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              compteur('modules', Icons.view_module_outlined, modules.length),
+                              if (cartes > 0) ...[
+                                const SizedBox(width: 12),
+                                compteur('cartes', Icons.style_outlined, cartes),
+                              ],
+                              const SizedBox(width: 12),
+                              Flexible(child: info),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (actions != null)
+                    SizedBox(
+                      width: 48,
+                      child: maitrise
+                          ? const Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Padding(
+                                padding: EdgeInsets.only(bottom: 8),
+                                child: Icon(
+                                  Icons.emoji_events_outlined,
+                                  key: ValueKey('etat'),
+                                  size: 24,
+                                  color: CouleursStrata.marine,
+                                ),
+                              ),
+                            )
+                          : null,
+                    )
+                  else if (maitrise)
+                    const SizedBox(
+                      width: 44,
+                      child: Center(
+                        child: Icon(
+                          Icons.emoji_events_outlined,
+                          key: ValueKey('etat'),
+                          size: 28,
+                          color: CouleursStrata.marine,
                         ),
                       ),
-                    SizedBox(width: maitrise ? 6 : 12),
-                  ],
-                ),
+                    ),
+                  SizedBox(width: actions != null ? 2 : (maitrise ? 6 : 12)),
+                ],
               ),
-              if (retention.mesurable)
-                Positioned(
-                  left: 8,
-                  right: 0,
-                  bottom: 0,
-                  child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
-                ),
-            ],
-          ),
+            ),
+            if (retention.mesurable)
+              Positioned(
+                left: 8,
+                right: 0,
+                bottom: 0,
+                child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
+              ),
+          ],
         ),
+      ),
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          ligne,
+          if (actions != null)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                key: const ValueKey('plus-actions'),
+                tooltip: 'Plus d’actions pour $nom',
+                icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
+                onPressed: actions,
+              ),
+            ),
+        ],
       ),
     );
   }

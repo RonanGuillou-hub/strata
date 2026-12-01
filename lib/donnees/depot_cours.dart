@@ -1,14 +1,19 @@
-// Accès aux cours (table cours) pour les écrans : les lister, en créer un (US-01, EF-01).
+// Accès aux cours (table cours) pour les écrans : les lister, en créer un (US-01, EF-01), en modifier un (US-25).
 import 'package:sqflite/sqflite.dart';
+
+import 'schema.dart' show maintenant;
 
 /// Un cours, tel que l'affichent les écrans.
 class Cours {
-  const Cours({required this.id, required this.nom, this.description, this.origine});
+  const Cours({required this.id, required this.nom, this.description, this.origine, this.creation});
 
   final int id;
   final String nom;
   final String? description;
   final String? origine;
+
+  /// Date de création (bloc « Informations » de la fiche du cours, US-25 CA-2).
+  final DateTime? creation;
 }
 
 /// Refus : un autre cours porte déjà ce nom, aux majuscules et aux espaces près (US-01 CA-4).
@@ -50,6 +55,24 @@ class DepotCours {
     return _versCours({...ligne, 'cours_id': id});
   }
 
+  /// Un cours, archivé ou non.
+  Future<Cours> lire(int id) async =>
+      _versCours((await _base.query('cours', where: 'cours_id = ?', whereArgs: [id])).single);
+
+  /// Modifie le nom, la description et l'origine d'un cours (US-25), avec les règles de la création : nom
+  /// obligatoire (CA-4 d'US-01) et unique parmi les autres cours (CA-5 d'US-01). Un cours ne se fige jamais (CA-5).
+  Future<Cours> modifier(int id, {required String nom, String? description, String? origine}) async {
+    final propre = nom.trim();
+    if (propre.isEmpty) throw const NomVide();
+    final noms = await _base.query('cours', columns: ['nom'], where: 'cours_id != ?', whereArgs: [id]);
+    if (noms.any((l) => _cle(l['nom'] as String) == _cle(propre))) throw NomDejaPris(propre);
+    await _base.rawUpdate(
+      'UPDATE cours SET nom = ?, description = ?, origine = ?, date_modification = $maintenant WHERE cours_id = ?',
+      [propre, _facultatif(description), _facultatif(origine), id],
+    );
+    return lire(id);
+  }
+
   static String _cle(String nom) => nom.trim().toLowerCase();
 
   static String? _facultatif(String? texte) {
@@ -62,5 +85,6 @@ class DepotCours {
     nom: l['nom'] as String,
     description: l['description'] as String?,
     origine: l['origine'] as String?,
+    creation: l['date_creation'] == null ? null : DateTime.parse(l['date_creation']! as String),
   );
 }

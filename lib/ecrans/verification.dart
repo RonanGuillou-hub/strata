@@ -5,6 +5,7 @@ import '../theme/couleurs_strata.dart';
 import 'composants_carte.dart';
 import 'feu_artifice.dart';
 import 'notification.dart';
+import 'volet.dart';
 
 /// Écran 4, Vérification (US-07 ; maquette validée le 27/11/2026, variante A) : les cartes générées d'un module,
 /// une par une, en entier, avec la section d'origine repliée sous la carte ; « Rejeter » et « Accepter » fixés en
@@ -821,81 +822,6 @@ class _VueCarte extends StatelessWidget {
 
 // --------------------------------------------------------------------------------------------- volets
 
-class _TeteVolet extends StatelessWidget {
-  const _TeteVolet(this.titre);
-  final String titre;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(titre, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CouleursStrata.marine)),
-        ),
-        IconButton(
-          tooltip: 'Fermer',
-          icon: const Icon(Icons.close, color: CouleursStrata.marine),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Une ligne de choix d'un volet : icône, libellé et explication ; un seul appui suffit.
-class _Choix extends StatelessWidget {
-  const _Choix({
-    required this.icone,
-    required this.libelle,
-    required this.explication,
-    required this.choisir,
-    this.fin,
-    this.actuel = false,
-  });
-  final IconData icone;
-  final String libelle;
-  final String explication;
-  final VoidCallback choisir;
-  final Widget? fin;
-  final bool actuel;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: actuel ? CouleursStrata.etatBleu : CouleursStrata.blanc,
-    borderRadius: BorderRadius.circular(8),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: choisir,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Icon(icone, color: CouleursStrata.marine),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      libelle,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
-                    ),
-                    Text(explication, style: Theme.of(context).textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-              ?fin,
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// « Rejeter » : les quatre motifs, avec leur définition (CA-3, CA-9).
 class _VoletMotifs extends StatelessWidget {
   const _VoletMotifs({required this.motifs});
@@ -916,11 +842,11 @@ class _VoletMotifs extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _TeteVolet('Pourquoi la rejeter ?'),
+          const TeteVolet('Pourquoi la rejeter ?'),
           for (final m in motifs)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: _Choix(
+              child: ChoixVolet(
                 icone: _icones[m.code] ?? Icons.block,
                 libelle: m.libelle,
                 explication: m.definition,
@@ -946,11 +872,11 @@ class _VoletPaliers extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _TeteVolet('Corriger le palier'),
+          const TeteVolet('Corriger le palier'),
           for (final MapEntry(key: code, value: (icone, libelle, explication)) in paliersCarte.entries)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: _Choix(
+              child: ChoixVolet(
                 icone: icone,
                 libelle: libelle,
                 explication: explication,

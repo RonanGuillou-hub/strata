@@ -101,4 +101,30 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('US-25 CA-1 : avec « ⋮ », la coupe d’un cours maîtrisé descend sous le bouton, sans le chevaucher', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(12),
+            child: LigneCours(
+              nom: 'Machine learning',
+              modules: [m(1, EtatPreparation.valide, EtatProgression.maitrise, cartes: 3, retention: r1)],
+              cartesDuJour: 0,
+              ouvrir: () {},
+              plusActions: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final points = tester.getRect(find.byIcon(Icons.more_vert));
+    final coupe = tester.getRect(find.byKey(const ValueKey('etat')));
+    expect(coupe.top, greaterThanOrEqualTo(points.bottom), reason: 'la coupe sous l’icône « ⋮ »');
+    expect(find.byTooltip('Plus d’actions pour Machine learning'), findsOneWidget);
+  });
 }

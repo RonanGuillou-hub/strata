@@ -1,0 +1,278 @@
+// Modifier un cours (US-25) : le volet du cours, ouvert par « ⋮ » sur l'onglet Cours, et la fiche du cours.
+// Maquette de la fiche du cours, version 5 validée le 1/12/2026.
+import 'package:material_ui/material_ui.dart';
+
+import '../donnees/depot_cours.dart';
+import '../donnees/depot_modules.dart';
+import 'composants_fiche.dart';
+import 'fiche_module.dart' show dateEnClair;
+import 'notification.dart';
+import 'volet.dart';
+
+/// Ce que l'on choisit dans le volet du cours.
+enum ActionCours { modifier }
+
+/// Le volet du cours (CA-1) : le nom du cours en titre, « Modifier », et « Archiver » grisé jusqu'à sa story.
+Future<ActionCours?> ouvrirVoletCours(BuildContext context, Cours cours) => showModalBottomSheet<ActionCours>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  backgroundColor: Colors.white,
+  builder: (contexte) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TeteVolet(cours.nom),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: ChoixVolet(
+              icone: Icons.edit_outlined,
+              libelle: 'Modifier',
+              explication: 'Le nom, la description et l’origine du cours.',
+              choisir: () => Navigator.of(contexte).pop(ActionCours.modifier),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: ChoixVolet(
+              icone: Icons.inventory_2_outlined,
+              libelle: 'Archiver',
+              explication: 'Le ranger, sans perdre ses cartes ni ses séances.',
+              choisir: null,
+              fin: MentionBientot(),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// La fiche du cours (CA-2 à CA-6) : nom, description et origine directement modifiables, comme « Nouveau cours » ;
+/// le bloc « Informations » ; en bas, « Modules », ou « Annuler » et « Enregistrer » dès qu'un champ change.
+/// Elle se ferme en renvoyant true si le cours a été modifié.
+class EcranFicheCours extends StatefulWidget {
+  const EcranFicheCours({
+    super.key,
+    required this.cours,
+    required this.depotCours,
+    required this.depotModules,
+    required this.ouvrirModules,
+  });
+
+  final Cours cours;
+  final DepotCours depotCours;
+  final DepotModules depotModules;
+
+  /// « Modules » : la liste des modules du cours (US-29), qui existe déjà.
+  final Future<void> Function(Cours) ouvrirModules;
+
+  @override
+  State<EcranFicheCours> createState() => _EtatFicheCours();
+}
+
+class _EtatFicheCours extends State<EcranFicheCours> {
+  late Cours _cours = widget.cours;
+  List<Module>? _modules;
+  late final _nom = TextEditingController(text: _cours.nom);
+  late final _description = TextEditingController(text: _cours.description ?? '');
+  late final _origine = TextEditingController(text: _cours.origine ?? '');
+  String? _erreurNom;
+  var _enregistrement = false;
+  var _modifieUneFois = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_nom, _description, _origine]) {
+      c.addListener(() => setState(() {}));
+    }
+    _charger();
+  }
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    _description.dispose();
+    _origine.dispose();
+    super.dispose();
+  }
+
+  Future<void> _charger() async {
+    final cours = await widget.depotCours.lire(widget.cours.id);
+    final modules = await widget.depotModules.lister(cours.id);
+    if (mounted) {
+      setState(() {
+        _cours = cours;
+        _modules = modules;
+      });
+    }
+  }
+
+  /// Un champ diffère de ce qui est enregistré (aux espaces près).
+  bool get _modifie =>
+      _nom.text.trim() != _cours.nom ||
+      _description.text.trim() != (_cours.description ?? '') ||
+      _origine.text.trim() != (_cours.origine ?? '');
+
+  void _remettre() {
+    _nom.text = _cours.nom;
+    _description.text = _cours.description ?? '';
+    _origine.text = _cours.origine ?? '';
+  }
+
+  /// « Enregistrer » ou la touche du dernier champ (CA-3, CA-4, CA-6).
+  Future<void> _enregistrer() async {
+    if (!_modifie || _enregistrement) return;
+    setState(() => _enregistrement = true);
+    try {
+      final cours = await widget.depotCours.modifier(
+        _cours.id,
+        nom: _nom.text,
+        description: _description.text,
+        origine: _origine.text,
+      );
+      if (!mounted) return;
+      setState(() {
+        _cours = cours;
+        _enregistrement = false;
+        _modifieUneFois = true;
+      });
+      _remettre();
+      FocusScope.of(context).unfocus();
+      signaler(context, 'Cours enregistré');
+    } on NomVide {
+      setState(() {
+        _erreurNom = 'Le nom du cours est obligatoire.';
+        _enregistrement = false;
+      });
+    } on NomDejaPris {
+      setState(() {
+        _erreurNom = 'Un cours porte déjà ce nom. Choisissez-en un autre.';
+        _enregistrement = false;
+      });
+    }
+  }
+
+  /// « Annuler » remet les valeurs enregistrées, sans quitter la fiche.
+  void _annuler() {
+    _remettre();
+    setState(() => _erreurNom = null);
+    FocusScope.of(context).unfocus();
+  }
+
+  Future<void> _confirmerAbandon() async {
+    if (await demanderAbandon(context, 'Les modifications du cours ne sont pas enregistrées.') && mounted) {
+      _remettre(); // le retour ne redemande plus
+      Navigator.of(context).pop(_modifieUneFois);
+    }
+  }
+
+  Future<void> _voirModules() async {
+    await widget.ouvrirModules(_cours);
+    await _charger();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final modules = _modules;
+    return PopScope<bool>(
+      canPop: !_modifie,
+      onPopInvokedWithResult: (sorti, _) {
+        if (!sorti) _confirmerAbandon();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_cours.nom),
+          leading: BackButton(onPressed: () => Navigator.of(context).maybePop(_modifieUneFois)),
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              TextField(
+                controller: _nom,
+                enabled: !_enregistrement,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => setState(() => _erreurNom = null),
+                decoration: InputDecoration(labelText: 'Nom du cours', errorText: _erreurNom, errorMaxLines: 2),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _description,
+                enabled: !_enregistrement,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                minLines: 1,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'Description (facultatif)'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _origine,
+                enabled: !_enregistrement,
+                textCapitalization: TextCapitalization.sentences,
+                // Dernier champ : la touche du clavier enregistre (ENF-05).
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _enregistrer(),
+                decoration: const InputDecoration(
+                  labelText: 'Origine (facultatif)',
+                  helperText: 'Organisme, site, livre…',
+                ),
+              ),
+              const SizedBox(height: 20),
+              const TitreSection('Informations'),
+              CadreInfos(
+                key: const ValueKey('informations'),
+                lignes: [
+                  if (_cours.creation case final date?) ('Créé le', valeurInfo(dateEnClair(date))),
+                  if (modules != null) ...[
+                    ('Modules', valeurInfo(_texteModules(modules))),
+                    ('Cartes', valeurInfo(_texteCartes(modules))),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: _modifie
+            ? BarreAnnulerEnregistrer(annuler: _annuler, enregistrer: _enregistrer, occupe: _enregistrement)
+            : BarreUneAction(
+                bouton: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: _voirModules,
+                  icon: const Icon(Icons.view_module_outlined),
+                  label: const Text('Modules'),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// « 6, dont 4 validés », « 1, aucun validé », « Aucun ».
+String _texteModules(List<Module> modules) {
+  if (modules.isEmpty) return 'Aucun';
+  final valides = modules.where((m) => m.etatPreparation == EtatPreparation.valide).length;
+  final dont = switch (valides) {
+    0 => 'aucun validé',
+    1 => 'dont 1 validé',
+    _ => 'dont $valides validés',
+  };
+  return '${modules.length}, $dont';
+}
+
+/// Les cartes actives, celles des modules validés : « 124 actives », « 1 active », « Aucune ».
+String _texteCartes(List<Module> modules) {
+  final n = modules.where((m) => m.etatPreparation == EtatPreparation.valide).fold<int>(0, (s, m) => s + m.nbCartes);
+  return switch (n) {
+    0 => 'Aucune',
+    1 => '1 active',
+    _ => '$n actives',
+  };
+}

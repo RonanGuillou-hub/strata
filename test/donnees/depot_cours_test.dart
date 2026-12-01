@@ -1,8 +1,10 @@
-// US-01 : créer un cours, côté données (DepotCours). Base en mémoire sur le PC (sqflite_common_ffi).
+// US-01 : créer un cours ; US-25 : le modifier ; côté données (DepotCours). Base en mémoire sur le PC (sqflite_common_ffi).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
+
+import '../aides/cours_revisable.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -53,5 +55,43 @@ void main() {
       await expectLater(depot.creer(nom: nom), throwsA(isA<NomVide>()), reason: '« $nom »');
     }
     expect(await depot.lister(), isEmpty);
+  });
+
+  group('US-25 : modifier un cours', () {
+    test('US-25 CA-6 : le nom, la description et l’origine sont enregistrés, sans espaces superflus', () async {
+      final cours = await depot.creer(nom: 'Python', description: 'Bases', origine: 'Un livre');
+      final modifie = await depot.modifier(cours.id, nom: ' Python avancé ', description: ' Objets ', origine: '  ');
+      expect(modifie.nom, 'Python avancé');
+      expect(modifie.description, 'Objets');
+      expect(modifie.origine, isNull, reason: 'une origine vidée est enregistrée vide');
+      expect((await depot.lister()).single.nom, 'Python avancé');
+    });
+
+    test('US-25 CA-4 : un nom vide ou pris par un autre cours est refusé, sans rien changer', () async {
+      final python = await depot.creer(nom: 'Python');
+      await depot.creer(nom: 'SQL');
+      await expectLater(depot.modifier(python.id, nom: '   '), throwsA(isA<NomVide>()));
+      await expectLater(depot.modifier(python.id, nom: ' sql '), throwsA(isA<NomDejaPris>()));
+      expect((await depot.lire(python.id)).nom, 'Python');
+    });
+
+    test('US-25 CA-4 : garder son propre nom, ou n’en changer que les majuscules, est permis', () async {
+      final python = await depot.creer(nom: 'python');
+      expect((await depot.modifier(python.id, nom: 'python', description: 'Bases')).description, 'Bases');
+      expect((await depot.modifier(python.id, nom: 'Python')).nom, 'Python');
+    });
+
+    test('US-25 CA-5 : un cours dont un module est validé reste modifiable', () async {
+      final cours = await depot.creer(nom: 'Python');
+      await creerModuleValide(base, cours.id, 'Bases');
+      expect((await depot.modifier(cours.id, nom: 'Python 3')).nom, 'Python 3');
+    });
+
+    test('US-25 CA-2 : la fiche lit la date de création du cours', () async {
+      final cours = await depot.creer(nom: 'Python');
+      final lu = await depot.lire(cours.id);
+      expect(lu.creation, isNotNull);
+      expect(DateTime.now().difference(lu.creation!).inMinutes, lessThan(5));
+    });
   });
 }
