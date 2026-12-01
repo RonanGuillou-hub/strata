@@ -426,6 +426,214 @@ class _EtatVerification extends State<EcranVerification> {
   );
 }
 
+// --------------------------------------------------------------------------------------- carte choisie
+
+/// Une carte ouverte depuis la liste des cartes du module (US-09 CA-2, maquette de l'écran 9, cas A3) : la vue de la
+/// vérification, sans le compteur, avec la décision actuelle en haut ; « Rejeter » et « Accepter » en bas, celle
+/// déjà prise grisée. Changer la décision ferme l'écran en rendant l'annonce de la notification. Module validé
+/// ([lecture]) : ni boutons ni crayon (CA-4).
+class EcranCarteChoisie extends StatefulWidget {
+  const EcranCarteChoisie({
+    super.key,
+    required this.carteId,
+    required this.nomModule,
+    required this.depot,
+    this.lecture = false,
+  });
+
+  final int carteId;
+  final String nomModule;
+  final DepotVerification depot;
+  final bool lecture;
+
+  @override
+  State<EcranCarteChoisie> createState() => _EtatCarteChoisie();
+}
+
+class _EtatCarteChoisie extends State<EcranCarteChoisie> {
+  CarteAVerifier? _carte;
+  List<MotifRejet> _motifs = const [];
+  bool _sectionOuverte = false;
+  bool _occupe = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    final (carte, motifs) = await (widget.depot.carte(widget.carteId), widget.depot.motifs()).wait;
+    if (mounted) {
+      setState(() {
+        _carte = carte;
+        _motifs = motifs;
+        _occupe = false;
+      });
+    }
+  }
+
+  Future<void> _changer(Future<void> Function() action, String annonce) async {
+    setState(() => _occupe = true);
+    try {
+      await action();
+      if (mounted) Navigator.of(context).pop(annonce);
+    } on DecisionImpossible catch (refus) {
+      if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
+      await _charger();
+    }
+  }
+
+  Future<void> _rejeter() async {
+    final carte = _carte!;
+    final motif = await showModalBottomSheet<MotifRejet>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: CouleursStrata.blanc,
+      builder: (_) => _VoletMotifs(motifs: _motifs),
+    );
+    if (motif == null) return;
+    await _changer(
+      () => widget.depot.rejeter(carte.id, motif.code, changer: true),
+      'Carte rejetée : ${motif.libelle.toLowerCase()}',
+    );
+  }
+
+  Future<void> _corrigerPalier() async {
+    final carte = _carte!;
+    final palier = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: CouleursStrata.blanc,
+      builder: (_) => _VoletPaliers(carte: carte),
+    );
+    if (palier == null || palier == carte.palierAffiche) return;
+    try {
+      await widget.depot.corrigerPalier(carte.id, palier);
+    } on DecisionImpossible catch (refus) {
+      if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
+    }
+    await _charger();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final carte = _carte;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.nomModule)),
+      body: carte == null
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (carte.decision != Decision.aVerifier) ...[
+                    _DecisionActuelle(carte: carte, lecture: widget.lecture),
+                    const SizedBox(height: 12),
+                  ],
+                  _VueCarte(
+                    key: const ValueKey('carte'),
+                    carte: carte,
+                    module: widget.nomModule,
+                    corriger: _occupe ? null : _corrigerPalier,
+                    palierModifiable: !widget.lecture,
+                  ),
+                  const SizedBox(height: 12),
+                  VueSection(
+                    section: carte.section,
+                    ouverte: _sectionOuverte,
+                    basculer: () => setState(() => _sectionOuverte = !_sectionOuverte),
+                  ),
+                ],
+              ),
+            ),
+      bottomNavigationBar: carte == null || widget.lecture
+          ? null
+          : DecoratedBox(
+              key: const ValueKey('barre-actions'),
+              decoration: const BoxDecoration(
+                color: CouleursStrata.blanc,
+                border: Border(top: BorderSide(color: CouleursStrata.filet)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                          onPressed: _occupe || carte.decision == Decision.rejetee ? null : _rejeter,
+                          icon: const Icon(Icons.close),
+                          label: const Text('Rejeter'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                          onPressed: _occupe || carte.decision == Decision.acceptee
+                              ? null
+                              : () => _changer(() => widget.depot.accepter(carte.id, changer: true), 'Carte acceptée'),
+                          icon: const Icon(Icons.thumb_up),
+                          label: const Text('Accepter'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+/// La décision actuelle d'une carte, en haut de la carte choisie (« Rejetée : en double. »).
+class _DecisionActuelle extends StatelessWidget {
+  const _DecisionActuelle({required this.carte, required this.lecture});
+  final CarteAVerifier carte;
+  final bool lecture;
+
+  @override
+  Widget build(BuildContext context) {
+    final acceptee = carte.decision == Decision.acceptee;
+    return Container(
+      key: const ValueKey('decision-actuelle'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: acceptee ? CouleursStrata.etatVert : CouleursStrata.etatRouge,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(acceptee ? Icons.check : Icons.close, color: CouleursStrata.marine),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: acceptee ? 'Acceptée' : 'Rejetée'),
+                  if (!acceptee && carte.motif != null)
+                    TextSpan(
+                      text: ' : ${carte.motif!.toLowerCase()}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  TextSpan(text: lecture ? '.' : '. Vous pouvez encore changer d’avis.'),
+                ],
+              ),
+              style: const TextStyle(fontSize: 14, height: 19 / 14, color: CouleursStrata.marine),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // -------------------------------------------------------------------------------------------- en tête
 
 /// Jauge de l'assistant de création (US-24) : le titre de l'étape et « Étape N sur 4 » ; reprise par la
@@ -509,10 +717,19 @@ class _Compteur extends StatelessWidget {
 
 /// La carte en entier (CA-1) : type, palier et « Corriger » (crayon), question, réponse ou propositions, éclaircissement.
 class _VueCarte extends StatelessWidget {
-  const _VueCarte({super.key, required this.carte, required this.module, required this.corriger});
+  const _VueCarte({
+    super.key,
+    required this.carte,
+    required this.module,
+    required this.corriger,
+    this.palierModifiable = true,
+  });
   final CarteAVerifier carte;
   final String module;
   final VoidCallback? corriger;
+
+  /// Sans crayon : la carte d'un module validé, ouverte en lecture depuis la liste des cartes (US-09 CA-4).
+  final bool palierModifiable;
 
   @override
   Widget build(BuildContext context) {
@@ -560,18 +777,20 @@ class _VueCarte extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  key: const ValueKey('corriger'),
-                  tooltip: 'Corriger le palier',
-                  style: IconButton.styleFrom(
-                    backgroundColor: CouleursStrata.marine,
-                    foregroundColor: CouleursStrata.blanc,
-                    minimumSize: const Size(48, 48),
+                if (palierModifiable) ...[
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    key: const ValueKey('corriger'),
+                    tooltip: 'Corriger le palier',
+                    style: IconButton.styleFrom(
+                      backgroundColor: CouleursStrata.marine,
+                      foregroundColor: CouleursStrata.blanc,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: corriger,
+                    icon: const Icon(Icons.edit),
                   ),
-                  onPressed: corriger,
-                  icon: const Icon(Icons.edit),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 10),

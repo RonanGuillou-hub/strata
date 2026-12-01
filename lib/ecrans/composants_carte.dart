@@ -54,9 +54,14 @@ class EtiquetteCarte extends StatelessWidget {
       children: [
         Icon(icone, size: 17, color: CouleursStrata.marine),
         const SizedBox(width: 6),
-        Text(
-          libelle,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: CouleursStrata.marine),
+        // Coupé par des points de suspension s'il manque de place (liste des cartes, US-09), jamais débordant.
+        Flexible(
+          child: Text(
+            libelle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: CouleursStrata.marine),
+          ),
         ),
         if (note != null) ...[
           const Text(' · ', style: TextStyle(fontSize: 13, color: CouleursStrata.marine)),

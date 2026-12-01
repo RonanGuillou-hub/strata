@@ -62,6 +62,10 @@ abstract final class CouleursStrata {
   /// À consolider.
   static const etatOrange = Color(0xFFFCEBD5);
 
+  /// Carte rejetée (liste des cartes, US-09) : rouge clair, texte marine (12,7:1) ; demande de l'utilisateur du
+  /// 1/12/2026, seule couleur rouge hors des erreurs.
+  static const etatRouge = Color(0xFFFBD5CF);
+
   // Écran Vérification (maquette validée le 27/11/2026, US-07).
 
   /// Vert foncé de la coche de la bonne proposition d'un QCM (4,4:1, au-dessus des 3:1 d'une icône).

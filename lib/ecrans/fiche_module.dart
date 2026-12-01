@@ -10,6 +10,7 @@ import '../donnees/depot_verification.dart';
 import '../donnees/lecture_ressources.dart';
 import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
+import 'cartes_du_module.dart';
 import 'etiquette_etat.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
@@ -314,6 +315,21 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     }
   }
 
+  /// « Cartes » : la liste des cartes du module (US-09) ; au retour, la fiche relit le module.
+  Future<void> _voirCartes() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranCartesDuModule(
+          moduleId: _module.id,
+          nomModule: _module.nom,
+          depot: DepotVerification(widget.depotModules.base),
+          lecture: _module.etatPreparation == EtatPreparation.valide,
+        ),
+      ),
+    );
+    await _charger();
+  }
+
   // ------------------------------------------------------------------------------------- génération
 
   /// « Générer » : une fenêtre prévient que les ressources ne pourront plus changer (CA-9, RG-06).
@@ -542,15 +558,34 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   Widget? _barre() {
     if (!_modifie) {
       if (_infos == null) return null;
+      // « Cartes » ouvre l'écran 9 (US-09 CA-1) : à côté de « Vérifier » pour un module généré, seul une fois
+      // le module validé (maquette de l'écran 9, cas A1).
+      final cartes = OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: _voirCartes,
+        icon: const Icon(Icons.list),
+        label: const Text('Cartes'),
+      );
       if (_module.etatPreparation == EtatPreparation.genere) {
         return _BarreUneAction(
-          bouton: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: _verifier,
-            icon: const Icon(Icons.fact_check_outlined),
-            label: const Text('Vérifier'),
+          bouton: Row(
+            children: [
+              Expanded(child: cartes),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: _verifier,
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('Vérifier'),
+                ),
+              ),
+            ],
           ),
         );
+      }
+      if (_module.etatPreparation == EtatPreparation.valide && _module.nbCartesGenerees > 0) {
+        return _BarreUneAction(bouton: cartes);
       }
       final generateur = widget.generateur;
       if (generateur == null) return null;

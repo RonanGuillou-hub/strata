@@ -141,4 +141,39 @@ void main() {
       expect((m.nbCartes, m.nbCartesGenerees), (2, 3));
     },
   );
+
+  group('US-09 : les cartes du module et leur décision', () {
+    test(
+      'US-09 CA-1 : toutes les cartes, dans l’ordre de la génération, avec leur décision et le motif d’un rejet',
+      () async {
+        final [premiere, seconde, _] = await depot.cartes(module);
+        await depot.accepter(premiere.id);
+        await depot.rejeter(seconde.id, 'en_double');
+        final cartes = await depot.cartes(module);
+        expect([for (final c in cartes) c.decision], [Decision.acceptee, Decision.rejetee, Decision.aVerifier]);
+        expect([for (final c in cartes) c.motif], [null, 'En double', null]);
+        expect(cartes.first.question, 'À quel moment faut-il faire le train/test split ?');
+        expect((await depot.carte(seconde.id))!.decision, Decision.rejetee);
+      },
+    );
+
+    test('US-09 CA-2 : une décision prise se change tant que le module n’est pas validé (RG-20)', () async {
+      final carte = (await depot.prochaine(module))!;
+      await depot.rejeter(carte.id, 'fausse');
+      await depot.accepter(carte.id, changer: true);
+      var relue = (await depot.carte(carte.id))!;
+      expect([relue.decision, relue.motif], [Decision.acceptee, null], reason: 'le motif du rejet est effacé');
+      await depot.rejeter(carte.id, 'hors_sujet', changer: true);
+      relue = (await depot.carte(carte.id))!;
+      expect([relue.decision, relue.motif], [Decision.rejetee, 'Hors sujet']);
+      expect((await depot.avancement(module)).rejetees, 1);
+    });
+
+    test('US-09 CA-4 : un module validé ne change plus de décision', () async {
+      final carte = (await depot.prochaine(module))!;
+      await depot.accepter(carte.id);
+      await base.update('module', {'etat_preparation': 'valide'}, where: 'module_id = ?', whereArgs: [module]);
+      await expectLater(depot.rejeter(carte.id, 'fausse', changer: true), throwsA(isA<DecisionImpossible>()));
+    });
+  });
 }
