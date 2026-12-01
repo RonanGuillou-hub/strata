@@ -217,7 +217,11 @@ void main() {
       expect(find.text('Débloqué'), findsOneWidget);
       expect(find.text('Créé le'), findsOneWidget);
       expect(find.text('Débloqué le'), findsOneWidget, reason: 'premier module, débloqué dès sa création (RG-50)');
-      expect(find.textContaining(RegExp(r'\d{1,2} \w+ \d{4}')), findsNWidgets(2));
+      expect(
+        find.textContaining(RegExp(r'\d{1,2} \S+ \d{4}')),
+        findsNWidgets(2),
+        reason: 'mois accentués compris (décembre)',
+      );
       expect(find.text('Aucune'), findsOneWidget, reason: 'aucune carte');
       expect(find.text('RESSOURCES'), findsOneWidget);
       // Une étiquette d'état n'est pas un bouton.
