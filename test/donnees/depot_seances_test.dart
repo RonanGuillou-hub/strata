@@ -231,6 +231,46 @@ void main() {
       ouverte = (await seances.cartes(serie.ids))[1];
     });
 
+    test(
+      'T-08 CA-6 : une carte juste revient au plus tôt dans 2 jours, même « Hésitant » ; une fausse, demain',
+      () async {
+        // Une carte nouvelle notée ★★ : FSRS prévoit 1 jour, le plancher le porte à 2 (décision du 1/12/2026).
+        final hesitant = await seances.repondreOuverte(
+          seanceId: seance,
+          carte: ouverte,
+          etoiles: 2,
+          duree: const Duration(seconds: 9),
+        );
+        expect(hesitant.echeance.difference(maintenant), const Duration(days: 2));
+        final carte = (await base.query('carte', where: 'carte_id = ?', whereArgs: [ouverte.id])).single;
+        expect(DateTime.parse(carte['date_echeance']! as String), hesitant.echeance.toUtc());
+        await base.update(
+          'carte',
+          {
+            'etat_memorisation': 'nouvelle',
+            'date_echeance': null,
+            'date_revision': null,
+            'stabilite': null,
+            'difficulte': null,
+            'etape': null,
+          },
+          where: 'carte_id = ?',
+          whereArgs: [ouverte.id],
+        );
+        final faux = await seances.repondreOuverte(
+          seanceId: seance,
+          carte: ouverte,
+          etoiles: 1,
+          duree: const Duration(seconds: 9),
+        );
+        expect(
+          faux.echeance.difference(maintenant),
+          const Duration(days: 1),
+          reason: 'pas de plancher pour une fausse',
+        );
+      },
+    );
+
     test('US-13 CA-3 : chaque niveau donne sa note, jugée par l’apprenant, sans réponse choisie', () async {
       for (final (etoiles, code) in [(1, 'a_revoir'), (2, 'difficile'), (3, 'bien'), (4, 'facile')]) {
         await base.delete('revision');

@@ -450,7 +450,9 @@ class DepotSeances {
   Future<Verdict> _noter(int seanceId, CarteDeSeance carte, Note note, String? choix, Duration duree) =>
       _base.transaction((txn) async {
         final ligne = (await txn.query('carte', where: 'carte_id = ?', whereArgs: [carte.id])).single;
-        final memoire = _fsrs.reviser(MemoireCarte.deLigne(ligne), note, le: _horloge());
+        var memoire = _fsrs.reviser(MemoireCarte.deLigne(ligne), note, le: _horloge());
+        // Une carte juste revient au plus tôt dans 2 jours (T-08 CA-6).
+        if (note != Note.aRevoir) memoire = memoire.auPlusTot(_horloge().add(plancherCarteJuste));
         await txn.update('carte', memoire.versLigne(), where: 'carte_id = ?', whereArgs: [carte.id]);
         await txn.insert('revision', {
           'carte_id': carte.id,

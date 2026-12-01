@@ -155,4 +155,17 @@ void main() {
     expect(avecIntervalle(21).retenueDurablement, isTrue);
     expect(MemoireCarte.nouvelle.retenueDurablement, isFalse);
   });
+
+  test('T-08 CA-6 : le plancher repousse une échéance trop proche, et laisse une échéance plus lointaine', () {
+    final proche = fsrs.reviser(MemoireCarte.nouvelle, Note.difficile, le: lundi);
+    expect(proche.intervalle, const Duration(days: 1));
+    final planchee = proche.auPlusTot(lundi.add(plancherCarteJuste));
+    expect(planchee.dateEcheance, lundi.add(const Duration(days: 2)));
+    expect(
+      [planchee.etat, planchee.stabilite, planchee.difficulte],
+      [proche.etat, proche.stabilite, proche.difficulte],
+    );
+    final loin = fsrs.reviser(MemoireCarte.nouvelle, Note.bien, le: lundi);
+    expect(loin.auPlusTot(lundi.add(plancherCarteJuste)), loin);
+  });
 }

@@ -2,6 +2,11 @@
 // parle que de notes et de la mémoire d'une carte ; les colonnes de la table `carte` s'y lisent et s'y écrivent.
 import 'package:fsrs/fsrs.dart' as fsrs;
 
+/// Une carte juste revient au plus tôt deux jours plus tard, même notée « Hésitant », pour laquelle FSRS prévoit
+/// parfois le lendemain : une carte juste ne revient pas aussi vite qu'une fausse (décision de l'utilisateur du
+/// 1/12/2026, T-08 CA-6).
+const plancherCarteJuste = Duration(days: 2);
+
 /// Seuil au-delà duquel une carte est retenue durablement (RG-34).
 const seuilRetenueDurable = Duration(days: 21);
 
@@ -82,6 +87,18 @@ class MemoireCarte {
 
   /// La carte est retenue durablement : prochaine révision dans 21 jours ou plus (RG-34).
   bool get retenueDurablement => intervalle != null && intervalle! >= seuilRetenueDurable;
+
+  /// La même mémoire, l'échéance repoussée à [date] si elle tombait plus tôt (plancher d'une carte juste, T-08 CA-6).
+  MemoireCarte auPlusTot(DateTime date) => dateEcheance == null || !dateEcheance!.isBefore(date)
+      ? this
+      : MemoireCarte(
+          etat: etat,
+          dateEcheance: date.toUtc(),
+          dateRevision: dateRevision,
+          stabilite: stabilite,
+          difficulte: difficulte,
+          etape: etape,
+        );
 
   /// Lit les colonnes de mémoire d'une ligne de la table `carte`.
   factory MemoireCarte.deLigne(Map<String, Object?> ligne) {
