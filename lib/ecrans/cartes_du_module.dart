@@ -7,6 +7,7 @@ import '../theme/couleurs_strata.dart';
 import 'carte_du_jour.dart' show FiligraneFond;
 import 'composants_carte.dart';
 import 'notification.dart';
+import 'titre_barre.dart';
 import 'verification.dart';
 
 /// Les filtres de la liste, en icônes avec leur nombre (CA-5, remarque de l'utilisateur) ; le lecteur d'écran dit
@@ -32,6 +33,7 @@ class EcranCartesDuModule extends StatefulWidget {
     required this.nomModule,
     required this.depot,
     required this.lecture,
+    this.nomCours,
   });
 
   final int moduleId;
@@ -40,6 +42,9 @@ class EcranCartesDuModule extends StatefulWidget {
 
   /// Module validé : les décisions sont définitives (CA-4).
   final bool lecture;
+
+  /// Le cours du module, en sous-titre de la barre (US-25 CA-7).
+  final String? nomCours;
 
   @override
   State<EcranCartesDuModule> createState() => _EtatCartesDuModule();
@@ -69,6 +74,7 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
           nomModule: widget.nomModule,
           depot: widget.depot,
           lecture: widget.lecture,
+          nomCours: widget.nomCours,
         ),
       ),
     );
@@ -80,7 +86,12 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
   Future<void> _verifier() async {
     await Navigator.of(context).push(
       MaterialPageRoute<int>(
-        builder: (_) => EcranVerification(moduleId: widget.moduleId, nomModule: widget.nomModule, depot: widget.depot),
+        builder: (_) => EcranVerification(
+          moduleId: widget.moduleId,
+          nomModule: widget.nomModule,
+          depot: widget.depot,
+          nomCours: widget.nomCours,
+        ),
       ),
     );
     await _charger();
@@ -96,7 +107,7 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
     final aVerifier = cartes?.where(FiltreCartes.aVerifier.garde).length ?? 0;
     final visibles = cartes?.where(_filtre.garde).toList() ?? const [];
     return Scaffold(
-      appBar: AppBar(title: Text('Cartes · ${widget.nomModule}')),
+      appBar: AppBar(title: TitreModule('Cartes · ${widget.nomModule}', nomCours: widget.nomCours)),
       backgroundColor: CouleursStrata.grisClair,
       body: cartes == null
           ? const Center(child: CircularProgressIndicator())

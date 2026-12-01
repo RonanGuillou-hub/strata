@@ -15,6 +15,7 @@ import 'carte_du_jour.dart' show FiligraneFond, vertBarre;
 import 'fiche_module.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
+import 'titre_barre.dart';
 
 /// Écran 2, Modules du cours : les modules dans l'ordre d'étude (US-02, EF-02), selon la maquette validée
 /// le 24 novembre 2026. La rétention de chaque module (EF-21) viendra avec la story qui la calcule.
@@ -335,18 +336,10 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
     return Scaffold(
       // Le nom du cours et, dessous, ses modules et ses cartes (US-29 CA-1).
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(widget.titre),
-            if (liste != null)
-              Text(
-                resumeModulesCartes(liste),
-                key: const ValueKey('resume-cours'),
-                style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
-              ),
-          ],
+        title: TitreBarre(
+          widget.titre,
+          sousTitre: liste == null ? null : resumeModulesCartes(liste),
+          cleSousTitre: const ValueKey('resume-cours'),
         ),
       ),
       body: liste == null

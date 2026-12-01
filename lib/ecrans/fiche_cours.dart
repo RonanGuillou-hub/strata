@@ -60,15 +60,16 @@ class EcranFicheCours extends StatefulWidget {
     required this.cours,
     required this.depotCours,
     required this.depotModules,
-    required this.ouvrirModules,
+    this.ouvrirModules,
   });
 
   final Cours cours;
   final DepotCours depotCours;
   final DepotModules depotModules;
 
-  /// « Modules » : la liste des modules du cours (US-29), qui existe déjà.
-  final Future<void> Function(Cours) ouvrirModules;
+  /// « Modules » : la liste des modules du cours (US-29), qui existe déjà. Absent quand la fiche s'ouvre depuis
+  /// la fiche d'un module (US-25 CA-7) : pas de bouton, le retour ramène au module.
+  final Future<void> Function(Cours)? ouvrirModules;
 
   @override
   State<EcranFicheCours> createState() => _EtatFicheCours();
@@ -172,7 +173,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
   }
 
   Future<void> _voirModules() async {
-    await widget.ouvrirModules(_cours);
+    await widget.ouvrirModules?.call(_cours);
     await _charger();
   }
 
@@ -242,6 +243,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         ),
         bottomNavigationBar: _modifie
             ? BarreAnnulerEnregistrer(annuler: _annuler, enregistrer: _enregistrer, occupe: _enregistrement)
+            : widget.ouvrirModules == null
+            ? null
             : BarreUneAction(
                 bouton: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),

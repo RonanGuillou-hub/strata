@@ -142,6 +142,8 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   /// l'assistant se ferme sur la fiche du module (CA-5).
   Future<void> _verifier() async {
     final module = _module!;
+    final cours = await DepotCours(widget.depotModules.base).lire(widget.coursId);
+    if (!mounted) return;
     final actives = await Navigator.of(context).push(
       MaterialPageRoute<int>(
         builder: (_) => EcranVerification(
@@ -149,6 +151,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
           nomModule: module.nom,
           depot: DepotVerification(widget.depotModules.base),
           etapeAssistant: 4,
+          nomCours: cours.nom,
         ),
       ),
     );

@@ -5,6 +5,7 @@ import '../theme/couleurs_strata.dart';
 import 'composants_carte.dart';
 import 'feu_artifice.dart';
 import 'notification.dart';
+import 'titre_barre.dart';
 import 'volet.dart';
 
 /// Écran 4, Vérification (US-07 ; maquette validée le 27/11/2026, variante A) : les cartes générées d'un module,
@@ -18,11 +19,15 @@ class EcranVerification extends StatefulWidget {
     required this.nomModule,
     required this.depot,
     this.etapeAssistant,
+    this.nomCours,
   });
 
   final int moduleId;
   final String nomModule;
   final DepotVerification depot;
+
+  /// Le cours du module, en sous-titre de la barre (US-25 CA-7).
+  final String? nomCours;
 
   /// Étape de l'assistant de création quand il ouvre la vérification (US-24) : jauge en tête (CA-11) ;
   /// null depuis la fiche du module.
@@ -279,7 +284,7 @@ class _EtatVerification extends State<EcranVerification> {
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
-        title: Text(widget.nomModule, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: TitreModule(widget.nomModule, nomCours: widget.nomCours),
         actions: [
           // Grisée tant qu'aucune carte n'est décidée ; disponible aussi sur l'écran de fin, avant de valider.
           IconButton(
@@ -440,12 +445,16 @@ class EcranCarteChoisie extends StatefulWidget {
     required this.nomModule,
     required this.depot,
     this.lecture = false,
+    this.nomCours,
   });
 
   final int carteId;
   final String nomModule;
   final DepotVerification depot;
   final bool lecture;
+
+  /// Le cours du module, en sous-titre de la barre (US-25 CA-7).
+  final String? nomCours;
 
   @override
   State<EcranCarteChoisie> createState() => _EtatCarteChoisie();
@@ -523,7 +532,7 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
   Widget build(BuildContext context) {
     final carte = _carte;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.nomModule)),
+      appBar: AppBar(title: TitreModule(widget.nomModule, nomCours: widget.nomCours)),
       body: carte == null
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(

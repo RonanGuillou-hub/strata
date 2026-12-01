@@ -24,6 +24,7 @@ import 'modules_du_cours.dart';
 import 'nouveau_cours.dart';
 import 'parametres.dart';
 import 'seance.dart';
+import 'titre_barre.dart';
 
 /// Un cours tel que l'accueil le montre : ses modules, sa série du jour et sa prochaine révision.
 class CoursDuJour {
@@ -364,22 +365,14 @@ class VueAccueil extends StatelessWidget {
         extendBodyBehindAppBar: vide,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                onglet.libelle,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
-              ),
-              // L'onglet Cours dit le total des modules et des cartes (US-30 CA-4).
-              if (onglet == Onglet.cours && !vide)
-                Text(
-                  resumeModulesCartes([for (final c in liste) ...c.modules]),
-                  key: const ValueKey('resume-cours'),
-                  style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
-                ),
-            ],
+          // L'onglet Cours dit le total des modules et des cartes (US-30 CA-4).
+          title: TitreBarre(
+            onglet.libelle,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
+            sousTitre: onglet == Onglet.cours && !vide
+                ? resumeModulesCartes([for (final c in liste) ...c.modules])
+                : null,
+            cleSousTitre: const ValueKey('resume-cours'),
           ),
           actions: [
             IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),

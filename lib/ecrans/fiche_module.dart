@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
@@ -13,8 +14,10 @@ import '../theme/couleurs_strata.dart';
 import 'cartes_du_module.dart';
 import 'composants_fiche.dart';
 import 'etiquette_etat.dart';
+import 'fiche_cours.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
+import 'titre_barre.dart';
 import 'verification.dart';
 
 part 'assistant_module.dart';
@@ -220,6 +223,9 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
 class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   InformationsModule? _infos;
 
+  /// Le cours du module : sous-titre de la barre et ligne « Cours » (US-25 CA-7).
+  Cours? _cours;
+
   @override
   int get _idModule => widget.module.id;
   @override
@@ -301,6 +307,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           moduleId: _module.id,
           nomModule: _module.nom,
           depot: DepotVerification(widget.depotModules.base),
+          nomCours: _cours?.nom,
         ),
       ),
     );
@@ -325,6 +332,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           nomModule: _module.nom,
           depot: DepotVerification(widget.depotModules.base),
           lecture: _module.etatPreparation == EtatPreparation.valide,
+          nomCours: _cours?.nom,
         ),
       ),
     );
@@ -376,8 +384,30 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   @override
   Future<void> _charger() async {
     final infos = await widget.depotModules.informations(widget.module.id);
+    final cours = await DepotCours(widget.depotModules.base).lire(widget.module.coursId);
     await _chargerRessources();
-    if (mounted) setState(() => _infos = infos);
+    if (mounted) {
+      setState(() {
+        _infos = infos;
+        _cours = cours;
+      });
+    }
+  }
+
+  /// Le crayon de la ligne « Cours » : la fiche du cours (US-25 CA-7) ; au retour, la fiche relit son cours.
+  Future<void> _modifierCours() async {
+    final cours = _cours;
+    if (cours == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => EcranFicheCours(
+          cours: cours,
+          depotCours: DepotCours(widget.depotModules.base),
+          depotModules: widget.depotModules,
+        ),
+      ),
+    );
+    await _charger();
   }
 
   // ---------------------------------------------------------------------------------------------- nom
@@ -434,7 +464,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         if (!sorti) _confirmerAbandon();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(module.nom)),
+        appBar: AppBar(title: TitreModule(module.nom, nomCours: _cours?.nom)),
         body: SafeArea(
           bottom: false,
           child: _infos == null
@@ -478,7 +508,12 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                       const SizedBox(height: 20),
                     ],
                     const TitreSection('Informations'),
-                    _Informations(infos: _infos!, enGeneration: _enGeneration),
+                    _Informations(
+                      infos: _infos!,
+                      enGeneration: _enGeneration,
+                      cours: _cours,
+                      modifierCours: _modifierCours,
+                    ),
                     const SizedBox(height: 20),
                     const TitreSection('Ressources'),
                     _listeRessources(),
@@ -849,8 +884,12 @@ class _Legende extends StatelessWidget {
 
 /// Bloc « Informations », en lecture seule : états en étiquettes, dates qui existent, cartes (US-03 CA-10).
 class _Informations extends StatelessWidget {
-  const _Informations({required this.infos, this.enGeneration = false});
+  const _Informations({required this.infos, this.enGeneration = false, this.cours, this.modifierCours});
   final InformationsModule infos;
+
+  /// Première ligne : le cours, et son crayon qui ouvre la fiche du cours (US-25 CA-7).
+  final Cours? cours;
+  final VoidCallback? modifierCours;
 
   /// Les cartes ne sont enregistrées qu'à la fin : pendant la génération, « Cartes » le dit plutôt que « Aucune ».
   final bool enGeneration;
@@ -869,6 +908,24 @@ class _Informations extends StatelessWidget {
       _ => '${m.nbCartes} ${m.nbCartes > 1 ? 'actives' : 'active'}',
     };
     final lignes = <(String, Widget)>[
+      if (cours case final c?)
+        (
+          'Cours',
+          Row(
+            key: const ValueKey('ligne-cours'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: valeurInfo(c.nom)),
+              IconButton(
+                tooltip: 'Modifier le cours',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.edit_outlined, size: 22, color: CouleursStrata.marine),
+                onPressed: modifierCours,
+              ),
+            ],
+          ),
+        ),
       ('Préparation', EtiquetteEtat.preparation(m.etatPreparation)),
       ('Progression', EtiquetteEtat.progression(m.etatProgression)),
       ('Créé le', valeurInfo(dateEnClair(infos.creation))),

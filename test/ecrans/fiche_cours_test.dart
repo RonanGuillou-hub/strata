@@ -5,11 +5,15 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/ecrans/cartes_du_module.dart';
 import 'package:strata/ecrans/fiche_cours.dart';
+import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
+import 'package:strata/ecrans/verification.dart';
 
 import '../aides/cours_revisable.dart';
 import '../aides/ecrans.dart';
+import '../aides/module_genere.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -197,5 +201,83 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await attendreBase(tester);
     expect((await depot.lire(python.id)).origine, 'Un livre');
+  });
+
+  group('US-25 CA-7 : le cours sur les écrans d’un module', () {
+    /// Onglet Cours, puis Python, puis le module [nom] : sa fiche.
+    Future<void> ouvrirModule(WidgetTester tester, String nom) async {
+      await tester.pumpWidget(StrataApp(base: base));
+      await attendreBase(tester);
+      await ongletCours(tester);
+      await tester.tap(find.text('Python'));
+      await attendreBase(tester);
+      await tester.tap(find.text(nom));
+      await attendreBase(tester);
+      expect(find.byType(EcranFicheModule), findsOneWidget);
+    }
+
+    Finder sousTitre(Type ecran) =>
+        find.descendant(of: find.byType(ecran), matching: find.byKey(const ValueKey('sous-titre-cours')));
+
+    testWidgets('US-25 CA-7 : la fiche d’un module dit son cours en sous-titre, lu avec le nom du module', (
+      tester,
+    ) async {
+      final semantique = tester.ensureSemantics();
+      await creerModuleValide(base, python.id, 'Bases');
+      await ouvrirModule(tester, 'Bases');
+      expect(tester.widget<Text>(sousTitre(EcranFicheModule)).data, 'Python');
+      expect(find.bySemanticsLabel('Bases, cours Python'), findsOneWidget);
+      semantique.dispose();
+    });
+
+    testWidgets('US-25 CA-7 : la ligne « Cours » ouvre la fiche du cours ; au retour, le nouveau nom', (tester) async {
+      await creerModuleValide(base, python.id, 'Bases');
+      await ouvrirModule(tester, 'Bases');
+      final ligne = find.byKey(const ValueKey('ligne-cours'));
+      expect(find.descendant(of: ligne, matching: find.text('Python')), findsOneWidget);
+      final crayon = find.byTooltip('Modifier le cours');
+      expect(tester.getSize(crayon).width, greaterThanOrEqualTo(48), reason: 'cible de 48 dp');
+      expect(
+        tester.getTopLeft(find.text('Cours')).dy,
+        lessThan(tester.getTopLeft(find.text('Préparation')).dy),
+        reason: 'en tête du bloc « Informations »',
+      );
+
+      await tester.tap(crayon);
+      await attendreBase(tester);
+      expect(find.byType(EcranFicheCours), findsOneWidget);
+      expect(bouton('Modules'), findsNothing, reason: 'ouverte depuis un module : le retour y ramène');
+      await tester.enterText(champ('Nom du cours'), 'Python 3');
+      await tester.pump();
+      await tester.tap(bouton('Enregistrer'));
+      await attendreBase(tester);
+      expect(bouton('Modules'), findsNothing);
+
+      await tester.tap(find.byType(BackButton));
+      await attendreBase(tester);
+      expect(find.byType(EcranFicheModule), findsOneWidget);
+      expect(tester.widget<Text>(sousTitre(EcranFicheModule)).data, 'Python 3');
+      expect(find.descendant(of: ligne, matching: find.text('Python 3')), findsOneWidget);
+    });
+
+    testWidgets('US-25 CA-7 : les cartes du module et une carte ouverte disent aussi le cours', (tester) async {
+      await creerModuleValide(base, python.id, 'Bases');
+      await ouvrirModule(tester, 'Bases');
+      await tester.tap(bouton('Cartes'));
+      await attendreBase(tester);
+      expect(tester.widget<Text>(sousTitre(EcranCartesDuModule)).data, 'Python');
+
+      await tester.tap(find.byType(LigneCarte).first);
+      await attendreBase(tester);
+      expect(tester.widget<Text>(sousTitre(EcranCarteChoisie)).data, 'Python');
+    });
+
+    testWidgets('US-25 CA-7 : la vérification dit aussi le cours', (tester) async {
+      await creerModuleGenere(base, python.id, 'Objets');
+      await ouvrirModule(tester, 'Objets');
+      await tester.tap(bouton('Vérifier'));
+      await attendreBase(tester);
+      expect(tester.widget<Text>(sousTitre(EcranVerification)).data, 'Python');
+    });
   });
 }

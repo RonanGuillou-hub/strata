@@ -290,7 +290,16 @@ void main() {
       final champ = tester.widget<TextField>(find.widgetWithText(TextField, 'Nom du module'));
       expect(champ.controller!.text, 'Preprocessing');
       expect(champ.autofocus, isFalse, reason: 'on vient surtout pour les ressources : pas de clavier à l’ouverture');
-      expect(find.byIcon(Icons.edit_outlined), findsNothing, reason: 'plus de crayon : il est réservé aux Paramètres');
+      // Pas de crayon pour le nom : le seul crayon de la fiche est celui du cours (US-25 CA-7).
+      expect(
+        find.byIcon(Icons.edit_outlined),
+        findsOneWidget,
+        reason: 'plus de crayon pour le nom : seul reste celui de la ligne « Cours »',
+      );
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('ligne-cours')), matching: find.byIcon(Icons.edit_outlined)),
+        findsOneWidget,
+      );
     },
   );
 
@@ -403,6 +412,8 @@ void main() {
       await base.update('module', {'etat_preparation': etat}, where: 'module_id = ?', whereArgs: [module.id]);
       final fige = (await modules.lister(module.coursId)).single;
       await ouvrir(tester, autre: fige);
+      // La ligne « Cours » (US-25 CA-7) allonge les informations : les ressources peuvent être plus bas.
+      await tester.scrollUntilVisible(find.text('03-Preprocessing.ipynb'), 200);
       expect(find.text('03-Preprocessing.ipynb'), findsOneWidget, reason: etat);
       expect(find.byTooltip('Retirer'), findsNothing, reason: etat);
     }
