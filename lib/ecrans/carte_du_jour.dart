@@ -554,7 +554,7 @@ String _arretee(SeanceOuverte s) {
 }
 
 /// Le logo de l'application (la toque) en fond des listes (liste des modules, onglet Cours), en silhouette marine
-/// très légère, fixe pendant le défilement (demande de l'utilisateur du 30/11). Les lignes sont blanches et
+/// très légère, en bas à droite et débordant comme sur la carte du jour, fixe pendant le défilement (demande de l'utilisateur du 30/11). Les lignes sont blanches et
 /// opaques : leurs textes gardent leur contraste. Décoratif : masqué au lecteur d'écran, ne capte aucun appui.
 class FiligraneFond extends StatelessWidget {
   const FiligraneFond({super.key});
@@ -562,16 +562,21 @@ class FiligraneFond extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: ExcludeSemantics(
+      // En bas à droite, débordant du bord, comme sur la carte du jour (demande de l'utilisateur du 1/12).
       child: Align(
-        alignment: const Alignment(0, .45),
-        child: FractionallySizedBox(
-          widthFactor: .7,
-          child: Opacity(
-            key: const ValueKey('filigrane-fond'),
-            opacity: .06,
-            child: ColorFiltered(
-              colorFilter: const ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
-              child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
+        alignment: Alignment.bottomRight,
+        child: Transform.translate(
+          offset: const Offset(40, 30),
+          child: SizedBox(
+            width: 260,
+            height: 245,
+            child: Opacity(
+              key: const ValueKey('filigrane-fond'),
+              opacity: .06,
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
+                child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
+              ),
             ),
           ),
         ),

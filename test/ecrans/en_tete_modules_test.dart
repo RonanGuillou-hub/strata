@@ -162,7 +162,7 @@ void main() {
     );
   });
 
-  testWidgets('US-29 CA-6 : le logo de l’application en filigrane derrière la liste, fixe, sans appui ni lecture', (
+  testWidgets('US-29 CA-6 : le logo en filigrane derrière la liste, en bas à droite, fixe, sans appui ni lecture', (
     tester,
   ) async {
     await afficher(tester);
@@ -171,6 +171,8 @@ void main() {
     expect(tester.widget<Opacity>(fond).opacity, lessThan(.1));
     expect(find.ancestor(of: fond, matching: find.byType(IgnorePointer)), findsWidgets);
     final avant = tester.getRect(fond);
+    expect(avant.right, greaterThan(411), reason: 'en bas à droite, débordant du bord droit');
+    expect(avant.bottom, greaterThan(tester.getRect(find.byType(ListView)).bottom - 1), reason: 'collé au bas');
     await tester.drag(find.text('Numpy'), const Offset(0, -100));
     await tester.pumpAndSettle();
     expect(tester.getRect(fond), avant, reason: 'fixe pendant le défilement');
