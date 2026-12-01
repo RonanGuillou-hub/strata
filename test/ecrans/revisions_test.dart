@@ -466,6 +466,30 @@ void main() {
       expect(tester.getSize(seancePassee(0)).width, tester.getSize(carteDuJour()).width);
     });
 
+    testWidgets('US-26 CA-1 : la séance du jour terminée, le lien vers la carte du jour est coché aussi', (
+      tester,
+    ) async {
+      await seance('2026-11-28', [true]);
+      // La séance d'aujourd'hui, terminée : sa série est enregistrée et sa fin aussi.
+      final id = await base.insert('seance', {
+        'cours_id': cours,
+        'date_jour': '2026-11-29',
+        'nb_cartes_prevues': 1,
+        'nb_cartes_revisees': 1,
+        'comptee': 1,
+        'serie': '[$carte]',
+        'date_fin': maintenant.toUtc().toIso8601String(),
+      });
+      await base.insert('revision', {'carte_id': carte, 'seance_id': id, 'resultat': 'bien', 'duree_secondes': 30});
+      await lancer(tester);
+      expect(find.text('Séance terminée'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('coche')),
+        findsOneWidget,
+        reason: 'vers la carte du jour, la séance étant faite',
+      );
+    });
+
     testWidgets('US-26 CA-3 : chaque séance donne son cours, son score et la barre de la séance', (tester) async {
       await seance('2026-11-28', [true, false, true]);
       await lancer(tester);

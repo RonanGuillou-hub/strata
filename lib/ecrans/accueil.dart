@@ -522,7 +522,8 @@ class _EtatRevisions extends State<_Revisions> {
                 }
                 // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la
                 // plus ancienne. Près du haut, la page suivante se charge.
-                if (k.isOdd) return LienDuFil(coche: k != 1);
+                // Le lien vers la carte du jour est coché une fois la séance du jour terminée (essai du 1/12).
+                if (k.isOdd) return LienDuFil(coche: k != 1 || w.etat is JourTermine);
                 final i = (k - 2) ~/ 2;
                 if (i >= w.fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => w.chargerSuite?.call());
                 return CarteSeancePassee(key: ValueKey('seance-$i'), seance: w.fil[i]);
