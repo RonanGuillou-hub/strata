@@ -56,6 +56,9 @@ class _EtatSeance extends State<EcranSeance> {
   /// Le nombre de feux d'artifice tirés dans la séance : chacun a sa clé, pour rejouer l'animation (US-20 CA-4).
   var _feux = 0;
 
+  /// Les progrès que le feu salue, dits par son médaillon (US-20 CA-7).
+  var _progres = const <ChangementEtat>[];
+
   @override
   void initState() {
     super.initState();
@@ -134,7 +137,16 @@ class _EtatSeance extends State<EcranSeance> {
       icone: verdict.juste ? null : Icons.replay,
       complements: [for (final c in verdict.changements) (iconeEtat(c.etat), c.phrase)],
     );
-    if (verdict.changements.any((c) => c.progres)) setState(() => _feux++);
+    final progres = [
+      for (final c in verdict.changements)
+        if (c.progres) c,
+    ];
+    if (progres.isNotEmpty) {
+      setState(() {
+        _feux++;
+        _progres = progres;
+      });
+    }
   }
 
   /// « demain », « dans 4 jours » : une carte révisée aujourd'hui revient au plus tôt demain (décision du 29/11).
@@ -286,7 +298,8 @@ class _EtatSeance extends State<EcranSeance> {
                 ),
               ],
             ),
-            // Le feu d'artifice d'un module débloqué ou maîtrisé, par-dessus la carte ; il ne capte aucun appui.
+            // Le feu d'artifice d'un module débloqué ou maîtrisé, par-dessus la carte ; il ne capte aucun appui. Le
+            // médaillon, juste sous le feu, dit lequel, puis descend vers la notification (US-20 CA-7).
             if (_feux > 0)
               Positioned(
                 top: 150,
@@ -301,6 +314,10 @@ class _EtatSeance extends State<EcranSeance> {
                     ),
                   ),
                 ),
+              ),
+            if (_feux > 0)
+              Positioned.fill(
+                child: MedaillonChangement(key: ValueKey('medaillon-$_feux'), changements: _progres),
               ),
           ],
         ),

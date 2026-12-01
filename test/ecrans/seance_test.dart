@@ -9,6 +9,7 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/ecrans/composants_carte.dart';
+import 'package:strata/ecrans/feu_artifice.dart';
 import 'package:strata/ecrans/seance.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
 import 'package:strata/theme/couleurs_strata.dart';
@@ -144,6 +145,28 @@ void main() {
         findsNothing,
         reason: 'il s’éteint',
       );
+    });
+
+    testWidgets('US-20 CA-7 : un médaillon sous le feu dit le module débloqué, sans capter d’appui', (tester) async {
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      final medaillon = find.byType(MedaillonChangement);
+      expect(medaillon, findsOneWidget);
+      expect(tester.widget<MedaillonChangement>(medaillon).changements.single.phrase, 'Linear regressions débloqué');
+      expect(find.ancestor(of: find.byType(Stack).last, matching: find.byType(IgnorePointer)), findsWidgets);
+      expect(tester.widget<MedaillonChangement>(medaillon).haut, greaterThan(150 + 195), reason: 'sous le feu');
+    });
+
+    testWidgets('US-20 CA-7 : pas de médaillon si le téléphone demande de réduire les animations', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      expect(find.byKey(const ValueKey('medaillon')), findsNothing);
     });
 
     testWidgets('US-20 CA-4 : pas de feu si le téléphone demande de réduire les animations', (tester) async {
