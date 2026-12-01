@@ -1,9 +1,10 @@
-// US-05 : ce qu'on envoie au service d'IA et ce qu'on garde de sa réponse (règles sans réseau ni base).
+// US-05 et US-06 : ce qu'on envoie au service d'IA et ce qu'on garde de sa réponse (règles sans réseau ni base).
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:strata/donnees/consignes.dart';
 import 'package:strata/donnees/depot_generations.dart';
+import 'package:strata/configuration.dart';
 import 'package:strata/regles/generation.dart';
 
 const sections = [
@@ -80,6 +81,7 @@ void main() {
           carte(
             section: 3,
             type: 'qcm',
+            question: 'Quel encodage choisir pour une couleur ?',
             propositions: ['A', 'B', 'Réponse', 'D'],
             reponse: 'Réponse',
             palier: 'expert',
@@ -164,5 +166,88 @@ void main() {
     );
     expect(compterCartesRedigees(reponse([carte(), carte(), carte()])), 3);
     expect(compterCartesRedigees('{"cartes": [{"section": 2, "question" : "a", "reponse": "\\"question\\": b"}'), 1);
+  });
+  test('US-06 CA-1 : sans carte décidée dans le cours, il n’y a pas de leçons', () {
+    expect(texteLecons(LeconsDuCours.vides), '');
+  });
+
+  test('US-06 CA-1 : les leçons donnent les règles des motifs, les rejets, des exemples acceptés et les paliers '
+      'corrigés', () {
+    const lecons = LeconsDuCours(
+      acceptees: 12,
+      rejetees: 2,
+      regles: ['Ne pas produire deux cartes qui demandent la même chose.'],
+      rejets: [(question: 'Qu’est-ce qu’un split ?', reponse: 'Une séparation.', motif: 'Doublon')],
+      exemples: [(question: 'Pourquoi séparer les données ?', reponse: 'Pour évaluer le modèle.')],
+      paliers: [(question: 'Pourquoi standardiser ?', propose: 'simple', corrige: 'intermediaire')],
+    );
+    expect(
+      texteLecons(lecons),
+      'Leçons de la vérification des modules précédents du cours : 12 cartes acceptées, 2 rejetées.\n'
+      'Règles tirées des rejets :\n'
+      '- Ne pas produire deux cartes qui demandent la même chose.\n'
+      'Cartes rejetées, avec leur motif — évite ces défauts :\n'
+      '- [Doublon] Qu’est-ce qu’un split ? → Une séparation.\n'
+      'Exemples de cartes acceptées — inspire-toi de leur forme :\n'
+      '- Pourquoi séparer les données ? → Pour évaluer le modèle.\n'
+      'Paliers corrigés par l’auteur — ajuste ton jugement du palier :\n'
+      '- Pourquoi standardiser ? : simple → intermédiaire',
+    );
+  });
+
+  test('US-06 CA-1 : les leçons passent dans le message, entre le plafond et les sections', () {
+    final m = messageModule(nomModule: 'Encodage', sections: sections, plafond: 30, lecons: 'Leçons…');
+    expect(m, startsWith('Module : Encodage\nPlafond : 30 cartes au plus.\n\nLeçons…\n\n<module>'));
+  });
+
+  test(
+    'US-06 CA-2 : la ressemblance compte les mots communs, sans majuscules, accents, ponctuation ni petits mots',
+    () {
+      expect(ressemblance('Quel est le RÔLE du split ?', 'quel role du split'), 1.0);
+      expect(ressemblance('Pourquoi séparer les données ?', 'Comment encoder une variable ?'), 0.0);
+      expect(ressemblance('Quel est le rôle du train-test split ?', 'À quoi sert le train test split ?'), 0.6);
+      expect(seuilDoublon, 0.6, reason: 'seuil réglé par T-09 (DT-13)');
+    },
+  );
+
+  test(
+    'US-06 CA-2 : une carte proche d’une carte du cours ou d’une carte du même lot est écartée, avant le plafond',
+    () {
+      final r = lireCartes(
+        reponse([
+          carte(question: 'Quel est le rôle du train-test split ?'),
+          carte(question: 'Pourquoi encoder une variable catégorielle ?'),
+          carte(question: 'Pourquoi faut-il encoder une variable catégorielle ?'),
+          carte(question: 'Que fait la standardisation ?'),
+          carte(question: 'Que fait la normalisation ?'),
+        ]),
+        sections: sections,
+        plafond: 2,
+        questionsDuCours: ['À quoi sert le train test split ?'],
+      );
+      expect(r.cartes.map((c) => c.question), [
+        'Pourquoi encoder une variable catégorielle ?',
+        'Que fait la standardisation ?',
+      ]);
+      expect(
+        r.doublons,
+        2,
+        reason: 'le split (proche d’une carte du cours) et « faut-il encoder » (proche du même lot)',
+      );
+      expect(r.ecartees, 0, reason: 'les doublons sont comptés à part des contrôles');
+      expect(r.auDelaDuPlafond, 1);
+    },
+  );
+
+  test('US-06 CA-2 : si toutes les cartes sont des doublons du cours, la génération échoue avec un message', () {
+    expect(
+      () => lireCartes(
+        reponse([carte(question: 'Pourquoi séparer les données ?')]),
+        sections: sections,
+        plafond: 30,
+        questionsDuCours: ['Pourquoi séparer les données ?'],
+      ),
+      throwsA(isA<GenerationEchouee>().having((e) => e.message, 'message', contains('doublons'))),
+    );
   });
 }

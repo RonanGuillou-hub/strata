@@ -36,15 +36,26 @@ class GenerationEnCours extends EtatGeneration {
 }
 
 class GenerationTerminee extends EtatGeneration {
-  const GenerationTerminee({required this.cartes, required this.ecartees});
+  const GenerationTerminee({required this.cartes, required this.ecartees, this.doublons = 0});
   final int cartes;
+
+  /// Cartes écartées par les contrôles automatiques (US-05 CA-8).
   final int ecartees;
 
-  /// Bandeau de fin (CA-2) : « 28 cartes générées, 2 écartées ».
+  /// Cartes écartées comme doublons (US-06 CA-2).
+  final int doublons;
+
+  /// Bandeau de fin (US-05 CA-2, US-06 CA-3) : « 28 cartes générées, 2 écartées », « …, 1 écartée comme doublon »,
+  /// « …, 3 écartées, dont 2 doublons ».
   String get annonce {
     final generees = cartes == 1 ? '1 carte générée' : '$cartes cartes générées';
-    if (ecartees == 0) return generees;
-    return '$generees, $ecartees ${ecartees == 1 ? 'écartée' : 'écartées'}';
+    final total = ecartees + doublons;
+    if (total == 0) return generees;
+    final ecart = '$total ${total == 1 ? 'écartée' : 'écartées'}';
+    if (doublons == 0) return '$generees, $ecart';
+    final mot = doublons == 1 ? 'doublon' : 'doublons';
+    if (ecartees == 0) return '$generees, $ecart comme $mot';
+    return '$generees, $ecart, dont $doublons $mot';
   }
 }
 
@@ -133,6 +144,8 @@ class Generateur {
       final consigne = await _depot.consigneEnVigueur();
       final motifs = await _depot.motifs();
       final plafond = await DepotParametres(_base).plafondCartes();
+      final lecons = texteLecons(await _depot.lecons(moduleId));
+      final questionsDuCours = await _depot.questionsDuCours(moduleId);
       generationId = await _depot.commencer(
         moduleId: moduleId,
         serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
@@ -144,7 +157,7 @@ class Generateur {
         cle: cle.cle,
         fournisseur: cle.fournisseur,
         consigne: consigneSysteme(consigne.contenu, motifs),
-        message: messageModule(nomModule: nom, sections: sections, plafond: plafond),
+        message: messageModule(nomModule: nom, sections: sections, plafond: plafond, lecons: lecons),
         schema: schemaCartes,
         annulation: annulation,
         progression: (recu) {
@@ -158,9 +171,9 @@ class Generateur {
       if (annulation.annulee) throw const GenerationArretee();
 
       suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigees);
-      final lues = lireCartes(reponse.texte, sections: sections, plafond: plafond);
-      await _depot.terminer(generationId, cartes: lues.cartes, serviceIa: reponse.modele);
-      suivi.value = GenerationTerminee(cartes: lues.cartes.length, ecartees: lues.ecartees);
+      final lues = lireCartes(reponse.texte, sections: sections, plafond: plafond, questionsDuCours: questionsDuCours);
+      await _depot.terminer(generationId, cartes: lues.cartes, serviceIa: reponse.modele, doublons: lues.doublons);
+      suivi.value = GenerationTerminee(cartes: lues.cartes.length, ecartees: lues.ecartees, doublons: lues.doublons);
     } on GenerationArretee {
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.interrompue);
       suivi.value = const GenerationArreteeEtat();
