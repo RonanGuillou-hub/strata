@@ -1,13 +1,15 @@
 // US-12 : répondre à un QCM dans l'écran de séance (maquette de la séance, validée le 29/11/2026). Le module
 // d'essai a un QCM (palier intermédiaire), puis deux questions ouvertes. Heure fixe : 29 novembre 2026, 8 h.
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_seances.dart';
-import 'package:strata/ecrans/carte_du_jour.dart' show vertBarre;
 import 'package:strata/ecrans/composants_carte.dart';
+import 'package:strata/ecrans/feu_artifice.dart';
 import 'package:strata/ecrans/seance.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
 import 'package:strata/theme/couleurs_strata.dart';
@@ -34,7 +36,7 @@ void main() {
   });
   tearDown(() => base.close());
 
-  Future<void> lancer(WidgetTester tester) async {
+  Future<void> lancer(WidgetTester tester, {Random? hasard}) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -54,7 +56,7 @@ void main() {
     );
     navigateur.currentState!.push(
       MaterialPageRoute<void>(
-        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!),
+        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, hasard: hasard),
       ),
     );
     await attendreBase(tester);
@@ -93,6 +95,138 @@ void main() {
     expect(bouton('Suivante'), findsNothing);
     expect(find.text('EN SAVOIR PLUS'), findsNothing, reason: 'US-23 CA-3');
     expect(find.text('Section d’origine'), findsNothing, reason: 'US-14 CA-2');
+  });
+
+  group('US-20 : changements d’état annoncés pendant la séance', () {
+    // Le QCM de Preprocessing est retenu (2 sur 4 : 50 %) : la série ne garde que les deux questions ouvertes, et la
+    // première carte notée débloque Linear regressions.
+    setUp(() async {
+      await creerModuleValide(base, cours.id, 'Linear regressions');
+      final qcm = (await base.query('carte', orderBy: 'carte_id', limit: 1)).single['carte_id'];
+      await base.update(
+        'carte',
+        {
+          'etat_memorisation': 'revision',
+          'date_revision': maintenant.subtract(const Duration(days: 1)).toUtc().toIso8601String(),
+          'date_echeance': maintenant.add(const Duration(days: 30)).toUtc().toIso8601String(),
+          'stabilite': 30.0,
+          'difficulte': 5.0,
+        },
+        where: 'carte_id = ?',
+        whereArgs: [qcm],
+      );
+    });
+
+    testWidgets(
+      'US-20 CA-1 : le déblocage passe sur une deuxième ligne de la notification du verdict, 6 secondes (CA-3)',
+      (tester) async {
+        await lancer(tester);
+        await reveler(tester);
+        await noter(tester, 'Acquis');
+        expect(find.byType(SnackBar), findsOneWidget, reason: 'un seul message à la fois');
+        expect(find.text('Acquis : elle reviendra dans 3 jours.'), findsOneWidget);
+        final complement = find.byKey(const ValueKey('complement-notification'));
+        expect(find.descendant(of: complement, matching: find.text('Linear regressions débloqué')), findsOneWidget);
+        expect(find.descendant(of: complement, matching: find.byIcon(Icons.lock_open)), findsOneWidget);
+        expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(seconds: 6));
+      },
+    );
+
+    testWidgets('US-20 CA-4 : un déblocage fait éclater le feu d’artifice, qui ne capte aucun appui', (tester) async {
+      await lancer(tester);
+      expect(find.byKey(const ValueKey('feu-artifice')), findsNothing);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      final feu = find.byKey(const ValueKey('feu-artifice'));
+      expect(feu, findsOneWidget);
+      expect(find.ancestor(of: feu, matching: find.byType(IgnorePointer)), findsWidgets);
+      expect(
+        find.descendant(of: feu, matching: find.byIcon(Icons.celebration)),
+        findsNothing,
+        reason: 'il s’éteint',
+      );
+    });
+
+    testWidgets('US-20 CA-7 : un médaillon sous le feu dit le module débloqué, sans capter d’appui', (tester) async {
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      final medaillon = find.byType(MedaillonChangement);
+      expect(medaillon, findsOneWidget);
+      expect(tester.widget<MedaillonChangement>(medaillon).changements.single.phrase, 'Linear regressions débloqué');
+      expect(find.ancestor(of: find.byType(Stack).last, matching: find.byType(IgnorePointer)), findsWidgets);
+      expect(tester.widget<MedaillonChangement>(medaillon).haut, greaterThan(150 + 195), reason: 'sous le feu');
+    });
+
+    testWidgets('US-20 CA-7 : pas de médaillon si le téléphone demande de réduire les animations', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      expect(find.byKey(const ValueKey('medaillon')), findsNothing);
+    });
+
+    testWidgets('US-20 CA-4 : pas de feu si le téléphone demande de réduire les animations', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      expect(find.byKey(const ValueKey('feu-artifice')), findsNothing);
+      expect(find.byIcon(Icons.celebration), findsNothing);
+      expect(find.text('Linear regressions débloqué'), findsOneWidget);
+    });
+
+    testWidgets('US-20 CA-3 : sans changement, la notification garde une ligne et 4 secondes, sans feu', (
+      tester,
+    ) async {
+      await lancer(tester);
+      await reveler(tester);
+      await noter(tester, 'Acquis'); // débloque
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      await reveler(tester);
+      await noter(tester, 'Acquis'); // plus rien à débloquer
+      expect(find.byKey(const ValueKey('complement-notification')), findsNothing);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(seconds: 4));
+    });
+  });
+
+  group('US-12 CA-10 : les propositions sont mélangées à chaque affichage', () {
+    const stockees = ['Après l’imputation', 'Avant toute transformation', 'Après la standardisation', 'Jamais'];
+    List<String> affichees(WidgetTester tester) => [
+      for (final p in tester.widgetList<PropositionQcm>(find.byType(PropositionQcm))) p.texte,
+    ];
+
+    testWidgets('US-12 CA-10 : l’ordre affiché est celui du hasard, pas celui de l’IA', (tester) async {
+      await lancer(tester, hasard: Random(7));
+      expect(affichees(tester), [...stockees]..shuffle(Random(7)));
+      expect(affichees(tester).toSet(), stockees.toSet());
+    });
+
+    test('US-12 CA-10 : la bonne réponse occupe chacune des quatre places, sans changer la carte', () {
+      const carte = CarteDeSeance(id: 1, question: 'Q', qcm: true, reponse: 'B', propositions: ['B', 'A', 'C', 'D']);
+      final hasard = Random(3);
+      final places = <int>{};
+      for (var i = 0; i < 40; i++) {
+        final melangee = carte.melangee(hasard);
+        expect(melangee.reponse, 'B');
+        expect(melangee.propositions.toSet(), {'A', 'B', 'C', 'D'});
+        places.add(melangee.propositions.indexOf('B'));
+      }
+      expect(places, {0, 1, 2, 3});
+      expect(carte.propositions, ['B', 'A', 'C', 'D'], reason: 'la carte d’origine ne bouge pas');
+    });
+
+    test('US-12 CA-10 : une question ouverte reste telle quelle', () {
+      const ouverte = CarteDeSeance(id: 2, question: 'Q', qcm: false, reponse: 'R');
+      expect(identical(ouverte.melangee(Random(1)), ouverte), isTrue);
+    });
   });
 
   testWidgets('US-12 CA-6 : la carte a la forme de la vérification : étiquettes, question, propositions à cocher', (
@@ -139,7 +273,7 @@ void main() {
       find.descendant(of: proposition(bonne), matching: find.text('Bonne réponse · votre réponse')),
       findsOneWidget,
     );
-    expect(find.text('Juste : elle reviendra demain.'), findsOneWidget);
+    expect(find.text('Juste : elle reviendra dans 3 jours.'), findsOneWidget);
     expect(tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, CouleursStrata.vertVif);
     expect(bouton('Suivante'), findsOneWidget);
     expect(find.text('1 juste · 0 fausse'), findsOneWidget);
@@ -206,6 +340,24 @@ void main() {
     expect(r, hasLength(3), reason: 'la carte ratée n’est pas revenue dans la séance');
   });
 
+  testWidgets('US-15 CA-11 : sur la dernière carte, le bouton dit « Terminer » et ramène à l’accueil', (tester) async {
+    // Une série d'un seul QCM : les deux questions ouvertes sont rejetées, donc hors des séances.
+    await base.rawUpdate(
+      "UPDATE carte SET decision = 'rejetee', motif_rejet_id = (SELECT MIN(motif_rejet_id) FROM motif_rejet) "
+      "WHERE type_carte_id != (SELECT type_carte_id FROM type_carte WHERE code = 'qcm')",
+    );
+    await lancer(tester);
+    expect(find.bySemanticsLabel('Carte 1 sur 1'), findsOneWidget);
+    await choisir(tester, bonne);
+    expect(bouton('Suivante'), findsNothing);
+    expect(bouton('Terminer'), findsOneWidget);
+    expect(find.descendant(of: bouton('Terminer'), matching: find.byIcon(Icons.check)), findsOneWidget);
+    await tester.tap(bouton('Terminer'));
+    await attendreBase(tester);
+    expect(find.byType(EcranSeance), findsNothing);
+    expect(find.text('Accueil'), findsOneWidget);
+  });
+
   Finder dansFeuille(Finder f) => find.descendant(of: find.byType(BottomSheet), matching: f);
 
   testWidgets('US-15 CA-3 : « Pause » ouvre la feuille ; « Continuer » la ferme, « Pause » ramène à l’accueil', (
@@ -251,7 +403,8 @@ void main() {
     await lancer(tester);
     expect(find.bySemanticsLabel('Carte 2 sur 3'), findsOneWidget);
     expect(find.text('Question ouverte'), findsOneWidget);
-    expect(tester.widget<ColoredBox>(find.byKey(const ValueKey('segment-0'))).color, CouleursStrata.ambre);
+    expect(find.byKey(const ValueKey('barre-fausses')), findsOneWidget);
+    expect(find.byKey(const ValueKey('barre-justes')), findsNothing);
     expect(find.text('0 juste · 1 fausse'), findsOneWidget);
   });
 
@@ -292,28 +445,27 @@ void main() {
     expect(find.text('Before doing any preprocessing…'), findsNothing);
   });
 
-  testWidgets('US-15 CA-1 : la barre a un segment par carte, dans l’ordre, et montre la carte en cours', (
-    tester,
-  ) async {
+  testWidgets('US-15 CA-1 : la barre montre la répartition des réponses et le reste de la séance', (tester) async {
     await lancer(tester);
-    Color couleur(int i) => tester.widget<ColoredBox>(find.byKey(ValueKey('segment-$i'))).color;
-    const aVenir = Color(0x33FFFFFF);
-    const enCours = Color(0xB3FFFFFF);
-    expect([couleur(0), couleur(1), couleur(2)], [enCours, aVenir, aVenir]);
-    final barre = tester.getSize(find.byKey(const ValueKey('barre-avancement'))).width;
-    for (var i = 0; i < 3; i++) {
-      final taille = tester.getSize(find.byKey(ValueKey('segment-$i')));
-      expect(taille.height, 8, reason: 'essai du 29/11 : les segments avaient une hauteur nulle');
-      expect(taille.width, moreOrLessEquals(barre / 3, epsilon: 4));
+    double largeur(String bloc) {
+      final f = find.byKey(ValueKey('barre-$bloc'));
+      return f.evaluate().isEmpty ? 0 : tester.getSize(f).width;
     }
+
+    final barre = tester.getSize(find.byKey(const ValueKey('barre-avancement'))).width;
+    expect([largeur('justes'), largeur('fausses')], [0, 0]);
+    expect(largeur('reste'), barre);
+    expect(tester.getSize(find.byKey(const ValueKey('barre-reste'))).height, 8, reason: 'essai du 29/11');
     await choisir(tester, bonne);
-    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, aVenir, aVenir]);
+    expect(largeur('justes'), moreOrLessEquals(barre / 3, epsilon: 4));
     await tester.tap(bouton('Suivante'));
     await attendreBase(tester);
-    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, enCours, aVenir]);
     await reveler(tester);
     await noter(tester, 'Non acquis');
-    expect([couleur(0), couleur(1), couleur(2)], [vertBarre, CouleursStrata.ambre, enCours]);
+    expect(largeur('justes'), moreOrLessEquals(barre / 3, epsilon: 4));
+    expect(largeur('fausses'), moreOrLessEquals(barre / 3, epsilon: 4));
+    expect(largeur('reste'), moreOrLessEquals(barre / 3, epsilon: 4));
+    expect(find.byKey(const ValueKey('marqueur-moitie')), findsOneWidget);
   });
 
   group('US-14 et US-23 : section d’origine et éclaircissement', () {
@@ -483,7 +635,7 @@ void main() {
       await reveler(tester);
       await noter(tester, 'Acquis');
       expect(find.bySemanticsLabel('Carte 3 sur 3'), findsOneWidget);
-      expect(find.text('Acquis : elle reviendra demain.'), findsOneWidget);
+      expect(find.text('Acquis : elle reviendra dans 3 jours.'), findsOneWidget);
       expect(tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, CouleursStrata.vertVif);
       expect(find.text('1 juste · 1 fausse'), findsOneWidget);
       expect(find.byType(ImageFiltered), findsOneWidget, reason: 'la carte suivante arrive floutée');

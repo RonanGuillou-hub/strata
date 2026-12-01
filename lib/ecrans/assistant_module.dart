@@ -142,6 +142,8 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   /// l'assistant se ferme sur la fiche du module (CA-5).
   Future<void> _verifier() async {
     final module = _module!;
+    final cours = await DepotCours(widget.depotModules.base).lire(widget.coursId);
+    if (!mounted) return;
     final actives = await Navigator.of(context).push(
       MaterialPageRoute<int>(
         builder: (_) => EcranVerification(
@@ -149,6 +151,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
           nomModule: module.nom,
           depot: DepotVerification(widget.depotModules.base),
           etapeAssistant: 4,
+          nomCours: cours.nom,
         ),
       ),
     );
@@ -268,7 +271,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       'Quelles ressources pour ce module ?',
       aide: 'Un PDF ou un notebook du cours : les cartes seront tirées de leurs sections.',
     ),
-    const _TitreSection('Ressources'),
+    const TitreSection('Ressources'),
     _listeRessources(),
   ];
 
@@ -289,7 +292,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
         const SizedBox(height: 20),
       ],
       _question('Générer les cartes ?'),
-      _Cadre(
+      CadreFiche(
         child: Padding(
           key: const ValueKey('recapitulatif'),
           padding: const EdgeInsets.all(16),
@@ -368,7 +371,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       ),
     );
     return switch (_etape) {
-      1 => _BarreUneAction(bouton: plein('Suivant', Icons.arrow_forward, _enCours ? null : _validerNom)),
+      1 => BarreUneAction(bouton: plein('Suivant', Icons.arrow_forward, _enCours ? null : _validerNom)),
       2 => deux(
         contour('Plus tard', Icons.schedule, _fermer),
         plein(
@@ -377,7 +380,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
           (_ressources?.isNotEmpty ?? false) && _enLecture == null ? _versGeneration : null,
         ),
       ),
-      3 when _enGeneration => _BarreUneAction(
+      3 when _enGeneration => BarreUneAction(
         bouton: contour('Arrêter', Icons.stop_circle_outlined, () => widget.generateur!.arreter(_module!.id)),
       ),
       3 => deux(

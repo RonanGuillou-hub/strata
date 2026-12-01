@@ -46,15 +46,19 @@ Remarque : avancée de la tranche 2 au sprint 2 (décision de l'utilisateur, 25 
 
 ## US-09 Voir toutes les cartes du module et changer une décision
 Épic B · Tranche 2 · Taille M
-Exigences : EF-10, EF-11 · Règles : RG-20 · Écran : 9. Cartes du module · Dépend de : US-07
+Exigences : EF-10, EF-11 · Règles : RG-20 · Écrans : 9. Cartes du module, 3. Module · Dépend de : US-07
 
 En tant qu'auteur, je veux voir toutes les cartes d'un module avec leur décision, afin de revenir sur un choix avant de valider.
 
 **Critères d'acceptation**
-1. Étant donné un module généré ou validé, quand j'ouvre la liste de ses cartes, alors chaque carte affiche sa décision : acceptée, rejetée (avec son motif) ou à vérifier.
-2. Étant donné un module non validé, quand je change la décision d'une carte depuis la liste, alors le changement est enregistré, et l'avancement se met à jour.
-3. Étant donné un module non validé avec des cartes à vérifier, quand j'appuie sur « Reprendre la vérification », alors l'écran de vérification s'ouvre sur la première carte à vérifier.
-4. Étant donné un module validé, quand j'ouvre la liste, alors les décisions s'affichent sans pouvoir être changées.
+1. Étant donné un module généré ou validé, quand j'ouvre la liste de ses cartes (« Cartes », dans la barre du bas de la fiche), alors chaque carte affiche, dans l'ordre de la génération, ses étiquettes de type et de palier, sa question sur deux lignes et sa décision : acceptée (vert pâle), rejetée avec son motif (rouge clair, texte marine : demande de l'utilisateur à l'essai du 1er décembre 2026) ou à vérifier (ambre plein).
+2. Étant donné un module non validé, quand je touche une carte de la liste, alors elle s'ouvre comme à la vérification, avec sa décision actuelle en haut ; « Accepter » ou « Rejeter » (volet des motifs) change la décision, la notification le confirme, et l'on revient à la liste, les nombres et l'avancement mis à jour.
+3. Étant donné un module non validé avec des cartes à vérifier, quand j'appuie sur « Vérifier » en bas de la liste, alors l'écran de vérification s'ouvre sur la première carte à vérifier.
+4. Étant donné un module validé, quand j'ouvre la liste, alors une phrase dit que les décisions sont définitives ; une carte s'ouvre en lecture, sans « Accepter » ni « Rejeter ».
+5. Étant donné la liste, quand elle s'affiche, alors des filtres en icônes avec leur nombre, de 48 dp de haut, montrent toutes les cartes (infini), celles à vérifier, les acceptées, les rejetées ; on ouvre sur « toutes » ; le lecteur d'écran dit le nom de chaque filtre (« À vérifier, 16 ») ; un trait léger sépare les filtres de la liste.
+6. Étant donné le lecteur d'écran, quand il lit une carte de la liste, alors il la dit en une phrase (« QCM, intermédiaire, rejetée, en double : Pourquoi ne faut-il pas… »).
+
+Remarque : maquette de l'écran 9 validée le 1er décembre 2026 (version 2, variante A, https://claude.ai/artifact/B9TLj9GUsbgJYuqyckysoS) : la liste, puis la carte ouverte avec le composant de la vérification ; la variante B (carte dépliée dans la liste) est écartée ; filtres en icônes seulement (remarque de l'utilisateur). « Vérifier » remplace « Reprendre la vérification » (charte des boutons : un mot). Hérite de la carte, du volet des motifs, du crayon du palier et de la notification de la vérification (US-07, US-08). Prête. Codage (1er décembre 2026) : `DepotVerification.cartes` et `carte` (décision et motif), `accepter` et `rejeter` avec `changer` (RG-20) ; `EcranCartesDuModule` (`ecrans/cartes_du_module.dart`) ; `EcranCarteChoisie` dans la vérification, qui réutilise sa vue de carte (sans crayon en lecture) ; « Cartes » sur la fiche d'un module généré (à côté de « Vérifier ») ou validé ; logo de fond derrière la liste ; une étiquette de carte se coupe par des points de suspension plutôt que de déborder.
 
 ---
 
@@ -87,8 +91,9 @@ Exigences : EF-06 · Écran : 4. Vérification · Dépend de : US-07, US-12
 En tant qu'auteur, je veux retrouver sur l'écran de vérification la même présentation que pendant une séance, afin de lire les cartes de la même façon d'un écran à l'autre.
 
 **Critères d'acceptation**
-1. Étant donné la vérification ouverte, quand je regarde le haut de l'écran, alors le bandeau marine de la séance s'affiche : le nom du module, l'avancement en grand (« Carte 12 sur 28 ») et une barre de l'avancement.
-2. Étant donné une carte affichée, quand je la regarde, alors les étiquettes, la question, les propositions, la réponse, « En savoir plus » et la section d'origine sont les composants partagés avec la séance, aux mêmes tailles (question en 18, textes en 14).
-3. Étant donné la vérification ouverte par l'assistant de création (US-24), quand elle s'affiche, alors la jauge « Étape 4 sur 4 » reste en tête, au-dessus du bandeau (US-07 CA-11).
+1. Étant donné la vérification ouverte, quand je regarde le haut de l'écran, alors, sous la barre des écrans d'un module (flèche, maison, nom du module et du cours, « Annuler la dernière décision » en icône, US-08, US-25 CA-7, US-33), le bandeau marine de la séance s'affiche, arrondi en bas : « Carte 6 sur 21 » en grand (« sur 21 » en petit), et à droite « 4 acceptées · 1 rejetée » (rien avant la première décision) ; une fois tout vérifié, « 21 cartes vérifiées ».
+2. Étant donné ce bandeau, quand je regarde sa barre, alors elle a la forme de la barre de la séance (US-15 CA-1) : un bloc vert pour les cartes acceptées (le vert des cartes justes), un bloc rouge clair pour les rejetées (celui de l'étiquette « Rejetée », US-09), le reste translucide ; sans trait de moitié. Le lecteur d'écran annonce « Carte 6 sur 21, 4 acceptées, 1 rejetée » à chaque décision ou annulation.
+3. Étant donné une carte affichée, quand je la regarde, alors les étiquettes, la question, les propositions, la réponse, « En savoir plus » et la section d'origine sont les composants partagés avec la séance, aux mêmes tailles (déjà le cas depuis US-12 : la story le vérifie par ses tests).
+4. Étant donné la vérification ouverte par l'assistant de création (US-24), quand elle s'affiche, alors la croix de l'assistant remplace la flèche et la maison, et la jauge « Étape 4 sur 4 » reste en tête, au-dessus du bandeau (US-07 CA-11).
 
-Remarque : demandée par l'utilisateur le 29 novembre 2026, à la maquette de la séance : un même élément graphique a la même forme partout. Pas encore « prête » : il faut une maquette de l'en-tête de la vérification (couleurs de la barre pour les cartes acceptées et rejetées, place du compteur « dont N rejetées » et de « Annuler la dernière décision »).
+Remarque : demandée par l'utilisateur le 29 novembre 2026, à la maquette de la séance : un même élément graphique a la même forme partout. Maquette de l'en-tête validée le 1er décembre 2026, variante A (comme la séance ; la variante B, barre d'avancement seule et « Annuler » dans le bandeau, est écartée) ; prête.

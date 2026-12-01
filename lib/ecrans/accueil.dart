@@ -10,9 +10,13 @@ import '../donnees/depot_ressources.dart';
 import '../donnees/depot_seances.dart';
 import '../donnees/service_ia.dart';
 import '../regles/generateur.dart';
+import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import 'bandeau.dart';
 import 'carte_du_jour.dart';
+import 'fil_seances.dart';
+import 'fiche_cours.dart';
 import 'fiche_module.dart';
 import 'lancement.dart';
 import 'menu_pilule.dart';
@@ -20,6 +24,7 @@ import 'modules_du_cours.dart';
 import 'nouveau_cours.dart';
 import 'parametres.dart';
 import 'seance.dart';
+import 'titre_barre.dart';
 
 /// Un cours tel que l'accueil le montre : ses modules, sa série du jour et sa prochaine révision.
 class CoursDuJour {
@@ -42,20 +47,6 @@ class CoursDuJour {
 
   /// La séance d'aujourd'hui sur ce cours, en pause ou terminée (US-15) ; null s'il n'y en a pas encore.
   final SeanceOuverte? seance;
-
-  /// « 8 modules · 3 validés · 1 en vérification », « 1 module en préparation » (onglet Cours, cas C1).
-  String get resume {
-    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
-    if (modules.isEmpty) return 'Aucun module';
-    final valides = modules.where((m) => m.etatPreparation == EtatPreparation.valide).length;
-    final generes = modules.where((m) => m.etatPreparation == EtatPreparation.genere).length;
-    if (valides == 0 && generes == 0) return '${n(modules.length, 'module')} en préparation';
-    return [
-      n(modules.length, 'module'),
-      if (valides > 0) n(valides, 'validé'),
-      if (generes > 0) '$generes en vérification',
-    ].join(' · ');
-  }
 }
 
 /// Ce que dit la carte du jour, tous cours confondus (US-11) : un bloc par cours à réviser ou à reprendre (CA-10,
@@ -130,6 +121,17 @@ class _EtatAccueil extends State<EcranAccueil> {
   List<CoursDuJour>? _cours;
   var _onglet = Onglet.revisions;
 
+  /// Le fil des séances passées, chargé par pages (US-26 CA-2), et la durée moyenne d'une carte (CA-7).
+  var _fil = <SeanceDuFil>[];
+  var _finDuFil = false;
+  var _suiteEnCours = false;
+  Duration? _dureeParCarte;
+  static const _page = 20;
+
+  /// Le bandeau : séances des 7 derniers jours, et le choix de l'apprenant de le réduire (US-18).
+  var _seances7 = 0;
+  var _bandeauReduit = false;
+
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
   late final _generateur = Generateur(
     base: widget.depotModules.base,
@@ -158,7 +160,34 @@ class _EtatAccueil extends State<EcranAccueil> {
           seance: await seances.seanceDuJour(c.id),
         ),
     ];
-    if (mounted) setState(() => _cours = liste);
+    final fil = await seances.fil(limite: _page);
+    final duree = await seances.dureeParCarte();
+    final seances7 = await seances.seancesSur7Jours();
+    final reduit = await widget.depotParametres.bandeauReduit();
+    if (mounted) {
+      setState(() {
+        _cours = liste;
+        _seances7 = seances7;
+        _bandeauReduit = reduit;
+        _fil = fil;
+        _finDuFil = fil.length < _page;
+        _dureeParCarte = duree;
+      });
+    }
+  }
+
+  /// Les séances plus anciennes, quand on remonte le fil (US-26 CA-2).
+  Future<void> _chargerSuite() async {
+    if (_finDuFil || _suiteEnCours) return;
+    _suiteEnCours = true;
+    final suite = await widget.depotSeances.fil(depuis: _fil.length, limite: _page);
+    _suiteEnCours = false;
+    if (mounted) {
+      setState(() {
+        _fil = [..._fil, ...suite];
+        _finDuFil = suite.length < _page;
+      });
+    }
   }
 
   Future<void> _ajouter() async {
@@ -175,6 +204,22 @@ class _EtatAccueil extends State<EcranAccueil> {
           depotModules: widget.depotModules,
           generateur: _generateur,
           parametres: _parametres,
+          depotParametres: widget.depotParametres,
+        ),
+      ),
+    );
+    await _charger();
+  }
+
+  /// « Modifier » dans le volet d'un cours : sa fiche, d'où « Modules » ouvre la liste des modules (US-25 CA-2).
+  Future<void> _modifierCours(Cours cours) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => EcranFicheCours(
+          cours: cours,
+          depotCours: widget.depotCours,
+          depotModules: widget.depotModules,
+          ouvrirModules: _ouvrirCours,
         ),
       ),
     );
@@ -236,9 +281,19 @@ class _EtatAccueil extends State<EcranAccueil> {
     aujourdhui: widget.horloge(),
     ajouter: _ajouter,
     ouvrirCours: _ouvrirCours,
+    modifierCours: _modifierCours,
     ouvrirModule: _ouvrirModule,
     reviser: _reviser,
     parametres: _parametres,
+    fil: _fil,
+    chargerSuite: _chargerSuite,
+    dureeParCarte: _dureeParCarte,
+    seancesSur7Jours: _seances7,
+    bandeauReduit: _bandeauReduit,
+    basculerBandeau: () {
+      setState(() => _bandeauReduit = !_bandeauReduit);
+      widget.depotParametres.reglerBandeau(reduit: _bandeauReduit);
+    },
   );
 }
 
@@ -253,17 +308,41 @@ class VueAccueil extends StatelessWidget {
     this.onglet = Onglet.revisions,
     this.choisirOnglet,
     this.ouvrirCours,
+    this.modifierCours,
     this.ouvrirModule,
     this.reviser,
     this.parametres,
+    this.fil = const [],
+    this.chargerSuite,
+    this.dureeParCarte,
+    this.seancesSur7Jours = 0,
+    this.bandeauReduit = false,
+    this.basculerBandeau,
   });
 
   final List<CoursDuJour>? cours;
+
+  /// Le bandeau (US-18) : les séances des 7 derniers jours, le choix de le réduire, et l'appui qui le bascule.
+  final int seancesSur7Jours;
+  final bool bandeauReduit;
+  final VoidCallback? basculerBandeau;
+
+  /// Les séances passées, de la plus récente à la plus ancienne (US-26).
+  final List<SeanceDuFil> fil;
+
+  /// Charge les séances plus anciennes quand on arrive en haut du fil (US-26 CA-2).
+  final VoidCallback? chargerSuite;
+
+  /// Durée moyenne d'une carte dans les séances passées, pour la durée estimée de la séance (US-26 CA-7).
+  final Duration? dureeParCarte;
   final Onglet onglet;
   final ValueChanged<Onglet>? choisirOnglet;
   final DateTime aujourdhui;
   final VoidCallback ajouter;
   final void Function(Cours)? ouvrirCours;
+
+  /// « Modifier » du volet d'un cours : sa fiche (US-25 CA-2).
+  final void Function(Cours)? modifierCours;
   final void Function(Cours, Module?)? ouvrirModule;
   final void Function(Cours)? reviser;
   final VoidCallback? parametres;
@@ -286,9 +365,14 @@ class VueAccueil extends StatelessWidget {
         extendBodyBehindAppBar: vide,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: Text(
+          // L'onglet Cours dit le total des modules et des cartes (US-30 CA-4).
+          title: TitreBarre(
             onglet.libelle,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
+            sousTitre: onglet == Onglet.cours && !vide
+                ? resumeModulesCartes([for (final c in liste) ...c.modules])
+                : null,
+            cleSousTitre: const ValueKey('resume-cours'),
           ),
           actions: [
             IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),
@@ -306,13 +390,44 @@ class VueAccueil extends StatelessWidget {
                   : switch (onglet) {
                       Onglet.revisions => _Revisions(
                         etat: etatDuJour(liste),
+                        bandeau: DonneesBandeau(
+                          cartes: switch (etatDuJour(liste)) {
+                            JourAReviser(:final blocs) => blocs.fold(0, (n, b) => n + b.serie.taille),
+                            _ => 0,
+                          },
+                          seances: seancesSur7Jours,
+                          cap: prochainCap([for (final c in liste) c.modules]),
+                        ),
+                        bandeauReduit: bandeauReduit,
+                        basculerBandeau: basculerBandeau ?? () {},
                         aujourdhui: aujourdhui,
                         reviser: reviser ?? (_) {},
                         ouvrir: ouvrirModule ?? (_, _) {},
+                        fil: fil,
+                        chargerSuite: chargerSuite,
+                        dureeParCarte: dureeParCarte,
                       ),
-                      Onglet.cours => _ListeCours(cours: liste, ouvrir: ouvrirCours, ajouter: ajouter),
+                      Onglet.cours => _ListeCours(
+                        cours: liste,
+                        ouvrir: ouvrirCours,
+                        modifier: modifierCours,
+                        bandeauReduit: bandeauReduit,
+                        basculerBandeau: basculerBandeau ?? () {},
+                      ),
                     },
             ),
+            // Onglet Cours : le « + » flottant, en bas à droite au-dessus du menu, comme sur la liste des modules
+            // (US-30 CA-6, demande de l'utilisateur du 30/11) ; icône seule, comme là-bas.
+            if (!vide && onglet == Onglet.cours)
+              Positioned(
+                right: 16,
+                bottom: basMenu + 64 + 12,
+                child: FloatingActionButton(
+                  onPressed: ajouter,
+                  tooltip: 'Ajouter un cours',
+                  child: const Icon(Icons.add),
+                ),
+              ),
             // Sans cours, le menu n'aurait rien à proposer et cacherait « Créer », sous le logo centré (T-10 CA-6).
             if (!vide)
               Positioned(
@@ -353,91 +468,169 @@ class _Invitation extends StatelessWidget {
   );
 }
 
-/// Onglet Révisions : la carte du jour, seule en bas, au-dessus du menu (en attendant le fil des séances, US-26).
-class _Revisions extends StatelessWidget {
-  const _Revisions({required this.etat, required this.aujourdhui, required this.reviser, required this.ouvrir});
+/// Onglet Révisions : en haut, le bandeau (US-18), dans le prolongement de la barre du haut ; dessous, le fil des
+/// séances passées, qui descend jusqu'à la carte du jour, en bas au-dessus du menu (US-26, maquette de l'accueil,
+/// cas A3). La liste part du bas : elle s'ouvre sur la carte du jour, que le lecteur d'écran lit en premier (CA-2,
+/// CA-6) ; on remonte pour voir les séances plus anciennes, chargées au fil du défilement. Le bandeau se réduit
+/// tout seul quand on remonte, et reprend l'état choisi quand on revient à la carte du jour (US-18 CA-6).
+class _Revisions extends StatefulWidget {
+  const _Revisions({
+    required this.etat,
+    required this.bandeau,
+    required this.bandeauReduit,
+    required this.basculerBandeau,
+    required this.aujourdhui,
+    required this.reviser,
+    required this.ouvrir,
+    required this.fil,
+    this.chargerSuite,
+    this.dureeParCarte,
+  });
   final EtatDuJour etat;
+  final DonneesBandeau bandeau;
+  final bool bandeauReduit;
+  final VoidCallback basculerBandeau;
   final DateTime aujourdhui;
   final void Function(Cours) reviser;
   final void Function(Cours, Module?) ouvrir;
+  final List<SeanceDuFil> fil;
+  final VoidCallback? chargerSuite;
+  final Duration? dureeParCarte;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, contraintes) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: (contraintes.maxHeight - 124).clamp(0, double.infinity)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [CarteDuJour(etat: etat, aujourdhui: aujourdhui, reviser: reviser, ouvrir: ouvrir)],
-        ),
-      ),
-    ),
-  );
+  State<_Revisions> createState() => _EtatRevisions();
 }
 
-/// Onglet Cours (cas C1, US-11 CA-9) : les cours, leur résumé et leur étiquette « N à réviser aujourd'hui » ;
-/// « Ajouter », en fin de liste, remplace le « + » flottant.
-class _ListeCours extends StatelessWidget {
-  const _ListeCours({required this.cours, required this.ajouter, this.ouvrir});
+class _EtatRevisions extends State<_Revisions> {
+  /// On a remonté le fil, loin de la carte du jour : le bandeau se réduit, le temps d'y revenir.
+  var _remonte = false;
 
-  final List<CoursDuJour> cours;
-  final VoidCallback ajouter;
-  final void Function(Cours)? ouvrir;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(14, 12, 14, 112),
-    children: [
-      for (final c in cours)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: _CarteCours(cours: c, ouvrir: ouvrir == null ? null : () => ouvrir!(c.cours)),
-        ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: FilledButton.icon(onPressed: ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter')),
-      ),
-    ],
-  );
-}
-
-class _CarteCours extends StatelessWidget {
-  const _CarteCours({required this.cours, this.ouvrir});
-  final CoursDuJour cours;
-  final VoidCallback? ouvrir;
+  bool _defiler(ScrollNotification n) {
+    final remonte = n.metrics.pixels > 24;
+    if (remonte != _remonte) setState(() => _remonte = remonte);
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final aReviser = cours.serie.taille;
-    return Material(
-      color: CouleursStrata.blanc,
-      elevation: 1,
-      shadowColor: CouleursStrata.marine.withValues(alpha: .25),
-      borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: ouvrir,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final w = widget;
+    return Column(
+      children: [
+        Bandeau(tuiles: w.bandeau.tuiles, reduit: w.bandeauReduit || _remonte, basculer: w.basculerBandeau),
+        Expanded(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _defiler,
+            child: ListView.builder(
+              key: const ValueKey('fil'),
+              reverse: true,
+              padding: EdgeInsets.fromLTRB(14, 12, 14, 112 + MediaQuery.viewPaddingOf(context).bottom),
+              itemCount: 1 + 2 * w.fil.length,
+              itemBuilder: (context, k) {
+                if (k == 0) {
+                  return CarteDuJour(
+                    etat: w.etat,
+                    aujourdhui: w.aujourdhui,
+                    reviser: w.reviser,
+                    ouvrir: w.ouvrir,
+                    dureeParCarte: w.dureeParCarte,
+                  );
+                }
+                // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la
+                // plus ancienne. Près du haut, la page suivante se charge.
+                // Le lien vers la carte du jour est coché une fois la séance du jour terminée (essai du 1/12).
+                if (k.isOdd) return LienDuFil(coche: k != 1 || w.etat is JourTermine);
+                final i = (k - 2) ~/ 2;
+                if (i >= w.fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => w.chargerSuite?.call());
+                return CarteSeancePassee(key: ValueKey('seance-$i'), seance: w.fil[i]);
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Onglet Cours (US-30, maquette de l'onglet Cours, variante A ; avant : cas C1, US-11 CA-9) : le bandeau à trois
+/// tuiles des autres écrans, pour tous les cours (CA-4), puis chaque cours sous la forme d'une ligne de module
+/// (CA-1 à CA-3) ; le « + » flottant, au-dessus du menu, ajoute un cours (CA-6). Le bandeau se réduit d'un appui (même
+/// réglage que l'onglet Révisions) ou quand on fait remonter la liste.
+class _ListeCours extends StatefulWidget {
+  const _ListeCours({
+    required this.cours,
+    required this.bandeauReduit,
+    required this.basculerBandeau,
+    this.ouvrir,
+    this.modifier,
+  });
+
+  final List<CoursDuJour> cours;
+  final bool bandeauReduit;
+  final VoidCallback basculerBandeau;
+  final void Function(Cours)? ouvrir;
+
+  /// « Modifier » du volet du cours, ouvert par le « ⋮ » de chaque ligne (US-25 CA-1).
+  final void Function(Cours)? modifier;
+
+  @override
+  State<_ListeCours> createState() => _EtatListeCours();
+}
+
+class _EtatListeCours extends State<_ListeCours> {
+  var _remonte = false;
+
+  Future<void> _plusActions(Cours cours) async {
+    if (await ouvrirVoletCours(context, cours) == ActionCours.modifier) widget.modifier?.call(cours);
+  }
+
+  bool _defiler(ScrollNotification n) {
+    final remonte = n.metrics.pixels > 24;
+    if (remonte != _remonte) setState(() => _remonte = remonte);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    return Column(
+      children: [
+        Bandeau(
+          tuiles: tuilesModules([
+            for (final c in w.cours) ...c.modules,
+          ], cartesDuJour: w.cours.fold<int>(0, (n, c) => n + c.serie.taille)),
+          reduit: w.bandeauReduit || _remonte,
+          basculer: w.basculerBandeau,
+        ),
+        Expanded(
+          child: Stack(
             children: [
-              Text(
-                cours.cours.nom,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+              // Au-dessus du menu en pilule, qui couvre le bas de l'onglet.
+              const Positioned.fill(child: FiligraneFond(margeBas: 80)),
+              NotificationListener<ScrollNotification>(
+                onNotification: _defiler,
+                child: ListView(
+                  // Marge du bas : la dernière ligne se dégage du menu et du « + » flottant.
+                  padding: EdgeInsets.fromLTRB(12, 12, 12, 184 + MediaQuery.viewPaddingOf(context).bottom),
+                  children: [
+                    for (final c in w.cours)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: LigneCours(
+                          key: ValueKey('cours-${c.cours.id}'),
+                          nom: c.cours.nom,
+                          modules: c.modules,
+                          cartesDuJour: c.serie.taille,
+                          ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
+                          plusActions: w.modifier == null ? null : () => _plusActions(c.cours),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 2),
-              Text(cours.resume, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
-              if (aReviser > 0) ...[
-                const SizedBox(height: 6),
-                EtiquetteAFaire(texte: '$aReviser à réviser aujourd’hui', icone: Icons.today),
-              ],
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }

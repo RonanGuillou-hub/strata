@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +8,9 @@ import '../donnees/depot_seances.dart';
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
+import 'changements.dart';
 import 'composants_carte.dart';
+import 'feu_artifice.dart';
 import 'notification.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
@@ -16,7 +19,7 @@ import 'notification.dart';
 /// US-12 : répondre à un QCM. US-13 : la question ouverte, floutée jusqu'à « Révéler », puis notée de ★ à ★★★★.
 /// US-15 : la feuille « Faire une pause ? », la reprise de la même séance et sa fin, à la dernière carte notée. La série est composée au lancement et ne change plus (RG-26).
 class EcranSeance extends StatefulWidget {
-  const EcranSeance({super.key, required this.cours, required this.depot, required this.seance});
+  const EcranSeance({super.key, required this.cours, required this.depot, required this.seance, this.hasard});
 
   final Cours cours;
   final DepotSeances depot;
@@ -24,6 +27,9 @@ class EcranSeance extends StatefulWidget {
   /// La séance du jour, créée à l'appui sur « Réviser », ou reprise après une pause (US-15 CA-6) : sa série,
   /// enregistrée au lancement, et les cartes déjà notées.
   final SeanceOuverte seance;
+
+  /// Le hasard qui mélange les propositions des QCM à chaque affichage (US-12 CA-10) ; les tests le fixent.
+  final Random? hasard;
 
   @override
   State<EcranSeance> createState() => _EtatSeance();
@@ -47,13 +53,20 @@ class _EtatSeance extends State<EcranSeance> {
   late DateTime _debutCarte;
   final _cleSection = GlobalKey();
 
+  /// Le nombre de feux d'artifice tirés dans la séance : chacun a sa clé, pour rejouer l'animation (US-20 CA-4).
+  var _feux = 0;
+
+  /// Les progrès que le feu salue, dits par son médaillon (US-20 CA-7).
+  var _progres = const <ChangementEtat>[];
+
   @override
   void initState() {
     super.initState();
     _debutCarte = widget.depot.maintenant;
     _index = widget.seance.resultats.length;
     widget.depot.cartes(widget.seance.serie).then((cartes) {
-      if (mounted) setState(() => _cartes = cartes);
+      final hasard = widget.hasard ?? Random();
+      if (mounted) setState(() => _cartes = [for (final c in cartes) c.melangee(hasard)]);
     });
   }
 
@@ -112,14 +125,29 @@ class _EtatSeance extends State<EcranSeance> {
 
   /// Le verdict passe dans la notification habituelle de l'application (maquette de la séance, version 5) : verte
   /// quand la carte est juste, ambre quand elle est à revoir.
-  void _annoncer(Verdict verdict, String libelle) => signaler(
-    context,
-    verdict.juste
-        ? '$libelle : elle reviendra ${_quand(verdict.echeance)}.'
-        : '$libelle : elle reviendra à la prochaine séance.',
-    nature: verdict.juste ? NatureNotification.confirmation : NatureNotification.avertissement,
-    icone: verdict.juste ? null : Icons.replay,
-  );
+  /// Un module débloqué, maîtrisé ou à consolider s'annonce sur une deuxième ligne de la même notification (US-20
+  /// CA-1, CA-2) ; un progrès fait éclater le feu d'artifice (CA-4).
+  void _annoncer(Verdict verdict, String libelle) {
+    signaler(
+      context,
+      verdict.juste
+          ? '$libelle : elle reviendra ${_quand(verdict.echeance)}.'
+          : '$libelle : elle reviendra à la prochaine séance.',
+      nature: verdict.juste ? NatureNotification.confirmation : NatureNotification.avertissement,
+      icone: verdict.juste ? null : Icons.replay,
+      complements: [for (final c in verdict.changements) (iconeEtat(c.etat), c.phrase)],
+    );
+    final progres = [
+      for (final c in verdict.changements)
+        if (c.progres) c,
+    ];
+    if (progres.isNotEmpty) {
+      setState(() {
+        _feux++;
+        _progres = progres;
+      });
+    }
+  }
 
   /// « demain », « dans 4 jours » : une carte révisée aujourd'hui revient au plus tôt demain (décision du 29/11).
   String _quand(DateTime echeance) {
@@ -228,44 +256,69 @@ class _EtatSeance extends State<EcranSeance> {
       },
       child: Scaffold(
         backgroundColor: CouleursStrata.grisClair,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: Stack(
           children: [
-            _Bandeau(
-              nomCours: widget.cours.nom,
-              numero: _index + 1,
-              total: widget.seance.serie.length,
-              resultats: _resultats,
-            ),
-            Expanded(
-              child: cartes == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : SingleChildScrollView(
-                      key: ValueKey('defilement-${_carte.id}'),
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _VueCarte(
-                            carte: _carte,
-                            choix: _choix,
-                            repondu: repondu,
-                            repondre: _repondre,
-                            reveler: _reveler,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Bandeau(
+                  nomCours: widget.cours.nom,
+                  numero: _index + 1,
+                  total: widget.seance.serie.length,
+                  resultats: _resultats,
+                ),
+                Expanded(
+                  child: cartes == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : SingleChildScrollView(
+                          key: ValueKey('defilement-${_carte.id}'),
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _VueCarte(
+                                carte: _carte,
+                                choix: _choix,
+                                repondu: repondu,
+                                repondre: _repondre,
+                                reveler: _reveler,
+                              ),
+                              if (repondu && _carte.section != null) ...[
+                                const SizedBox(height: 10),
+                                VueSection(
+                                  key: _cleSection,
+                                  section: _carte.section!,
+                                  ouverte: _sectionOuverte,
+                                  basculer: _basculerSection,
+                                ),
+                              ],
+                            ],
                           ),
-                          if (repondu && _carte.section != null) ...[
-                            const SizedBox(height: 10),
-                            VueSection(
-                              key: _cleSection,
-                              section: _carte.section!,
-                              ouverte: _sectionOuverte,
-                              basculer: _basculerSection,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                        ),
+                ),
+              ],
             ),
+            // Le feu d'artifice d'un module débloqué ou maîtrisé, par-dessus la carte ; il ne capte aucun appui. Le
+            // médaillon, juste sous le feu, dit lequel, puis descend vers la notification (US-20 CA-7).
+            if (_feux > 0)
+              Positioned(
+                top: 150,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: SizedBox(
+                      width: 300,
+                      height: 195,
+                      child: FittedBox(child: FeuArtifice(key: ValueKey('feu-$_feux'), ephemere: true)),
+                    ),
+                  ),
+                ),
+              ),
+            if (_feux > 0)
+              Positioned.fill(
+                child: MedaillonChangement(key: ValueKey('medaillon-$_feux'), changements: _progres),
+              ),
           ],
         ),
         bottomNavigationBar: DecoratedBox(
@@ -305,7 +358,7 @@ class _EtatSeance extends State<EcranSeance> {
   }
 
   /// Le geste suivant, dans la barre du bas : « Révéler » une question ouverte, « Suivante » après la correction
-  /// d'un QCM, sinon l'invitation à toucher une proposition.
+  /// d'un QCM (« Terminer » sur la dernière carte), sinon l'invitation à toucher une proposition.
   Widget _geste(List<CarteDeSeance>? cartes, bool repondu) {
     if (cartes != null && !_carte.qcm) {
       return FilledButton.icon(
@@ -316,11 +369,13 @@ class _EtatSeance extends State<EcranSeance> {
       );
     }
     if (repondu) {
+      // La dernière carte : « Terminer » termine la séance et ramène à l'accueil (US-15 CA-11, essai du 1/12).
+      final derniere = cartes != null && _index + 1 >= cartes.length;
       return FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
         onPressed: _suivante,
-        icon: const Icon(Icons.arrow_forward),
-        label: const Text('Suivante'),
+        icon: Icon(derniere ? Icons.check : Icons.arrow_forward),
+        label: Text(derniere ? 'Terminer' : 'Suivante'),
       );
     }
     return const Text(
@@ -524,76 +579,28 @@ class _Bandeau extends StatelessWidget {
   Widget build(BuildContext context) {
     final justes = resultats.where((r) => r).length;
     final fausses = resultats.length - justes;
-    return Material(
-      color: CouleursStrata.marine,
-      elevation: 4,
-      shadowColor: CouleursStrata.marine.withValues(alpha: .4),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20))),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.school, size: 22, color: CouleursStrata.ambre),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      nomCours,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    label: 'Carte $numero sur $total',
-                    excludeSemantics: true,
-                    child: Text.rich(
-                      TextSpan(
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontSize: 20, color: CouleursStrata.blanc),
-                        children: [
-                          TextSpan(text: 'Carte $numero '),
-                          TextSpan(
-                            text: 'sur $total',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC9D3EE)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: justes + fausses == 0
-                        ? const SizedBox.shrink()
-                        : Text(
-                            '$justes ${justes > 1 ? 'justes' : 'juste'} · $fausses ${fausses > 1 ? 'fausses' : 'fausse'}',
-                            textAlign: TextAlign.right,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
-                          ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              BarreSeance(resultats: resultats, total: total, enCours: numero - 1),
-            ],
+    return BandeauAvancement(
+      tete: Row(
+        children: [
+          const Icon(Icons.school, size: 22, color: CouleursStrata.ambre),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              nomCours,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
+            ),
           ),
-        ),
+        ],
       ),
+      grand: 'Carte $numero',
+      petit: 'sur $total',
+      lecture: 'Carte $numero sur $total',
+      decompte: justes + fausses == 0
+          ? null
+          : '$justes ${justes > 1 ? 'justes' : 'juste'} · $fausses ${fausses > 1 ? 'fausses' : 'fausse'}',
+      barre: BarreSeance(resultats: resultats, total: total),
     );
   }
 }
@@ -654,11 +661,7 @@ class _VueCarte extends StatelessWidget {
               LigneContexte(module: carte.module, section: section),
               const SizedBox(height: 6),
             ],
-            Text(
-              carte.question,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontSize: 18, height: 1.33, color: CouleursStrata.marine),
-            ),
+            QuestionCarte(carte.question),
             const SizedBox(height: 12),
             if (carte.qcm) ...[
               const RubriqueCarte('Propositions'),

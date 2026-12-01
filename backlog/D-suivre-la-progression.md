@@ -40,7 +40,44 @@ En tant qu'apprenant, je veux voir dans la jauge de rétention les cartes que j'
 4. Étant donné le lecteur d'écran, quand il lit la jauge ou la réglette, alors il dit les deux parts (« Rétention 12 %, cartes vues 40 % »).
 5. Étant donné les deux verts, quand ils sont côte à côte, alors ils se distinguent par un contraste d'au moins 3:1 ou par un filet, et la légende dit leur sens (la couleur ne porte pas seule le sens, ENF-05).
 
-Remarque : idée de l'essai d'US-17 (29 novembre 2026) : les premières semaines, aucune carte n'atteint 21 jours et la jauge vide décourage. Retenue à la revue du sprint 3 pour le sprint 4. Pas encore « prête » : les maquettes de la ligne de module et de l'écran Module sont à compléter avant le code. Hérite d'US-17 la jauge, la réglette et le calcul (`Retention`), d'où la taille S.
+Remarque : idée de l'essai d'US-17 (29 novembre 2026) : les premières semaines, aucune carte n'atteint 21 jours et la jauge vide décourage. Retenue à la revue du sprint 3 pour le sprint 4. Maquette des cartes vues validée le 30 novembre 2026 (version 3, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) : variante A, deux verts, vert pâle #B5E3C0 derrière le vert foncé (3,1:1, CA-5) ; légende sur la fiche seulement ; les étiquettes de ce qu'il reste à faire de la ligne sont en ambre plein, comme dans l'application ; la variante B (hachures) est écartée. Hérite d'US-17 la jauge, la réglette et le calcul (`Retention`), d'où la taille S ; à ajouter : le poids des cartes vues (CA-1, RG-35), que `Retention` ne compte qu'en nombre. Prête. Codage (30 novembre 2026) : `Retention.vu` (poids des cartes vues), `CouleursStrata.vertVues` ; légende avec une espace insécable avant « % ».
+
+---
+
+## US-29 Voir l'essentiel du cours en tête de la liste des modules
+Épic D · Tranche 2 · Taille S
+Exigences : EF-21 · Règles : RG-25, RG-37, RG-39 · Écran : 2. Modules du cours · Dépend de : US-18
+
+En tant qu'apprenant, je veux voir en tête de la liste des modules ce qui m'attend dans le cours et où j'en suis, afin de retrouver le même repère que sur l'accueil.
+
+**Critères d'acceptation**
+1. Étant donné la liste des modules d'un cours, quand elle s'affiche, alors la barre du haut donne le nom du cours et, dessous, son nombre de modules et de cartes (« 6 modules · 124 cartes »).
+2. Étant donné la liste, quand elle s'affiche, alors un bandeau marine, dans le prolongement de la barre, montre trois tuiles, les mêmes que sur l'accueil (US-18 CA-5) : les cartes à réviser aujourd'hui dans ce cours (pastille ambre), les modules débloqués sur le total, avec le cadenas ouvert (« 4/6 », un module maîtrisé ou à consolider compte comme débloqué), les modules maîtrisés.
+3. Étant donné le bandeau, quand je le touche, alors il se réduit à 48 dp ou se déplie, et ce choix est gardé d'une ouverture à l'autre, le même que sur l'accueil (US-18 CA-6) ; quand on fait remonter la liste, il se réduit, et se déplie au retour en haut.
+4. Étant donné le lecteur d'écran, quand il lit le bandeau, alors il dit chaque tuile en une phrase (« 17 cartes à réviser aujourd'hui », « 4 modules débloqués sur 6 », « 1 module maîtrisé »).
+5. Étant donné un module validé mais bloqué, quand sa ligne s'affiche, alors elle est en retrait, à 60 % d'opacité, ses textes en marine pour garder le contraste exigé (ENF-05) ; un module « sans carte » ne l'est pas.
+6. Étant donné la liste des modules, quand elle s'affiche, alors le logo de l'application (la toque) est en filigrane derrière la liste, en silhouette marine très légère, en bas à droite et débordant du bord comme sur la carte du jour, fixe pendant le défilement ; décoratif, il n'est pas lu et ne capte aucun appui.
+
+Remarque : demande de l'utilisateur du 30 novembre 2026, à la maquette d'US-28 : aligner la liste des modules sur l'accueil (maquette des cartes vues, version 3, cas E-A, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) ; la variante E-B (une ligne d'icônes) est écartée. Troisième tuile : les modules maîtrisés ; le prochain cap du cours reste une possibilité, à revoir à l'essai. Hérite du bandeau d'US-18 (tuiles, réduction, choix gardé), d'où la taille S. L'exigence (EF-21 étendue) et l'écran 2 sont complétés au cahier des charges 0.35 (revue du sprint 4). Prête ; au sprint 4. Codage (30 novembre 2026) : le bandeau de l'accueil devient un composant à tuiles (`TuileBandeau`), partagé ; CA-3 précisé, CA-5 et CA-6 ajoutés à l'essai (demandes de l'utilisateur : choix du bandeau gardé, modules bloqués en retrait à 60 %, textes en marine ; logo en filigrane, `FiligraneFond`) ; le choix du bandeau est le même réglage que sur l'accueil (`parametres.bandeau_reduit`), sans changement du schéma.
+
+---
+
+## US-30 Voir où j'en suis dans chaque cours, dans l'onglet Cours
+Épic D · Tranche 2 · Taille M
+Exigences : EF-32 · Règles : RG-25, RG-35, RG-37, RG-39, RG-55 · Écran : 1. Accueil (onglet Cours) · Dépend de : US-28, US-29
+
+En tant qu'apprenant, je veux voir chaque cours comme je vois chaque module, afin de savoir d'un coup d'œil où j'en suis dans tous mes cours.
+
+**Critères d'acceptation**
+1. Étant donné l'onglet Cours, quand il s'affiche, alors chaque cours a la forme d'une ligne de module : bande à gauche (verte dès qu'un module du cours est validé, grise sinon), nom en gras, compteurs à icônes (modules, cartes), puis l'étiquette ambre « 17 à réviser aujourd'hui », ou « À jour » en gris, ou « En préparation » en gris pour un cours sans carte.
+2. Étant donné un cours qui a des cartes actives, quand sa ligne s'affiche, alors une jauge en bas montre la rétention du cours en vert foncé et ses cartes vues en vert pâle (US-28), avec les repères de 50 % et 80 % ; la rétention d'un cours porte sur toutes les cartes actives de ses modules validés, pondérées comme pour un module (RG-35).
+3. Étant donné un cours dont tous les modules validés sont maîtrisés, quand sa ligne s'affiche, alors elle porte la coupe à droite, comme un module maîtrisé.
+4. Étant donné l'onglet Cours, quand il s'affiche, alors la barre dit le total des modules et des cartes (« 14 modules · 236 cartes »), et le bandeau à trois tuiles des autres écrans (US-18, US-29) montre les cartes à réviser aujourd'hui (tous cours), les modules débloqués sur le total (cadenas ouvert) et les modules maîtrisés ; le choix du bandeau réduit est le même réglage que sur l'accueil.
+5. Étant donné le lecteur d'écran, quand il lit une ligne de cours, alors il la dit en une phrase (« Machine learning, 6 modules, 124 cartes, 17 à réviser aujourd'hui, rétention 38 %, cartes vues 61 % »).
+6. Étant donné l'onglet Cours, quand il s'affiche, alors un bouton « + » flottant, en bas à droite au-dessus du menu, ajoute un cours, comme le « + » de la liste des modules ; plus de bouton « Ajouter » en fin de liste.
+7. Étant donné l'onglet Cours, quand il s'affiche, alors le logo de l'application est en filigrane derrière la liste, comme sur la liste des modules (US-29 CA-6).
+
+Remarque : demande de l'utilisateur du 30 novembre 2026, après US-28 et US-29 : reprendre la liste des cours pour qu'elle parle le même langage que la liste des modules. Maquette de l'onglet Cours validée le 30 novembre 2026 (version 2, variante A, https://claude.ai/artifact/KDQ59R3de46hXTGm2k4LBv) ; la variante B (carte actuelle et frise des modules) est écartée ; première tuile : les cartes à réviser aujourd'hui, comme partout (décision de l'utilisateur). Remplace le cas C1 de la maquette de l'accueil (résumé en mots). La rétention d'un cours est nouvelle : RG-55 et EF-32 au cahier des charges 0.35 (revue du sprint 4). Hérite de la ligne de module, de la jauge en deux verts (US-28) et du bandeau à tuiles (US-29) ; taille M pour la rétention du cours et la ligne adaptée. Prête ; au sprint 4. Codage (30 novembre 2026) : `Retention.somme` (rétention d'un cours) ; `LigneCours` à côté de `LigneModule` (mêmes étiquette, textes gris et jauge) ; tuiles et résumé partagés avec la liste des modules (`tuilesModules`, `resumeModulesCartes`) ; un cours sans module dit « Aucun module ». CA-6 ajouté à l'essai (demande de l'utilisateur) : le « + » flottant, icône seule comme sur la liste des modules, remplace « Ajouter » en fin de liste (cas C1 de la maquette de l'accueil).
 
 ---
 
@@ -58,7 +95,7 @@ En tant qu'apprenant, je veux voir sur l'accueil, pour chaque cours, ce qui m'at
 5. Étant donné l'onglet Révisions, quand il s'affiche, alors un bandeau marine, dans le prolongement de la barre du haut, montre trois tuiles : les cartes à réviser aujourd'hui (tous cours), les séances des 7 derniers jours, et le prochain cap (CA-2), avec un anneau du chemin fait.
 6. Étant donné le bandeau, quand j'appuie dessus, ou quand je remonte le fil des séances, alors il se réduit à une ligne de 48 dp (les trois chiffres et leurs icônes) ; un nouvel appui le déplie ; le choix fait par l'appui est gardé d'une ouverture à l'autre, et retrouvé en revenant à la carte du jour.
 
-Remarque : CA-5 et CA-6 viennent de la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3 et A3 bis), avec le reste d'US-18 (sprint 5). Tant qu'il n'existe pas, le fil (US-26) commence sous la barre du haut. Le bandeau est annoncé comme un bouton (« Réduire le résumé » ou « Déplier le résumé ») ; réduit, chaque chiffre garde son libellé pour le lecteur d'écran.
+Remarque : CA-5 et CA-6 viennent de la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3 et A3 bis), avec le reste d'US-18 (sprint 5). Tant qu'il n'existe pas, le fil (US-26) commence sous la barre du haut. Le bandeau est annoncé comme un bouton (« Réduire le résumé » ou « Déplier le résumé ») ; réduit, chaque chiffre garde son libellé pour le lecteur d'écran. Codage (29 novembre 2026) : la rétention s'affiche arrondie vers le bas partout (49,5 % s'affiche 49 %), pour ne jamais montrer un seuil qui n'est pas atteint ; un module déjà à 50 % dont le suivant serait encore bloqué vise la maîtrise ; sans module révisable, la tuile du cap affiche « – » ; le choix de réduire le bandeau est gardé dans la table parametres (schéma de la base en version 6, champ bandeau_reduit) ; CA-1 hérité d'US-11 (carte du jour).
 
 ---
 
@@ -69,15 +106,30 @@ Exigences : EF-31 · Règles : RG-32, RG-33 · Écran : 1. Accueil · Dépend de
 En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd'hui, afin de voir le chemin parcouru.
 
 **Critères d'acceptation**
-1. Étant donné des séances passées, quand l'onglet Révisions s'affiche, alors elles forment un fil daté, de la plus ancienne en haut à la plus récente, cartes sur toute la largeur reliées par un axe central coché ; la carte du jour termine le fil.
+1. Étant donné des séances passées, quand l'onglet Révisions s'affiche, alors elles forment un fil daté, de la plus ancienne en haut à la plus récente, cartes sur toute la largeur reliées par un axe central coché ; la carte du jour termine le fil, et le lien qui y mène est coché une fois la séance du jour terminée.
 2. Étant donné l'onglet Révisions, quand il s'ouvre, alors il montre le bas du fil, sur la carte du jour ; on remonte pour voir les séances plus anciennes, chargées au fil du défilement.
-3. Étant donné une séance passée, quand elle s'affiche, alors elle donne sa date, son cours et son score : cartes justes sur cartes révisées (« 16/18 justes »), avec une barre verte (justes) et ambre (fausses).
+3. Étant donné une séance passée, quand elle s'affiche, alors elle donne sa date, son cours et son score : cartes justes sur cartes révisées (« 16/18 justes »), avec une barre verte (justes) et ambre (fausses), et un trait à la moitié ; la carte est un peu transparente, en retrait de la carte du jour.
 4. Étant donné deux séances le même jour sur le même cours, quand le fil s'affiche, alors elles ne forment qu'une carte (RG-33, DT-10).
 5. Étant donné une séance terminée aujourd'hui, quand le fil s'affiche, alors elle reste dans la carte du jour, et rejoint le fil le lendemain.
 6. Étant donné le lecteur d'écran, quand il lit une séance du fil, alors il la dit en une phrase (« jeudi 26 novembre, Machine learning, 16 justes sur 18 ») ; à l'ouverture, le focus va à la carte du jour.
 7. Étant donné des séances passées, quand la carte du jour s'affiche, alors elle donne une durée estimée de la séance, d'après la durée moyenne par carte des séances passées (« environ 10 min »).
 
-Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Exigence EF-31 et écran 1 ajoutés au cahier des charges 0.34 (revue du sprint 3). Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18 (sprint 5).
+Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'après la maquette de l'accueil, validée le 27 novembre 2026 (`docs/maquettes/accueil.html`) (cas A3). Exigence EF-31 et écran 1 ajoutés au cahier des charges 0.34 (revue du sprint 3). Prévue au sprint 4 ; elle ne dépend pas du bandeau, qui vient avec US-18. Codage (29 novembre 2026) : la barre de chaque séance est celle de la séance (composant commun avec la carte du jour, US-15) ; d'abord un segment par carte, elle revient à l'essai (30 novembre 2026) aux justes puis aux fausses regroupées de la maquette, avec un trait à la moitié ; les séances passées sont à 75 % d'opacité, avec un gris plus foncé (#484848) pour garder le contraste exigé (ENF-05) ; seuls les jours passés entrent dans le fil, une séance sans carte révisée n'y entre pas ; la durée estimée vient de la durée moyenne d'une carte des jours passés, arrondie à la minute.
+
+---
+
+## US-31 Revoir les cartes d'une séance
+Épic D · Tranche 2 · Taille M
+Exigences : EF-33 · Règles : RG-30, RG-33 · Écran : 1. Accueil (fil des séances) · Dépend de : US-26, US-15
+
+En tant qu'apprenant, je veux revoir les cartes d'une séance terminée, afin de relire celles que j'ai ratées sans les noter de nouveau.
+
+**Critères d'acceptation**
+1. Étant donné une séance du fil ou la carte du jour terminée, quand je la touche, alors un écran liste ses cartes, dans l'ordre de la séance, chacune avec sa question, son verdict (juste ou fausse) et, pour un QCM, la réponse choisie.
+2. Étant donné une carte de la liste, quand je l'ouvre, alors elle s'affiche comme dans la séance après la réponse (correction, « En savoir plus », section d'origine), sans rien à noter.
+3. Étant donné une séance revue, quand je reviens, alors ni les notes ni les prochaines révisions n'ont changé, et la séance ne compte pas une deuxième fois (RG-33).
+
+Remarque : idée V2-35 du cahier des charges 0.34 (demande de l'utilisateur du 29 novembre 2026), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026 ; EF-33 au cahier des charges 0.35. Lecture seule : les réponses sont lues dans `revision` et `seance.serie`, sans donnée nouvelle. Pas encore prête : maquette d'abord (écran de la séance revue, accès depuis le fil et la carte du jour).
 
 ---
 
@@ -97,13 +149,19 @@ En tant qu'apprenant, je veux voir un tableau de progression du cours, afin de l
 
 ## US-20 Être prévenu des changements d'état des modules
 Épic D · Tranche 2 · Taille S
-Exigences : EF-24 · Règles : RG-37 à RG-39 · Écrans : 5. Séance, 6. Fin de séance · Dépend de : US-17
+Exigences : EF-24 · Règles : RG-37 à RG-39 · Écrans : 5. Séance, 1. Accueil · Dépend de : US-17
 
 En tant qu'apprenant, je veux être prévenu quand un module est débloqué, devient maîtrisé ou passe « à consolider », afin de voir mes progrès au moment où ils arrivent.
 
 **Critères d'acceptation**
-1. Étant donné une carte révisée qui fait débloquer le module suivant, quand la rétention est recalculée, alors un message s'affiche dans l'application (par exemple « Module 2 débloqué »).
-2. Étant donné un module qui devient maîtrisé, ou qui passe « à consolider », quand la rétention est recalculée, alors un message l'annonce.
-3. Étant donné un message affiché, quand je continue la séance, alors il ne m'interrompt pas : il disparaît seul ou d'un geste.
+1. Étant donné une carte révisée qui fait débloquer le module suivant, quand la rétention est recalculée, alors la notification du verdict prend une deuxième ligne, sous un filet, avec le cadenas ouvert et « Logistic regression débloqué » : un seul message à la fois.
+2. Étant donné un module qui devient maîtrisé, ou qui passe « à consolider », quand la rétention est recalculée, alors la deuxième ligne de la notification l'annonce, avec la coupe (« Linear regressions maîtrisé », notification verte ; « Preprocessing à consolider », notification ambre). Plusieurs changements sur une même carte : une ligne chacun.
+3. Étant donné un message affiché, quand je continue la séance, alors il ne m'interrompt pas : il disparaît seul après 6 secondes (4 sans changement) ou d'un glissement.
+4. Étant donné un module débloqué ou maîtrisé, quand la notification l'annonce, alors le feu d'artifice de la vérification (US-07 CA-4) éclate une fois par-dessus la carte, puis s'éteint tout à fait ; il ne capte aucun appui et le lecteur d'écran ne le lit pas ; jamais pour « à consolider » ; pas de feu si le téléphone demande de réduire les animations.
+5. Étant donné le lecteur d'écran, quand la notification porte un changement, alors il le lit dans la même annonce que le verdict (« Juste, elle reviendra dans 3 jours. Logistic regression débloqué. »).
+6. Étant donné le bandeau de l'onglet Révisions (US-18), quand il montre le prochain cap, alors l'anneau porte l'icône de l'état visé : la coupe pour un cap à 80 % (« maîtrisé »), le cadenas ouvert pour un cap à 50 % (« débloque le suivant »), au lieu du drapeau.
+7. Étant donné un module débloqué ou maîtrisé, quand le feu d'artifice éclate, alors un médaillon apparaît juste sous le feu, sans en cacher les gerbes : l'icône de l'état en grand (cadenas ouvert, coupe), le nom du module et l'état (« Régression logistique », « débloqué ») ; il dure le temps du feu, puis descend vers la notification en s'effaçant, où la deuxième ligne reste à lire. Il ne capte aucun appui ; le lecteur d'écran n'en dit rien de plus (CA-5) ; si le téléphone demande de réduire les animations, ni feu ni médaillon.
 
 Les messages sont internes à l'application ; il n'y a pas de notification du téléphone.
+
+Remarque : maquette des changements d'état validée le 30 novembre 2026 (version 3, variante A, https://claude.ai/artifact/PEtWTSeVpZLLLBs7orWnwc, cas SA1 à SA3) ; la variante B (annonce à part en haut, avec l'étiquette d'état) est écartée : deux messages en même temps. Feu d'artifice, coupe et cadenas dans l'anneau : demandes de l'utilisateur. Hérite de la notification commune (`ecrans/notification.dart`), du feu d'artifice d'US-07 (`FeuArtifice`, à sortir de l'écran de vérification et à faire s'éteindre tout à fait) et du journal des changements d'état d'US-17 : la taille S est gardée. Prête. Codage (30 novembre 2026) : le verdict porte les changements écrits au journal par la carte notée (`Verdict.changements`) ; `signaler` prend des lignes de complément ; `FeuArtifice` passe dans `ecrans/feu_artifice.dart`, avec un mode éphémère ; essai sur le téléphone à faire à la prochaine séance. CA-7 ajouté à l'essai du 1er décembre 2026 (remarque de l'utilisateur : le feu attire le regard, mais on ne pense pas à lire la notification en bas) ; codé sans maquette, à sa demande.

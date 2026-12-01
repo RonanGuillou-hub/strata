@@ -38,4 +38,12 @@ void main() {
     expect(ligne['plafond_cartes'], 25);
     expect(ligne['date_modification'], isNot(avant));
   });
+
+  test('US-18 CA-6 : le bandeau est déplié au départ, et le choix de le réduire est gardé', () async {
+    expect(await depot.bandeauReduit(), isFalse);
+    await depot.reglerBandeau(reduit: true);
+    expect(await DepotParametres(base).bandeauReduit(), isTrue);
+    await depot.reglerBandeau(reduit: false);
+    expect(await depot.bandeauReduit(), isFalse);
+  });
 }

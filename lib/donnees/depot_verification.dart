@@ -43,6 +43,17 @@ class SectionOrigine {
 }
 
 /// Une carte à vérifier, telle que l'écran la montre en entier (CA-1).
+/// La décision prise sur une carte générée (`carte.decision`).
+enum Decision {
+  aVerifier('a_verifier'),
+  acceptee('acceptee'),
+  rejetee('rejetee');
+
+  const Decision(this.code);
+  final String code;
+  static Decision deCode(String code) => values.firstWhere((d) => d.code == code);
+}
+
 class CarteAVerifier {
   const CarteAVerifier({
     required this.id,
@@ -54,9 +65,15 @@ class CarteAVerifier {
     required this.palierCorrige,
     required this.eclaircissement,
     required this.section,
+    this.decision = Decision.aVerifier,
+    this.motif,
   });
 
   final int id;
+
+  /// La décision prise sur la carte, et le libellé du motif d'un rejet (US-09 CA-1).
+  final Decision decision;
+  final String? motif;
   final bool qcm;
   final String question;
   final String reponse;
@@ -103,40 +120,56 @@ class DepotVerification {
 
   /// La première carte à vérifier du module, dans l'ordre de la génération ; null s'il n'en reste pas.
   Future<CarteAVerifier?> prochaine(int moduleId) async {
-    final l = await _base.rawQuery(
-      '''
+    final l = await _lire("c.module_id = ? AND c.decision = 'a_verifier'", [moduleId], limite: 1);
+    return l.isEmpty ? null : l.single;
+  }
+
+  /// Toutes les cartes du module, dans l'ordre de la génération, avec leur décision (US-09 CA-1).
+  Future<List<CarteAVerifier>> cartes(int moduleId) => _lire('c.module_id = ?', [moduleId]);
+
+  /// Une carte, avec sa décision (US-09 CA-2) ; null si elle n'existe pas.
+  Future<CarteAVerifier?> carte(int carteId) async {
+    final l = await _lire('c.carte_id = ?', [carteId]);
+    return l.isEmpty ? null : l.single;
+  }
+
+  /// Les cartes qui répondent à [condition], dans l'ordre de la génération, au plus [limite].
+  Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite}) async {
+    final lignes = await _base.rawQuery('''
       SELECT c.carte_id, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu,
-             COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
+             COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
       FROM carte c
         JOIN type_carte t USING (type_carte_id)
         JOIN ressource r USING (ressource_id)
         JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
         LEFT JOIN section s ON s.section_id = c.section_id
-      WHERE c.module_id = ? AND c.decision = 'a_verifier'
-      ORDER BY c.carte_id
-      LIMIT 1''',
-      [moduleId],
-    );
-    if (l.isEmpty) return null;
-    final c = l.single;
-    final propositions = c['propositions'] as String?;
-    return CarteAVerifier(
-      id: c['carte_id']! as int,
-      qcm: c['type'] == 'qcm',
-      question: c['question']! as String,
-      reponse: c['reponse']! as String,
-      propositions: propositions == null ? const [] : List<String>.from(jsonDecode(propositions) as List),
-      palier: c['palier']! as String,
-      palierCorrige: c['palier_corrige'] as String?,
-      eclaircissement: c['eclaircissement']! as String,
-      section: SectionOrigine(
-        titre: c['section_titre'] as String?,
-        contenu: c['section_contenu'] as String? ?? '',
-        fichier: c['fichier']! as String,
-        typeRessource: c['type_ressource']! as String,
-      ),
-    );
+        LEFT JOIN motif_rejet mr ON mr.motif_rejet_id = c.motif_rejet_id
+      WHERE $condition
+      ORDER BY c.carte_id${limite == null ? '' : ' LIMIT $limite'}''', arguments);
+    return [
+      for (final c in lignes)
+        CarteAVerifier(
+          id: c['carte_id']! as int,
+          qcm: c['type'] == 'qcm',
+          question: c['question']! as String,
+          reponse: c['reponse']! as String,
+          propositions: c['propositions'] == null
+              ? const []
+              : List<String>.from(jsonDecode(c['propositions']! as String) as List),
+          palier: c['palier']! as String,
+          palierCorrige: c['palier_corrige'] as String?,
+          eclaircissement: c['eclaircissement']! as String,
+          section: SectionOrigine(
+            titre: c['section_titre'] as String?,
+            contenu: c['section_contenu'] as String? ?? '',
+            fichier: c['fichier']! as String,
+            typeRessource: c['type_ressource']! as String,
+          ),
+          decision: Decision.deCode(c['decision']! as String),
+          motif: c['motif'] as String?,
+        ),
+    ];
   }
 
   /// Cartes du module, acceptées et rejetées (CA-4).
@@ -164,11 +197,13 @@ class DepotVerification {
       MotifRejet(code: l['code']! as String, libelle: l['libelle']! as String, definition: l['definition']! as String),
   ];
 
-  /// « Accepter » (CA-2).
-  Future<void> accepter(int carteId) => _decider(carteId, {'decision': 'acceptee'});
+  /// « Accepter » (CA-2) ; avec [changer], une carte déjà décidée change d'avis, son motif de rejet effacé (US-09
+  /// CA-2, RG-20).
+  Future<void> accepter(int carteId, {bool changer = false}) =>
+      _decider(carteId, {'decision': 'acceptee', 'motif_rejet_id': null}, changer: changer);
 
-  /// « Rejeter », avec un motif obligatoire (CA-3, RG-18).
-  Future<void> rejeter(int carteId, String codeMotif) async {
+  /// « Rejeter », avec un motif obligatoire (CA-3, RG-18) ; avec [changer], une carte déjà décidée (US-09 CA-2).
+  Future<void> rejeter(int carteId, String codeMotif, {bool changer = false}) async {
     final motif = await _base.query(
       'motif_rejet',
       columns: ['motif_rejet_id'],
@@ -176,7 +211,10 @@ class DepotVerification {
       whereArgs: [codeMotif],
     );
     if (motif.isEmpty) throw const DecisionImpossible('Choisissez un motif de rejet.');
-    await _decider(carteId, {'decision': 'rejetee', 'motif_rejet_id': motif.single['motif_rejet_id']});
+    await _decider(carteId, {
+      'decision': 'rejetee',
+      'motif_rejet_id': motif.single['motif_rejet_id'],
+    }, changer: changer);
   }
 
   /// Corrige le palier d'une carte (CA-8, RG-47) : la correction est gardée à part du palier proposé ; revenir au
@@ -241,13 +279,14 @@ class DepotVerification {
     return etat.single['acceptees']! as int;
   });
 
-  /// Une décision ne porte que sur une carte encore à vérifier d'un module généré (RG-19, RG-20).
-  Future<void> _decider(int carteId, Map<String, Object?> valeurs) async {
+  /// Une décision ne porte que sur une carte d'un module généré (RG-20) : encore à vérifier à la vérification
+  /// (RG-19), ou déjà décidée quand on la change depuis la liste des cartes ([changer], US-09 CA-2).
+  Future<void> _decider(int carteId, Map<String, Object?> valeurs, {bool changer = false}) async {
     final colonnes = valeurs.keys.map((c) => '$c = ?').join(', ');
     final n = await _base.rawUpdate(
       '''
       UPDATE carte SET $colonnes, date_decision = $maintenant, date_modification = $maintenant
-      WHERE carte_id = ? AND decision = 'a_verifier'
+      WHERE carte_id = ? ${changer ? '' : "AND decision = 'a_verifier'"}
         AND (SELECT etat_preparation FROM module m WHERE m.module_id = carte.module_id) = 'genere' ''',
       [...valeurs.values, carteId],
     );

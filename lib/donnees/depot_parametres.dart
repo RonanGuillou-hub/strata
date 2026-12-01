@@ -1,4 +1,5 @@
-// Les réglages de l'application (table parametres, une seule ligne) : le plafond de cartes par module (US-22).
+// Les réglages de l'application (table parametres, une seule ligne) : le plafond de cartes par module (US-22) et
+// le bandeau de l'onglet Révisions, réduit ou déplié (US-18).
 import 'package:sqflite/sqflite.dart';
 
 import '../configuration.dart';
@@ -29,4 +30,14 @@ class DepotParametres {
       [valeur],
     );
   }
+
+  /// Le bandeau de l'onglet Révisions est-il réduit, au choix de l'apprenant (US-18 CA-6) ?
+  Future<bool> bandeauReduit() async =>
+      (await _base.query('parametres', columns: ['bandeau_reduit'])).single['bandeau_reduit'] == 1;
+
+  /// Garde le choix de l'apprenant pour les ouvertures suivantes (US-18 CA-6).
+  Future<void> reglerBandeau({required bool reduit}) => _base.rawUpdate(
+    'UPDATE parametres SET bandeau_reduit = ?, date_modification = $maintenant WHERE parametres_id = 1',
+    [reduit ? 1 : 0],
+  );
 }

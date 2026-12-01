@@ -1,17 +1,23 @@
 import 'dart:async';
 
+import 'navigation.dart';
+
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
+import '../donnees/depot_parametres.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import '../donnees/depot_ressources.dart';
 import '../regles/generateur.dart';
+import 'bandeau.dart';
+import 'carte_du_jour.dart' show FiligraneFond, vertBarre;
 import 'fiche_module.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
+import 'titre_barre.dart';
 
 /// Écran 2, Modules du cours : les modules dans l'ordre d'étude (US-02, EF-02), selon la maquette validée
 /// le 24 novembre 2026. La rétention de chaque module (EF-21) viendra avec la story qui la calcule.
@@ -22,6 +28,7 @@ class EcranModulesDuCours extends StatefulWidget {
     required this.depotModules,
     this.generateur,
     this.parametres,
+    this.depotParametres,
     this.choisir = choisirAvecAndroid,
     this.lire = lireEnArrierePlan,
   });
@@ -39,12 +46,16 @@ class EcranModulesDuCours extends StatefulWidget {
   /// Ouvre les Paramètres (clé d'accès absente ou refusée, US-05 CA-6).
   final VoidCallback? parametres;
 
+  /// Garde le choix du bandeau réduit ou déplié, le même que sur l'accueil (US-29 CA-3, US-18 CA-6).
+  final DepotParametres? depotParametres;
+
   @override
   State<EcranModulesDuCours> createState() => _EtatModulesDuCours();
 }
 
 class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   List<Module>? _modules;
+  var _bandeauReduit = false;
 
   /// Générations suivies, pour redessiner la ligne quand l'une commence ou finit (US-05 CA-11).
   final _suivis = <Listenable>{};
@@ -53,6 +64,15 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   void initState() {
     super.initState();
     _charger();
+    widget.depotParametres?.bandeauReduit().then((reduit) {
+      if (mounted) setState(() => _bandeauReduit = reduit);
+    });
+  }
+
+  /// Un appui sur le bandeau le réduit ou le déplie ; le choix est gardé, d'une ouverture à l'autre (US-29 CA-3).
+  void _basculerBandeau() {
+    setState(() => _bandeauReduit = !_bandeauReduit);
+    widget.depotParametres?.reglerBandeau(reduit: _bandeauReduit);
   }
 
   @override
@@ -133,6 +153,8 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   @override
   Widget build(BuildContext context) => VueModulesDuCours(
     titre: widget.cours.nom,
+    bandeauReduit: _bandeauReduit,
+    basculerBandeau: _basculerBandeau,
     modules: _modules,
     ajouter: _ajouter,
     ouvrir: _ouvrir,
@@ -159,9 +181,16 @@ class VueModulesDuCours extends StatefulWidget {
     required this.deplacer,
     this.enGeneration = const {},
     this.causesEchec = const {},
+    this.bandeauReduit = false,
+    this.basculerBandeau,
   });
 
   final String titre;
+
+  /// Le bandeau est réduit, au choix de l'apprenant ; [basculerBandeau] change ce choix. Sans lui (aperçus,
+  /// tests de la vue), l'écran le garde le temps de son affichage.
+  final bool bandeauReduit;
+  final VoidCallback? basculerBandeau;
 
   /// Cause connue du dernier échec de génération, par module (maquette de la ligne de module, cas 4).
   final Map<int, CauseEchec> causesEchec;
@@ -194,6 +223,19 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
   double? _milieu;
   Timer? _minuterie;
   double _vitesse = 0;
+
+  /// Le bandeau réduit d'un appui (US-29 CA-3, comme sur l'accueil), ou parce qu'on a fait remonter la liste.
+  var _reduit = false;
+  var _remonte = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _defilement.addListener(() {
+      final remonte = _defilement.offset > 24;
+      if (remonte != _remonte) setState(() => _remonte = remonte);
+    });
+  }
 
   @override
   void dispose() {
@@ -294,47 +336,72 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
   Widget build(BuildContext context) {
     final liste = widget.modules;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.titre)),
+      // Le nom du cours et, dessous, ses modules et ses cartes (US-29 CA-1).
+      appBar: AppBar(
+        leading: const RetourEtAccueil(),
+        leadingWidth: largeurRetourEtAccueil,
+        title: TitreBarre(
+          widget.titre,
+          sousTitre: liste == null ? null : resumeModulesCartes(liste),
+          cleSousTitre: const ValueKey('resume-cours'),
+        ),
+      ),
       body: liste == null
           ? const SizedBox.shrink()
-          : DragTarget<Module>(
-              onWillAcceptWithDetails: (_) => true,
-              onMove: (details) => _viser(details.offset.dy + _hauteur / 2),
-              onLeave: (_) => setState(() => _cible = null),
-              onAcceptWithDetails: (details) => _deposer(details.data),
-              builder: (context, _, _) => ListView.builder(
-                key: _cleListe,
-                controller: _defilement,
-                // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-                itemCount: liste.length,
-                itemBuilder: (context, i) {
-                  final module = liste[i];
-                  final cle = _cles.putIfAbsent(module.id, GlobalKey.new);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Opacity(
-                          opacity: _glisse?.id == module.id ? 0.4 : 1,
-                          child: LigneModule(
-                            key: cle,
-                            module: module,
-                            ouvrir: () => widget.ouvrir(module),
-                            poignee: (icone) => _poignee(module, cle, icone),
-                            enGeneration: widget.enGeneration.contains(module.id),
-                            causeEchec: widget.causesEchec[module.id],
-                          ),
+          : Column(
+              children: [
+                Bandeau(
+                  tuiles: tuilesModules(liste),
+                  reduit: (widget.basculerBandeau == null ? _reduit : widget.bandeauReduit) || _remonte,
+                  basculer: widget.basculerBandeau ?? () => setState(() => _reduit = !_reduit),
+                ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(child: FiligraneFond()),
+                      DragTarget<Module>(
+                        onWillAcceptWithDetails: (_) => true,
+                        onMove: (details) => _viser(details.offset.dy + _hauteur / 2),
+                        onLeave: (_) => setState(() => _cible = null),
+                        onAcceptWithDetails: (details) => _deposer(details.data),
+                        builder: (context, _, _) => ListView.builder(
+                          key: _cleListe,
+                          controller: _defilement,
+                          // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
+                          padding: EdgeInsets.fromLTRB(12, 8, 12, 96 + MediaQuery.viewPaddingOf(context).bottom),
+                          itemCount: liste.length,
+                          itemBuilder: (context, i) {
+                            final module = liste[i];
+                            final cle = _cles.putIfAbsent(module.id, GlobalKey.new);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Opacity(
+                                    opacity: _glisse?.id == module.id ? 0.4 : 1,
+                                    child: LigneModule(
+                                      key: cle,
+                                      module: module,
+                                      ouvrir: () => widget.ouvrir(module),
+                                      poignee: (icone) => _poignee(module, cle, icone),
+                                      enGeneration: widget.enGeneration.contains(module.id),
+                                      causeEchec: widget.causesEchec[module.id],
+                                    ),
+                                  ),
+                                  if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
+                                  if (_cible == liste.length && i == liste.length - 1)
+                                    const Positioned(bottom: -9, left: 0, right: 0, child: LigneDeDepot()),
+                                ],
+                              ),
+                            );
+                          },
                         ),
-                        if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
-                        if (_cible == liste.length && i == liste.length - 1)
-                          const Positioned(bottom: -9, left: 0, right: 0, child: LigneDeDepot()),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: widget.ajouter,
@@ -344,6 +411,240 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
     );
   }
 }
+
+/// « 6 modules · 124 cartes » : les cartes de tous les modules, à vérifier ou acceptées (US-29 CA-1).
+String resumeModulesCartes(Iterable<Module> liste) {
+  final cartes = liste.fold<int>(0, (n, m) => n + m.nbCartes);
+  String n(int nb, String mot) => '$nb ${nb > 1 ? '${mot}s' : mot}';
+  return '${n(liste.length, 'module')} · ${n(cartes, 'carte')}';
+}
+
+/// Les trois tuiles de l'en-tête, les mêmes que sur l'accueil (US-29 CA-2, maquette des cartes vues, cas E-A) ; elles
+/// servent aussi à l'onglet Cours, pour tous les cours, avec [cartesDuJour] (US-30 CA-4) :
+/// les cartes à réviser aujourd'hui, les modules débloqués sur le total (un module maîtrisé ou à consolider
+/// compte comme débloqué, cadenas ouvert), les modules maîtrisés.
+List<TuileBandeau> tuilesModules(Iterable<Module> liste, {int? cartesDuJour}) {
+  final cartes = cartesDuJour ?? liste.fold<int>(0, (n, m) => n + m.cartesDuJour);
+  final debloques = liste
+      .where(
+        (m) =>
+            m.etatPreparation == EtatPreparation.valide && !m.sansCarte && m.etatProgression != EtatProgression.bloque,
+      )
+      .length;
+  final maitrises = liste.where((m) => m.etatProgression == EtatProgression.maitrise).length;
+  final libelleCartes = cartes > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui';
+  final libelleDebloques = debloques > 1 ? 'modules débloqués' : 'module débloqué';
+  final libelleMaitrises = maitrises > 1 ? 'modules maîtrisés' : 'module maîtrisé';
+  return [
+    TuileBandeau(
+      icone: pastille(CouleursStrata.ambre, Icons.style),
+      chiffre: '$cartes',
+      libelle: libelleCartes,
+      phrase: '$cartes $libelleCartes',
+    ),
+    TuileBandeau(
+      icone: pastille(vertBarre, Icons.lock_open),
+      chiffre: '$debloques/${liste.length}',
+      libelle: libelleDebloques,
+      phrase: '$debloques $libelleDebloques sur ${liste.length}',
+    ),
+    TuileBandeau(
+      icone: pastille(vertBarre, Icons.emoji_events),
+      chiffre: '$maitrises',
+      libelle: libelleMaitrises,
+      phrase: '$maitrises $libelleMaitrises',
+    ),
+  ];
+}
+
+/// Un cours de l'onglet Cours, sous la forme d'une ligne de module (US-30 CA-1 à CA-3, maquette de l'onglet Cours,
+/// variante A) : bande verte dès qu'un module est validé, grise sinon ; nom en gras ; compteurs à icônes (modules,
+/// cartes) ; ce qu'il reste à faire ; la coupe quand tous ses modules validés sont maîtrisés ; en bas, la jauge du
+/// cours en deux verts. Le lecteur d'écran la dit en une phrase (CA-5).
+class LigneCours extends StatelessWidget {
+  const LigneCours({
+    super.key,
+    required this.nom,
+    required this.modules,
+    required this.cartesDuJour,
+    required this.ouvrir,
+    this.plusActions,
+  });
+  final String nom;
+  final List<Module> modules;
+  final int cartesDuJour;
+  final VoidCallback? ouvrir;
+
+  /// « ⋮ » en haut à droite de la ligne : le volet du cours (US-25 CA-1). Absent, pas de bouton.
+  final VoidCallback? plusActions;
+
+  @override
+  Widget build(BuildContext context) {
+    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
+    final valides = [
+      for (final m in modules)
+        if (m.etatPreparation == EtatPreparation.valide && !m.sansCarte) m,
+    ];
+    final retention = Retention.somme([for (final m in valides) m.retention]);
+    final cartes = modules.fold<int>(0, (s, m) => s + m.nbCartes);
+    final maitrise = valides.isNotEmpty && valides.every((m) => m.etatProgression == EtatProgression.maitrise);
+    final (Widget info, String reste) = switch (modules) {
+      [] => (const _TexteGris('Aucun module'), 'aucun module'),
+      _ when cartesDuJour > 0 => (
+        _Etiquette(
+          texte: '$cartesDuJour à réviser aujourd’hui',
+          fond: CouleursStrata.ambre,
+          encre: CouleursStrata.marine,
+        ),
+        '$cartesDuJour à réviser aujourd’hui',
+      ),
+      _ when retention.mesurable => (const _TexteGris('À jour'), 'à jour'),
+      _ => (const _TexteGris('En préparation'), 'en préparation'),
+    };
+    final phrase = [
+      nom,
+      n(modules.length, 'module'),
+      if (cartes > 0) n(cartes, 'carte'),
+      reste,
+      if (maitrise) 'maîtrisé',
+      if (retention.mesurable) 'rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %',
+    ].join(', ');
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w700, height: 1, color: CouleursStrata.texte);
+    Widget compteur(String cle, IconData icone, int nombre) => Row(
+      key: ValueKey(cle),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icone, size: 18, color: CouleursStrata.marine),
+        const SizedBox(width: 4),
+        Text('$nombre', style: style),
+      ],
+    );
+    // Avec « ⋮ », la colonne de droite est réservée au bouton, en haut ; la coupe descend en bas (US-25 CA-1).
+    final actions = plusActions;
+    final ligne = Semantics(
+      container: true,
+      button: ouvrir != null,
+      label: phrase,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: ouvrir,
+        child: Stack(
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    key: const ValueKey('bande'),
+                    width: 8,
+                    color: valides.isNotEmpty ? CouleursStrata.vertVif : CouleursStrata.grisMoyen,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nom,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: CouleursStrata.texte,
+                              fontSize: 19,
+                              height: 1.25,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              compteur('modules', Icons.view_module_outlined, modules.length),
+                              if (cartes > 0) ...[
+                                const SizedBox(width: 12),
+                                compteur('cartes', Icons.style_outlined, cartes),
+                              ],
+                              const SizedBox(width: 12),
+                              Flexible(child: info),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (actions != null)
+                    SizedBox(
+                      width: 48,
+                      child: maitrise
+                          ? const Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Padding(
+                                padding: EdgeInsets.only(bottom: 8),
+                                child: Icon(
+                                  Icons.emoji_events_outlined,
+                                  key: ValueKey('etat'),
+                                  size: 24,
+                                  color: CouleursStrata.marine,
+                                ),
+                              ),
+                            )
+                          : null,
+                    )
+                  else if (maitrise)
+                    const SizedBox(
+                      width: 44,
+                      child: Center(
+                        child: Icon(
+                          Icons.emoji_events_outlined,
+                          key: ValueKey('etat'),
+                          size: 28,
+                          color: CouleursStrata.marine,
+                        ),
+                      ),
+                    ),
+                  SizedBox(width: actions != null ? 2 : (maitrise ? 6 : 12)),
+                ],
+              ),
+            ),
+            if (retention.mesurable)
+              Positioned(
+                left: 8,
+                right: 0,
+                bottom: 0,
+                child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
+              ),
+          ],
+        ),
+      ),
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          ligne,
+          if (actions != null)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                key: const ValueKey('plus-actions'),
+                tooltip: 'Plus d’actions pour $nom',
+                icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
+                onPressed: actions,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opacité d'un module validé mais bloqué (US-29 CA-5).
+const opaciteModuleBloque = .6;
 
 /// La ligne marine qui montre où tombera le module déplacé.
 class LigneDeDepot extends StatelessWidget {
@@ -426,8 +727,19 @@ class LigneModule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
-    final encre = enVol ? CouleursStrata.blanc : null;
-    return Card(
+    // Validé mais bloqué : en retrait, à 60 % (US-29 CA-5 ; 75 % se voyait trop peu, essai du 30/11). Ses textes
+    // passent en marine, qui garde 4,85:1 à cette opacité (le gris foncé tomberait à 3,8:1, ENF-05).
+    final enRetrait =
+        !enVol &&
+        module.etatPreparation == EtatPreparation.valide &&
+        module.etatProgression == EtatProgression.bloque &&
+        !module.sansCarte;
+    final encre = enVol
+        ? CouleursStrata.blanc
+        : enRetrait
+        ? CouleursStrata.marine
+        : null;
+    final ligne = Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       color: enVol ? CouleursStrata.marine : null,
@@ -555,6 +867,7 @@ class LigneModule extends StatelessWidget {
         ),
       ),
     );
+    return enRetrait ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: ligne) : ligne;
   }
 
   /// À droite d'un module validé : le cadenas s'il est bloqué, la coupe s'il est maîtrisé (avec des confettis) ou à
@@ -806,14 +1119,17 @@ class _TexteGris extends StatelessWidget {
 
 /// Jauge de rétention d'un module validé, avec les repères des seuils de 50 % (déblocage) et 80 % (maîtrise)
 /// (US-17 CA-9). Remplie en vert foncé : la teinte de la bande d'un module validé, plus foncée pour le contraste
-/// (4,4:1 ; maquette de la ligne de module, version 18). Le lecteur d'écran lit la rétention.
+/// (4,4:1 ; maquette de la ligne de module, version 18). Derrière, en vert pâle, la part pondérée des cartes déjà
+/// vues (US-28 CA-1). Le lecteur d'écran lit les deux (CA-4).
 class _JaugeRetention extends StatelessWidget {
   const _JaugeRetention({super.key, required this.retention});
   final Retention retention;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: retention.revise ? 'Rétention ${retention.pourcentage} %' : 'Pas encore révisé',
+    label: retention.revise
+        ? 'Rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %'
+        : 'Pas encore révisé',
     child: SizedBox(
       height: 7,
       child: LayoutBuilder(
@@ -825,6 +1141,14 @@ class _JaugeRetention extends StatelessWidget {
               bottom: 0,
               height: 4,
               child: const ColoredBox(color: CouleursStrata.grisClair),
+            ),
+            // Les cartes vues en vert pâle, derrière la rétention (US-28 CA-1).
+            Positioned(
+              left: 0,
+              bottom: 0,
+              height: 4,
+              width: contraintes.maxWidth * retention.valeurVues,
+              child: const ColoredBox(key: ValueKey('jauge-vues'), color: CouleursStrata.vertVues),
             ),
             Positioned(
               left: 0,

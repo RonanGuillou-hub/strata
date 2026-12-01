@@ -23,13 +23,15 @@ enum NatureNotification {
 
 /// Montre un bandeau en bas de l'écran, flottant, qui disparaît seul (remarque de l'utilisateur, 25/11).
 /// Texte marine : plus lisible sur le vert et l'ambre de la charte que le blanc. Les erreurs à corriger restent
-/// affichées à côté du champ concerné, pas ici.
+/// affichées à côté du champ concerné, pas ici. [complements] : des lignes de plus, en gras sous un filet, chacune
+/// avec son icône (les changements d'état d'un module annoncés avec le verdict d'une carte, US-20 CA-1).
 void signaler(
   BuildContext context,
   String message, {
   NatureNotification nature = NatureNotification.confirmation,
   IconData? icone,
   ActionNotification? action,
+  List<(IconData, String)> complements = const [],
 }) {
   final messager = ScaffoldMessenger.of(context);
   messager.hideCurrentSnackBar();
@@ -38,35 +40,60 @@ void signaler(
       key: ValueKey('notification-${nature.name}'),
       behavior: SnackBarBehavior.floating,
       backgroundColor: nature.fond,
-      // Un bandeau qui propose une action reste un peu plus longtemps, le temps de la trouver.
-      duration: Duration(seconds: action == null ? 4 : 6),
+      // Un bandeau qui propose une action, ou qui en dit plus (US-20 CA-3), reste un peu plus longtemps.
+      duration: Duration(seconds: action == null && complements.isEmpty ? 4 : 6),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      content: Row(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(icone ?? nature.icone, color: nature.encre),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: nature.encre)),
-          ),
-          if (action != null) ...[
-            const SizedBox(width: 8),
-            // Bouton à contour, icône et libellé d'un mot, comme partout (charte des boutons).
-            OutlinedButton.icon(
-              key: const ValueKey('action-notification'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: nature.encre,
-                side: BorderSide(color: nature.encre),
-                minimumSize: const Size(0, 40),
-                tapTargetSize: MaterialTapTargetSize.padded,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+          Row(
+            children: [
+              Icon(icone ?? nature.icone, color: nature.encre),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: nature.encre)),
               ),
-              onPressed: () {
-                messager.hideCurrentSnackBar();
-                action.faire();
-              },
-              icon: Icon(action.icone, size: 20),
-              label: Text(action.libelle),
+              if (action != null) ...[
+                const SizedBox(width: 8),
+                // Bouton à contour, icône et libellé d'un mot, comme partout (charte des boutons).
+                OutlinedButton.icon(
+                  key: const ValueKey('action-notification'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: nature.encre,
+                    side: BorderSide(color: nature.encre),
+                    minimumSize: const Size(0, 40),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: () {
+                    messager.hideCurrentSnackBar();
+                    action.faire();
+                  },
+                  icon: Icon(action.icone, size: 20),
+                  label: Text(action.libelle),
+                ),
+              ],
+            ],
+          ),
+          for (final (icone, texte) in complements) ...[
+            const SizedBox(height: 10),
+            Divider(height: 1, thickness: 1, color: nature.encre.withValues(alpha: .22)),
+            const SizedBox(height: 10),
+            Row(
+              key: const ValueKey('complement-notification'),
+              children: [
+                Icon(icone, color: nature.encre),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    texte,
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(color: nature.encre, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

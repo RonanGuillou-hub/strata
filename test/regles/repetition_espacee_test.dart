@@ -42,7 +42,7 @@ void main() {
   test('T-08 CA-3 : une carte nouvelle mieux notée revient plus tard', () {
     final echeances = Note.values.map((note) => fsrs.reviser(MemoireCarte.nouvelle, note, le: lundi).dateEcheance!);
     expect(echeances.toList(), orderedEquals(echeances.toList()..sort()));
-    expect(echeances.toSet(), hasLength(4));
+    expect(echeances.toSet(), hasLength(3), reason: '« à revoir » et « difficile » : demain toutes les deux');
   });
 
   test('T-08 CA-3 : une carte en révision mieux notée revient plus tard, même avec le flou', () {
@@ -60,11 +60,51 @@ void main() {
     }
   });
 
-  test('T-08 RG-29 : une carte ratée revient plus tôt et repasse en réapprentissage', () {
+  test('T-08 RG-29 : une carte ratée revient le lendemain, en réapprentissage', () {
     final memoire = enRevision(fsrs);
     final ratee = fsrs.reviser(memoire, Note.aRevoir, le: memoire.dateEcheance!);
     expect(ratee.etat, EtatMemorisation.reapprentissage);
-    expect(ratee.intervalle, lessThan(memoire.intervalle!));
+    expect(ratee.intervalle, const Duration(days: 1));
+    final reprise = fsrs.reviser(ratee, Note.bien, le: ratee.dateEcheance!);
+    expect(reprise.etat, EtatMemorisation.revision);
+    expect(reprise.intervalle, greaterThan(const Duration(days: 1)));
+  });
+
+  group('une séance par jour : pas d’étapes dans la journée (correction du 30/11/2026)', () {
+    test('T-08 DT-09 : une carte nouvelle juste revient dans 3 jours, une fausse demain', () {
+      Duration apres(Note note) => fsrs.reviser(MemoireCarte.nouvelle, note, le: lundi).intervalle!;
+      expect(apres(Note.aRevoir), const Duration(days: 1));
+      expect(apres(Note.difficile), const Duration(days: 1));
+      expect(apres(Note.bien), const Duration(days: 3));
+      expect(apres(Note.facile), greaterThan(const Duration(days: 3)));
+    });
+
+    test('T-08 DT-09 : aucune note ne fait revenir une carte le jour même, même avec le flou', () {
+      for (final reglage in [fsrs, RepetitionEspacee()]) {
+        for (final depart in [MemoireCarte.nouvelle, enRevision(reglage)]) {
+          final le = depart.dateEcheance ?? lundi;
+          for (final note in Note.values) {
+            final apres = reglage.reviser(depart, note, le: le);
+            expect(apres.intervalle, greaterThanOrEqualTo(const Duration(days: 1)), reason: '$note');
+            expect(apres.etat, isNot(EtatMemorisation.apprentissage));
+          }
+        }
+      }
+    });
+
+    test('T-08 DT-09 : une carte restée « en apprentissage » sous l’ancien réglage prend un intervalle en jours', () {
+      final ancienne = MemoireCarte(
+        etat: EtatMemorisation.apprentissage,
+        dateEcheance: lundi.add(const Duration(minutes: 10)),
+        dateRevision: lundi,
+        stabilite: 2.3,
+        difficulte: 2.1,
+        etape: 1,
+      );
+      final apres = fsrs.reviser(ancienne, Note.bien, le: lundi.add(const Duration(days: 1)));
+      expect(apres.etat, EtatMemorisation.revision);
+      expect(apres.intervalle, greaterThanOrEqualTo(const Duration(days: 2)));
+    });
   });
 
   test('T-08 CA-4 : les dates sont en temps universel, même si la révision est datée en heure locale', () {
@@ -114,5 +154,18 @@ void main() {
     expect(avecIntervalle(20).retenueDurablement, isFalse);
     expect(avecIntervalle(21).retenueDurablement, isTrue);
     expect(MemoireCarte.nouvelle.retenueDurablement, isFalse);
+  });
+
+  test('T-08 CA-6 : le plancher repousse une échéance trop proche, et laisse une échéance plus lointaine', () {
+    final proche = fsrs.reviser(MemoireCarte.nouvelle, Note.difficile, le: lundi);
+    expect(proche.intervalle, const Duration(days: 1));
+    final planchee = proche.auPlusTot(lundi.add(plancherCarteJuste));
+    expect(planchee.dateEcheance, lundi.add(const Duration(days: 2)));
+    expect(
+      [planchee.etat, planchee.stabilite, planchee.difficulte],
+      [proche.etat, proche.stabilite, proche.difficulte],
+    );
+    final loin = fsrs.reviser(MemoireCarte.nouvelle, Note.bien, le: lundi);
+    expect(loin.auPlusTot(lundi.add(plancherCarteJuste)), loin);
   });
 }

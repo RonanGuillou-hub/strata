@@ -5,6 +5,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_seances.dart';
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
+import 'changements.dart';
 
 /// Vert de la part « nouvelles » des barres (règle de couleur du 27/11/2026) ; l'ambre marque ce qui est à revoir.
 const vertBarre = Color(0xFF5BD27A);
@@ -76,9 +77,14 @@ class CarteDuJour extends StatelessWidget {
     required this.aujourdhui,
     required this.reviser,
     required this.ouvrir,
+    this.dureeParCarte,
   });
 
   final EtatDuJour etat;
+
+  /// Durée moyenne d'une carte dans les séances passées : la carte du jour en tire la durée estimée de la séance
+  /// (US-26 CA-7) ; null avant la première séance.
+  final Duration? dureeParCarte;
   final DateTime aujourdhui;
   final void Function(Cours) reviser;
 
@@ -101,6 +107,7 @@ class CarteDuJour extends StatelessWidget {
               reprise: b.reprise,
               petit: blocs.length > 1,
               reviser: () => reviser(b.cours),
+              dureeParCarte: dureeParCarte,
             ),
           ],
         ],
@@ -267,6 +274,16 @@ class CarteDuJour extends StatelessWidget {
             ),
         ],
       ),
+      // Les changements d'état de la séance, sous un filet (US-16 CA-2) ; rien sans changement (CA-3).
+      if (seance.changements.isNotEmpty)
+        Column(
+          key: const ValueKey('changements'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Divider(height: 1, thickness: 1, color: Color(0x47FFFFFF)),
+            for (final c in seance.changements) ...[const SizedBox(height: 8), LigneChangement(changement: c)],
+          ],
+        ),
       Text('$duree$suite', style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
     ];
   }
@@ -381,8 +398,16 @@ class _LigneIcone extends StatelessWidget {
 
 /// Un cours à réviser : nom, nombre de cartes en grand, part à revoir (ambre) et nouvelles (vert), « Réviser ».
 class _Bloc extends StatelessWidget {
-  const _Bloc({required this.cours, required this.serie, this.reprise, required this.petit, required this.reviser});
+  const _Bloc({
+    required this.cours,
+    required this.serie,
+    this.reprise,
+    required this.petit,
+    required this.reviser,
+    this.dureeParCarte,
+  });
   final Cours cours;
+  final Duration? dureeParCarte;
   final SerieDuJour serie;
 
   /// La séance en pause dont [serie] est le reste (US-15 CA-8) : « à reprendre », ce qui est fait, « Reprendre ».
@@ -482,9 +507,15 @@ class _Bloc extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: reprise == null
+                child: reprise != null
+                    ? Text(_arretee(reprise!), style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF)))
+                    : dureeParCarte == null
                     ? const SizedBox.shrink()
-                    : Text(_arretee(reprise!), style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
+                    : Text(
+                        dureeEstimee(serie.taille, dureeParCarte!),
+                        key: ValueKey('duree-${cours.id}'),
+                        style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF)),
+                      ),
               ),
               const SizedBox(width: 12),
               FilledButton.icon(
@@ -506,6 +537,13 @@ class _Bloc extends StatelessWidget {
   }
 }
 
+/// « Environ 10 min » : la durée estimée d'une séance de [cartes] cartes, d'après la durée moyenne d'une carte dans
+/// les séances passées (US-26 CA-7), arrondie à la minute, une minute au moins.
+String dureeEstimee(int cartes, Duration parCarte) {
+  final minutes = (cartes * parCarte.inMilliseconds / 60000).round();
+  return 'Environ ${minutes < 1 ? 1 : minutes} min';
+}
+
 /// « Arrêtée à 8 h 12 · 8 sur 20 déjà révisées » (cas A5 de la maquette de l'accueil).
 String _arretee(SeanceOuverte s) {
   final faites = s.resultats.length;
@@ -513,6 +551,45 @@ String _arretee(SeanceOuverte s) {
   final heure = s.derniereActivite?.toLocal();
   if (heure == null) return fait;
   return 'Arrêtée à ${heure.hour} h ${heure.minute.toString().padLeft(2, '0')} · $fait';
+}
+
+/// Le logo de l'application (la toque) en fond des listes (liste des modules, onglet Cours), en silhouette marine
+/// très légère, en bas à droite et débordant comme sur la carte du jour, fixe pendant le défilement (demande de l'utilisateur du 30/11). Les lignes sont blanches et
+/// opaques : leurs textes gardent leur contraste. Décoratif : masqué au lecteur d'écran, ne capte aucun appui.
+class FiligraneFond extends StatelessWidget {
+  const FiligraneFond({super.key, this.margeBas = 0});
+
+  /// Ce qui couvre le bas de l'écran en plus de la barre de navigation d'Android (le menu de l'accueil).
+  final double margeBas;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      // En bas à droite, débordant du bord droit, comme sur la carte du jour (demande de l'utilisateur du 1/12),
+      // au-dessus de la barre de navigation d'Android, qui le cachait (essai du 1/12).
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + margeBas),
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Transform.translate(
+            offset: const Offset(40, 0),
+            child: SizedBox(
+              width: 260,
+              height: 245,
+              child: Opacity(
+                key: const ValueKey('filigrane-fond'),
+                opacity: .06,
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
+                  child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Le logo de l'application (la toque) en silhouette blanche translucide : sur le marine, ses strates marine

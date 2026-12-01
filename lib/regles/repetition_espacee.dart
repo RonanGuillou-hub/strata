@@ -2,6 +2,11 @@
 // parle que de notes et de la mémoire d'une carte ; les colonnes de la table `carte` s'y lisent et s'y écrivent.
 import 'package:fsrs/fsrs.dart' as fsrs;
 
+/// Une carte juste revient au plus tôt deux jours plus tard, même notée « Hésitant », pour laquelle FSRS prévoit
+/// parfois le lendemain : une carte juste ne revient pas aussi vite qu'une fausse (décision de l'utilisateur du
+/// 1/12/2026, T-08 CA-6).
+const plancherCarteJuste = Duration(days: 2);
+
 /// Seuil au-delà duquel une carte est retenue durablement (RG-34).
 const seuilRetenueDurable = Duration(days: 21);
 
@@ -83,6 +88,18 @@ class MemoireCarte {
   /// La carte est retenue durablement : prochaine révision dans 21 jours ou plus (RG-34).
   bool get retenueDurablement => intervalle != null && intervalle! >= seuilRetenueDurable;
 
+  /// La même mémoire, l'échéance repoussée à [date] si elle tombait plus tôt (plancher d'une carte juste, T-08 CA-6).
+  MemoireCarte auPlusTot(DateTime date) => dateEcheance == null || !dateEcheance!.isBefore(date)
+      ? this
+      : MemoireCarte(
+          etat: etat,
+          dateEcheance: date.toUtc(),
+          dateRevision: dateRevision,
+          stabilite: stabilite,
+          difficulte: difficulte,
+          etape: etape,
+        );
+
   /// Lit les colonnes de mémoire d'une ligne de la table `carte`.
   factory MemoireCarte.deLigne(Map<String, Object?> ligne) {
     DateTime? date(String colonne) => ligne[colonne] == null ? null : DateTime.parse(ligne[colonne]! as String);
@@ -148,7 +165,18 @@ class MemoireCarte {
 class RepetitionEspacee {
   /// [flou] : léger hasard ajouté aux intervalles par FSRS, pour que des cartes apprises ensemble ne reviennent pas
   /// toutes le même jour. Il reste activé dans l'application ; les tests peuvent l'enlever.
-  RepetitionEspacee({bool flou = true}) : _planificateur = fsrs.Scheduler(enableFuzzing: flou);
+  ///
+  /// Sans étapes dans la journée (correction du 30/11/2026) : par défaut, FSRS refait voir une carte nouvelle ou
+  /// ratée après quelques minutes, ce qui n'a pas de sens avec une séance par jour ; ramenées au lendemain, ces
+  /// étapes faisaient revenir demain une carte juste comme une carte fausse. Désormais une carte nouvelle reçoit tout
+  /// de suite un intervalle en jours (juste : dans 3 jours ; fausse : demain), et une carte ratée revient le
+  /// lendemain, en réapprentissage, avant de reprendre un intervalle long.
+  RepetitionEspacee({bool flou = true})
+    : _planificateur = fsrs.Scheduler(
+        enableFuzzing: flou,
+        learningSteps: const [],
+        relearningSteps: const [Duration(days: 1)],
+      );
 
   final fsrs.Scheduler _planificateur;
 

@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 5;
+const versionSchema = 6;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -30,6 +30,8 @@ final migrationsStrata = <int, List<String>>{
   4: migrationOrdreV4,
   // US-15 : la série de chaque séance, enregistrée au lancement, et sa durée.
   5: migrationSeanceV5,
+  // US-18 : le bandeau de l'onglet Révisions, réduit ou déplié, au choix de l'apprenant.
+  6: migrationParametresV6,
 };
 
 /// Texte SQL entre apostrophes, les apostrophes droites du texte doublées.

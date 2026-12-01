@@ -11,8 +11,9 @@ import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/ecrans/accueil.dart';
 import 'package:strata/ecrans/barre_seance.dart';
-import 'package:strata/ecrans/carte_du_jour.dart' show vertBarre;
+import 'package:strata/ecrans/changements.dart';
 import 'package:strata/ecrans/fiche_module.dart';
+import 'package:strata/ecrans/menu_pilule.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
 import 'package:strata/ecrans/seance.dart';
@@ -97,7 +98,36 @@ void main() {
     expect(find.byType(EcranAccueil), findsOneWidget, reason: 'l’application ne se ferme pas');
   });
 
-  testWidgets('US-11 CA-9 : l’onglet Cours liste les cours, leur étiquette ambre, et « Ajouter » en fin de liste', (
+  testWidgets(
+    'US-30 CA-4 : l’onglet Cours dit le total des modules et des cartes, et montre les trois tuiles (CA-7 : le logo en fond)',
+    (tester) async {
+      final ml = (await depotCours.creer(nom: 'Machine learning')).id;
+      await creerModuleValide(base, ml, 'Preprocessing');
+      await creerModuleGenere(base, ml, 'Linear regressions');
+      await depotCours.creer(nom: 'Statistiques');
+      await lancer(tester);
+      await ongletCours(tester);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('resume-cours'))).data,
+        matches(RegExp(r'^2 modules · \d+ cartes$')),
+      );
+      expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
+      expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
+      expect(find.bySemanticsLabel('1 module débloqué sur 2'), findsOneWidget);
+      expect(find.bySemanticsLabel('0 module maîtrisé'), findsOneWidget);
+      expect(find.byType(LigneCours), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('filigrane-fond')), findsOneWidget, reason: 'le logo en fond de la liste');
+      // Le choix du bandeau réduit est le même réglage que l'onglet Révisions.
+      await tester.tap(find.byKey(const ValueKey('bandeau')));
+      await attendreBase(tester);
+      expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
+      await tester.tap(find.text('Révisions'));
+      await attendreBase(tester);
+      expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
+    },
+  );
+
+  testWidgets('US-11 CA-9 : l’onglet Cours liste les cours, leur étiquette ambre (US-30 CA-6 : « + » flottant)', (
     tester,
   ) async {
     final ml = (await depotCours.creer(nom: 'Machine learning')).id;
@@ -107,7 +137,6 @@ void main() {
     await lancer(tester);
     await ongletCours(tester);
     expect(find.text('Machine learning'), findsOneWidget);
-    expect(find.text('2 modules · 1 validé · 1 en vérification'), findsOneWidget);
     expect(find.text('Aucun module'), findsOneWidget);
     final etiquette = find.ancestor(of: find.text('3 à réviser aujourd’hui'), matching: find.byType(Container)).first;
     expect(
@@ -115,18 +144,21 @@ void main() {
       isA<BoxDecoration>().having((d) => d.color, 'fond', CouleursStrata.ambre),
     );
     expect(tester.widget<Text>(find.text('3 à réviser aujourd’hui')).style?.color, CouleursStrata.marine);
-    expect(
-      tester.getTopLeft(bouton('Ajouter')).dy,
-      greaterThan(tester.getBottomLeft(find.text('Aucun module')).dy),
-      reason: 'en fin de liste',
-    );
+    // Le « + » flottant, en bas à droite, au-dessus du menu, comme sur la liste des modules (demande de
+    // l'utilisateur du 30/11, US-30 CA-6) ; plus de bouton « Ajouter » en fin de liste.
+    final plus = find.byTooltip('Ajouter un cours');
+    expect(plus, findsOneWidget);
+    expect(bouton('Ajouter'), findsNothing);
+    final menu = tester.getRect(find.byType(MenuPilule));
+    expect(tester.getRect(plus).bottom, lessThan(menu.top), reason: 'au-dessus du menu');
+    expect(tester.getRect(plus).right, greaterThan(tester.view.physicalSize.width / tester.view.devicePixelRatio - 32));
 
     await tester.tap(find.text('Machine learning'));
     await attendreBase(tester);
     expect(find.byType(EcranModulesDuCours), findsOneWidget);
     await tester.pageBack();
     await attendreBase(tester);
-    await tester.tap(bouton('Ajouter'));
+    await tester.tap(find.byTooltip('Ajouter un cours'));
     await tester.pumpAndSettle();
     expect(find.byType(EcranNouveauCours), findsOneWidget);
   });
@@ -309,6 +341,51 @@ void main() {
       expect(await tester.runAsync(() => base.query('seance')), hasLength(1));
     });
 
+    /// Écrit au journal un changement d'état du module [nom] pendant la séance du jour.
+    Future<void> changer(WidgetTester tester, String nom, String avant, String apres) => tester.runAsync(() async {
+      final module = (await base.query('module', where: 'nom = ?', whereArgs: [nom])).single['module_id'];
+      final seance = (await base.query('seance')).single['seance_id'];
+      await base.insert('changement_etat', {
+        'module_id': module,
+        'seance_id': seance,
+        'ancien_etat': avant,
+        'nouvel_etat': apres,
+        'retention': 80.0,
+      });
+    });
+
+    testWidgets('US-16 CA-2 : la carte du jour terminée donne une ligne par changement, sous un filet', (tester) async {
+      await tester.runAsync(() => creerModuleValide(base, coursId, 'Linear regressions'));
+      await noter(tester, cartes: 3, terminer: true);
+      await changer(tester, 'Preprocessing', 'debloque', 'maitrise');
+      await changer(tester, 'Linear regressions', 'bloque', 'debloque');
+      await lancer(tester);
+      expect(dansCarte(find.byKey(const ValueKey('changements'))), findsOneWidget);
+      final lignes = tester.widgetList<LigneChangement>(dansCarte(find.byType(LigneChangement))).toList();
+      expect([for (final l in lignes) l.changement.phrase], ['Preprocessing maîtrisé', 'Linear regressions débloqué']);
+      expect(dansCarte(find.byIcon(Icons.emoji_events)), findsOneWidget);
+      expect(dansCarte(find.byIcon(Icons.lock_open)), findsOneWidget);
+      expect(dansCarte(find.text('Preprocessing maîtrisé', findRichText: true)), findsOneWidget);
+    });
+
+    testWidgets('US-16 CA-2 : « à consolider » a son rond ambre plein, icône marine', (tester) async {
+      await noter(tester, cartes: 3, terminer: true);
+      await changer(tester, 'Preprocessing', 'maitrise', 'a_consolider');
+      await lancer(tester);
+      final rond = find
+          .ancestor(of: dansCarte(find.byIcon(Icons.emoji_events)), matching: find.byType(Container))
+          .first;
+      expect((tester.widget<Container>(rond).decoration! as BoxDecoration).color, CouleursStrata.ambre);
+      expect(tester.widget<Icon>(dansCarte(find.byIcon(Icons.emoji_events))).color, CouleursStrata.marine);
+    });
+
+    testWidgets('US-16 CA-3 : sans changement, ni filet ni ligne', (tester) async {
+      await noter(tester, cartes: 3, terminer: true);
+      await lancer(tester);
+      expect(find.byKey(const ValueKey('changements')), findsNothing);
+      expect(find.byType(LigneChangement), findsNothing);
+    });
+
     testWidgets('US-15 CA-9 : séance terminée : carte verte, score, barre de la séance, durée, prochaine séance', (
       tester,
     ) async {
@@ -318,10 +395,9 @@ void main() {
       expect(degrade.colors.first, const Color(0xFF1C7D33));
       expect(dansCarte(find.text('Séance terminée')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('2 justes sur 3')), findsOneWidget);
-      final segments = [
-        for (var i = 0; i < 3; i++) tester.widget<ColoredBox>(find.byKey(ValueKey('segment-$i'))).color,
-      ];
-      expect(segments, [CouleursStrata.ambre, vertBarre, vertBarre], reason: 'la barre de la séance, dans l’ordre');
+      double largeur(String bloc) => tester.getSize(dansCarte(find.byKey(ValueKey('barre-$bloc')))).width;
+      expect(largeur('justes') / largeur('fausses'), moreOrLessEquals(2, epsilon: .1), reason: 'la répartition');
+      expect(dansCarte(find.byKey(const ValueKey('barre-reste'))), findsNothing);
       expect(dansCarte(find.byType(BarreSeance)), findsOneWidget);
       expect(dansCarte(find.text('2 justes')), findsOneWidget);
       expect(dansCarte(find.text('1 fausse, à revoir bientôt')), findsOneWidget);
@@ -339,6 +415,299 @@ void main() {
       await lancer(tester);
       expect(dansCarte(bouton('Réviser')), findsOneWidget);
       expect(dansCarte(bouton('Reprendre')), findsNothing);
+    });
+  });
+
+  group('US-26 : le fil des séances', () {
+    late int cours;
+    late int carte;
+
+    setUp(() async {
+      cours = (await depotCours.creer(nom: 'Machine learning')).id;
+      final m = await creerModuleValide(base, cours, 'Preprocessing');
+      carte = (await base.query('carte', where: 'module_id = ?', whereArgs: [m])).first['carte_id']! as int;
+    });
+
+    /// Une séance passée du [jour] (« 2026-11-26 »), avec une révision par résultat.
+    Future<void> seance(String jour, List<bool> resultats, {int duree = 30}) async {
+      final id = await base.insert('seance', {
+        'cours_id': cours,
+        'date_jour': jour,
+        'nb_cartes_prevues': resultats.length,
+        'nb_cartes_revisees': resultats.length,
+        'comptee': 1,
+      });
+      for (final r in resultats) {
+        await base.insert('revision', {
+          'carte_id': carte,
+          'seance_id': id,
+          'resultat': r ? 'bien' : 'a_revoir',
+          'duree_secondes': duree,
+        });
+      }
+    }
+
+    Finder seancePassee(int i) => find.byKey(ValueKey('seance-$i'));
+
+    testWidgets('US-26 CA-1 : les séances passées forment un fil daté, coché, qui aboutit à la carte du jour', (
+      tester,
+    ) async {
+      await seance('2026-11-26', [true, false]);
+      await seance('2026-11-27', [true]);
+      await seance('2026-11-28', [true, true, false]);
+      await lancer(tester);
+      final hauts = [for (var i = 0; i < 3; i++) tester.getTopLeft(seancePassee(i)).dy];
+      expect(hauts[0], greaterThan(hauts[1]), reason: 'la plus récente en bas');
+      expect(hauts[1], greaterThan(hauts[2]));
+      expect(tester.getTopLeft(carteDuJour()).dy, greaterThan(hauts[0]), reason: 'la carte du jour termine le fil');
+      expect(find.byKey(const ValueKey('coche')), findsNWidgets(2), reason: 'entre les séances, pas vers la carte');
+      expect(find.text('SAM. 28 NOV.'), findsOneWidget);
+      // Sur toute la largeur, comme la carte du jour.
+      expect(tester.getSize(seancePassee(0)).width, tester.getSize(carteDuJour()).width);
+    });
+
+    testWidgets('US-26 CA-1 : la séance du jour terminée, le lien vers la carte du jour est coché aussi', (
+      tester,
+    ) async {
+      await seance('2026-11-28', [true]);
+      // La séance d'aujourd'hui, terminée : sa série est enregistrée et sa fin aussi.
+      final id = await base.insert('seance', {
+        'cours_id': cours,
+        'date_jour': '2026-11-29',
+        'nb_cartes_prevues': 1,
+        'nb_cartes_revisees': 1,
+        'comptee': 1,
+        'serie': '[$carte]',
+        'date_fin': maintenant.toUtc().toIso8601String(),
+      });
+      await base.insert('revision', {'carte_id': carte, 'seance_id': id, 'resultat': 'bien', 'duree_secondes': 30});
+      await lancer(tester);
+      expect(find.text('Séance terminée'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('coche')),
+        findsOneWidget,
+        reason: 'vers la carte du jour, la séance étant faite',
+      );
+    });
+
+    testWidgets('US-26 CA-3 : chaque séance donne son cours, son score et la barre de la séance', (tester) async {
+      await seance('2026-11-28', [true, false, true]);
+      await lancer(tester);
+      final s = seancePassee(0);
+      expect(find.descendant(of: s, matching: find.text('Machine learning')), findsOneWidget);
+      expect(find.descendant(of: s, matching: find.text('2/3  justes', findRichText: true)), findsOneWidget);
+      double largeur(String bloc) =>
+          tester.getSize(find.descendant(of: s, matching: find.byKey(ValueKey('barre-$bloc')))).width;
+      expect(largeur('justes') / largeur('fausses'), moreOrLessEquals(2, epsilon: .1), reason: 'la répartition');
+      final retrait = find.descendant(of: s, matching: find.byKey(const ValueKey('seance-en-retrait')));
+      expect(tester.widget<Opacity>(retrait).opacity, .75, reason: 'en retrait de la carte du jour');
+      final marqueur = find.descendant(of: s, matching: find.byKey(const ValueKey('marqueur-moitie')));
+      expect((tester.widget<Container>(marqueur).decoration! as BoxDecoration).color, CouleursStrata.marine);
+    });
+
+    testWidgets('US-26 CA-2 : l’onglet s’ouvre sur la carte du jour ; on remonte pour charger les plus anciennes', (
+      tester,
+    ) async {
+      for (var j = 1; j <= 25; j++) {
+        await seance('2026-10-${j.toString().padLeft(2, '0')}', [true]);
+      }
+      await lancer(tester);
+      expect(tester.getRect(carteDuJour()).bottom, lessThan(891 - 80), reason: 'visible au-dessus du menu');
+      expect(seancePassee(24), findsNothing);
+      await tester.dragUntilVisible(seancePassee(24), find.byKey(const ValueKey('fil')), const Offset(0, 300));
+      await attendreBase(tester);
+      expect(find.text('JEU. 1 OCT.'), findsOneWidget, reason: 'la plus ancienne, chargée en remontant');
+    });
+
+    testWidgets('US-26 CA-5 : la séance d’aujourd’hui reste dans la carte du jour, pas dans le fil', (tester) async {
+      await seance('2026-11-29', [true]);
+      await lancer(tester);
+      expect(seancePassee(0), findsNothing);
+    });
+
+    testWidgets('US-26 CA-6 : le lecteur d’écran dit une séance en une phrase, et lit la carte du jour en premier', (
+      tester,
+    ) async {
+      await seance('2026-11-26', List.generate(18, (i) => i >= 2));
+      await lancer(tester);
+      expect(find.bySemanticsLabel('jeudi 26 novembre, Machine learning, 16 justes sur 18'), findsOneWidget);
+      final fil = tester.widget<ListView>(find.byKey(const ValueKey('fil')));
+      expect(fil.reverse, isTrue, reason: 'la carte du jour est le premier élément de la liste');
+    });
+
+    testWidgets('US-26 CA-7 : la carte du jour estime la durée de la séance d’après les séances passées', (
+      tester,
+    ) async {
+      await seance('2026-11-28', [true, true], duree: 40);
+      await lancer(tester);
+      // 3 cartes nouvelles à 40 s : 2 min.
+      expect(dansCarte(find.text('Environ 2 min')), findsOneWidget);
+    });
+
+    testWidgets('US-26 CA-7 : sans séance passée, pas de durée estimée', (tester) async {
+      await lancer(tester);
+      expect(dansCarte(find.textContaining('Environ')), findsNothing);
+    });
+  });
+
+  group('US-18 : le bandeau et le prochain cap', () {
+    late int cours;
+    late int module;
+
+    setUp(() async {
+      cours = (await depotCours.creer(nom: 'Machine learning')).id;
+      module = await creerModuleValide(base, cours, 'Preprocessing');
+    });
+
+    Finder tuile(int i) => find.byKey(ValueKey('tuile-$i'));
+
+    /// Une séance comptée le [jour] (« 2026-11-27 »).
+    Future<void> seance(String jour) => base.insert('seance', {
+      'cours_id': cours,
+      'date_jour': jour,
+      'nb_cartes_prevues': 1,
+      'nb_cartes_revisees': 1,
+      'comptee': 1,
+    });
+
+    /// Les [n] premières cartes du module sont retenues durablement (prochaine révision dans 30 jours).
+    Future<void> retenir(int n) async {
+      final ids = [
+        for (final l in await base.query('carte', where: 'module_id = ?', whereArgs: [module], orderBy: 'carte_id'))
+          l['carte_id']! as int,
+      ];
+      for (final id in ids.take(n)) {
+        await base.update(
+          'carte',
+          {
+            'etat_memorisation': 'revision',
+            'date_revision': maintenant.subtract(const Duration(days: 1)).toUtc().toIso8601String(),
+            'date_echeance': maintenant.add(const Duration(days: 30)).toUtc().toIso8601String(),
+          },
+          where: 'carte_id = ?',
+          whereArgs: [id],
+        );
+      }
+    }
+
+    testWidgets('US-18 CA-5 : trois tuiles : cartes à réviser aujourd’hui, séances des 7 jours, prochain cap', (
+      tester,
+    ) async {
+      await seance('2026-11-27');
+      await seance('2026-11-20'); // il y a 9 jours : non comptée
+      await lancer(tester);
+      expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
+      expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
+      expect(find.bySemanticsLabel('1 séance ces 7 derniers jours'), findsOneWidget);
+      expect(find.descendant(of: tuile(0), matching: find.text('3')), findsOneWidget);
+      expect(find.descendant(of: tuile(1), matching: find.text('1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('anneau')), findsOneWidget);
+      // En haut, sous la barre du haut, au-dessus du fil.
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('bandeau'))).dy,
+        lessThan(tester.getTopLeft(carteDuJour()).dy),
+      );
+    });
+
+    testWidgets('US-20 CA-6 : l’anneau du prochain cap porte la coupe pour un cap à 80 %', (tester) async {
+      await lancer(tester);
+      expect(find.descendant(of: tuile(2), matching: find.text('Preprocessing, maîtrisé à 80 %')), findsOneWidget);
+      expect(tester.widget<Icon>(find.byKey(const ValueKey('icone-cap'))).icon, Icons.emoji_events);
+    });
+
+    testWidgets('US-20 CA-6 : l’anneau porte le cadenas ouvert pour un cap à 50 %', (tester) async {
+      await creerModuleValide(base, cours, 'Linear regressions'); // bloqué
+      await lancer(tester);
+      expect(
+        find.descendant(of: tuile(2), matching: find.text('Preprocessing, débloque le suivant à 50 %')),
+        findsOneWidget,
+      );
+      expect(tester.widget<Icon>(find.byKey(const ValueKey('icone-cap'))).icon, Icons.lock_open);
+    });
+
+    testWidgets('US-18 CA-2 : le prochain cap nomme le module, sa rétention et l’écart (CA-3 : 50 % tant que le '
+        'suivant est bloqué)', (tester) async {
+      await creerModuleValide(base, cours, 'Linear regressions'); // bloqué
+      await retenir(1); // le QCM, poids 2 sur 4 : 50 % — le cap passe à 80 %
+      await lancer(tester);
+      expect(find.descendant(of: tuile(2), matching: find.text('50 %')), findsOneWidget);
+      expect(
+        find.descendant(of: tuile(2), matching: find.text('Preprocessing, débloque le suivant à 50 %')),
+        findsNothing,
+        reason: 'à 50 %, le déblocage est acquis',
+      );
+      expect(find.descendant(of: tuile(2), matching: find.text('Preprocessing, maîtrisé à 80 %')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Prochain cap : Preprocessing, 50 %, encore 30 points pour le maîtriser'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('US-18 CA-3 : sous 50 %, avec un suivant bloqué, le cap est son déblocage', (tester) async {
+      await creerModuleValide(base, cours, 'Linear regressions');
+      await lancer(tester);
+      expect(
+        find.bySemanticsLabel('Prochain cap : Preprocessing, 0 %, encore 50 points pour débloquer le suivant'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('US-18 CA-6 : un appui réduit le bandeau à 48 dp ; le choix est gardé d’une ouverture à l’autre', (
+      tester,
+    ) async {
+      await lancer(tester);
+      expect(find.bySemanticsLabel('Réduire le résumé'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('bandeau')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const ValueKey('bandeau-reduit'))).height, 48);
+      expect(find.bySemanticsLabel('Déplier le résumé'), findsOneWidget);
+      // Réduit, chaque chiffre garde son libellé pour le lecteur d'écran.
+      expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
+      await tester.runAsync(() async => expect(await DepotParametres(base).bandeauReduit(), isTrue));
+      await tester.pumpWidget(const SizedBox());
+      await lancer(tester);
+      expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget, reason: 'retrouvé à l’ouverture suivante');
+      await tester.tap(find.byKey(const ValueKey('bandeau')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
+    });
+
+    testWidgets('US-18 CA-6 : remonter le fil réduit le bandeau ; revenir à la carte du jour le déplie', (
+      tester,
+    ) async {
+      final carte = (await base.query('carte', where: 'module_id = ?', whereArgs: [module])).first['carte_id']! as int;
+      for (var j = 1; j <= 12; j++) {
+        final id = await base.insert('seance', {
+          'cours_id': cours,
+          'date_jour': '2026-11-${j.toString().padLeft(2, '0')}',
+          'nb_cartes_prevues': 1,
+          'nb_cartes_revisees': 1,
+          'comptee': 1,
+        });
+        await base.insert('revision', {'carte_id': carte, 'seance_id': id, 'resultat': 'bien', 'duree_secondes': 9});
+      }
+      await lancer(tester);
+      expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
+      await tester.drag(find.byKey(const ValueKey('fil')), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
+      await tester.drag(find.byKey(const ValueKey('fil')), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('bandeau-deplie')), findsOneWidget);
+    });
+
+    testWidgets('US-18 CA-4 : après une séance mise en pause, les chiffres sont à jour', (tester) async {
+      await lancer(tester);
+      await tester.tap(dansCarte(bouton('Réviser')));
+      await attendreBase(tester);
+      await tester.tap(find.text('Avant toute transformation'));
+      await attendreBase(tester);
+      await tester.tap(bouton('Pause'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: bouton('Pause')));
+      await attendreBase(tester);
+      expect(find.bySemanticsLabel('2 cartes à réviser aujourd’hui'), findsOneWidget);
+      expect(find.bySemanticsLabel('1 séance ces 7 derniers jours'), findsOneWidget);
     });
   });
 }
