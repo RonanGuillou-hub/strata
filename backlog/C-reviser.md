@@ -135,3 +135,17 @@ En tant qu'apprenant, je veux voir l'effort qu'une carte demande et pouvoir lire
 4. Étant donné un éclaircissement long, quand la carte ne tient plus sur un écran, alors elle défile, et les boutons restent fixés en bas.
 
 Remarque : demandée par l'utilisateur pendant T-09 (24 novembre 2026), comme le palier. Remontée de la tranche 2 au sprint 3 le 29 novembre 2026, à sa demande (maquette de la séance, validée le 29 novembre 2026 (`docs/maquettes/seance.html`, version 5)) : l'éclaircissement s'affiche dans la carte, comme à la vérification, au lieu d'un bouton « En savoir plus ». Codage (29 novembre 2026) : déjà en place depuis US-12 et US-13 (composants de la vérification) ; la story ajoute les tests de ses critères, sur la même branche qu'US-14.
+---
+
+## US-33 Revenir à l'accueil d'un appui
+Épic C · Tranche 2 · Taille S
+Exigences : à créer à la revue · Écrans : 2. Modules du cours, 3. Module, 4. Vérification, 9. Cartes du module, fiche du cours · Dépend de : US-11
+
+En tant qu'apprenant, je veux revenir à l'accueil d'un seul appui depuis les écrans d'un cours, afin de ne pas remonter les écrans un par un.
+
+**Critères d'acceptation**
+1. Étant donné un écran d'un cours (liste des modules, fiche du cours, fiche d'un module, cartes du module, une carte, vérification), quand il s'affiche, alors la barre porte, juste après la flèche de retour, une maison seule de 48 dp, « Accueil » pour le lecteur d'écran. L'accueil, la séance (qui a « Pause »), l'assistant de création (qui a sa croix), « Nouveau cours » et les Paramètres n'en ont pas.
+2. Étant donné un de ces écrans, quand j'appuie sur la maison, alors tous les écrans ouverts depuis l'accueil se ferment d'un coup, et l'accueil revient sur l'onglet que j'avais quitté, avec des chiffres à jour.
+3. Étant donné une fiche avec un changement non enregistré (fiche du cours, fiche d'un module), quand j'appuie sur la maison, alors la fenêtre « Abandonner les modifications ? » s'ouvre d'abord, comme avec la flèche : « Continuer » reste sur la fiche, « Abandonner » revient à l'accueil.
+
+Remarque : demandée par l'utilisateur le 1er décembre 2026, après l'essai d'US-25 : depuis la carte du jour ou l'onglet Cours, on empile jusqu'à cinq écrans. Variante choisie sans maquette : la maison à gauche, après la flèche. Ajoutée au sprint 4 à sa demande ; prête.
