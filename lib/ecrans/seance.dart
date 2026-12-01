@@ -562,76 +562,28 @@ class _Bandeau extends StatelessWidget {
   Widget build(BuildContext context) {
     final justes = resultats.where((r) => r).length;
     final fausses = resultats.length - justes;
-    return Material(
-      color: CouleursStrata.marine,
-      elevation: 4,
-      shadowColor: CouleursStrata.marine.withValues(alpha: .4),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20))),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.school, size: 22, color: CouleursStrata.ambre),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      nomCours,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    label: 'Carte $numero sur $total',
-                    excludeSemantics: true,
-                    child: Text.rich(
-                      TextSpan(
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontSize: 20, color: CouleursStrata.blanc),
-                        children: [
-                          TextSpan(text: 'Carte $numero '),
-                          TextSpan(
-                            text: 'sur $total',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC9D3EE)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: justes + fausses == 0
-                        ? const SizedBox.shrink()
-                        : Text(
-                            '$justes ${justes > 1 ? 'justes' : 'juste'} · $fausses ${fausses > 1 ? 'fausses' : 'fausse'}',
-                            textAlign: TextAlign.right,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
-                          ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              BarreSeance(resultats: resultats, total: total),
-            ],
+    return BandeauAvancement(
+      tete: Row(
+        children: [
+          const Icon(Icons.school, size: 22, color: CouleursStrata.ambre),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              nomCours,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
+            ),
           ),
-        ),
+        ],
       ),
+      grand: 'Carte $numero',
+      petit: 'sur $total',
+      lecture: 'Carte $numero sur $total',
+      decompte: justes + fausses == 0
+          ? null
+          : '$justes ${justes > 1 ? 'justes' : 'juste'} · $fausses ${fausses > 1 ? 'fausses' : 'fausse'}',
+      barre: BarreSeance(resultats: resultats, total: total),
     );
   }
 }
@@ -692,11 +644,7 @@ class _VueCarte extends StatelessWidget {
               LigneContexte(module: carte.module, section: section),
               const SizedBox(height: 6),
             ],
-            Text(
-              carte.question,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontSize: 18, height: 1.33, color: CouleursStrata.marine),
-            ),
+            QuestionCarte(carte.question),
             const SizedBox(height: 12),
             if (carte.qcm) ...[
               const RubriqueCarte('Propositions'),

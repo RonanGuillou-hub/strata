@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_verification.dart';
 import '../theme/couleurs_strata.dart';
+import 'barre_seance.dart';
 import 'composants_carte.dart';
 import 'feu_artifice.dart';
 import 'notification.dart';
@@ -305,7 +306,7 @@ class _EtatVerification extends State<EcranVerification> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (assistant != null) JaugeAssistant(etape: assistant, titre: 'Vérification des cartes'),
-          if (avancement != null) _Compteur(avancement: avancement),
+          if (avancement != null) _EnTete(avancement: avancement),
           Expanded(
             child: Stack(
               children: [
@@ -698,37 +699,43 @@ class JaugeAssistant extends StatelessWidget {
   }
 }
 
-/// Avancement de la vérification (CA-4), annoncé au lecteur d'écran quand il change.
-class _Compteur extends StatelessWidget {
-  const _Compteur({required this.avancement});
+/// Avancement de la vérification (US-07 CA-4) dans le bandeau de la séance (US-27, maquette validée le 1/12/2026,
+/// variante A) : « Carte 6 sur 21 », « 4 acceptées · 1 rejetée », la barre vert / rouge clair / reste, sans trait de
+/// moitié ; une fois tout vérifié, « 21 cartes vérifiées ». Annoncé au lecteur d'écran quand il change.
+class _EnTete extends StatelessWidget {
+  const _EnTete({required this.avancement});
   final Avancement avancement;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: CouleursStrata.blanc,
-      border: Border(bottom: BorderSide(color: CouleursStrata.filet)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(liveRegion: true, child: Text(avancement.texte, style: Theme.of(context).textTheme.bodyLarge)),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: avancement.total == 0 ? 0 : avancement.verifiees / avancement.total,
-              minHeight: 6,
-              color: CouleursStrata.marine,
-              backgroundColor: CouleursStrata.grisClair,
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final a = avancement;
+    String n(int nb, String mot) => '$nb ${nb > 1 ? '${mot}s' : mot}';
+    final decompte = a.verifiees == 0
+        ? null
+        : a.rejetees == 0
+        ? n(a.acceptees, 'acceptée')
+        : '${n(a.acceptees, 'acceptée')} · ${n(a.rejetees, 'rejetée')}';
+    final fini = a.terminee;
+    final grand = fini
+        ? '${a.total} ${a.total > 1 ? 'cartes vérifiées' : 'carte vérifiée'}'
+        : 'Carte ${a.verifiees + 1}';
+    return BandeauAvancement(
+      haut: 4,
+      grand: grand,
+      petit: fini ? null : 'sur ${a.total}',
+      decompte: decompte,
+      lecture: [
+        fini ? grand : 'Carte ${a.verifiees + 1} sur ${a.total}',
+        ?decompte?.replaceAll(' · ', ', '),
+      ].join(', '),
+      barre: BarreSeance(
+        resultats: [for (var i = 0; i < a.acceptees; i++) true, for (var i = 0; i < a.rejetees; i++) false],
+        total: a.total,
+        couleurFausses: CouleursStrata.etatRouge,
+        moitie: false,
       ),
-    ),
-  );
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------------------------- carte
@@ -751,7 +758,6 @@ class _VueCarte extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
     final (iconePalier, palier, _) = paliersCarte[carte.palierAffiche]!;
     return Material(
       color: CouleursStrata.blanc,
@@ -814,20 +820,18 @@ class _VueCarte extends StatelessWidget {
             const SizedBox(height: 10),
             LigneContexte(module: module, section: carte.section),
             const SizedBox(height: 6),
-            Text(
-              carte.question,
-              style: textes.titleLarge?.copyWith(fontSize: 21, height: 1.3, color: CouleursStrata.marine),
-            ),
-            const SizedBox(height: 14),
+            // Les mêmes composants et les mêmes tailles qu'en séance (US-27 CA-3).
+            QuestionCarte(carte.question),
+            const SizedBox(height: 12),
             if (carte.qcm) ...[
               const RubriqueCarte('Propositions'),
               for (final p in carte.propositions)
                 PropositionQcm(texte: p, etat: p == carte.reponse ? EtatProposition.juste : EtatProposition.neutre),
             ] else ...[
               const RubriqueCarte('Réponse'),
-              Text(carte.reponse, style: textes.bodyLarge),
+              TexteAvecCode(carte.reponse),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             const RubriqueCarte('En savoir plus'),
             TexteAvecCode(eclaircissement(carte.eclaircissement)),
           ],

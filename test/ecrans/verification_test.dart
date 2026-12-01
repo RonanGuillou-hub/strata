@@ -7,9 +7,11 @@ import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_ressources.dart';
 import 'package:strata/donnees/depot_verification.dart';
+import 'package:strata/ecrans/carte_du_jour.dart' show vertBarre;
 import 'package:strata/ecrans/composants_carte.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/verification.dart';
+import 'package:strata/theme/couleurs_strata.dart';
 import 'package:strata/theme/theme_strata.dart';
 
 import '../aides/ecrans.dart';
@@ -109,12 +111,12 @@ void main() {
     tester,
   ) async {
     await ouvrir(tester);
-    expect(find.text('0 carte vérifiée sur 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Carte 1 sur 3'), findsOneWidget);
     await tester.tap(bouton('Accepter'));
     await attendreBase(tester);
     expect(await decision(qcm), 'acceptee');
     expect(find.text('Question 2 ?'), findsOneWidget);
-    expect(find.text('1 carte vérifiée sur 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Carte 2 sur 3, 1 acceptée'), findsOneWidget, reason: 'bandeau de la séance (US-27)');
     expect(find.text('Carte acceptée'), findsOneWidget, reason: 'bandeau qui rappelle la décision (CA-9)');
   });
 
@@ -157,7 +159,7 @@ void main() {
     await depot.accepter((await depot.prochaine(module))!.id);
     await ouvrir(tester);
     expect(find.text('Question 2 ?'), findsOneWidget);
-    expect(find.text('1 carte vérifiée sur 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Carte 2 sur 3, 1 acceptée'), findsOneWidget);
   });
 
   testWidgets('US-07 CA-8 : « Corriger » ouvre les paliers ; le palier choisi est enregistré à part', (tester) async {
@@ -255,7 +257,8 @@ void main() {
     await depot.accepter((await depot.prochaine(module))!.id);
     await depot.rejeter((await depot.prochaine(module))!.id, 'fausse');
     await ouvrir(tester);
-    expect(find.text('2 cartes vérifiées sur 3, dont 1 rejetée'), findsOneWidget);
+    expect(find.text('1 acceptée · 1 rejetée'), findsOneWidget, reason: 'décompte du bandeau (US-27 CA-1)');
+    expect(find.bySemanticsLabel('Carte 3 sur 3, 1 acceptée, 1 rejetée'), findsOneWidget);
   });
 
   testWidgets('US-07 CA-10 : balayer vers la gauche ouvre les motifs ; les fermer ramène la carte', (tester) async {
@@ -321,7 +324,7 @@ void main() {
     );
     await ouvrir(tester);
     final section = find.text('Section d’origine');
-    final hautVisible = tester.getBottomLeft(find.text('0 carte vérifiée sur 3')).dy;
+    final hautVisible = tester.getBottomLeft(find.byKey(const ValueKey('avancement'))).dy;
     expect(tester.getTopLeft(section).dy - hautVisible, greaterThan(200), reason: 'repliée, sous la carte');
     await tester.tap(section);
     await tester.pumpAndSettle();
@@ -514,7 +517,7 @@ void main() {
     await tester.tap(annuler);
     await attendreBase(tester);
     expect(find.text(qcm), findsOneWidget);
-    expect(find.text('0 carte vérifiée sur 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Carte 1 sur 3'), findsOneWidget);
     expect(find.text('Décision annulée'), findsOneWidget);
     expect(await decision(qcm), 'a_verifier');
   });
@@ -549,7 +552,7 @@ void main() {
     await attendreBase(tester);
     expect(find.text('Question 3 ?'), findsOneWidget);
     expect(bouton('Valider'), findsNothing);
-    expect(find.text('2 cartes vérifiées sur 3'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Carte 3 sur 3, ')), findsOneWidget, reason: 'deux cartes vérifiées');
   });
 
   testWidgets('US-08 CA-3 : un module validé n’offre plus l’annulation (ni la validation)', (tester) async {
@@ -558,5 +561,67 @@ void main() {
     await ouvrir(tester);
     expect(fleche(tester).onPressed, isNull);
     expect(bouton('Valider'), findsNothing);
+  });
+
+  group('US-27 : la vérification au graphisme de la séance', () {
+    Color couleur(WidgetTester tester, String cle) => tester.widget<ColoredBox>(find.byKey(ValueKey(cle))).color;
+
+    testWidgets('US-27 CA-1 : sous la barre du haut, le bandeau de la séance : « Carte 1 sur 3 », sans décompte', (
+      tester,
+    ) async {
+      await ouvrir(tester);
+      final bandeau = find.byKey(const ValueKey('avancement'));
+      expect(tester.getTopLeft(bandeau).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy));
+      expect(find.text('Carte 1 sur 3', findRichText: true), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('decompte'))).data,
+        '',
+        reason: 'rien avant la première décision',
+      );
+      expect(find.byKey(const ValueKey('annuler-derniere')), findsOneWidget, reason: '« Annuler » reste dans la barre');
+    });
+
+    testWidgets(
+      'US-27 CA-2 : « 1 acceptée · 1 rejetée », barre verte et rouge clair, sans trait de moitié (avec CA-1)',
+      (tester) async {
+        await depot.accepter((await depot.prochaine(module))!.id);
+        await depot.rejeter((await depot.prochaine(module))!.id, 'fausse');
+        await ouvrir(tester);
+        expect(find.text('Carte 3 sur 3', findRichText: true), findsOneWidget);
+        expect(find.text('1 acceptée · 1 rejetée'), findsOneWidget);
+        expect(couleur(tester, 'barre-justes'), vertBarre, reason: 'le vert des cartes justes');
+        expect(couleur(tester, 'barre-fausses'), CouleursStrata.etatRouge, reason: 'le rouge clair de « Rejetée »');
+        expect(find.byKey(const ValueKey('barre-reste')), findsOneWidget);
+        expect(find.byKey(const ValueKey('marqueur-moitie')), findsNothing);
+        expect(find.bySemanticsLabel('Carte 3 sur 3, 1 acceptée, 1 rejetée'), findsOneWidget);
+      },
+    );
+
+    testWidgets('US-27 CA-1 : une fois tout vérifié, « 3 cartes vérifiées » et la barre pleine', (tester) async {
+      await toutDecider(rejets: 1);
+      await ouvrir(tester);
+      expect(find.text('3 cartes vérifiées', findRichText: true), findsOneWidget);
+      expect(find.text('2 acceptées · 1 rejetée'), findsOneWidget);
+      expect(find.byKey(const ValueKey('barre-reste')), findsNothing);
+    });
+
+    testWidgets('US-27 CA-3 : la carte a les composants et la taille de question de la séance', (tester) async {
+      await ouvrir(tester);
+      expect(find.byType(EtiquetteCarte), findsNWidgets(2));
+      expect(find.byType(QuestionCarte), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('question'))).style?.fontSize, 18);
+      expect(find.byType(PropositionQcm), findsWidgets);
+    });
+
+    testWidgets('US-27 CA-4 : ouverte par l’assistant, la croix, et la jauge au-dessus du bandeau', (tester) async {
+      await ouvrir(tester, etape: 4);
+      expect(find.byTooltip('Fermer l’assistant'), findsOneWidget);
+      expect(find.byTooltip('Accueil'), findsNothing);
+      expect(find.text('Étape 4 sur 4'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byType(JaugeAssistant)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byKey(const ValueKey('avancement'))).dy),
+      );
+    });
   });
 }

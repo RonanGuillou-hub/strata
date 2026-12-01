@@ -15,6 +15,8 @@ class BarreSeance extends StatelessWidget {
     required this.total,
     this.hauteur = 8,
     this.marqueur = CouleursStrata.blanc,
+    this.couleurFausses = CouleursStrata.ambre,
+    this.moitie = true,
   });
 
   /// Le résultat de chaque carte notée : juste (true) ou fausse (false).
@@ -26,6 +28,12 @@ class BarreSeance extends StatelessWidget {
 
   /// La couleur du trait de la moitié : blanc sur fond sombre, marine sur fond clair.
   final Color marqueur;
+
+  /// Les cartes « fausses » : ambre en séance ; rouge clair pour les cartes rejetées de la vérification (US-27 CA-2).
+  final Color couleurFausses;
+
+  /// Le trait de la moitié : en séance, pas à la vérification, où il ne veut rien dire (US-27 CA-2).
+  final bool moitie;
 
   static const reste = Color(0x33FFFFFF);
 
@@ -39,7 +47,7 @@ class BarreSeance extends StatelessWidget {
     final aVenir = (total - resultats.length).clamp(0, total);
     final blocs = [
       if (justes > 0) (const ValueKey('barre-justes'), justes, vertBarre),
-      if (fausses > 0) (const ValueKey('barre-fausses'), fausses, CouleursStrata.ambre),
+      if (fausses > 0) (const ValueKey('barre-fausses'), fausses, couleurFausses),
       if (aVenir > 0) (const ValueKey('barre-reste'), aVenir, reste),
     ];
     return ExcludeSemantics(
@@ -68,15 +76,110 @@ class BarreSeance extends StatelessWidget {
                 ),
               ),
             ),
-            Container(
-              key: const ValueKey('marqueur-moitie'),
-              width: 2,
-              height: hauteur + 2 * _debord,
-              decoration: BoxDecoration(color: marqueur, borderRadius: BorderRadius.circular(1)),
-            ),
+            if (moitie)
+              Container(
+                key: const ValueKey('marqueur-moitie'),
+                width: 2,
+                height: hauteur + 2 * _debord,
+                decoration: BoxDecoration(color: marqueur, borderRadius: BorderRadius.circular(1)),
+              ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Le bandeau marine de la séance (US-15 CA-1), arrondi en bas : une tête facultative (le cours, en séance), puis
+/// l'avancement en grand (« Carte 5 sur 20 »), le décompte à droite et la barre. Le même composant sous la barre du
+/// haut de la vérification (US-27 CA-1).
+class BandeauAvancement extends StatelessWidget {
+  const BandeauAvancement({
+    super.key,
+    required this.grand,
+    required this.lecture,
+    required this.barre,
+    this.petit,
+    this.decompte,
+    this.tete,
+    this.haut = 14,
+  });
+
+  /// « Carte 5 », ou « 21 cartes vérifiées » une fois tout fait.
+  final String grand;
+
+  /// « sur 20 », en petit après [grand].
+  final String? petit;
+
+  /// « 4 justes · 1 fausse », « 4 acceptées · 1 rejetée » : à droite.
+  final String? decompte;
+
+  /// Ce qu'annonce le lecteur d'écran à chaque changement.
+  final String lecture;
+  final Widget barre;
+  final Widget? tete;
+
+  /// Marge du haut : moindre sous une barre du haut.
+  final double haut;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: CouleursStrata.marine,
+    elevation: 4,
+    shadowColor: CouleursStrata.marine.withValues(alpha: .4),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20))),
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, haut, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (tete case final t?) ...[t, const SizedBox(height: 10)],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Semantics(
+                  key: const ValueKey('avancement'),
+                  liveRegion: true,
+                  label: lecture,
+                  excludeSemantics: true,
+                  child: Text.rich(
+                    TextSpan(
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontSize: 20, color: CouleursStrata.blanc),
+                      children: [
+                        TextSpan(text: grand),
+                        if (petit case final p?)
+                          TextSpan(
+                            text: ' $p',
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC9D3EE)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      decompte ?? '',
+                      key: const ValueKey('decompte'),
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            barre,
+          ],
+        ),
+      ),
+    ),
+  );
 }

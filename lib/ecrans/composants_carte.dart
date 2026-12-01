@@ -17,6 +17,19 @@ const paliersCarte = {
   'expert': (Icons.signal_cellular_alt, 'Expert', 'Raisonner sur un cas, repérer un piège.'),
 };
 
+/// La question d'une carte, à la même taille en séance et à la vérification (US-27 CA-3) : 18, marine.
+class QuestionCarte extends StatelessWidget {
+  const QuestionCarte(this.question, {super.key});
+  final String question;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    question,
+    key: const ValueKey('question'),
+    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18, height: 1.33, color: CouleursStrata.marine),
+  );
+}
+
 /// L'éclaircissement sans le libellé « En savoir plus : » qui l'ouvre souvent : la rubrique le porte déjà.
 String eclaircissement(String texte) {
   final sans = texte.replaceFirst(RegExp(r'^\s*En savoir plus\s*:\s*', caseSensitive: false), '');
