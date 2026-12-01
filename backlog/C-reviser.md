@@ -119,7 +119,7 @@ En tant qu'apprenant, je veux voir le bilan de ma séance, afin de mesurer ce qu
 
 Une carte « juste » est une carte notée autre chose que « à revoir » (★★ « difficile » compris) ; sinon elle est « fausse ». (Vocabulaire aligné le 27 novembre 2026 sur la maquette de l'accueil, qui remplace « réussie » et « ratée ».)
 
-Remarque : décision de l'utilisateur au lancement du sprint 4 (29 novembre 2026) : pas d'écran de fin de séance à part ; le bilan est la carte du jour terminée (US-15 CA-9), complétée des changements d'état. Hérite d'US-15 le score, la barre et la durée, et d'US-17 le journal des changements d'état. L'écran 6 sera retiré du cahier des charges à la revue du sprint 4. Maquette des changements d'état validée le 30 novembre 2026 (version 3, variante A, https://claude.ai/artifact/PEtWTSeVpZLLLBs7orWnwc, cas J0, JA1 et JA2) : CA-2 précisé, CA-3 et CA-4 (état final seul) ; prête. Sur le bandeau, l'anneau du prochain cap prend la coupe ou le cadenas (US-20 CA-6). Codage (30 novembre 2026) : le bilan lit le journal de la séance (`DepotSeances.changementsDe`) ; la ligne est `LigneChangement` (`ecrans/changements.dart`) ; essai sur le téléphone à faire à la prochaine séance.
+Remarque : décision de l'utilisateur au lancement du sprint 4 (29 novembre 2026) : pas d'écran de fin de séance à part ; le bilan est la carte du jour terminée (US-15 CA-9), complétée des changements d'état. Hérite d'US-15 le score, la barre et la durée, et d'US-17 le journal des changements d'état. L'écran 6 est retiré du cahier des charges 0.35 (revue du sprint 4) ; EF-20 dit le bilan sur la carte du jour. Maquette des changements d'état validée le 30 novembre 2026 (version 3, variante A, https://claude.ai/artifact/PEtWTSeVpZLLLBs7orWnwc, cas J0, JA1 et JA2) : CA-2 précisé, CA-3 et CA-4 (état final seul) ; prête. Sur le bandeau, l'anneau du prochain cap prend la coupe ou le cadenas (US-20 CA-6). Codage (30 novembre 2026) : le bilan lit le journal de la séance (`DepotSeances.changementsDe`) ; la ligne est `LigneChangement` (`ecrans/changements.dart`) ; essai sur le téléphone à faire à la prochaine séance.
 
 ---
 
@@ -140,7 +140,7 @@ Remarque : demandée par l'utilisateur pendant T-09 (24 novembre 2026), comme le
 
 ## US-33 Revenir à l'accueil d'un appui
 Épic C · Tranche 2 · Taille S
-Exigences : à créer à la revue · Écrans : 2. Modules du cours, 3. Module, 4. Vérification, 9. Cartes du module, fiche du cours · Dépend de : US-11
+Exigences : ENF-05 · Écrans : 2. Modules du cours, 3. Module, 4. Vérification, 9. Cartes du module, 10. Fiche du cours · Dépend de : US-11
 
 En tant qu'apprenant, je veux revenir à l'accueil d'un seul appui depuis les écrans d'un cours, afin de ne pas remonter les écrans un par un.
 

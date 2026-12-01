@@ -46,7 +46,7 @@ Remarque : idée de l'essai d'US-17 (29 novembre 2026) : les premières semaines
 
 ## US-29 Voir l'essentiel du cours en tête de la liste des modules
 Épic D · Tranche 2 · Taille S
-Exigences : à créer à la revue · Règles : RG-25, RG-37, RG-39 · Écran : 2. Modules du cours · Dépend de : US-18
+Exigences : EF-21 · Règles : RG-25, RG-37, RG-39 · Écran : 2. Modules du cours · Dépend de : US-18
 
 En tant qu'apprenant, je veux voir en tête de la liste des modules ce qui m'attend dans le cours et où j'en suis, afin de retrouver le même repère que sur l'accueil.
 
@@ -58,13 +58,13 @@ En tant qu'apprenant, je veux voir en tête de la liste des modules ce qui m'att
 5. Étant donné un module validé mais bloqué, quand sa ligne s'affiche, alors elle est en retrait, à 60 % d'opacité, ses textes en marine pour garder le contraste exigé (ENF-05) ; un module « sans carte » ne l'est pas.
 6. Étant donné la liste des modules, quand elle s'affiche, alors le logo de l'application (la toque) est en filigrane derrière la liste, en silhouette marine très légère, en bas à droite et débordant du bord comme sur la carte du jour, fixe pendant le défilement ; décoratif, il n'est pas lu et ne capte aucun appui.
 
-Remarque : demande de l'utilisateur du 30 novembre 2026, à la maquette d'US-28 : aligner la liste des modules sur l'accueil (maquette des cartes vues, version 3, cas E-A, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) ; la variante E-B (une ligne d'icônes) est écartée. Troisième tuile : les modules maîtrisés ; le prochain cap du cours reste une possibilité, à revoir à l'essai. Hérite du bandeau d'US-18 (tuiles, réduction, choix gardé), d'où la taille S. L'exigence et l'écran 2 sont à compléter au cahier des charges à la revue. Prête ; au sprint 4. Codage (30 novembre 2026) : le bandeau de l'accueil devient un composant à tuiles (`TuileBandeau`), partagé ; CA-3 précisé, CA-5 et CA-6 ajoutés à l'essai (demandes de l'utilisateur : choix du bandeau gardé, modules bloqués en retrait à 60 %, textes en marine ; logo en filigrane, `FiligraneFond`) ; le choix du bandeau est le même réglage que sur l'accueil (`parametres.bandeau_reduit`), sans changement du schéma.
+Remarque : demande de l'utilisateur du 30 novembre 2026, à la maquette d'US-28 : aligner la liste des modules sur l'accueil (maquette des cartes vues, version 3, cas E-A, https://claude.ai/artifact/AVcqRyjA4whzebT1wZ61dY) ; la variante E-B (une ligne d'icônes) est écartée. Troisième tuile : les modules maîtrisés ; le prochain cap du cours reste une possibilité, à revoir à l'essai. Hérite du bandeau d'US-18 (tuiles, réduction, choix gardé), d'où la taille S. L'exigence (EF-21 étendue) et l'écran 2 sont complétés au cahier des charges 0.35 (revue du sprint 4). Prête ; au sprint 4. Codage (30 novembre 2026) : le bandeau de l'accueil devient un composant à tuiles (`TuileBandeau`), partagé ; CA-3 précisé, CA-5 et CA-6 ajoutés à l'essai (demandes de l'utilisateur : choix du bandeau gardé, modules bloqués en retrait à 60 %, textes en marine ; logo en filigrane, `FiligraneFond`) ; le choix du bandeau est le même réglage que sur l'accueil (`parametres.bandeau_reduit`), sans changement du schéma.
 
 ---
 
 ## US-30 Voir où j'en suis dans chaque cours, dans l'onglet Cours
 Épic D · Tranche 2 · Taille M
-Exigences : à créer à la revue · Règles : RG-25, RG-35, RG-37, RG-39 · Écran : 1. Accueil (onglet Cours) · Dépend de : US-28, US-29
+Exigences : EF-32 · Règles : RG-25, RG-35, RG-37, RG-39, RG-55 · Écran : 1. Accueil (onglet Cours) · Dépend de : US-28, US-29
 
 En tant qu'apprenant, je veux voir chaque cours comme je vois chaque module, afin de savoir d'un coup d'œil où j'en suis dans tous mes cours.
 
@@ -77,7 +77,7 @@ En tant qu'apprenant, je veux voir chaque cours comme je vois chaque module, afi
 6. Étant donné l'onglet Cours, quand il s'affiche, alors un bouton « + » flottant, en bas à droite au-dessus du menu, ajoute un cours, comme le « + » de la liste des modules ; plus de bouton « Ajouter » en fin de liste.
 7. Étant donné l'onglet Cours, quand il s'affiche, alors le logo de l'application est en filigrane derrière la liste, comme sur la liste des modules (US-29 CA-6).
 
-Remarque : demande de l'utilisateur du 30 novembre 2026, après US-28 et US-29 : reprendre la liste des cours pour qu'elle parle le même langage que la liste des modules. Maquette de l'onglet Cours validée le 30 novembre 2026 (version 2, variante A, https://claude.ai/artifact/KDQ59R3de46hXTGm2k4LBv) ; la variante B (carte actuelle et frise des modules) est écartée ; première tuile : les cartes à réviser aujourd'hui, comme partout (décision de l'utilisateur). Remplace le cas C1 de la maquette de l'accueil (résumé en mots). La rétention d'un cours est nouvelle : à ajouter au cahier des charges à la revue, avec l'exigence. Hérite de la ligne de module, de la jauge en deux verts (US-28) et du bandeau à tuiles (US-29) ; taille M pour la rétention du cours et la ligne adaptée. Prête ; au sprint 4. Codage (30 novembre 2026) : `Retention.somme` (rétention d'un cours) ; `LigneCours` à côté de `LigneModule` (mêmes étiquette, textes gris et jauge) ; tuiles et résumé partagés avec la liste des modules (`tuilesModules`, `resumeModulesCartes`) ; un cours sans module dit « Aucun module ». CA-6 ajouté à l'essai (demande de l'utilisateur) : le « + » flottant, icône seule comme sur la liste des modules, remplace « Ajouter » en fin de liste (cas C1 de la maquette de l'accueil).
+Remarque : demande de l'utilisateur du 30 novembre 2026, après US-28 et US-29 : reprendre la liste des cours pour qu'elle parle le même langage que la liste des modules. Maquette de l'onglet Cours validée le 30 novembre 2026 (version 2, variante A, https://claude.ai/artifact/KDQ59R3de46hXTGm2k4LBv) ; la variante B (carte actuelle et frise des modules) est écartée ; première tuile : les cartes à réviser aujourd'hui, comme partout (décision de l'utilisateur). Remplace le cas C1 de la maquette de l'accueil (résumé en mots). La rétention d'un cours est nouvelle : RG-55 et EF-32 au cahier des charges 0.35 (revue du sprint 4). Hérite de la ligne de module, de la jauge en deux verts (US-28) et du bandeau à tuiles (US-29) ; taille M pour la rétention du cours et la ligne adaptée. Prête ; au sprint 4. Codage (30 novembre 2026) : `Retention.somme` (rétention d'un cours) ; `LigneCours` à côté de `LigneModule` (mêmes étiquette, textes gris et jauge) ; tuiles et résumé partagés avec la liste des modules (`tuilesModules`, `resumeModulesCartes`) ; un cours sans module dit « Aucun module ». CA-6 ajouté à l'essai (demande de l'utilisateur) : le « + » flottant, icône seule comme sur la liste des modules, remplace « Ajouter » en fin de liste (cas C1 de la maquette de l'accueil).
 
 ---
 
@@ -120,7 +120,7 @@ Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'apr
 
 ## US-31 Revoir les cartes d'une séance
 Épic D · Tranche 2 · Taille M
-Exigences : à créer à la revue · Règles : RG-30, RG-33 · Écran : 1. Accueil (fil des séances) · Dépend de : US-26, US-15
+Exigences : EF-33 · Règles : RG-30, RG-33 · Écran : 1. Accueil (fil des séances) · Dépend de : US-26, US-15
 
 En tant qu'apprenant, je veux revoir les cartes d'une séance terminée, afin de relire celles que j'ai ratées sans les noter de nouveau.
 
@@ -129,7 +129,7 @@ En tant qu'apprenant, je veux revoir les cartes d'une séance terminée, afin de
 2. Étant donné une carte de la liste, quand je l'ouvre, alors elle s'affiche comme dans la séance après la réponse (correction, « En savoir plus », section d'origine), sans rien à noter.
 3. Étant donné une séance revue, quand je reviens, alors ni les notes ni les prochaines révisions n'ont changé, et la séance ne compte pas une deuxième fois (RG-33).
 
-Remarque : idée V2-35 du cahier des charges 0.34 (demande de l'utilisateur du 29 novembre 2026), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026. Lecture seule : les réponses sont lues dans `revision` et `seance.serie`, sans donnée nouvelle. Pas encore prête : maquette d'abord (écran de la séance revue, accès depuis le fil et la carte du jour).
+Remarque : idée V2-35 du cahier des charges 0.34 (demande de l'utilisateur du 29 novembre 2026), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026 ; EF-33 au cahier des charges 0.35. Lecture seule : les réponses sont lues dans `revision` et `seance.serie`, sans donnée nouvelle. Pas encore prête : maquette d'abord (écran de la séance revue, accès depuis le fil et la carte du jour).
 
 ---
 
