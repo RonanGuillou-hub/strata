@@ -37,3 +37,20 @@ En tant qu'auteur, je veux régler le nombre maximal de cartes par module, afin 
 5. Étant donné l'écran Paramètres, quand un cadre est ouvert, alors l'autre est estompé et ne s'ouvre pas ; dans les cadres de réglages, les boutons n'ont pas de texte : coche pleine marine pour enregistrer, croix à contour pour annuler, chacun avec son info-bulle.
 
 Ajoutée au sprint 1 le 25 novembre 2026 (sprint fini en avance), avec l'accord de l'utilisateur ; elle était prévue au sprint 4. Son ancien critère 3 (un nouveau module respecte le plafond, les modules déjà générés gardent leurs cartes, RG-45) passe dans US-05, qui fait la génération : US-22 ne dépend donc plus d'US-05. Maquette validée le 25 novembre 2026 : cadre et crayon comme la clé, « − », champ et « + », boutons sans texte dans les cadres de réglages (décision de l'utilisateur ; fiches, fenêtres et écrans gardent icône et libellé).
+
+---
+
+## US-34 Sauvegarder et restaurer ses données
+Épic E · Tranche 2 · Taille M
+Exigences : à créer à la revue (remplace DT-14) · Écran : 8. Paramètres · Dépend de : T-04
+
+En tant qu'apprenant, je veux enregistrer une copie de mes données dans un fichier et pouvoir la recharger, afin de ne pas perdre mes cours, mes cartes et leur mémoire si le téléphone est perdu, changé ou réinitialisé.
+
+**Critères d'acceptation**
+1. Étant donné l'écran Paramètres, quand j'appuie sur « Sauvegarder », alors le sélecteur de fichiers d'Android propose d'enregistrer un fichier daté (par exemple « strata-2026-12-01.db ») à l'endroit choisi, OneDrive compris ; un bandeau confirme, et l'écran garde la date de la dernière sauvegarde.
+2. Étant donné un fichier de sauvegarde, quand j'appuie sur « Restaurer » et que je le choisis, alors une fenêtre prévient que les données actuelles seront remplacées et propose « Restaurer » ou « Annuler » ; restaurées, l'application rouvre sur l'accueil avec les données du fichier.
+3. Étant donné un fichier qui n'est pas une sauvegarde de Strata, ou d'une version du schéma plus récente que l'application, quand je le choisis, alors la restauration est refusée, avec l'explication, et rien ne change.
+4. Étant donné une sauvegarde d'une version plus ancienne du schéma, quand je la restaure, alors elle est mise à jour comme au démarrage.
+5. Étant donné la clé d'accès au service d'IA, alors elle n'est jamais dans le fichier de sauvegarde (ENF-02) ; elle reste sur le téléphone.
+
+Remarque : proposée au lancement du sprint 5 (1er décembre 2026), retenue par l'utilisateur : la version 1 n'avait aucune sauvegarde (DT-14), et la base de l'usage réel n'a survécu au chargement du jeu d'essai que par la copie du script. Sauvegarde à la main, sans nuage ni automatisme. Exigence à créer au cahier des charges à la revue, DT-14 à réécrire. Pas encore prête : maquette d'abord (place dans les Paramètres, fenêtres).

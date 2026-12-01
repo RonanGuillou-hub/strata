@@ -145,6 +145,8 @@ En tant qu'apprenant, je veux voir un tableau de progression du cours, afin de l
 3. Étant donné des modules validés, quand j'ouvre le tableau, alors il indique la fiabilité des cartes du cours, cartes acceptées ÷ cartes vérifiées (C2), et le nombre de cartes vérifiées.
 4. Étant donné le téléphone sans connexion, quand j'ouvre le tableau, alors il s'affiche (ENF-01).
 
+Remarque : à recentrer au lancement du sprint 5 (1er décembre 2026) : l'état, la rétention et les cartes vues des modules sont déjà dans la liste des modules (US-17, US-28, US-29) ; la story ne garde que les critères de réussite C1 et C2 par cours. Critères à réécrire avec la maquette ; pas encore prête.
+
 ---
 
 ## US-20 Être prévenu des changements d'état des modules

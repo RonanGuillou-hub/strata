@@ -177,5 +177,20 @@ En tant qu'apprenant, je veux archiver un module dont je n'ai plus besoin, afin 
 4. Étant donné un module archivé qui bloquait le suivant, quand il est archivé, alors le module suivant est débloqué s'il ne l'était pas.
 5. Étant donné un module archivé, quand je veux le retrouver, alors je peux le réactiver, avec ses cartes et leur mémoire, à sa place dans le cours.
 
-Remarque : idée V2-04 du cahier des charges (archiver un module ou un cours, règles déjà écrites), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026. Remplace RG-14 (« un module ne se supprime pas ») pour l'archivage seulement : la suppression reste impossible ; RG-14 réécrite et EF-34 ajoutée au cahier des charges 0.35 (revue du sprint 4) ; V2-04 ne garde que l'archivage d'un cours. Le schéma a déjà les champs `archive` et `date_archivage` (cahier 0.14). Pas encore prête : maquette d'abord (bouton de la fiche, fenêtre de confirmation, accès aux modules archivés pour les réactiver).
+Remarque : idée V2-04 du cahier des charges (archiver un module ou un cours, règles déjà écrites), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026. Remplace RG-14 (« un module ne se supprime pas ») pour l'archivage seulement : la suppression reste impossible ; RG-14 réécrite et EF-34 ajoutée au cahier des charges 0.35 (revue du sprint 4) ; V2-04 ne garde que l'archivage d'un cours. Le schéma a déjà les champs `archive` et `date_archivage` (cahier 0.14). Pas encore prête : maquette d'abord (bouton de la fiche, fenêtre de confirmation, accès aux modules archivés pour les réactiver). Lancement du sprint 5 (1er décembre 2026), décisions de l'utilisateur : l'archivage reste celui de RG-14 (un module avec ses cartes s'archive), pas réservé aux modules sans carte ; base de la maquette pour la réactivation : « Annuler » dans la notification juste après l'archivage, puis une ligne repliée « N modules archivés » en bas de la liste, qui montre les modules archivés en retrait, dont le volet « ⋮ » propose « Réactiver ». À écrire dans les critères : le nom d'un module archivé reste pris dans le cours (RG-49, le refus invite à le réactiver) ; réactiver un module ne rebloque pas celui que son archivage avait débloqué (comme US-17 CA-12).
 
+---
+
+## US-36 Archiver un cours
+Épic A · Tranche 2 · Taille S
+Exigences : à créer à la revue (V2-04) · Règles : RG-14 · Écrans : 1. Accueil (onglet Cours), 10. Fiche du cours · Dépend de : US-32, US-25
+
+En tant qu'apprenant, je veux archiver un cours terminé ou abandonné, afin qu'il sorte de mes séances et de l'onglet Cours sans perdre ce que j'y ai fait.
+
+**Critères d'acceptation**
+1. Étant donné le volet « ⋮ » d'un cours, quand je choisis « Archiver » (aujourd'hui grisé, « Bientôt »), alors une fenêtre de confirmation dit ce que cela change (le cours sort de l'onglet Cours, des séances et de la carte du jour) et propose « Archiver » ou « Annuler ».
+2. Étant donné un cours archivé, alors il n'est plus dans l'onglet Cours ni dans la carte du jour, ses cartes n'entrent plus dans aucune série, et ses séances passées restent dans le fil des séances.
+3. Étant donné un cours archivé, quand je le réactive, alors il revient avec ses modules dans l'état où il les avait laissés, leurs cartes et leur mémoire ; un module archivé à part reste archivé.
+4. Étant donné un cours archivé, quand je crée un cours du même nom, alors l'application refuse et invite à réactiver l'archivé.
+
+Remarque : idée V2-04 du cahier des charges, remontée au sprint 5 par l'utilisateur au lancement (1er décembre 2026) : un cours s'archive comme un module (RG-14). Hérite d'US-32 (fenêtre de confirmation, « Annuler » dans la notification, ligne repliée des archivés, « Réactiver » dans le volet) et du volet du cours d'US-25, d'où la taille S. Exigence et RG-14 à compléter au cahier des charges à la revue. Pas encore prête : même maquette qu'US-32.

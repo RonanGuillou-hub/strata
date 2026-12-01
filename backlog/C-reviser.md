@@ -150,3 +150,20 @@ En tant qu'apprenant, je veux revenir à l'accueil d'un seul appui depuis les é
 3. Étant donné une fiche avec un changement non enregistré (fiche du cours, fiche d'un module), quand j'appuie sur la maison, alors la fenêtre « Abandonner les modifications ? » s'ouvre d'abord, comme avec la flèche : « Continuer » reste sur la fiche, « Abandonner » revient à l'accueil.
 
 Remarque : demandée par l'utilisateur le 1er décembre 2026, après l'essai d'US-25 : depuis la carte du jour ou l'onglet Cours, on empile jusqu'à cinq écrans. Variante choisie sans maquette : la maison à gauche, après la flèche. Ajoutée au sprint 4 à sa demande ; prête.
+
+---
+
+## US-35 Recevoir un rappel le matin
+Épic C · Tranche 2 · Taille M
+Exigences : à créer à la revue (V2-06) · Écrans : 8. Paramètres · Dépend de : US-11
+
+En tant qu'apprenant, je veux qu'Android me rappelle chaque matin, à l'heure que j'ai choisie, les cartes à revoir aujourd'hui, afin de ne pas oublier ma séance.
+
+**Critères d'acceptation**
+1. Étant donné l'écran Paramètres, quand j'active le rappel du matin et que je choisis une heure, alors le choix est enregistré et retrouvé après un redémarrage ; je peux le désactiver.
+2. Étant donné Android 13 ou plus récent, quand j'active le rappel, alors l'application demande l'autorisation d'afficher des notifications ; refusée, le rappel reste désactivé et un message dit comment l'autoriser plus tard.
+3. Étant donné le rappel activé, quand l'heure arrive, alors une notification d'Android dit combien de cartes attendent aujourd'hui (par exemple « 12 cartes à revoir aujourd'hui »), à quelques minutes près ; un appui ouvre l'accueil sur la carte du jour.
+4. Étant donné qu'il ne reste aucune carte à revoir ce jour-là, alors aucune notification n'est envoyée.
+5. Étant donné le téléphone redémarré, quand l'heure arrive, alors le rappel est toujours programmé.
+
+Remarque : demandée par l'utilisateur au lancement du sprint 5 (1er décembre 2026) ; idée V2-06 du cahier des charges, sortie de la réserve. Le texte d'une notification programmée est fixé à la programmation : il est recalculé à chaque ouverture de l'application et à chaque fin de séance. Nouveau champ des paramètres (heure du rappel, vide s'il est désactivé), donc une version du schéma de plus. Exigence à créer au cahier des charges à la revue. Pas encore prête : maquette d'abord (réglage dans les Paramètres, texte de la notification).
