@@ -317,6 +317,24 @@ void main() {
     expect(r, hasLength(3), reason: 'la carte ratée n’est pas revenue dans la séance');
   });
 
+  testWidgets('US-15 CA-11 : sur la dernière carte, le bouton dit « Terminer » et ramène à l’accueil', (tester) async {
+    // Une série d'un seul QCM : les deux questions ouvertes sont rejetées, donc hors des séances.
+    await base.rawUpdate(
+      "UPDATE carte SET decision = 'rejetee', motif_rejet_id = (SELECT MIN(motif_rejet_id) FROM motif_rejet) "
+      "WHERE type_carte_id != (SELECT type_carte_id FROM type_carte WHERE code = 'qcm')",
+    );
+    await lancer(tester);
+    expect(find.bySemanticsLabel('Carte 1 sur 1'), findsOneWidget);
+    await choisir(tester, bonne);
+    expect(bouton('Suivante'), findsNothing);
+    expect(bouton('Terminer'), findsOneWidget);
+    expect(find.descendant(of: bouton('Terminer'), matching: find.byIcon(Icons.check)), findsOneWidget);
+    await tester.tap(bouton('Terminer'));
+    await attendreBase(tester);
+    expect(find.byType(EcranSeance), findsNothing);
+    expect(find.text('Accueil'), findsOneWidget);
+  });
+
   Finder dansFeuille(Finder f) => find.descendant(of: find.byType(BottomSheet), matching: f);
 
   testWidgets('US-15 CA-3 : « Pause » ouvre la feuille ; « Continuer » la ferme, « Pause » ramène à l’accueil', (

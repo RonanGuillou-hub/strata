@@ -341,7 +341,7 @@ class _EtatSeance extends State<EcranSeance> {
   }
 
   /// Le geste suivant, dans la barre du bas : « Révéler » une question ouverte, « Suivante » après la correction
-  /// d'un QCM, sinon l'invitation à toucher une proposition.
+  /// d'un QCM (« Terminer » sur la dernière carte), sinon l'invitation à toucher une proposition.
   Widget _geste(List<CarteDeSeance>? cartes, bool repondu) {
     if (cartes != null && !_carte.qcm) {
       return FilledButton.icon(
@@ -352,11 +352,13 @@ class _EtatSeance extends State<EcranSeance> {
       );
     }
     if (repondu) {
+      // La dernière carte : « Terminer » termine la séance et ramène à l'accueil (US-15 CA-11, essai du 1/12).
+      final derniere = cartes != null && _index + 1 >= cartes.length;
       return FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
         onPressed: _suivante,
-        icon: const Icon(Icons.arrow_forward),
-        label: const Text('Suivante'),
+        icon: Icon(derniere ? Icons.check : Icons.arrow_forward),
+        label: Text(derniere ? 'Terminer' : 'Suivante'),
       );
     }
     return const Text(
