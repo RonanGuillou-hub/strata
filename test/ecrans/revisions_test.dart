@@ -17,6 +17,7 @@ import 'package:strata/ecrans/menu_pilule.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/ecrans/nouveau_cours.dart';
 import 'package:strata/ecrans/seance.dart';
+import 'package:strata/ecrans/seance_revue.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
 import 'package:strata/theme/couleurs_strata.dart';
 import 'package:strata/theme/theme_strata.dart';
@@ -503,6 +504,50 @@ void main() {
       expect(tester.widget<Opacity>(retrait).opacity, .75, reason: 'en retrait de la carte du jour');
       final marqueur = find.descendant(of: s, matching: find.byKey(const ValueKey('marqueur-moitie')));
       expect((tester.widget<Container>(marqueur).decoration! as BoxDecoration).color, CouleursStrata.marine);
+    });
+
+    testWidgets('US-31 CA-1 : le bouton à l’œil d’une séance du fil, ou la carte elle-même, ouvre la séance revue', (
+      tester,
+    ) async {
+      await seance('2026-11-26', [true, false]);
+      await lancer(tester);
+      final oeil = find.byTooltip('Revoir la séance du jeudi 26 novembre');
+      expect(oeil, findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('revoir-seance'))).height,
+        greaterThanOrEqualTo(48),
+        reason: 'zone d’appui',
+      );
+      await tester.tap(oeil);
+      await attendreBase(tester);
+      expect(find.byType(EcranSeanceRevue), findsOneWidget);
+      expect(find.text('Séance du jeudi 26 novembre'), findsOneWidget);
+      await tester.pageBack();
+      await attendreBase(tester);
+      await tester.tap(find.descendant(of: seancePassee(0), matching: find.text('Machine learning')));
+      await attendreBase(tester);
+      expect(find.byType(EcranSeanceRevue), findsOneWidget, reason: 'un appui sur la carte fait de même');
+    });
+
+    testWidgets('US-31 CA-1 : « Revoir » sur la carte du jour terminée ouvre la séance d’aujourd’hui', (tester) async {
+      final id = await base.insert('seance', {
+        'cours_id': cours,
+        'date_jour': '2026-11-29',
+        'nb_cartes_prevues': 1,
+        'nb_cartes_revisees': 1,
+        'comptee': 1,
+        'serie': '[$carte]',
+        'date_fin': maintenant.toUtc().toIso8601String(),
+      });
+      await base.insert('revision', {'carte_id': carte, 'seance_id': id, 'resultat': 'bien', 'duree_secondes': 30});
+      await lancer(tester);
+      final revoir = find.descendant(of: carteDuJour(), matching: bouton('Revoir'));
+      expect(revoir, findsOneWidget);
+      expect(find.descendant(of: revoir, matching: find.byIcon(Icons.visibility_outlined)), findsOneWidget);
+      await tester.tap(revoir);
+      await attendreBase(tester);
+      expect(find.text('Séance du dimanche 29 novembre'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ligne-revue-1')), findsOneWidget);
     });
 
     testWidgets('US-26 CA-2 : l’onglet s’ouvre sur la carte du jour ; on remonte pour charger les plus anciennes', (

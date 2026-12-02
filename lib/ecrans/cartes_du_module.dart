@@ -146,8 +146,10 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
                         children: [
                           for (final f in filtres) ...[
                             if (f != filtres.first) const SizedBox(width: 6),
-                            _Filtre(
-                              filtre: f,
+                            BoutonFiltre(
+                              cle: 'filtre-${f.name}',
+                              icone: f.icone,
+                              nom: f.nom,
                               nombre: cartes.where(f.garde).length,
                               actif: f == _filtre,
                               choisir: () => setState(() => _filtre = f),
@@ -201,10 +203,21 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
   }
 }
 
-/// Un filtre : son icône et son nombre, 48 dp de haut ; marine plein quand il est choisi.
-class _Filtre extends StatelessWidget {
-  const _Filtre({required this.filtre, required this.nombre, required this.actif, required this.choisir});
-  final FiltreCartes filtre;
+/// Un filtre d'une liste de cartes (écran 9, séance revue d'US-31) : son icône et son nombre, 48 dp de haut,
+/// marine plein quand il est choisi ; le lecteur d'écran dit son nom.
+class BoutonFiltre extends StatelessWidget {
+  const BoutonFiltre({
+    super.key,
+    required this.cle,
+    required this.icone,
+    required this.nom,
+    required this.nombre,
+    required this.actif,
+    required this.choisir,
+  });
+  final String cle;
+  final IconData icone;
+  final String nom;
   final int nombre;
   final bool actif;
   final VoidCallback choisir;
@@ -215,7 +228,8 @@ class _Filtre extends StatelessWidget {
     return Semantics(
       button: true,
       selected: actif,
-      label: '${filtre.nom}, $nombre',
+      label: '$nom, $nombre',
+      onTap: choisir,
       excludeSemantics: true,
       child: Material(
         color: actif ? CouleursStrata.marine : CouleursStrata.blanc,
@@ -224,7 +238,7 @@ class _Filtre extends StatelessWidget {
           side: BorderSide(color: actif ? CouleursStrata.marine : CouleursStrata.filet),
         ),
         child: InkWell(
-          key: ValueKey('filtre-${filtre.name}'),
+          key: ValueKey(cle),
           borderRadius: BorderRadius.circular(8),
           onTap: choisir,
           child: ConstrainedBox(
@@ -235,7 +249,7 @@ class _Filtre extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(filtre.icone, size: 20, color: encre),
+                  Icon(icone, size: 20, color: encre),
                   const SizedBox(width: 6),
                   Text(
                     '$nombre',
@@ -251,8 +265,8 @@ class _Filtre extends StatelessWidget {
   }
 }
 
-/// Une carte de la liste (CA-1) : ses étiquettes de type et de palier, sa décision à droite, sa question sur deux
-/// lignes. Le lecteur d'écran la dit en une phrase (CA-6).
+/// Une carte de l'écran 9 (US-09 CA-1) : ses étiquettes de type et de palier, sa décision à droite, sa question sur
+/// deux lignes. Un appui l'ouvre.
 class LigneCarte extends StatelessWidget {
   const LigneCarte({super.key, required this.carte, required this.ouvrir});
   final CarteAVerifier carte;
@@ -260,16 +274,55 @@ class LigneCarte extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (iconePalier, palier, _) = paliersCarte[carte.palierAffiche]!;
+    final (_, palier, _) = paliersCarte[carte.palierAffiche]!;
     final type = carte.qcm ? 'QCM' : 'Question ouverte';
     final decision = switch (carte.decision) {
       Decision.aVerifier => 'à vérifier',
       Decision.acceptee => 'acceptée',
       Decision.rejetee => 'rejetée${carte.motif == null ? '' : ', ${carte.motif!.toLowerCase()}'}',
     };
+    return CadreLigneCarte(
+      qcm: carte.qcm,
+      palier: carte.palierAffiche,
+      question: carte.question,
+      droite: _EtiquetteDecision(carte: carte),
+      lecture: '$type, ${palier.toLowerCase()}, $decision : ${carte.question}',
+      ouvrir: ouvrir,
+    );
+  }
+}
+
+/// Le cadre commun des lignes de carte (écran 9, séance revue d'US-31) : un [rang] s'il y en a un, les étiquettes de
+/// type et de palier, une étiquette à [droite], la question sur deux lignes, puis une ligne [dessous] s'il y en a
+/// une. Le lecteur d'écran dit [lecture] ; un appui ouvre la carte.
+class CadreLigneCarte extends StatelessWidget {
+  const CadreLigneCarte({
+    super.key,
+    required this.qcm,
+    required this.palier,
+    required this.question,
+    required this.droite,
+    required this.lecture,
+    required this.ouvrir,
+    this.rang,
+    this.dessous,
+  });
+  final bool qcm;
+  final String palier;
+  final String question;
+  final Widget droite;
+  final String lecture;
+  final VoidCallback ouvrir;
+  final int? rang;
+  final Widget? dessous;
+
+  @override
+  Widget build(BuildContext context) {
+    final (iconePalier, libellePalier, _) = paliersCarte[palier]!;
     return Semantics(
       button: true,
-      label: '$type, ${palier.toLowerCase()}, $decision : ${carte.question}',
+      label: lecture,
+      onTap: ouvrir,
       excludeSemantics: true,
       child: Material(
         color: CouleursStrata.blanc,
@@ -288,33 +341,46 @@ class LigneCarte extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Type et palier passent à la ligne s'il le faut ; la décision reste à droite.
+                    if (rang case final r?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5, right: 8),
+                        child: Text(
+                          '$r',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: CouleursStrata.texteSecondaire,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
                     Expanded(
                       child: Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         children: [
                           EtiquetteCarte(
-                            icone: carte.qcm ? Icons.checklist : Icons.short_text,
-                            libelle: carte.qcm ? 'QCM' : 'Ouverte',
+                            icone: qcm ? Icons.checklist : Icons.short_text,
+                            libelle: qcm ? 'QCM' : 'Ouverte',
                             fond: CouleursStrata.etatGris,
                           ),
-                          EtiquetteCarte(icone: iconePalier, libelle: palier, fond: CouleursStrata.etatBleu),
+                          EtiquetteCarte(icone: iconePalier, libelle: libellePalier, fond: CouleursStrata.etatBleu),
                         ],
                       ),
                     ),
                     const SizedBox(width: 6),
-                    _EtiquetteDecision(carte: carte),
+                    droite,
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  carte.question,
+                  question,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontSize: 16, height: 21 / 16, color: CouleursStrata.marine),
                 ),
+                if (dessous case final d?) ...[const SizedBox(height: 6), d],
               ],
             ),
           ),
@@ -324,8 +390,6 @@ class LigneCarte extends StatelessWidget {
   }
 }
 
-/// La décision d'une carte : acceptée sur vert pâle, rejetée sur rouge clair avec son motif (demande de
-/// l'utilisateur du 1/12), à vérifier en ambre plein (à faire, règle de couleur).
 class _EtiquetteDecision extends StatelessWidget {
   const _EtiquetteDecision({required this.carte});
   final CarteAVerifier carte;

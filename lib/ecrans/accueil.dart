@@ -24,6 +24,7 @@ import 'modules_du_cours.dart';
 import 'nouveau_cours.dart';
 import 'parametres.dart';
 import 'seance.dart';
+import 'seance_revue.dart';
 import 'titre_barre.dart';
 
 /// Un cours tel que l'accueil le montre : ses modules, sa série du jour et sa prochaine révision.
@@ -267,6 +268,13 @@ class _EtatAccueil extends State<EcranAccueil> {
     await _charger();
   }
 
+  /// La séance revue d'un jour sur un cours (US-31 CA-1), en lecture seule : rien à recharger au retour.
+  Future<void> _revoir(DateTime jour, int coursId, String nomCours) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EcranSeanceRevue(depot: widget.depotSeances, jour: jour, coursId: coursId, nomCours: nomCours),
+    ),
+  );
+
   Future<void> _parametres() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => EcranParametres(depotCle: widget.depotCle, depotParametres: widget.depotParametres),
@@ -284,6 +292,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     modifierCours: _modifierCours,
     ouvrirModule: _ouvrirModule,
     reviser: _reviser,
+    revoir: _revoir,
     parametres: _parametres,
     fil: _fil,
     chargerSuite: _chargerSuite,
@@ -318,6 +327,7 @@ class VueAccueil extends StatelessWidget {
     this.seancesSur7Jours = 0,
     this.bandeauReduit = false,
     this.basculerBandeau,
+    this.revoir,
   });
 
   final List<CoursDuJour>? cours;
@@ -346,6 +356,9 @@ class VueAccueil extends StatelessWidget {
   final void Function(Cours, Module?)? ouvrirModule;
   final void Function(Cours)? reviser;
   final VoidCallback? parametres;
+
+  /// Revoir la séance d'un jour sur un cours (US-31 CA-1) : depuis le fil ou la carte du jour terminée.
+  final void Function(DateTime jour, int coursId, String nomCours)? revoir;
 
   @override
   Widget build(BuildContext context) {
@@ -406,6 +419,7 @@ class VueAccueil extends StatelessWidget {
                         fil: fil,
                         chargerSuite: chargerSuite,
                         dureeParCarte: dureeParCarte,
+                        revoir: revoir,
                       ),
                       Onglet.cours => _ListeCours(
                         cours: liste,
@@ -485,6 +499,7 @@ class _Revisions extends StatefulWidget {
     required this.fil,
     this.chargerSuite,
     this.dureeParCarte,
+    this.revoir,
   });
   final EtatDuJour etat;
   final DonneesBandeau bandeau;
@@ -496,6 +511,7 @@ class _Revisions extends StatefulWidget {
   final List<SeanceDuFil> fil;
   final VoidCallback? chargerSuite;
   final Duration? dureeParCarte;
+  final void Function(DateTime jour, int coursId, String nomCours)? revoir;
 
   @override
   State<_Revisions> createState() => _EtatRevisions();
@@ -533,6 +549,7 @@ class _EtatRevisions extends State<_Revisions> {
                     reviser: w.reviser,
                     ouvrir: w.ouvrir,
                     dureeParCarte: w.dureeParCarte,
+                    revoir: w.revoir == null ? null : (c) => w.revoir!(w.aujourdhui, c.id, c.nom),
                   );
                 }
                 // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la
@@ -541,7 +558,12 @@ class _EtatRevisions extends State<_Revisions> {
                 if (k.isOdd) return LienDuFil(coche: k != 1 || w.etat is JourTermine);
                 final i = (k - 2) ~/ 2;
                 if (i >= w.fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => w.chargerSuite?.call());
-                return CarteSeancePassee(key: ValueKey('seance-$i'), seance: w.fil[i]);
+                final s = w.fil[i];
+                return CarteSeancePassee(
+                  key: ValueKey('seance-$i'),
+                  seance: s,
+                  revoir: w.revoir == null ? null : () => w.revoir!(s.jour, s.coursId, s.cours),
+                );
               },
             ),
           ),

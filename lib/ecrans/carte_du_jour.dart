@@ -78,6 +78,7 @@ class CarteDuJour extends StatelessWidget {
     required this.reviser,
     required this.ouvrir,
     this.dureeParCarte,
+    this.revoir,
   });
 
   final EtatDuJour etat;
@@ -90,6 +91,9 @@ class CarteDuJour extends StatelessWidget {
 
   /// Ouvre le module à faire avancer, ou le cours s'il n'a pas de module.
   final void Function(Cours, Module?) ouvrir;
+
+  /// « Revoir » la séance terminée d'aujourd'hui sur ce cours (US-31 CA-1) ; null : pas de bouton.
+  final void Function(Cours)? revoir;
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +205,8 @@ class CarteDuJour extends StatelessWidget {
     ];
   }
 
-  /// Séance terminée (US-15 CA-9, cas A6) : score, barre de la séance, durée et prochaine séance, sans bouton.
+  /// Séance terminée (US-15 CA-9, cas A6) : score, barre de la séance, durée et prochaine séance ; « Revoir », à
+  /// contour blanc, en bas à droite, ouvre la séance revue (US-31 CA-1).
   List<Widget> _terminee(BuildContext context, Cours cours, SeanceOuverte seance, ProchaineRevision? prochaine) {
     final justes = seance.justes;
     final fausses = seance.resultats.length - justes;
@@ -284,7 +289,33 @@ class CarteDuJour extends StatelessWidget {
             for (final c in seance.changements) ...[const SizedBox(height: 8), LigneChangement(changement: c)],
           ],
         ),
-      Text('$duree$suite', style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
+      Row(
+        children: [
+          Expanded(
+            child: Text('$duree$suite', style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF))),
+          ),
+          if (revoir case final r?) ...[
+            const SizedBox(width: 12),
+            Semantics(
+              label: 'Revoir la séance du ${dateLongue(aujourdhui)}',
+              button: true,
+              excludeSemantics: true,
+              onTap: () => r(cours),
+              child: OutlinedButton.icon(
+                key: ValueKey('revoir-${cours.id}'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: CouleursStrata.blanc,
+                  side: const BorderSide(color: CouleursStrata.blanc, width: 1.5),
+                  minimumSize: const Size(0, 44),
+                ),
+                onPressed: () => r(cours),
+                icon: const Icon(Icons.visibility_outlined),
+                label: const Text('Revoir'),
+              ),
+            ),
+          ],
+        ],
+      ),
     ];
   }
 

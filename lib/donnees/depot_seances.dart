@@ -126,6 +126,26 @@ class SeanceDuFil {
   int get revisees => resultats.length;
 }
 
+/// Une carte d'une séance passée, telle qu'elle a été notée (US-31) : son rang dans la séance, la carte entière, la
+/// note et, pour un QCM, la réponse choisie.
+class CarteRevue {
+  const CarteRevue({required this.rang, required this.carte, required this.note, this.choix});
+
+  /// 1 pour la première carte notée de la séance.
+  final int rang;
+  final CarteDeSeance carte;
+  final Note note;
+
+  /// La proposition choisie (QCM) ; null pour une question ouverte.
+  final String? choix;
+
+  /// « À revoir » (★, ou un QCM faux) compte faux ; les autres notes, juste (US-13 CA-7).
+  bool get juste => note != Note.aRevoir;
+
+  /// Le niveau donné à une question ouverte, de 1 (★, « Non acquis ») à 4 (★★★★) (RG-28).
+  int get etoiles => note.index + 1;
+}
+
 class Verdict {
   const Verdict({required this.juste, required this.echeance, this.changements = const []});
   final bool juste;
@@ -259,6 +279,27 @@ class DepotSeances {
             ))
               r['resultat'] != Note.aRevoir.code,
           ],
+        ),
+    ];
+  }
+
+  /// Les cartes de la séance du [jour] sur le cours, dans l'ordre où elles ont été notées, avec leur note et la
+  /// réponse choisie (US-31 CA-2, CA-3). Comme dans le fil, deux séances du même jour sur le même cours n'en font
+  /// qu'une. Lecture seule : rien n'est écrit (CA-7).
+  Future<List<CarteRevue>> cartesRevues({required DateTime jour, required int coursId}) async {
+    final revisions = await _base.rawQuery(
+      'SELECT r.carte_id, r.resultat, r.reponse_choisie FROM revision r JOIN seance s USING (seance_id) '
+      'WHERE s.date_jour = ? AND s.cours_id = ? ORDER BY r.revision_id',
+      [_jourLocal(jour), coursId],
+    );
+    final lues = await cartes([for (final r in revisions) r['carte_id']! as int]);
+    return [
+      for (final (i, r) in revisions.indexed)
+        CarteRevue(
+          rang: i + 1,
+          carte: lues[i],
+          note: Note.deCode(r['resultat']! as String),
+          choix: r['reponse_choisie'] as String?,
         ),
     ];
   }
