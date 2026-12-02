@@ -327,10 +327,11 @@ class VueSection extends StatelessWidget {
                           color: CouleursStrata.grisClair,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(
-                          section.typeRessource == 'notebook' ? Icons.data_object : Icons.picture_as_pdf_outlined,
-                          color: CouleursStrata.marine,
-                        ),
+                        child: Icon(switch (section.typeRessource) {
+                          'notebook' => Icons.data_object,
+                          'markdown' => Icons.article_outlined,
+                          _ => Icons.picture_as_pdf_outlined,
+                        }, color: CouleursStrata.marine),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

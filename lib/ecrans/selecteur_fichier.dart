@@ -21,7 +21,7 @@ typedef ChoisirFichier = Future<FichierChoisi?> Function();
 /// Lit et découpe le fichier choisi ; lève une [RessourceRefusee].
 typedef LireFichier = Future<RessourceLue> Function(String codeType, String nom, Uint8List octets);
 
-/// Sélecteur d'Android, sans filtre : Android ne connaît pas l'extension .ipynb (spike T-06), et le type se
+/// Sélecteur d'Android, sans filtre : Android ne connaît pas l'extension .ipynb (spike T-06), ni toujours .md ; le type se
 /// reconnaît à l'extension après le choix (US-03 CA-2). OneDrive y figure s'il est installé.
 Future<FichierChoisi?> choisirAvecAndroid() async {
   final fichier = await FilePicker.pickFile();

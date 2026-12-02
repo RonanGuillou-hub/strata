@@ -650,6 +650,7 @@ String _sections(int n) => n == 1 ? '1 section' : '$n sections';
 IconData _iconeType(String code) => switch (code) {
   'pdf' => Icons.picture_as_pdf_outlined,
   'notebook' => Icons.data_object,
+  'markdown' => Icons.article_outlined,
   _ => Icons.description_outlined,
 };
 

@@ -433,4 +433,18 @@ void main() {
     expect(find.text('03-Preprocessing.ipynb'), findsOneWidget);
     expect(await DepotRessources(base).lister(module.id), hasLength(1));
   });
+  testWidgets('US-37 CA-1 : un fichier Markdown s’ajoute comme un notebook, avec son icône et « Markdown »', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    prochainFichier = FichierChoisi(
+      'Notes de cours.md',
+      Uint8List.fromList(utf8.encode('# Régression\nUne droite.\n## Moindres carrés\nLa somme des carrés.')),
+    );
+    await ajouter(tester);
+    expect(find.text('Notes de cours.md'), findsOneWidget);
+    expect(find.text('Markdown · 2 sections'), findsOneWidget);
+    expect(find.byIcon(Icons.article_outlined), findsOneWidget);
+    expect(find.text('Ressource ajoutée : 2 sections'), findsOneWidget);
+  });
 }
