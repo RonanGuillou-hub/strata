@@ -196,3 +196,19 @@ En tant qu'apprenant, je veux archiver un cours terminé ou abandonné, afin qu'
 4. Étant donné un cours archivé, quand je crée ou renomme un cours du même nom, alors l'application refuse : « Un cours archivé porte déjà ce nom : réactivez-le. ».
 
 Remarque : idée V2-04 du cahier des charges, remontée au sprint 5 par l'utilisateur au lancement (1er décembre 2026) : un cours s'archive comme un module (RG-14). Hérite d'US-32 (fenêtre de confirmation, « Annuler » dans la notification, filtres des archivés, « Réactiver » dans le volet) et du volet du cours d'US-25, d'où la taille S. Exigence et RG-14 à compléter au cahier des charges à la revue. Critères réécrits le 2 décembre 2026, sans maquette (décision de l'utilisateur), sur le modèle d'US-32. Prête.
+
+---
+
+## US-37 Ajouter une ressource Markdown
+Épic A · Tranche 2 · Taille S
+Exigences : EF-03 · Règles : RG-04, RG-07 · Écran : 3. Module · Dépend de : US-03
+
+En tant qu'auteur, je veux ajouter à un module un fichier Markdown (.md), en plus d'un PDF ou d'un notebook, afin de générer des cartes à partir de mes notes ou d'un cours écrit en Markdown.
+
+**Critères d'acceptation**
+1. Étant donné un module « en préparation », quand je choisis un fichier « .md » (ou « .markdown »), sans tenir compte des majuscules, alors il est reconnu comme une ressource « Markdown » et ajouté comme un notebook : il apparaît dans la liste, avec son icône et « Markdown · N sections ».
+2. Étant donné un fichier Markdown, quand il est lu, alors ses sections suivent ses lignes de titre (« # » à « ###### ») ; le texte avant le premier titre forme une section qui porte le nom du fichier ; un « # » dans un bloc de code (entre deux lignes « ``` ») n'est pas un titre.
+3. Étant donné un fichier Markdown sans titre, quand je l'ajoute, alors il forme une seule section, qui porte le nom du fichier (RG-07) ; vide, il est refusé, avec l'explication.
+4. Étant donné un fichier d'une autre extension, quand je le choisis, alors le refus cite les trois formats acceptés : « PDF, notebook (.ipynb) ou Markdown (.md) ».
+
+Remarque : demandée par l'utilisateur le 2 décembre 2026, à la maquette d'US-34, pour la version 1 ; ajoutée au sprint 5. Hérite du découpage des cellules Markdown du notebook (US-03 CA-4), d'où la taille S. Un nouveau type de ressource (table `type_ressource`), donc une version du schéma de plus. Sans maquette : seuls l'icône et le libellé du type sont nouveaux. Exigence EF-03 et RG-04 à compléter au cahier des charges à la revue. Prête.
