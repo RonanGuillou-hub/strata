@@ -117,11 +117,10 @@ void main() {
   });
 
   test('US-02 CA-5 : aucune action ne supprime un module (RG-14)', () async {
-    // Le dépôt n'offre ni suppression ni archivage (V2-04).
+    // Le dépôt n'offre pas de suppression ; un module s'archive (US-32, RG-14 du cahier 0.35).
     await creer(['Bases']);
     final id = (await depot.lister(python)).single.id;
     expect(() => (depot as dynamic).supprimer(id), throwsNoSuchMethodError);
-    expect(() => (depot as dynamic).archiver(id), throwsNoSuchMethodError);
     expect(await noms(), ['Bases']);
   });
 

@@ -431,9 +431,11 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
       setState(() => _enregistrement = false);
       FocusScope.of(context).unfocus();
       signaler(context, 'Nom enregistré');
-    } on NomDejaPris {
+    } on NomDejaPris catch (refus) {
       setState(() {
-        _erreurNom = 'Un module porte déjà ce nom dans ce cours.';
+        _erreurNom = refus.archive
+            ? 'Un module archivé porte déjà ce nom : réactivez-le.'
+            : 'Un module porte déjà ce nom dans ce cours.';
         _enregistrement = false;
       });
     }

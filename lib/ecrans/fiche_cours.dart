@@ -6,16 +6,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
+import 'archivage.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
 import 'notification.dart';
 import 'volet.dart';
 
-/// Ce que l'on choisit dans le volet du cours.
-enum ActionCours { modifier }
-
-/// Le volet du cours (CA-1) : le nom du cours en titre, « Modifier », et « Archiver » grisé jusqu'à sa story.
-Future<ActionCours?> ouvrirVoletCours(BuildContext context, Cours cours) => showModalBottomSheet<ActionCours>(
+/// Le volet du cours (US-25 CA-1) : le nom du cours en titre, « Modifier » et « Archiver » (US-36 CA-1, grisé
+/// « Bientôt » sans [archiver]) ; pour un cours [archive], « Réactiver » seul (US-36 CA-3).
+Future<ActionVolet?> ouvrirVoletCours(
+  BuildContext context,
+  Cours cours, {
+  bool archiver = true,
+  bool archive = false,
+}) => showModalBottomSheet<ActionVolet>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
@@ -28,25 +32,32 @@ Future<ActionCours?> ouvrirVoletCours(BuildContext context, Cours cours) => show
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TeteVolet(cours.nom),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: ChoixVolet(
-              icone: Icons.edit_outlined,
-              libelle: 'Modifier',
-              explication: 'Le nom, la description et l’origine du cours.',
-              choisir: () => Navigator.of(contexte).pop(ActionCours.modifier),
+          if (archive)
+            choixReactiver(contexte, 'Le remettre dans l’onglet Cours, avec ses modules et ses cartes.')
+          else ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: ChoixVolet(
+                icone: Icons.edit_outlined,
+                libelle: 'Modifier',
+                explication: 'Le nom, la description et l’origine du cours.',
+                choisir: () => Navigator.of(contexte).pop(ActionVolet.modifier),
+              ),
             ),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            child: ChoixVolet(
-              icone: Icons.inventory_2_outlined,
-              libelle: 'Archiver',
-              explication: 'Le ranger, sans perdre ses cartes ni ses séances.',
-              choisir: null,
-              fin: MentionBientot(),
-            ),
-          ),
+            if (archiver)
+              choixArchiver(contexte, 'Le ranger, sans perdre ses cartes ni ses séances.')
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.inventory_2_outlined,
+                  libelle: 'Archiver',
+                  explication: 'Le ranger, sans perdre ses cartes ni ses séances.',
+                  choisir: null,
+                  fin: MentionBientot(),
+                ),
+              ),
+          ],
         ],
       ),
     ),
@@ -152,9 +163,11 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         _erreurNom = 'Le nom du cours est obligatoire.';
         _enregistrement = false;
       });
-    } on NomDejaPris {
+    } on NomDejaPris catch (refus) {
       setState(() {
-        _erreurNom = 'Un cours porte déjà ce nom. Choisissez-en un autre.';
+        _erreurNom = refus.archive
+            ? 'Un cours archivé porte déjà ce nom : réactivez-le.'
+            : 'Un cours porte déjà ce nom. Choisissez-en un autre.';
         _enregistrement = false;
       });
     }

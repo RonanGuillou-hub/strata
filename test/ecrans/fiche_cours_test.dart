@@ -45,22 +45,17 @@ void main() {
     await attendreBase(tester);
   }
 
-  testWidgets('US-25 CA-1 : « ⋮ » ouvre le volet du cours, « Archiver » y est grisé avec « Bientôt »', (tester) async {
+  testWidgets('US-25 CA-1 : « ⋮ » ouvre le volet du cours ; « Archiver » y est actif depuis US-36', (tester) async {
     final semantique = tester.ensureSemantics();
     await ouvrirVolet(tester);
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Python')), findsOneWidget);
     expect(find.text('Le nom, la description et l’origine du cours.'), findsOneWidget);
-    expect(find.text('Bientôt'), findsOneWidget);
+    expect(find.text('Bientôt'), findsNothing, reason: 'US-36 CA-1');
     expect(
       tester.getSemantics(find.ancestor(of: find.text('Archiver'), matching: find.byType(Semantics)).first),
-      isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
-      reason: '« Archiver » annoncé désactivé',
+      isSemantics(isButton: true, hasEnabledState: true, isEnabled: true),
     );
-
-    await tester.tap(find.text('Archiver'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget, reason: '« Archiver » ne fait rien encore');
 
     await tester.tap(find.byTooltip('Fermer'));
     await tester.pumpAndSettle();

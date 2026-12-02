@@ -35,9 +35,11 @@ class _EtatNouveauCours extends State<EcranNouveauCours> {
     try {
       await widget.depotCours.creer(nom: _nom.text, description: _description.text, origine: _origine.text);
       if (mounted) Navigator.of(context).pop(true);
-    } on NomDejaPris {
+    } on NomDejaPris catch (refus) {
       setState(() {
-        _erreurNom = 'Un cours porte déjà ce nom. Choisissez-en un autre.';
+        _erreurNom = refus.archive
+            ? 'Un cours archivé porte déjà ce nom : réactivez-le.'
+            : 'Un cours porte déjà ce nom. Choisissez-en un autre.';
         _enCours = false;
       });
     }

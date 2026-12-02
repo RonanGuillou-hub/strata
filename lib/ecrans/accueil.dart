@@ -13,6 +13,7 @@ import '../regles/generateur.dart';
 import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import 'archivage.dart';
 import 'bandeau.dart';
 import 'carte_du_jour.dart';
 import 'fil_seances.dart';
@@ -21,6 +22,7 @@ import 'fiche_module.dart';
 import 'lancement.dart';
 import 'menu_pilule.dart';
 import 'modules_du_cours.dart';
+import 'notification.dart';
 import 'nouveau_cours.dart';
 import 'parametres.dart';
 import 'seance.dart';
@@ -55,6 +57,8 @@ class CoursDuJour {
 /// prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5). Une seule séance par jour et par cours :
 /// une fois terminée, rien d'autre n'est proposé ce jour-là.
 EtatDuJour etatDuJour(List<CoursDuJour> liste) {
+  // Tous les cours archivés (US-36) : rien à réviser.
+  if (liste.isEmpty) return const JourAJour(null);
   bool terminee(SeanceOuverte s) => s.terminee || s.restantes.estVide;
   final blocs = <BlocDuJour>[];
   for (final c in liste) {
@@ -120,6 +124,9 @@ class EcranAccueil extends StatefulWidget {
 
 class _EtatAccueil extends State<EcranAccueil> {
   List<CoursDuJour>? _cours;
+
+  /// Les cours archivés, que montrent les filtres « Tous » et « Archivés » de l'onglet Cours (US-36 CA-3).
+  var _archives = const <CoursDuJour>[];
   var _onglet = Onglet.revisions;
 
   /// Le fil des séances passées, chargé par pages (US-26 CA-2), et la durée moyenne d'une carte (CA-7).
@@ -161,6 +168,10 @@ class _EtatAccueil extends State<EcranAccueil> {
           seance: await seances.seanceDuJour(c.id),
         ),
     ];
+    final archives = [
+      for (final c in await widget.depotCours.listerArchives())
+        CoursDuJour(cours: c, modules: await widget.depotModules.lister(c.id)),
+    ];
     final fil = await seances.fil(limite: _page);
     final duree = await seances.dureeParCarte();
     final seances7 = await seances.seancesSur7Jours();
@@ -168,6 +179,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     if (mounted) {
       setState(() {
         _cours = liste;
+        _archives = archives;
         _seances7 = seances7;
         _bandeauReduit = reduit;
         _fil = fil;
@@ -268,6 +280,38 @@ class _EtatAccueil extends State<EcranAccueil> {
     await _charger();
   }
 
+  /// « Archiver » du volet d'un cours, après confirmation (US-36 CA-1, CA-2) ; la notification propose « Annuler ».
+  Future<void> _archiverCours(Cours cours) async {
+    final oui = await demanderArchivage(
+      context,
+      nom: cours.nom,
+      explication:
+          'Le cours sort de l’onglet Cours, des séances et de la carte du jour. Ses modules, ses cartes et ses '
+          'séances passées sont gardés : vous pourrez le réactiver.',
+    );
+    if (!oui) return;
+    await widget.depotCours.archiver(cours.id);
+    await _charger();
+    if (!mounted) return;
+    signaler(
+      context,
+      'Cours archivé',
+      icone: Icons.inventory_2_outlined,
+      action: ActionNotification(
+        libelle: 'Annuler',
+        icone: Icons.undo,
+        faire: () => _reactiverCours(cours, annoncer: false),
+      ),
+    );
+  }
+
+  /// « Réactiver » du volet d'un cours archivé (US-36 CA-3).
+  Future<void> _reactiverCours(Cours cours, {bool annoncer = true}) async {
+    await widget.depotCours.reactiver(cours.id);
+    await _charger();
+    if (annoncer && mounted) signaler(context, 'Cours réactivé', icone: Icons.unarchive_outlined);
+  }
+
   /// La séance revue d'un jour sur un cours (US-31 CA-1), en lecture seule : rien à recharger au retour.
   Future<void> _revoir(DateTime jour, int coursId, String nomCours) => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -293,6 +337,9 @@ class _EtatAccueil extends State<EcranAccueil> {
     ouvrirModule: _ouvrirModule,
     reviser: _reviser,
     revoir: _revoir,
+    coursArchives: _archives,
+    archiverCours: _archiverCours,
+    reactiverCours: _reactiverCours,
     parametres: _parametres,
     fil: _fil,
     chargerSuite: _chargerSuite,
@@ -328,9 +375,18 @@ class VueAccueil extends StatelessWidget {
     this.bandeauReduit = false,
     this.basculerBandeau,
     this.revoir,
+    this.coursArchives = const [],
+    this.archiverCours,
+    this.reactiverCours,
   });
 
   final List<CoursDuJour>? cours;
+
+  /// Les cours archivés, que montrent les filtres de l'onglet Cours (US-36 CA-3) ; « Archiver » et « Réactiver » du
+  /// volet d'un cours (CA-1, CA-3).
+  final List<CoursDuJour> coursArchives;
+  final void Function(Cours)? archiverCours;
+  final void Function(Cours)? reactiverCours;
 
   /// Le bandeau (US-18) : les séances des 7 derniers jours, le choix de le réduire, et l'appui qui le bascule.
   final int seancesSur7Jours;
@@ -365,7 +421,8 @@ class VueAccueil extends StatelessWidget {
     final liste = cours;
     // Pendant le chargement et sans cours, le logo reste à la place de l'écran de lancement (T-10 CA-6) :
     // il est posé sur tout l'écran, derrière la barre du haut, comme sur l'écran de lancement.
-    final vide = liste == null || liste.isEmpty;
+    // Tous les cours archivés : l'onglet Cours reste, pour les réactiver (US-36 CA-3).
+    final vide = liste == null || (liste.isEmpty && coursArchives.isEmpty);
     final basMenu = 16 + MediaQuery.viewPaddingOf(context).bottom;
     return PopScope(
       // Retour d'Android (CA-8) : quitte l'application depuis Révisions, revient à Révisions depuis un autre onglet.
@@ -423,6 +480,9 @@ class VueAccueil extends StatelessWidget {
                       ),
                       Onglet.cours => _ListeCours(
                         cours: liste,
+                        archives: coursArchives,
+                        archiver: archiverCours,
+                        reactiver: reactiverCours,
                         ouvrir: ouvrirCours,
                         modifier: modifierCours,
                         bandeauReduit: bandeauReduit,
@@ -584,12 +644,20 @@ class _ListeCours extends StatefulWidget {
     required this.basculerBandeau,
     this.ouvrir,
     this.modifier,
+    this.archives = const [],
+    this.archiver,
+    this.reactiver,
   });
 
   final List<CoursDuJour> cours;
   final bool bandeauReduit;
   final VoidCallback basculerBandeau;
   final void Function(Cours)? ouvrir;
+
+  /// Les cours archivés, et leur volet : « Archiver » d'un cours, « Réactiver » d'un cours archivé (US-36).
+  final List<CoursDuJour> archives;
+  final void Function(Cours)? archiver;
+  final void Function(Cours)? reactiver;
 
   /// « Modifier » du volet du cours, ouvert par le « ⋮ » de chaque ligne (US-25 CA-1).
   final void Function(Cours)? modifier;
@@ -601,8 +669,22 @@ class _ListeCours extends StatefulWidget {
 class _EtatListeCours extends State<_ListeCours> {
   var _remonte = false;
 
+  /// Le filtre en tête de l'onglet : tous, actifs, archivés ; « Actifs » à l'ouverture (US-36 CA-3).
+  var _filtre = FiltreArchive.actifs;
+
   Future<void> _plusActions(Cours cours) async {
-    if (await ouvrirVoletCours(context, cours) == ActionCours.modifier) widget.modifier?.call(cours);
+    switch (await ouvrirVoletCours(context, cours, archiver: widget.archiver != null)) {
+      case ActionVolet.modifier:
+        widget.modifier?.call(cours);
+      case ActionVolet.archiver:
+        widget.archiver?.call(cours);
+      case ActionVolet.reactiver || null:
+        break;
+    }
+  }
+
+  Future<void> _plusActionsArchive(Cours cours) async {
+    if (await ouvrirVoletCours(context, cours, archive: true) == ActionVolet.reactiver) widget.reactiver?.call(cours);
   }
 
   bool _defiler(ScrollNotification n) {
@@ -623,6 +705,12 @@ class _EtatListeCours extends State<_ListeCours> {
           reduit: w.bandeauReduit || _remonte,
           basculer: w.basculerBandeau,
         ),
+        FiltresArchive(
+          filtre: _filtre,
+          actifs: w.cours.length,
+          archives: w.archives.length,
+          choisir: (f) => setState(() => _filtre = f),
+        ),
         Expanded(
           child: Stack(
             children: [
@@ -634,18 +722,39 @@ class _EtatListeCours extends State<_ListeCours> {
                   // Marge du bas : la dernière ligne se dégage du menu et du « + » flottant.
                   padding: EdgeInsets.fromLTRB(12, 12, 12, 184 + MediaQuery.viewPaddingOf(context).bottom),
                   children: [
-                    for (final c in w.cours)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: LigneCours(
-                          key: ValueKey('cours-${c.cours.id}'),
-                          nom: c.cours.nom,
-                          modules: c.modules,
-                          cartesDuJour: c.serie.taille,
-                          ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
-                          plusActions: w.modifier == null ? null : () => _plusActions(c.cours),
+                    if (!(_filtre.montreActifs && w.cours.isNotEmpty) &&
+                        !(_filtre.montreArchives && w.archives.isNotEmpty))
+                      VideFiltre(_filtre == FiltreArchive.archives ? 'Aucun cours archivé' : 'Aucun cours'),
+                    if (_filtre.montreActifs)
+                      for (final c in w.cours)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: LigneCours(
+                            key: ValueKey('cours-${c.cours.id}'),
+                            nom: c.cours.nom,
+                            modules: c.modules,
+                            cartesDuJour: c.serie.taille,
+                            ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
+                            plusActions: w.modifier == null ? null : () => _plusActions(c.cours),
+                          ),
                         ),
-                      ),
+                    // Les cours archivés, en retrait (US-36 CA-3).
+                    if (_filtre.montreArchives)
+                      for (final c in w.archives)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Opacity(
+                            opacity: opaciteArchive,
+                            child: LigneCours(
+                              key: ValueKey('cours-archive-${c.cours.id}'),
+                              nom: c.cours.nom,
+                              modules: c.modules,
+                              cartesDuJour: 0,
+                              ouvrir: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
+                              plusActions: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
+                            ),
+                          ),
+                        ),
                   ],
                 ),
               ),

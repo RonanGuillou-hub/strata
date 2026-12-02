@@ -187,8 +187,9 @@ class DepotModules {
     return l.isEmpty || l.first['date_fin'] == null ? null : DateTime.parse(l.first['date_fin']! as String);
   }
 
-  /// Les modules non archivés du cours, dans l'ordre, avec leurs nombres de cartes, de ressources et de sections.
-  Future<List<Module>> lister(int coursId, {DatabaseExecutor? executeur}) async {
+  /// Les modules non archivés du cours, dans l'ordre, avec leurs nombres de cartes, de ressources et de sections ;
+  /// avec [archives], les modules archivés à la place (US-32 CA-6).
+  Future<List<Module>> lister(int coursId, {DatabaseExecutor? executeur, bool archives = false}) async {
     final lignes = await (executeur ?? _base).rawQuery(
       '''
       SELECT m.*,
@@ -202,8 +203,8 @@ class DepotModules {
           AS nb_sections,
         (SELECT g.issue FROM generation g WHERE g.module_id = m.module_id ORDER BY g.generation_id DESC LIMIT 1)
           AS derniere_issue
-      FROM module m WHERE m.cours_id = ? AND m.archive = 0 ORDER BY m.rang''',
-      [coursId],
+      FROM module m WHERE m.cours_id = ? AND m.archive = ? ORDER BY m.rang''',
+      [coursId, archives ? 1 : 0],
     );
     final duJour = (await serieDuJourDe(executeur ?? _base, coursId, _horloge())).parModule;
     final retentions = await retentionsDe(executeur ?? _base, coursId);
@@ -227,6 +228,59 @@ class DepotModules {
         ),
     ];
   }
+
+  /// Les modules archivés du cours, dans l'ordre (US-32 CA-6).
+  Future<List<Module>> listerArchives(int coursId) => lister(coursId, archives: true);
+
+  /// Archive un module (US-32, RG-14) : il sort de la liste, des séries et de la rétention du cours ; ses cartes et
+  /// leur mémoire restent. Une séance ayant eu lieu dans le cours, s'il n'était pas bloqué, le module qui le suit
+  /// prend sa place : bloqué, il est débloqué, au journal (CA-5).
+  Future<void> archiver(int moduleId) => _base.transaction((txn) async {
+    final m = (await txn.query('module', where: 'module_id = ? AND archive = 0', whereArgs: [moduleId])).firstOrNull;
+    if (m == null) return;
+    final coursId = m['cours_id']! as int;
+    await txn.rawUpdate(
+      'UPDATE module SET archive = 1, date_archivage = $maintenant, date_modification = $maintenant WHERE module_id = ?',
+      [moduleId],
+    );
+    final seance = await txn.rawQuery('SELECT 1 FROM seance WHERE cours_id = ? LIMIT 1', [coursId]);
+    if (seance.isNotEmpty && m['etat_progression'] != EtatProgression.bloque.code) {
+      final suivant = (await txn.query(
+        'module',
+        columns: ['module_id', 'etat_progression'],
+        where: 'cours_id = ? AND archive = 0 AND rang > ?',
+        whereArgs: [coursId, m['rang']],
+        orderBy: 'rang',
+        limit: 1,
+      )).firstOrNull;
+      if (suivant != null && suivant['etat_progression'] == EtatProgression.bloque.code) {
+        final id = suivant['module_id']! as int;
+        final r = (await retentionsDe(txn, coursId))[id] ?? const Retention();
+        await txn.rawUpdate(
+          "UPDATE module SET etat_progression = 'debloque', date_deblocage = $maintenant, "
+          'date_modification = $maintenant WHERE module_id = ?',
+          [id],
+        );
+        await txn.rawInsert(
+          'INSERT INTO changement_etat (module_id, seance_id, ancien_etat, nouvel_etat, retention, date_creation) '
+          "VALUES (?, NULL, 'bloque', 'debloque', ?, $maintenant)",
+          [id, r.mesurable ? r.retenu * 100 / r.total : 0.0],
+        );
+      }
+    }
+    await ajusterDeblocage(txn, coursId);
+  });
+
+  /// Réactive un module archivé (US-32 CA-7) : il reprend sa place (son rang, que les autres ont contourné), avec ses
+  /// cartes et leur mémoire ; les modules figés restent en tête, et aucun déblocage n'est retiré.
+  Future<void> reactiver(int moduleId) => _base.transaction((txn) async {
+    await txn.rawUpdate(
+      'UPDATE module SET archive = 0, date_archivage = NULL, date_modification = $maintenant WHERE module_id = ?',
+      [moduleId],
+    );
+    final cours = await txn.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [moduleId]);
+    await rangerModules(txn, cours.single['cours_id']! as int);
+  });
 
   /// Crée un module à la fin du cours, « en préparation ». Le nom est obligatoire et unique dans le cours,
   /// aux majuscules et aux espaces près.
@@ -263,13 +317,16 @@ class DepotModules {
       if (place < figes) throw const PlaceInterdite();
       final ordre = [...liste]..removeWhere((m) => m.id == moduleId);
       ordre.insert(place.clamp(0, ordre.length), module);
-      // Rangs uniques dans un cours : on passe par des rangs négatifs pour éviter les collisions.
+      // Les modules actifs se répartissent les rangs qu'ils occupent déjà : un module archivé garde le sien, pour
+      // reprendre sa place une fois réactivé (US-32 CA-7). Rangs uniques dans un cours : on passe par des rangs
+      // négatifs pour éviter les collisions.
+      final rangs = [for (final m in liste) m.rang]..sort();
       for (final (i, m) in ordre.indexed) {
         await txn.update('module', {'rang': -(i + 1)}, where: 'module_id = ?', whereArgs: [m.id]);
       }
       for (final (i, m) in ordre.indexed) {
-        final date = m.rang != i + 1 ? ', date_modification = $maintenant' : '';
-        await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [i + 1, m.id]);
+        final date = m.rang != rangs[i] ? ', date_modification = $maintenant' : '';
+        await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [rangs[i], m.id]);
       }
       await ajusterDeblocage(txn, module.coursId);
     });
@@ -280,12 +337,15 @@ class DepotModules {
     if (propre.isEmpty) throw const NomVide();
     final autres = await _base.query(
       'module',
-      columns: ['nom'],
+      columns: ['nom', 'archive'],
       where: 'cours_id = ? AND module_id != ?',
       whereArgs: [coursId, sauf ?? -1],
     );
-    if (autres.any((l) => (l['nom'] as String).trim().toLowerCase() == propre.toLowerCase())) {
-      throw NomDejaPris(propre);
+    for (final l in autres) {
+      // Un module archivé garde son nom : le refus invite à le réactiver (US-32 CA-8).
+      if ((l['nom'] as String).trim().toLowerCase() == propre.toLowerCase()) {
+        throw NomDejaPris(propre, archive: l['archive'] == 1);
+      }
     }
     return propre;
   }
@@ -419,13 +479,15 @@ Future<void> rangerModules(DatabaseExecutor txn, int coursId) async {
   final ordre = [...liste.where(fige), ...liste.where((m) => !fige(m))];
   final inchange = [for (final (i, m) in ordre.indexed) m['module_id'] == liste[i]['module_id']].every((v) => v);
   if (!inchange) {
+    // Les modules actifs se répartissent les rangs qu'ils occupent : un module archivé garde le sien (US-32 CA-7).
     // Rangs uniques dans un cours : on passe par des rangs négatifs pour éviter les collisions.
+    final rangs = [for (final m in liste) m['rang']! as int];
     for (final (i, m) in ordre.indexed) {
       await txn.update('module', {'rang': -(i + 1)}, where: 'module_id = ?', whereArgs: [m['module_id']]);
     }
     for (final (i, m) in ordre.indexed) {
-      final date = m['rang'] != i + 1 ? ', date_modification = $maintenant' : '';
-      await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [i + 1, m['module_id']]);
+      final date = m['rang'] != rangs[i] ? ', date_modification = $maintenant' : '';
+      await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [rangs[i], m['module_id']]);
     }
   }
   await ajusterDeblocage(txn, coursId);

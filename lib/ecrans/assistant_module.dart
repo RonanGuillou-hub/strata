@@ -99,8 +99,14 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       }
       await _charger();
       if (mounted) setState(() => _etape = 2);
-    } on NomDejaPris {
-      if (mounted) setState(() => _erreurNom = 'Un module porte déjà ce nom dans ce cours.');
+    } on NomDejaPris catch (refus) {
+      if (mounted) {
+        setState(
+          () => _erreurNom = refus.archive
+              ? 'Un module archivé porte déjà ce nom : réactivez-le.'
+              : 'Un module porte déjà ce nom dans ce cours.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
