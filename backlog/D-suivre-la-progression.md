@@ -120,17 +120,20 @@ Remarque : besoin nouveau, exprimé par l'utilisateur le 27 novembre 2026, d'apr
 
 ## US-31 Revoir les cartes d'une séance
 Épic D · Tranche 2 · Taille M
-Exigences : EF-33 · Règles : RG-30, RG-33 · Écran : 1. Accueil (fil des séances) · Dépend de : US-26, US-15
+Exigences : EF-33 · Règles : RG-30, RG-33 · Écran : 1. Accueil (fil des séances, carte du jour) · Dépend de : US-26, US-15, US-09
 
 En tant qu'apprenant, je veux revoir les cartes d'une séance terminée, afin de relire celles que j'ai ratées sans les noter de nouveau.
 
 **Critères d'acceptation**
-1. Étant donné une séance du fil ou la carte du jour terminée, quand je la touche, alors un écran liste ses cartes, dans l'ordre de la séance, chacune avec sa question, son verdict (juste ou fausse) et, pour un QCM, la réponse choisie.
-2. Étant donné une carte de la liste, quand je l'ouvre, alors elle s'affiche comme dans la séance après la réponse (correction, « En savoir plus », section d'origine), sans rien à noter.
-3. Étant donné une séance revue, quand je reviens, alors ni les notes ni les prochaines révisions n'ont changé, et la séance ne compte pas une deuxième fois (RG-33).
+1. Étant donné une séance du fil, quand je touche l'œil, à droite du score (icône seule, sans cercle, 48 dp d'appui), ou la carte elle-même, alors l'écran de la séance revue s'ouvre ; étant donné la carte du jour terminée, « Revoir » (œil, contour blanc, en bas à droite) l'ouvre aussi. Le lecteur d'écran dit « Revoir la séance du jeudi 26 novembre ».
+2. Étant donné l'écran de la séance revue, quand il s'ouvre, alors la barre donne la date (« Séance du jeudi 26 novembre ») et le cours en sous-titre, avec la flèche de retour et la maison ; dessous, le bandeau de la séance (cartes révisées, justes et fausses, barre et trait de la moitié), les filtres de l'écran 9 (toutes, fausses, justes, avec leur nombre ; « Toutes » à l'ouverture), puis les cartes dans l'ordre de la séance.
+3. Étant donné une carte de la liste, quand elle s'affiche, alors elle montre son rang, ses étiquettes de type et de palier, son verdict à droite (« Juste » sur vert pâle, « Fausse » sur ambre pâle bordé d'ambre, avec leur icône), sa question sur deux lignes, puis « Votre réponse : … » pour un QCM ou « Votre niveau : … » pour une question ouverte.
+4. Étant donné une carte de la liste, quand je la touche, alors elle s'affiche comme dans la séance après la réponse (ligne de contexte, propositions avec « Votre réponse » et « Bonne réponse », ou réponse nette et la ligne du niveau choisi ; « En savoir plus » ; section d'origine repliée), avec son verdict en haut à droite et « Carte 4 sur 18 » dans le bandeau ; rien à noter.
+5. Étant donné une carte ouverte, quand j'appuie sur « Précédente » ou « Suivante », alors la carte d'avant ou d'après s'affiche, dans le filtre choisi (« Fausse 1 sur 2 » avec le filtre « Fausses ») ; « Précédente » est grisée sur la première, « Suivante » sur la dernière ; le retour ramène à la liste.
+6. Étant donné une séance sans carte fausse, quand je choisis le filtre « Fausses », alors la liste dit « Aucune carte fausse dans cette séance » ; étant donné une séance interrompue et jamais reprise, alors seules ses cartes révisées sont montrées.
+7. Étant donné une séance revue, quand je reviens, alors ni les notes ni les prochaines révisions n'ont changé, et la séance ne compte pas une deuxième fois (RG-33).
 
-Remarque : idée V2-35 du cahier des charges 0.34 (demande de l'utilisateur du 29 novembre 2026), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026 ; EF-33 au cahier des charges 0.35. Lecture seule : les réponses sont lues dans `revision` et `seance.serie`, sans donnée nouvelle. Pas encore prête : maquette d'abord (écran de la séance revue, accès depuis le fil et la carte du jour).
-
+Remarque : idée V2-35 du cahier des charges 0.34 (demande de l'utilisateur du 29 novembre 2026), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026 ; EF-33 au cahier des charges 0.35. Lecture seule : les réponses sont lues dans `revision` et `seance.serie`, sans donnée nouvelle. Maquette validée le 2 décembre 2026 (version 2, variante A, https://claude.ai/artifact/B9SUvvqCUhfXxGsZkUByrD) : la liste puis la carte ; la variante B (séance rejouée carte par carte, sans liste) est écartée. Œil sur les séances du fil au lieu d'un chevron (demande de l'utilisateur) : icône seule, faute de place, exception à la charte comme le crayon « Corriger » ; sans le cercle de la maquette, jugé trop chargé à l'essai du 2 décembre 2026 (remarque de l'utilisateur, CA-1). Pas de date de retour sur la carte revue (elle a pu changer depuis). Hérite des filtres et des lignes de l'écran 9 (US-09), de la carte et du bandeau de la séance (US-12, US-13, US-15, US-27) : seules la ligne « Votre réponse » et la lecture des réponses sont nouvelles, d'où la taille M gardée. Prête. Essai : le fil de la vraie base a 10 séances, dont des fausses.
 ---
 
 ## US-19 Voir le tableau de progression du cours
