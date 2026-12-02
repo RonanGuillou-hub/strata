@@ -280,6 +280,17 @@ void main() {
     await v6.close();
   });
 
+  test('US-34 CA-6 : une base version 6 passe en version 7, réglages gardés, jamais sauvegardée', () async {
+    final v6 = await ouvrir(version: 6);
+    await v6.update('parametres', {'plafond_cartes': 40, 'bandeau_reduit': 1});
+    await v6.close();
+    final v7 = await ouvrir();
+    expect(await v7.getVersion(), greaterThanOrEqualTo(7));
+    final p = (await v7.query('parametres')).single;
+    expect([p['plafond_cartes'], p['bandeau_reduit'], p['date_sauvegarde']], [40, 1, null]);
+    await v7.close();
+  });
+
   test('T-09 CA-4 : une base neuve contient la consigne 1.0, issue du prototype, en vigueur', () async {
     final base = await ouvrir();
     final consignes = await base.query('consigne');

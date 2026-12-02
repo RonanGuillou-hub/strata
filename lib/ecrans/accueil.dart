@@ -1,4 +1,7 @@
 import 'package:flutter/widget_previews.dart';
+
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/cle_acces.dart';
@@ -8,6 +11,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/depot_seances.dart';
+import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
 import '../regles/generateur.dart';
 import '../regles/prochain_cap.dart';
@@ -104,6 +108,7 @@ class EcranAccueil extends StatefulWidget {
     required this.depotParametres,
     this.serviceIa,
     this.horloge = DateTime.now,
+    this.remplacerBase,
   });
 
   final DepotCours depotCours;
@@ -117,6 +122,10 @@ class EcranAccueil extends StatefulWidget {
 
   /// L'instant présent (date de la carte du jour) : l'heure du téléphone, ou une heure fixe dans les tests.
   final DateTime Function() horloge;
+
+  /// Remplace les données par une sauvegarde et rouvre l'application (US-34 CA-4) ; sans lui, Paramètres n'a pas
+  /// de section « Sauvegarde des données ».
+  final Future<void> Function(Uint8List octets, ContenuSauvegarde contenu)? remplacerBase;
 
   @override
   State<EcranAccueil> createState() => _EtatAccueil();
@@ -321,7 +330,15 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   Future<void> _parametres() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => EcranParametres(depotCle: widget.depotCle, depotParametres: widget.depotParametres),
+      builder: (_) => EcranParametres(
+        depotCle: widget.depotCle,
+        depotParametres: widget.depotParametres,
+        depotSauvegarde: widget.remplacerBase == null
+            ? null
+            : DepotSauvegarde(widget.depotModules.base, horloge: widget.horloge),
+        remplacer: widget.remplacerBase,
+        horloge: widget.horloge,
+      ),
     ),
   );
 

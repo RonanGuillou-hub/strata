@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:sqflite/sqflite.dart';
@@ -7,14 +9,18 @@ import 'donnees/depot_cours.dart';
 import 'donnees/depot_modules.dart';
 import 'donnees/depot_parametres.dart';
 import 'donnees/depot_seances.dart';
+import 'donnees/sauvegarde.dart';
 import 'donnees/service_ia.dart';
 import 'ecrans/accueil.dart';
+import 'ecrans/carte_du_jour.dart' show dateLongue;
 import 'ecrans/lancement.dart';
+import 'ecrans/notification.dart';
 import 'theme/theme_strata.dart';
 
 /// L'application Strata : thème du design system, interface en français (ENF-06).
 /// Les écrans reçoivent l'accès aux données (dépôts) par leurs paramètres, tirés de la base ouverte au démarrage.
-class StrataApp extends StatelessWidget {
+/// Une restauration (US-34 CA-4) remplace la base : l'application revient alors à l'accueil, reconstruit.
+class StrataApp extends StatefulWidget {
   /// Application dont la base est déjà ouverte : elle s'ouvre sur l'accueil (tests d'écran).
   const StrataApp({
     super.key,
@@ -48,24 +54,69 @@ class StrataApp extends StatelessWidget {
   final ServiceIa? serviceIa;
 
   @override
+  State<StrataApp> createState() => _EtatStrataApp();
+}
+
+class _EtatStrataApp extends State<StrataApp> {
+  final _navigateur = GlobalKey<NavigatorState>();
+
+  /// La base ouverte ; remplacée par une restauration (US-34).
+  late Database? _base = widget.base;
+
+  /// Change à chaque restauration : l'accueil repart de zéro, sur les nouvelles données.
+  var _generation = 0;
+
+  /// Remplace la base par la sauvegarde (US-34 CA-4) : les écrans ouverts sont fermés, l'accueil reconstruit, et la
+  /// notification le dit. Un refus ([SauvegardeRefusee]) laisse tout en place.
+  Future<void> _remplacer(Uint8List octets, ContenuSauvegarde contenu) async {
+    final nouvelle = await remplacerBase(_base!, octets);
+    _navigateur.currentState?.popUntil((route) => route.isFirst);
+    setState(() {
+      _base = nouvelle;
+      _generation++;
+    });
+    final date = contenu.date;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final contexte = _navigateur.currentContext;
+      if (contexte == null) return;
+      signaler(
+        contexte,
+        date == null ? 'Données restaurées' : 'Données restaurées : sauvegarde du ${dateLongue(date)}',
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final base = _base;
     return MaterialApp(
       title: 'Strata',
+      navigatorKey: _navigateur,
       debugShowCheckedModeBanner: false,
       theme: themeStrata(),
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: base != null ? _accueil(base!) : EcranLancement(ouvrir: ouvrir!, suite: _accueil),
+      home: base != null
+          ? _accueil(base)
+          : EcranLancement(
+              ouvrir: widget.ouvrir!,
+              suite: (ouverte) {
+                _base = ouverte;
+                return _accueil(ouverte);
+              },
+            ),
     );
   }
 
   Widget _accueil(Database base) => EcranAccueil(
+    key: ValueKey('accueil-$_generation'),
     depotCours: DepotCours(base),
     depotModules: DepotModules(base),
     depotSeances: DepotSeances(base),
     depotParametres: DepotParametres(base),
-    depotCle: DepotCle(coffre: coffre, base: base, verificateur: verificateur ?? VerificateurHttp()),
-    serviceIa: serviceIa,
+    depotCle: DepotCle(coffre: widget.coffre, base: base, verificateur: widget.verificateur ?? VerificateurHttp()),
+    serviceIa: widget.serviceIa,
+    remplacerBase: _remplacer,
   );
 }
