@@ -7,7 +7,6 @@ import 'package:sqflite/sqflite.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/ecrans/accueil.dart';
 import 'package:strata/donnees/cle_acces.dart';
-import 'package:strata/ecrans/nouveau_cours.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:strata/main.dart' as application;
 
@@ -78,11 +77,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Nom du cours'), 'Python');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Créer'));
+    await tester.tap(find.text('Enregistrer'));
+    await attendre(tester, find.text('Ajouter module'));
+    await tester.tap(find.byType(BackButton)); // la fiche du cours reste ouverte après l'enregistrement (US-38 CA-3)
     await attendre(tester, find.text('Mes cours'));
-    await tester.pumpAndSettle(); // fin de l'animation de fermeture du formulaire
+    await tester.pumpAndSettle(); // fin de l'animation de fermeture de la fiche
 
-    expect(find.byType(EcranNouveauCours), findsNothing);
     expect(find.text('Python'), findsOneWidget);
     expect(find.text('Mes cours'), findsOneWidget);
   });

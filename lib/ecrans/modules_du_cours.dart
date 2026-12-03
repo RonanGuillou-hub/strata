@@ -21,6 +21,42 @@ import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
 
+/// L'assistant d'ajout de module ouvert hors de la liste, depuis la fiche du cours (US-38 CA-4, CA-5) : fermé sur la
+/// fiche du module (génération lancée, module validé), celle-ci s'ouvre ensuite, comme depuis la liste (US-24 CA-5,
+/// CA-6) ; son retour ramène à l'écran d'où l'on vient.
+Future<void> lancerAssistantModule(
+  BuildContext context, {
+  required int coursId,
+  required DepotModules depotModules,
+  Generateur? generateur,
+  VoidCallback? parametres,
+}) async {
+  final sortie = await Navigator.of(context).push(
+    MaterialPageRoute<SortieAssistant>(
+      builder: (_) => EcranAssistantModule(
+        coursId: coursId,
+        depotModules: depotModules,
+        depotRessources: DepotRessources(depotModules.base),
+        generateur: generateur,
+        parametres: parametres,
+      ),
+    ),
+  );
+  if (sortie == null || !context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EcranFicheModule(
+        module: sortie.module,
+        depotModules: depotModules,
+        depotRessources: DepotRessources(depotModules.base),
+        generateur: generateur,
+        parametres: parametres,
+        annonce: sortie.annonce,
+      ),
+    ),
+  );
+}
+
 /// Écran 2, Modules du cours : les modules dans l'ordre d'étude (US-02, EF-02), selon la maquette validée
 /// le 24 novembre 2026. La rétention de chaque module (EF-21) viendra avec la story qui la calcule.
 class EcranModulesDuCours extends StatefulWidget {

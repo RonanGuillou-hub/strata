@@ -239,7 +239,7 @@ void main() {
       await ouvrirNouveauCours(tester);
       await tester.enterText(find.widgetWithText(TextField, 'Nom du cours'), 'python');
       await tester.pump();
-      await tester.tap(bouton('Créer'));
+      await tester.tap(bouton('Enregistrer'));
       await attendreBase(tester);
       expect(find.text('Un cours archivé porte déjà ce nom : réactivez-le.'), findsOneWidget);
     });

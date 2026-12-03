@@ -29,7 +29,6 @@ import 'lancement.dart';
 import 'menu_pilule.dart';
 import 'modules_du_cours.dart';
 import 'notification.dart';
-import 'nouveau_cours.dart';
 import 'onglet_progression.dart';
 import 'parametres.dart';
 import 'seance.dart';
@@ -233,11 +232,31 @@ class _EtatAccueil extends State<EcranAccueil> {
     }
   }
 
+  /// « + » de l'onglet Cours ou « Créer » de l'accueil sans cours : la fiche du cours, vide (US-38 CA-1).
   Future<void> _ajouter() async {
-    final cree = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute(builder: (_) => EcranNouveauCours(depotCours: widget.depotCours)));
-    if (cree == true) await _charger();
+    // Rechargée dans tous les cas : le cours a pu être enregistré puis quitté par le retour d'Android, qui ne
+    // rend pas de résultat (US-38 CA-3).
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EcranFicheCours(
+          depotCours: widget.depotCours,
+          depotModules: widget.depotModules,
+          ouvrirModules: _ouvrirCours,
+          ajouterModule: _ajouterModule,
+        ),
+      ),
+    );
+    await _charger();
   }
+
+  /// « Ajouter module » de la fiche d'un cours sans module : l'assistant (US-38 CA-4, CA-5).
+  Future<void> _ajouterModule(Cours cours) => lancerAssistantModule(
+    context,
+    coursId: cours.id,
+    depotModules: widget.depotModules,
+    generateur: _generateur,
+    parametres: _parametres,
+  );
 
   Future<void> _ouvrirCours(Cours cours) async {
     await Navigator.of(context).push(
@@ -263,6 +282,7 @@ class _EtatAccueil extends State<EcranAccueil> {
           depotCours: widget.depotCours,
           depotModules: widget.depotModules,
           ouvrirModules: _ouvrirCours,
+          ajouterModule: _ajouterModule,
         ),
       ),
     );

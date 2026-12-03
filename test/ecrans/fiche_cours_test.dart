@@ -145,32 +145,35 @@ void main() {
     expect(find.byKey(const ValueKey('fiabilite')), findsNothing);
   });
 
-  testWidgets('US-25 CA-2 : « Modules », à contour, ouvre la liste des modules ; le retour ramène à la fiche', (
-    tester,
-  ) async {
-    await ouvrirFiche(tester);
-    expect(tester.widget(bouton('Modules')), isA<OutlinedButton>());
-    await tester.tap(bouton('Modules'));
-    await attendreBase(tester);
-    expect(find.byType(EcranModulesDuCours), findsOneWidget);
-    await tester.binding.handlePopRoute(); // retour d'Android
-    await attendreBase(tester);
-    expect(find.byType(EcranFicheCours), findsOneWidget);
-  });
+  testWidgets(
+    'US-38 CA-6 : (et US-25 CA-2) « 1 module », à contour, ouvre la liste des modules ; le retour ramène à la '
+    'fiche',
+    (tester) async {
+      await creerModuleValide(base, python.id, 'Bases');
+      await ouvrirFiche(tester);
+      expect(tester.widget(bouton('1 module')), isA<OutlinedButton>());
+      await tester.tap(bouton('1 module'));
+      await attendreBase(tester);
+      expect(find.byType(EcranModulesDuCours), findsOneWidget);
+      await tester.binding.handlePopRoute(); // retour d'Android
+      await attendreBase(tester);
+      expect(find.byType(EcranFicheCours), findsOneWidget);
+    },
+  );
 
-  testWidgets('US-25 CA-3 : un champ change, « Annuler » et « Enregistrer » remplacent « Modules » ; « Annuler » '
+  testWidgets('US-25 CA-3 : un champ change, « Annuler » et « Enregistrer » remplacent le bouton du bas ; « Annuler » '
       'remet les valeurs', (tester) async {
     await ouvrirFiche(tester);
     await tester.enterText(champ('Description (facultatif)'), 'Objets et classes');
     await tester.pump();
     expect(bouton('Annuler'), findsOneWidget);
     expect(bouton('Enregistrer'), findsOneWidget);
-    expect(bouton('Modules'), findsNothing);
+    expect(bouton('Ajouter module'), findsNothing);
 
     await tester.tap(bouton('Annuler'));
     await tester.pump();
     expect(tester.widget<TextField>(champ('Description (facultatif)')).controller!.text, 'Bases du langage');
-    expect(bouton('Modules'), findsOneWidget);
+    expect(bouton('Ajouter module'), findsOneWidget);
   });
 
   testWidgets('US-25 CA-3 : quitter avec un changement demande « Abandonner les modifications ? »', (tester) async {
@@ -219,7 +222,7 @@ void main() {
     await attendreBase(tester);
     expect(find.text('Cours enregistré'), findsOneWidget);
     expect(find.descendant(of: find.byType(AppBar), matching: find.text('Python 3')), findsOneWidget);
-    expect(bouton('Modules'), findsOneWidget, reason: '« Modules » revient une fois enregistré');
+    expect(bouton('Ajouter module'), findsOneWidget, reason: 'le bouton du bas revient une fois enregistré');
 
     await tester.tap(find.byType(BackButton)); // la flèche (pageBack cherche celle de Flutter)
     await attendreBase(tester);
@@ -279,12 +282,13 @@ void main() {
       await tester.tap(crayon);
       await attendreBase(tester);
       expect(find.byType(EcranFicheCours), findsOneWidget);
-      expect(bouton('Modules'), findsNothing, reason: 'ouverte depuis un module : le retour y ramène');
+      expect(bouton('1 module'), findsNothing, reason: 'ouverte depuis un module : le retour y ramène');
+      expect(find.byKey(const ValueKey('premier-module')), findsNothing);
       await tester.enterText(champ('Nom du cours'), 'Python 3');
       await tester.pump();
       await tester.tap(bouton('Enregistrer'));
       await attendreBase(tester);
-      expect(bouton('Modules'), findsNothing);
+      expect(bouton('1 module'), findsNothing);
 
       await tester.tap(find.byType(BackButton));
       await attendreBase(tester);

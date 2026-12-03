@@ -15,7 +15,6 @@ import 'package:strata/ecrans/changements.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/menu_pilule.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
-import 'package:strata/ecrans/nouveau_cours.dart';
 import 'package:strata/ecrans/seance.dart';
 import 'package:strata/ecrans/seance_revue.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
@@ -161,7 +160,7 @@ void main() {
     await attendreBase(tester);
     await tester.tap(find.byTooltip('Ajouter un cours'));
     await tester.pumpAndSettle();
-    expect(find.byType(EcranNouveauCours), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Nouveau cours'), findsOneWidget);
   });
 
   testWidgets('US-11 CA-12 : sans cours, Révisions explique comment commencer et « Créer » ouvre « Nouveau cours »', (
@@ -176,7 +175,7 @@ void main() {
     );
     await tester.tap(bouton('Créer'));
     await tester.pumpAndSettle();
-    expect(find.byType(EcranNouveauCours), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Nouveau cours'), findsOneWidget);
   });
 
   testWidgets(

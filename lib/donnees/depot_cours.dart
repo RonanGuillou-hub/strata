@@ -54,7 +54,7 @@ class DepotCours {
     _refuserSiPris(await _base.query('cours', columns: ['nom', 'archive']), propre);
     final ligne = {'nom': propre, 'description': _facultatif(description), 'origine': _facultatif(origine)};
     final id = await _base.insert('cours', ligne);
-    return _versCours({...ligne, 'cours_id': id});
+    return lire(id); // relu pour avoir la date de création posée par la base (US-38 CA-3)
   }
 
   /// Un cours, archivé ou non.

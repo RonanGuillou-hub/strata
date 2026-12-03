@@ -212,3 +212,24 @@ En tant qu'auteur, je veux ajouter à un module un fichier Markdown (.md), en pl
 4. Étant donné un fichier d'une autre extension, quand je le choisis, alors le refus cite les trois formats acceptés : « PDF, notebook (.ipynb) ou Markdown (.md) ».
 
 Remarque : demandée par l'utilisateur le 2 décembre 2026, à la maquette d'US-34, pour la version 1 ; ajoutée au sprint 5. Hérite du découpage des cellules Markdown du notebook (US-03 CA-4), d'où la taille S. Un nouveau type de ressource (table `type_ressource`), donc une version du schéma de plus. Sans maquette : seuls l'icône et le libellé du type sont nouveaux. Exigence EF-03 et RG-04 à compléter au cahier des charges à la revue. Prête.
+
+---
+
+## US-38 Créer un cours sur sa fiche
+Épic A · Tranche 2 · Taille M
+Exigences : EF-01 · Écrans : 1. Accueil (onglet Cours), 10. Fiche du cours, 3. Module (assistant) · Dépend de : US-01, US-24, US-25
+
+En tant qu'auteur, je veux créer un cours sur la même fiche que celle qui le modifie, puis enchaîner sur son premier module, afin de préparer un cours d'un seul élan, sans changer de formulaire.
+
+**Critères d'acceptation**
+1. Étant donné l'onglet Cours (« + ») ou l'accueil sans cours (« Créer »), quand je demande un nouveau cours, alors la fiche du cours s'ouvre vide, titrée « Nouveau cours », le curseur dans « Nom du cours » et le clavier ouvert ; en bas, « Annuler » et « Enregistrer », « Enregistrer » grisé tant que le nom est vide ; la touche du clavier passe au champ suivant, puis enregistre sur l'origine (ENF-05).
+2. Étant donné un nom vide ou déjà pris, quand j'enregistre, alors l'application refuse et l'erreur s'écrit sous le champ, comme dans « Modifier » (US-01 CA-4 et CA-5, US-25 CA-4, US-36 pour un cours archivé).
+3. Étant donné un nouveau cours enregistré, quand la notification « Cours créé » s'affiche, alors la fiche reste ouverte, titrée du nom du cours, avec le bloc « Informations » (créé le, aucun module, aucune carte) : c'est désormais la fiche de modification (US-25).
+4. Étant donné un cours sans module, quand sa fiche s'affiche (après la création, ou par « Modifier »), alors un encart bleu pâle « Premier module », sous « Informations », dit « Ce cours n'a pas encore de module. Ajoutez-en un pour y mettre vos ressources et générer les cartes. », avec une flèche vers le bas, sans bouton à lui ; le bouton du bas devient « Ajouter module », plein, et ouvre l'assistant d'ajout de module (US-24).
+5. Étant donné l'assistant ouvert depuis la fiche, quand il se ferme, alors je reviens sur la fiche du cours, à jour (« Modules : 1, aucun validé ») ; s'il s'est fermé sur la fiche du module (génération lancée, module validé, US-24 CA-5 et CA-6), elle s'ouvre d'abord, comme depuis la liste des modules, et son retour ramène à la fiche du cours.
+6. Étant donné un cours qui a des modules, quand sa fiche s'affiche, alors l'encart n'y est pas et le bouton du bas, à contour, dit le nombre de modules (« 1 module », « 6 modules ») et ouvre la liste des modules ; il remplace « Modules » d'US-25 CA-2.
+7. Étant donné un nouveau cours pas encore enregistré, quand je quitte (« Annuler », flèche, maison ou retour d'Android), alors la fiche se ferme sans question si rien n'est saisi, et demande « Abandonner les modifications ? » sinon (US-25 CA-3).
+8. Étant donné l'application, quand on crée un cours, alors l'ancien écran « Nouveau cours » (bouton « Créer » sous les champs) n'existe plus.
+
+Remarque : demandée par l'utilisateur le 3 décembre 2026 : « Nouveau cours » et « Modifier » étaient deux formulaires différents, contraire à la règle « même élément, même forme » ; ajoutée au sprint 5 sur sa décision (17 points). Hérite de la fiche du cours (US-25) et de l'assistant (US-24). Maquette validée le 3 décembre 2026 (version 2, « A guidée », https://claude.ai/artifact/Mwz4zoGRCxkCAzaEJF5rzp) : la fiche et le bouton unique en bas de la variante A, l'explication de la variante B (un encart « Premier module » avec un bouton « Ajouter ») ; remarques de l'utilisateur : encart sous « Informations », bouton « Ajouter module » en deux mots (« Ajouter » seul ne disait pas quoi), puis le nombre de modules sur le bouton (« 1 module »). Critères réécrits d'après la maquette ; prête. À reporter à la revue : US-01 (création sur la fiche) et US-25 CA-2 (le bouton dit le nombre de modules).
+
