@@ -152,7 +152,7 @@ class CarteDuJour extends StatelessWidget {
         children: [
           // Le logo de l'application en filigrane, en bas à droite (demande de l'utilisateur, 29/11 : à la place des
           // strates en escalier), débordant un peu de la carte.
-          const Positioned(right: -28, bottom: -22, width: 180, height: 170, child: _Filigrane()),
+          const Positioned(right: -28, bottom: -22, width: 180, height: 170, child: FiligraneCarte()),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: Column(
@@ -624,10 +624,10 @@ class FiligraneFond extends StatelessWidget {
 }
 
 /// Le logo de l'application (la toque) en silhouette blanche translucide : sur le marine, ses strates marine
-/// disparaîtraient ; en blanc, il se lit sur les trois fonds de la carte (marine, bleu clair, vert). Décoratif :
-/// masqué au lecteur d'écran.
-class _Filigrane extends StatelessWidget {
-  const _Filigrane();
+/// disparaîtraient ; en blanc, il se lit sur les trois fonds de la carte (marine, bleu clair, vert), et sur la carte
+/// d'un cours de l'onglet Progression (US-19 CA-8). Décoratif : masqué au lecteur d'écran.
+class FiligraneCarte extends StatelessWidget {
+  const FiligraneCarte({super.key});
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(

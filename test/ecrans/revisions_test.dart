@@ -69,7 +69,7 @@ void main() {
     await lancer(tester);
     expect(find.byKey(const ValueKey('onglet-revisions')), findsOneWidget);
     expect(find.byKey(const ValueKey('onglet-cours')), findsOneWidget);
-    expect(find.text('Progression'), findsNothing, reason: 'avec US-19');
+    expect(find.byKey(const ValueKey('onglet-progression')), findsOneWidget, reason: 'depuis US-19');
     expect(find.byTooltip('Paramètres'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing, reason: '« Ajouter » remplace le « + » flottant');
     expect(find.widgetWithText(AppBar, 'Révisions'), findsOneWidget);

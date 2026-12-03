@@ -140,26 +140,19 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
                           ],
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                      child: Row(
-                        children: [
-                          for (final f in filtres) ...[
-                            if (f != filtres.first) const SizedBox(width: 6),
-                            BoutonFiltre(
-                              cle: 'filtre-${f.name}',
-                              icone: f.icone,
-                              nom: f.nom,
-                              nombre: cartes.where(f.garde).length,
-                              actif: f == _filtre,
-                              choisir: () => setState(() => _filtre = f),
-                            ),
-                          ],
-                        ],
-                      ),
+                    RangeeFiltres(
+                      filtres: [
+                        for (final f in filtres)
+                          BoutonFiltre(
+                            cle: 'filtre-${f.name}',
+                            icone: f.icone,
+                            nom: f.nom,
+                            nombre: cartes.where(f.garde).length,
+                            actif: f == _filtre,
+                            choisir: () => setState(() => _filtre = f),
+                          ),
+                      ],
                     ),
-                    // Un trait léger sépare les filtres de la liste (remarque de l'utilisateur du 1/12, règle générale).
-                    const Divider(key: ValueKey('trait-filtres'), height: 9, thickness: 1, color: CouleursStrata.filet),
                     Expanded(
                       child: visibles.isEmpty
                           ? const Center(
@@ -201,6 +194,35 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
             ),
     );
   }
+}
+
+/// La rangée des filtres en tête d'une liste (écran 9, séance revue, liste des modules, onglet Cours) : sur un
+/// bandeau bleu pâle qui la distingue de la liste (remarque de l'utilisateur du 2/12), puis un trait sous lequel la
+/// liste défile (remarque du 1/12).
+class RangeeFiltres extends StatelessWidget {
+  const RangeeFiltres({super.key, required this.filtres});
+  final List<Widget> filtres;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ColoredBox(
+        key: const ValueKey('bande-filtres'),
+        color: CouleursStrata.etatBleu,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(
+            children: [
+              for (final (i, f) in filtres.indexed) ...[if (i > 0) const SizedBox(width: 6), f],
+            ],
+          ),
+        ),
+      ),
+      const Divider(key: ValueKey('trait-filtres'), height: 1, thickness: 1, color: CouleursStrata.filet),
+    ],
+  );
 }
 
 /// Un filtre d'une liste de cartes (écran 9, séance revue d'US-31) : son icône et son nombre, 48 dp de haut,

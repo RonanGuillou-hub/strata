@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/cle_acces.dart';
+import '../donnees/criteres.dart';
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_generations.dart';
 import '../donnees/depot_modules.dart';
@@ -28,6 +29,7 @@ import 'menu_pilule.dart';
 import 'modules_du_cours.dart';
 import 'notification.dart';
 import 'nouveau_cours.dart';
+import 'onglet_progression.dart';
 import 'parametres.dart';
 import 'seance.dart';
 import 'seance_revue.dart';
@@ -136,6 +138,11 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// Les cours archivés, que montrent les filtres « Tous » et « Archivés » de l'onglet Cours (US-36 CA-3).
   var _archives = const <CoursDuJour>[];
+
+  /// Les critères de réussite de chaque cours, pour l'onglet Progression (US-19).
+  var _criteres = const <CriteresCours>[];
+  ({int cartes, int justes}) _revisions7 = (cartes: 0, justes: 0);
+  var _revisionsParCours = const <int, ({int cartes, int justes})>{};
   var _onglet = Onglet.revisions;
 
   /// Le fil des séances passées, chargé par pages (US-26 CA-2), et la durée moyenne d'une carte (CA-7).
@@ -181,6 +188,9 @@ class _EtatAccueil extends State<EcranAccueil> {
       for (final c in await widget.depotCours.listerArchives())
         CoursDuJour(cours: c, modules: await widget.depotModules.lister(c.id)),
     ];
+    final criteres = await DepotCriteres(widget.depotModules.base).lire();
+    final revisions7 = await seances.revisionsSur7Jours();
+    final revisionsParCours = await seances.revisionsSur7JoursParCours();
     final fil = await seances.fil(limite: _page);
     final duree = await seances.dureeParCarte();
     final seances7 = await seances.seancesSur7Jours();
@@ -189,6 +199,9 @@ class _EtatAccueil extends State<EcranAccueil> {
       setState(() {
         _cours = liste;
         _archives = archives;
+        _criteres = criteres;
+        _revisions7 = revisions7;
+        _revisionsParCours = revisionsParCours;
         _seances7 = seances7;
         _bandeauReduit = reduit;
         _fil = fil;
@@ -355,6 +368,9 @@ class _EtatAccueil extends State<EcranAccueil> {
     reviser: _reviser,
     revoir: _revoir,
     coursArchives: _archives,
+    criteres: _criteres,
+    revisions7Jours: _revisions7,
+    revisionsParCours: _revisionsParCours,
     archiverCours: _archiverCours,
     reactiverCours: _reactiverCours,
     parametres: _parametres,
@@ -393,6 +409,9 @@ class VueAccueil extends StatelessWidget {
     this.basculerBandeau,
     this.revoir,
     this.coursArchives = const [],
+    this.criteres = const [],
+    this.revisions7Jours = (cartes: 0, justes: 0),
+    this.revisionsParCours = const {},
     this.archiverCours,
     this.reactiverCours,
   });
@@ -402,6 +421,15 @@ class VueAccueil extends StatelessWidget {
   /// Les cours archivés, que montrent les filtres de l'onglet Cours (US-36 CA-3) ; « Archiver » et « Réactiver » du
   /// volet d'un cours (CA-1, CA-3).
   final List<CoursDuJour> coursArchives;
+
+  /// Les critères de réussite de chaque cours, pour l'onglet Progression (US-19).
+  final List<CriteresCours> criteres;
+
+  /// Les cartes révisées ces 7 derniers jours, et les justes parmi elles (US-19 CA-7).
+  final ({int cartes, int justes}) revisions7Jours;
+
+  /// Les mêmes, par cours (US-19 CA-3).
+  final Map<int, ({int cartes, int justes})> revisionsParCours;
   final void Function(Cours)? archiverCours;
   final void Function(Cours)? reactiverCours;
 
@@ -502,6 +530,14 @@ class VueAccueil extends StatelessWidget {
                         reactiver: reactiverCours,
                         ouvrir: ouvrirCours,
                         modifier: modifierCours,
+                        bandeauReduit: bandeauReduit,
+                        basculerBandeau: basculerBandeau ?? () {},
+                      ),
+                      Onglet.progression => OngletProgression(
+                        criteres: criteres,
+                        modules: {for (final c in liste) c.cours.id: c.modules},
+                        revisions7Jours: revisions7Jours,
+                        revisionsParCours: revisionsParCours,
                         bandeauReduit: bandeauReduit,
                         basculerBandeau: basculerBandeau ?? () {},
                       ),

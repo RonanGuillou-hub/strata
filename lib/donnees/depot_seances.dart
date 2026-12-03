@@ -317,6 +317,32 @@ class DepotSeances {
     return l['n']! as int;
   }
 
+  /// Les cartes révisées les 7 derniers jours, aujourd'hui compris, tous cours confondus, et les justes parmi elles
+  /// (bandeau de l'onglet Progression, US-19 CA-7).
+  Future<({int cartes, int justes})> revisionsSur7Jours() async {
+    final h = _horloge().toLocal();
+    final l = (await _base.rawQuery(
+      "SELECT COUNT(*) AS n, TOTAL(r.resultat <> 'a_revoir') AS justes FROM revision r JOIN seance s USING (seance_id) "
+      'WHERE s.date_jour >= ? AND s.date_jour <= ?',
+      [_jourLocal(DateTime(h.year, h.month, h.day - 6)), _jourLocal(h)],
+    )).single;
+    return (cartes: l['n']! as int, justes: (l['justes']! as num).toInt());
+  }
+
+  /// Les mêmes, par cours (carte d'un cours de l'onglet Progression, US-19 CA-3) : un cours sans révision ces 7
+  /// jours n'y est pas.
+  Future<Map<int, ({int cartes, int justes})>> revisionsSur7JoursParCours() async {
+    final h = _horloge().toLocal();
+    final lignes = await _base.rawQuery(
+      "SELECT s.cours_id AS cours, COUNT(*) AS n, TOTAL(r.resultat <> 'a_revoir') AS justes "
+      'FROM revision r JOIN seance s USING (seance_id) WHERE s.date_jour >= ? AND s.date_jour <= ? GROUP BY s.cours_id',
+      [_jourLocal(DateTime(h.year, h.month, h.day - 6)), _jourLocal(h)],
+    );
+    return {
+      for (final l in lignes) l['cours']! as int: (cartes: l['n']! as int, justes: (l['justes']! as num).toInt()),
+    };
+  }
+
   /// La durée moyenne d'une carte dans les séances passées, pour estimer celle de la séance du jour (US-26 CA-7) ;
   /// null avant la première carte révisée.
   Future<Duration?> dureeParCarte() async {

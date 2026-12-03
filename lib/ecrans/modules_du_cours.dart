@@ -716,7 +716,7 @@ class LigneCours extends StatelessWidget {
                 left: 8,
                 right: 0,
                 bottom: 0,
-                child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
+                child: JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
               ),
           ],
         ),
@@ -977,7 +977,7 @@ class LigneModule extends StatelessWidget {
                 left: 8,
                 right: 0,
                 bottom: 0,
-                child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: module.retention),
+                child: JaugeRetention(key: const ValueKey('jauge-retention'), retention: module.retention),
               ),
           ],
         ),
@@ -1256,8 +1256,10 @@ class _TexteGris extends StatelessWidget {
 /// (US-17 CA-9). Remplie en vert foncé : la teinte de la bande d'un module validé, plus foncée pour le contraste
 /// (4,4:1 ; maquette de la ligne de module, version 18). Derrière, en vert pâle, la part pondérée des cartes déjà
 /// vues (US-28 CA-1). Le lecteur d'écran lit les deux (CA-4).
-class _JaugeRetention extends StatelessWidget {
-  const _JaugeRetention({super.key, required this.retention});
+/// La jauge de rétention en deux verts (US-17, US-28) : ligne de module, ligne de cours, carte de l'onglet
+/// Progression (US-19 CA-8).
+class JaugeRetention extends StatelessWidget {
+  const JaugeRetention({super.key, required this.retention});
   final Retention retention;
 
   @override

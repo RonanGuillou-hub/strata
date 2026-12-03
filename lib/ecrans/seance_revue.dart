@@ -7,7 +7,7 @@ import '../donnees/depot_seances.dart';
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'carte_du_jour.dart' show FiligraneFond, dateLongue;
-import 'cartes_du_module.dart' show BoutonFiltre, CadreLigneCarte;
+import 'cartes_du_module.dart' show BoutonFiltre, CadreLigneCarte, RangeeFiltres;
 import 'composants_carte.dart';
 import 'navigation.dart';
 import 'seance.dart' show VueCarteSeance, niveaux;
@@ -148,25 +148,19 @@ class _EtatSeanceRevue extends State<EcranSeanceRevue> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                            child: Row(
-                              children: [
-                                for (final f in FiltreRevue.values) ...[
-                                  if (f != FiltreRevue.values.first) const SizedBox(width: 6),
-                                  BoutonFiltre(
-                                    cle: 'filtre-${f.name}',
-                                    icone: f.icone,
-                                    nom: f.nom,
-                                    nombre: cartes.where(f.garde).length,
-                                    actif: f == _filtre,
-                                    choisir: () => setState(() => _filtre = f),
-                                  ),
-                                ],
-                              ],
-                            ),
+                          RangeeFiltres(
+                            filtres: [
+                              for (final f in FiltreRevue.values)
+                                BoutonFiltre(
+                                  cle: 'filtre-${f.name}',
+                                  icone: f.icone,
+                                  nom: f.nom,
+                                  nombre: cartes.where(f.garde).length,
+                                  actif: f == _filtre,
+                                  choisir: () => setState(() => _filtre = f),
+                                ),
+                            ],
                           ),
-                          const Divider(height: 9, thickness: 1, color: CouleursStrata.filet),
                           Expanded(
                             child: visibles.isEmpty
                                 ? _Vide(filtre: _filtre)

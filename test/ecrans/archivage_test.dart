@@ -9,6 +9,7 @@ import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/ecrans/archivage.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
+import 'package:strata/theme/couleurs_strata.dart';
 
 import '../aides/ecrans.dart';
 
@@ -120,6 +121,8 @@ void main() {
         );
       }
       expect(find.byKey(const ValueKey('trait-filtres')), findsOneWidget);
+      // Un bandeau bleu pâle derrière les filtres, qui les distingue de la liste (remarque de l'utilisateur du 2/12).
+      expect(tester.widget<ColoredBox>(find.byKey(const ValueKey('bande-filtres'))).color, CouleursStrata.etatBleu);
       expect(ligne('Bases'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('filtre-archives')));
       await tester.pumpAndSettle();

@@ -107,6 +107,44 @@ void main() {
     expect(bouton('Enregistrer'), findsNothing, reason: 'rien n’a changé');
   });
 
+  testWidgets('US-19 CA-10 : la fiche du cours dit la fiabilité des cartes ; pas encore mesurable avant 50', (
+    tester,
+  ) async {
+    await creerModuleValide(base, python.id, 'Bases');
+    await ouvrirFiche(tester);
+    final fiabilite = find.byKey(const ValueKey('fiabilite'));
+    expect(find.text('FIABILITÉ DES CARTES'), findsOneWidget);
+    expect(find.descendant(of: fiabilite, matching: find.text('Acceptées à la vérification')), findsOneWidget);
+    expect(find.descendant(of: fiabilite, matching: find.text('3 vérifiées sur 50')), findsOneWidget);
+    expect(find.text('Mesurable à partir de 50 cartes vérifiées.'), findsOneWidget);
+    expect(tester.getTopLeft(fiabilite).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('informations'))).dy));
+  });
+
+  testWidgets('US-19 CA-10 : à partir de 50 cartes vérifiées, « 59 sur 64 · 92 % » comme la fiche d’un module', (
+    tester,
+  ) async {
+    final m = await creerModuleValide(base, python.id, 'Bases');
+    await reglerCartes(base, m, nouvelles: 64);
+    final rejetees = await base.query('carte', columns: ['carte_id'], where: 'module_id = ?', whereArgs: [m], limit: 5);
+    for (final r in rejetees) {
+      await base.update(
+        'carte',
+        {'decision': 'rejetee', 'motif_rejet_id': (await base.query('motif_rejet', limit: 1)).single['motif_rejet_id']},
+        where: 'carte_id = ?',
+        whereArgs: [r['carte_id']],
+      );
+    }
+    await ouvrirFiche(tester);
+    final fiabilite = find.byKey(const ValueKey('fiabilite'));
+    expect(find.descendant(of: fiabilite, matching: find.text('59 sur 64 · 92\u00a0%')), findsOneWidget);
+    expect(find.text('Mesurable à partir de 50 cartes vérifiées.'), findsNothing);
+  });
+
+  testWidgets('US-19 CA-10 : sans carte vérifiée, pas de section « Fiabilité des cartes »', (tester) async {
+    await ouvrirFiche(tester);
+    expect(find.byKey(const ValueKey('fiabilite')), findsNothing);
+  });
+
   testWidgets('US-25 CA-2 : « Modules », à contour, ouvre la liste des modules ; le retour ramène à la fiche', (
     tester,
   ) async {

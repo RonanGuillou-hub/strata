@@ -4,12 +4,14 @@ import 'navigation.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../configuration.dart' show cartesPourFiabilite;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import 'archivage.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
 import 'notification.dart';
+import '../theme/couleurs_strata.dart';
 import 'volet.dart';
 
 /// Le volet du cours (US-25 CA-1) : le nom du cours en titre, « Modifier » et « Archiver » (US-36 CA-1, grisé
@@ -250,6 +252,32 @@ class _EtatFicheCours extends State<EcranFicheCours> {
                 ),
               ),
               const SizedBox(height: 20),
+              // La fiabilité des cartes du cours (C2, US-19 CA-10), comme dans la fiche d'un module (US-10 CA-9).
+              if (fiabiliteCours(modules ?? const []) case final f?) ...[
+                const TitreSection('Fiabilité des cartes'),
+                CadreInfos(
+                  key: const ValueKey('fiabilite'),
+                  lignes: [
+                    (
+                      'Acceptées à la vérification',
+                      valeurInfo(
+                        f.verifiees >= cartesPourFiabilite
+                            ? f.texte
+                            : '${f.verifiees} vérifiées sur $cartesPourFiabilite',
+                      ),
+                    ),
+                  ],
+                ),
+                if (f.verifiees < cartesPourFiabilite)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+                    child: Text(
+                      'Mesurable à partir de $cartesPourFiabilite cartes vérifiées.',
+                      style: TextStyle(fontSize: 13, height: 18 / 13, color: CouleursStrata.texte),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+              ],
               const TitreSection('Informations'),
               CadreInfos(
                 key: const ValueKey('informations'),
@@ -301,4 +329,14 @@ String _texteCartes(List<Module> modules) {
     1 => '1 active',
     _ => '$n actives',
   };
+}
+
+/// La fiabilité des cartes d'un cours : celles de ses modules validés additionnées ; null sans carte vérifiée.
+Fiabilite? fiabiliteCours(List<Module> modules) {
+  var acceptees = 0, verifiees = 0;
+  for (final f in modules.map((m) => m.fiabilite).nonNulls) {
+    acceptees += f.acceptees;
+    verifiees += f.verifiees;
+  }
+  return verifiees == 0 ? null : Fiabilite(acceptees: acceptees, verifiees: verifiees);
 }

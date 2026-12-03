@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_modules.dart' show Module;
 import '../theme/couleurs_strata.dart';
-import 'cartes_du_module.dart' show BoutonFiltre;
+import 'cartes_du_module.dart' show BoutonFiltre, RangeeFiltres;
 import 'volet.dart';
 
 /// Opacité d'une ligne archivée, la même que celle d'un module bloqué (US-29 CA-5).
@@ -127,33 +127,21 @@ class FiltresArchive extends StatelessWidget {
   final ValueChanged<FiltreArchive> choisir;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-        child: Row(
-          children: [
-            for (final f in FiltreArchive.values) ...[
-              if (f != FiltreArchive.values.first) const SizedBox(width: 6),
-              BoutonFiltre(
-                cle: 'filtre-${f.name}',
-                icone: f.icone,
-                nom: f.nom,
-                nombre: switch (f) {
-                  FiltreArchive.tous => actifs + archives,
-                  FiltreArchive.actifs => actifs,
-                  FiltreArchive.archives => archives,
-                },
-                actif: f == filtre,
-                choisir: () => choisir(f),
-              ),
-            ],
-          ],
+  Widget build(BuildContext context) => RangeeFiltres(
+    filtres: [
+      for (final f in FiltreArchive.values)
+        BoutonFiltre(
+          cle: 'filtre-${f.name}',
+          icone: f.icone,
+          nom: f.nom,
+          nombre: switch (f) {
+            FiltreArchive.tous => actifs + archives,
+            FiltreArchive.actifs => actifs,
+            FiltreArchive.archives => archives,
+          },
+          actif: f == filtre,
+          choisir: () => choisir(f),
         ),
-      ),
-      const Divider(key: ValueKey('trait-filtres'), height: 9, thickness: 1, color: CouleursStrata.filet),
     ],
   );
 }
