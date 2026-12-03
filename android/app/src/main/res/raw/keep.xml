@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ressources citées seulement par leur nom, depuis Dart : la version release ne doit pas les élaguer.
+     ic_notification : la petite icône du rappel du matin (US-35, essai du 2/12/2026). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />

@@ -280,6 +280,15 @@ void main() {
     await v6.close();
   });
 
+  test('US-35 CA-1 : une base version 8 passe en version 9, rappel désactivé', () async {
+    final v8 = await ouvrir(version: 8);
+    await v8.close();
+    final v9 = await ouvrir();
+    expect(await v9.getVersion(), greaterThanOrEqualTo(9));
+    expect((await v9.query('parametres')).single['heure_rappel'], isNull);
+    await v9.close();
+  });
+
   test('US-37 CA-1 : une base version 7 passe en version 8, avec le type de ressource Markdown', () async {
     final v7 = await ouvrir(version: 7);
     expect((await v7.query('type_ressource', where: "code = 'markdown'")), isEmpty);

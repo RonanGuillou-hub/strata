@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dart:typed_data';
 
 import '../donnees/cle_acces.dart';
+import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import 'carte_du_jour.dart' show dateLongue;
 import 'selecteur_fichier.dart';
@@ -29,9 +30,17 @@ class EcranParametres extends StatefulWidget {
     this.enregistrer = partagerAvecAndroid,
     this.choisir = choisirAvecAndroid,
     this.horloge = DateTime.now,
+    this.rappels,
+    this.choisirHeure = choisirHeureAvecAndroid,
   });
 
   final DepotCle depotCle;
+
+  /// Le rappel du matin (US-35) ; sans lui, pas de section « Rappel du matin ».
+  final Rappels? rappels;
+
+  /// L'horloge d'Android, pour l'heure du rappel ; null si l'apprenant l'annule (CA-2). Doublure dans les tests.
+  final Future<HeureRappel?> Function(BuildContext contexte, HeureRappel initiale) choisirHeure;
   final DepotParametres depotParametres;
 
   /// La sauvegarde des données (US-34) ; sans elle, pas de section « Sauvegarde des données ».
@@ -62,6 +71,10 @@ class _EtatParametres extends State<EcranParametres> {
   bool _enCours = false;
   String? _erreur;
 
+  /// L'heure du rappel du matin (null : désactivé), et l'autorisation d'Android refusée ou retirée (US-35).
+  HeureRappel? _heureRappel;
+  var _rappelBloque = false;
+
   /// La date de la dernière sauvegarde, et une sauvegarde ou une restauration en cours (US-34).
   DateTime? _sauvegarde;
   var _sauvegardeEnCours = false;
@@ -81,8 +94,27 @@ class _EtatParametres extends State<EcranParametres> {
     var cle = await widget.depotCle.lire();
     final plafond = await widget.depotParametres.plafondCartes();
     final sauvegarde = await widget.depotSauvegarde?.derniereSauvegarde();
+    final rappels = widget.rappels;
+    var heure = await rappels?.depot.heure();
+    var bloque = false;
+    // L'autorisation retirée dans Android : le rappel se désactive, l'encadré le dit (US-35 CA-3).
+    if (rappels != null && heure != null && !await rappels.notifieur.autorise()) {
+      await rappels.depot.regler(null);
+      await rappels.reprogrammer();
+      heure = null;
+      bloque = true;
+    }
     if (!mounted) return;
-    setState(() => (_cle = cle, _plafond = plafond, _sauvegarde = sauvegarde, _charge = true));
+    setState(
+      () => (
+        _cle = cle,
+        _plafond = plafond,
+        _sauvegarde = sauvegarde,
+        _heureRappel = heure,
+        _rappelBloque = bloque,
+        _charge = true,
+      ),
+    );
     // Une clé enregistrée sans connexion est vérifiée de nouveau à chaque ouverture (US-21 CA-4).
     if (cle != null && cle.etat == EtatCle.nonVerifiee) {
       cle = await widget.depotCle.verifier();
@@ -157,6 +189,54 @@ class _EtatParametres extends State<EcranParametres> {
     } on PlafondHorsBornes catch (refus) {
       setState(() => _erreurPlafond = '$refus');
     }
+  }
+
+  /// L'interrupteur du rappel (US-35 CA-1, CA-3) : activé, Android demande l'autorisation la première fois ;
+  /// refusée, il reste désactivé et l'encadré le dit.
+  Future<void> _basculerRappel(bool active) async {
+    final rappels = widget.rappels!;
+    if (active) {
+      if (!await rappels.notifieur.autorise() && !await rappels.notifieur.demanderAutorisation()) {
+        if (mounted) setState(() => _rappelBloque = true);
+        return;
+      }
+      await _reglerRappel(_heureRappel ?? (heure: 8, minute: 0));
+    } else {
+      await rappels.depot.regler(null);
+      if (!mounted) return;
+      setState(() => _heureRappel = null);
+      final programme = await _reprogrammer();
+      if (programme && mounted) signaler(context, 'Rappel désactivé.');
+    }
+  }
+
+  /// Le réglage est enregistré et montré d'abord ; la programmation suit (essai du 2/12 : une erreur d'Android
+  /// laissait l'écran tel quel).
+  Future<void> _reglerRappel(HeureRappel heure) async {
+    await widget.rappels!.depot.regler(heure);
+    if (!mounted) return;
+    setState(() => (_heureRappel = heure, _rappelBloque = false));
+    final programme = await _reprogrammer();
+    if (programme && mounted) signaler(context, 'Rappel chaque matin à ${heureEnClair(heure)}.');
+  }
+
+  /// Reprogramme les rappels ; une erreur d'Android est dite en rouge, sans défaire le réglage.
+  Future<bool> _reprogrammer() async {
+    try {
+      await widget.rappels!.reprogrammer();
+      return mounted;
+    } catch (erreur) {
+      if (mounted) {
+        signaler(context, 'Le rappel n’a pas pu être programmé : $erreur', nature: NatureNotification.erreur);
+      }
+      return false;
+    }
+  }
+
+  /// L'heure du rappel, par l'horloge d'Android (US-35 CA-2) : « OK » l'enregistre, « Annuler » ne change rien.
+  Future<void> _changerHeureRappel() async {
+    final choisie = await widget.choisirHeure(context, _heureRappel ?? (heure: 8, minute: 0));
+    if (choisie != null) await _reglerRappel(choisie);
   }
 
   /// « Sauvegarder » (US-34 CA-2) : la copie part par le partage d'Android (OneDrive, Drive…) ; envoyée, elle est
@@ -278,6 +358,10 @@ class _EtatParametres extends State<EcranParametres> {
     charge: _charge,
     sauvegarde: widget.depotSauvegarde == null ? null : etatSauvegarde(_sauvegarde, widget.horloge()),
     sauvegardeEnCours: _sauvegardeEnCours,
+    rappel: widget.rappels == null ? null : (heure: _heureRappel, bloque: _rappelBloque),
+    basculerRappel: _basculerRappel,
+    changerHeureRappel: _changerHeureRappel,
+    ouvrirReglagesAndroid: () => widget.rappels?.notifieur.ouvrirReglages(),
     sauvegarder: _sauvegarder,
     restaurer: _restaurer,
     cle: _cle,
@@ -332,11 +416,21 @@ class VueParametres extends StatelessWidget {
     required this.annuler,
     this.sauvegarde,
     this.sauvegardeEnCours = false,
+    this.rappel,
+    this.basculerRappel,
+    this.changerHeureRappel,
+    this.ouvrirReglagesAndroid,
     this.sauvegarder,
     this.restaurer,
   });
 
   final bool charge;
+
+  /// Le rappel du matin (US-35) : son heure (null : désactivé) et l'autorisation refusée ; null, pas de section.
+  final ({HeureRappel? heure, bool bloque})? rappel;
+  final ValueChanged<bool>? basculerRappel;
+  final VoidCallback? changerHeureRappel;
+  final VoidCallback? ouvrirReglagesAndroid;
 
   /// La pastille de la sauvegarde (US-34) ; null, pas de section « Sauvegarde des données ».
   final ({bool ambre, String texte})? sauvegarde;
@@ -404,6 +498,19 @@ class VueParametres extends StatelessWidget {
                           child: _Plafond(plafond: plafond),
                         ),
                 ),
+                if (rappel case final r?) ...[
+                  const _Section('Rappel du matin'),
+                  _Estompe(
+                    actif: cleActive || plafondOuvert,
+                    child: _CadreRappel(
+                      heure: r.heure,
+                      bloque: r.bloque,
+                      basculer: basculerRappel,
+                      changerHeure: changerHeureRappel,
+                      ouvrirReglages: ouvrirReglagesAndroid,
+                    ),
+                  ),
+                ],
                 if (sauvegarde case final etat?) ...[
                   const _Section('Sauvegarde des données'),
                   _Estompe(
@@ -912,6 +1019,119 @@ class _CadreSauvegarde extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// L'horloge d'Android (US-35 CA-2, maquette « Rappel du matin », B4).
+Future<HeureRappel?> choisirHeureAvecAndroid(BuildContext contexte, HeureRappel initiale) async {
+  final choisie = await showTimePicker(
+    context: contexte,
+    initialTime: TimeOfDay(hour: initiale.heure, minute: initiale.minute),
+    helpText: 'Heure du rappel',
+  );
+  return choisie == null ? null : (heure: choisie.hour, minute: choisie.minute);
+}
+
+/// Le cadre du rappel du matin (US-35 CA-1 à CA-3, maquette version 2, variante B) : l'explication et un interrupteur
+/// à droite, réglé directement (convention d'Android, exception à la forme des cadres de réglages) ; activé, l'heure
+/// dans un bouton, qui ouvre l'horloge d'Android ; l'autorisation refusée, un encadré ambre et « Réglages ».
+class _CadreRappel extends StatelessWidget {
+  const _CadreRappel({
+    required this.heure,
+    required this.bloque,
+    this.basculer,
+    this.changerHeure,
+    this.ouvrirReglages,
+  });
+  final HeureRappel? heure;
+  final bool bloque;
+  final ValueChanged<bool>? basculer;
+  final VoidCallback? changerHeure;
+  final VoidCallback? ouvrirReglages;
+
+  @override
+  Widget build(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    final h = heure;
+    return CadreReglage(
+      key: const ValueKey('cadre-rappel'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MergeSemantics(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Rappel du matin', style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Chaque matin, s’il y a des cartes à revoir : une notification d’Android.',
+                        style: textes.bodySmall?.copyWith(color: CouleursStrata.gris),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Switch(value: h != null, onChanged: basculer),
+              ],
+            ),
+          ),
+          if (h != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('heure-rappel'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                foregroundColor: CouleursStrata.marine,
+                side: const BorderSide(color: CouleursStrata.filet),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                textStyle: textes.headlineSmall,
+              ),
+              onPressed: changerHeure,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.schedule, color: CouleursStrata.gris),
+              label: Text(heureEnClair(h), semanticsLabel: 'Heure du rappel : ${heureEnClair(h)}'),
+            ),
+          ],
+          if (bloque && h == null) ...[
+            const SizedBox(height: 10),
+            Container(
+              key: const ValueKey('rappel-bloque'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: CouleursStrata.etatAmbre,
+                border: Border.all(color: CouleursStrata.ambre),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.notifications_off_outlined, size: 18, color: CouleursStrata.marine),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Les notifications de Strata sont bloquées sur ce téléphone. Pour recevoir le rappel, '
+                      'autorisez-les dans les réglages d’Android.',
+                      style: TextStyle(fontSize: 13, height: 18 / 13, color: CouleursStrata.marine),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: ouvrirReglages,
+              icon: const Icon(Icons.settings_outlined),
+              label: const Text('Réglages'),
+            ),
+          ],
         ],
       ),
     );

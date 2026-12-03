@@ -6,10 +6,13 @@ plugins {
 
 android {
     namespace = "fr.strata.strata"
-    compileSdk = flutter.compileSdkVersion
+    // 37 : exigé par flutter_local_notifications et androidx.core 1.19 (US-35) ; la cible reste celle de Flutter.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Notifications programmées (US-35, flutter_local_notifications) : désucrage des bibliothèques Java.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -63,4 +66,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

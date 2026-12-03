@@ -12,6 +12,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/depot_seances.dart';
+import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
 import '../regles/generateur.dart';
@@ -111,6 +112,7 @@ class EcranAccueil extends StatefulWidget {
     this.serviceIa,
     this.horloge = DateTime.now,
     this.remplacerBase,
+    this.rappels,
   });
 
   final DepotCours depotCours;
@@ -128,6 +130,10 @@ class EcranAccueil extends StatefulWidget {
   /// Remplace les données par une sauvegarde et rouvre l'application (US-34 CA-4) ; sans lui, Paramètres n'a pas
   /// de section « Sauvegarde des données ».
   final Future<void> Function(Uint8List octets, ContenuSauvegarde contenu)? remplacerBase;
+
+  /// Le rappel du matin (US-35) : reprogrammé à chaque chargement de l'accueil, donc à l'ouverture et en fin de
+  /// séance ; sans lui, Paramètres n'a pas de section « Rappel du matin ».
+  final Rappels? rappels;
 
   @override
   State<EcranAccueil> createState() => _EtatAccueil();
@@ -209,6 +215,8 @@ class _EtatAccueil extends State<EcranAccueil> {
         _dureeParCarte = duree;
       });
     }
+    // Le texte et l'image d'un rappel sont fixés à la programmation : on les refait à chaque chargement (US-35).
+    widget.rappels?.reprogrammer().catchError((Object e) => debugPrint('US-35 reprogrammation : $e'));
   }
 
   /// Les séances plus anciennes, quand on remonte le fil (US-26 CA-2).
@@ -351,6 +359,7 @@ class _EtatAccueil extends State<EcranAccueil> {
             : DepotSauvegarde(widget.depotModules.base, horloge: widget.horloge),
         remplacer: widget.remplacerBase,
         horloge: widget.horloge,
+        rappels: widget.rappels,
       ),
     ),
   );

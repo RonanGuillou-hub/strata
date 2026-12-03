@@ -9,10 +9,12 @@ import 'donnees/depot_cours.dart';
 import 'donnees/depot_modules.dart';
 import 'donnees/depot_parametres.dart';
 import 'donnees/depot_seances.dart';
+import 'donnees/rappel.dart';
 import 'donnees/sauvegarde.dart';
 import 'donnees/service_ia.dart';
 import 'ecrans/accueil.dart';
 import 'ecrans/carte_du_jour.dart' show dateLongue;
+import 'ecrans/image_rappel.dart';
 import 'ecrans/lancement.dart';
 import 'ecrans/notification.dart';
 import 'theme/theme_strata.dart';
@@ -28,6 +30,7 @@ class StrataApp extends StatefulWidget {
     this.coffre = const CoffreAndroid(),
     this.verificateur,
     this.serviceIa,
+    this.notifieur,
   }) : ouvrir = null;
 
   /// Application au lancement (main.dart) : l'écran de lancement ouvre la base, puis passe à l'accueil (T-10).
@@ -37,6 +40,7 @@ class StrataApp extends StatefulWidget {
     this.coffre = const CoffreAndroid(),
     this.verificateur,
     this.serviceIa,
+    this.notifieur,
   }) : base = null;
 
   final Database? base;
@@ -53,6 +57,9 @@ class StrataApp extends StatefulWidget {
   /// Qui génère les cartes : le service d'IA par internet, ou une doublure dans les tests (US-05).
   final ServiceIa? serviceIa;
 
+  /// Les notifications d'Android du rappel du matin (US-35) ; sans elles (tests d'écran), pas de rappel.
+  final Notifieur? notifieur;
+
   @override
   State<StrataApp> createState() => _EtatStrataApp();
 }
@@ -65,6 +72,13 @@ class _EtatStrataApp extends State<StrataApp> {
 
   /// Change à chaque restauration : l'accueil repart de zéro, sur les nouvelles données.
   var _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Toucher la notification du rappel, ou « Réviser » : l'accueil, sur la carte du jour (US-35 CA-4, CA-5).
+    widget.notifieur?.initialiser(() => _navigateur.currentState?.popUntil((route) => route.isFirst));
+  }
 
   /// Remplace la base par la sauvegarde (US-34 CA-4) : les écrans ouverts sont fermés, l'accueil reconstruit, et la
   /// notification le dit. Un refus ([SauvegardeRefusee]) laisse tout en place.
@@ -118,5 +132,8 @@ class _EtatStrataApp extends State<StrataApp> {
     depotCle: DepotCle(coffre: widget.coffre, base: base, verificateur: widget.verificateur ?? VerificateurHttp()),
     serviceIa: widget.serviceIa,
     remplacerBase: _remplacer,
+    rappels: widget.notifieur == null
+        ? null
+        : Rappels(DepotRappel(base), widget.notifieur!, dessiner: dessinerCarteDuJour),
   );
 }
