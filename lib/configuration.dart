@@ -37,6 +37,11 @@ const lancementLent = int.fromEnvironment('STRATA_LANCEMENT_LENT');
 /// jamais la version envoyée aux testeurs.
 const plantageEssai = bool.fromEnvironment('STRATA_PLANTAGE_ESSAI');
 
+/// L'adresse qui reçoit les signalements des testeurs (US-41 CA-5), fixée à la construction
+/// (--dart-define=STRATA_ADRESSE_RETOUR=…, lue par scripts/diffuser.sh dans diffusion/adresse-retour.txt, hors de git),
+/// jamais écrite dans le code. Vide : pas de « Signaler ».
+const adresseRetour = String.fromEnvironment('STRATA_ADRESSE_RETOUR');
+
 /// Progression d'un module (RG-37 à RG-39, fixes en première version, RG-41), en pour cent de rétention : 50 débloque
 /// le module suivant, 80 donne la maîtrise, sous 70 un module maîtrisé est à consolider.
 const seuilDeblocage = 50;

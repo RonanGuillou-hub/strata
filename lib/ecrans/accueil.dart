@@ -15,6 +15,7 @@ import '../donnees/depot_seances.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
+import '../donnees/signalement.dart';
 import '../regles/generateur.dart';
 import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
@@ -34,6 +35,7 @@ import 'parametres.dart';
 import 'seance.dart';
 import 'seance_revue.dart';
 import 'titre_barre.dart';
+import 'signalement.dart';
 
 /// Un cours tel que l'accueil le montre : ses modules, sa série du jour et sa prochaine révision.
 class CoursDuJour {
@@ -390,6 +392,16 @@ class _EtatAccueil extends State<EcranAccueil> {
     ),
   );
 
+  /// Le signalement (US-41) apprend de l'accueil le service de la clé et la dernière erreur de génération (CA-4).
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final signalement = PorteSignalement.de(context);
+    if (signalement == null) return;
+    signalement.service = () async => serviceDeCle(await widget.depotCle.lire());
+    signalement.derniereErreur = () => _generateur.derniereCause?.libelle;
+  }
+
   Future<void> _parametres() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => EcranParametres(
@@ -541,6 +553,7 @@ class VueAccueil extends StatelessWidget {
           ),
           actions: [
             IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),
+            const BoutonSignaler(),
           ],
         ),
         body: Stack(

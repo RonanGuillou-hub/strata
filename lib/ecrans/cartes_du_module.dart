@@ -11,6 +11,7 @@ import 'composants_carte.dart';
 import 'notification.dart';
 import 'titre_barre.dart';
 import 'verification.dart';
+import 'signalement.dart';
 
 /// Les filtres de la liste, en icônes avec leur nombre (CA-5, remarque de l'utilisateur) ; le lecteur d'écran dit
 /// leur nom.
@@ -113,6 +114,7 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
         leading: const RetourEtAccueil(),
         leadingWidth: largeurRetourEtAccueil,
         title: TitreModule('Cartes · ${widget.nomModule}', nomCours: widget.nomCours),
+        actions: const [BoutonSignaler()],
       ),
       backgroundColor: CouleursStrata.grisClair,
       body: cartes == null

@@ -165,6 +165,7 @@ Les testeurs (groupe « proches ») reçoivent « Strata » par **Firebase App D
 | Testeurs | console Firebase, App Distribution, « Testeurs et groupes », groupe `proches` |
 | Outil `firebase` | version autonome **15.38.1** dans `~/.local/bin/firebase` (sans sudo, ni Node.js) ; connexion une fois par `firebase login --no-localhost` |
 | Notes de version | `diffusion/notes.txt` ; dernière version envoyée : `diffusion/derniere-version.txt` |
+| Adresse des signalements (US-41) | `diffusion/adresse-retour.txt`, une ligne, **hors de git** ; passée à la construction (`--dart-define=STRATA_ADRESSE_RETOUR`) ; sans elle, le script refuse d'envoyer |
 
 **Envoyer une version :**
 

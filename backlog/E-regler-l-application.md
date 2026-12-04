@@ -77,20 +77,20 @@ Remarque : demande de l'utilisateur (4 décembre 2026), pour la diffusion à des
 
 ## US-41 Signaler un problème
 Épic E · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètres · Dépend de : US-34, US-42
+Exigences : aucune (version 2, hors cahier des charges) · Écran : tous les écrans à barre du haut · Dépend de : US-34, US-42
 
 En tant que testeur, je veux envoyer un signalement avec ce qui s'est passé et une capture de l'écran, afin que le problème puisse être compris et corrigé sans échange de messages.
 
 **Critères d'acceptation**
-1. Étant donné Paramètres, quand il s'affiche, alors un bouton « Signaler » (icône et libellé, contour) ouvre le volet du signalement.
+1. Étant donné un écran à barre du haut (accueil, cours, module, vérification, cartes du module, séance revue, assistant, Paramètres), quand il s'affiche, alors un drapeau « Signaler » (icône seule, comme la maison, avec son info-bulle) se tient tout à droite de la barre ; l'appuyer ouvre le volet du signalement.
 2. Étant donné une notification rouge d'erreur, alors elle porte aussi « Signaler », qui ouvre le même volet.
-3. Étant donné le volet, quand il s'ouvre, alors il montre l'aperçu de la capture de l'écran concerné (celui de l'erreur, ou le dernier écran affiché avant Paramètres), avec « Joindre la capture » coché ; la capture est prise par l'application, gardée en mémoire seulement, jamais écrite dans la base.
-4. Étant donné « Envoyer », alors le menu de partage d'Android s'ouvre (comme pour la sauvegarde, US-34) avec l'adresse du destinataire, l'objet « Strata 1.0.0 (3) : signalement » et un message prérempli : un espace pour décrire le problème, puis la version de l'application, le fournisseur et le modèle du service d'IA (US-39), la version d'Android, le modèle du téléphone et la dernière erreur de génération ; la capture est jointe si la case est cochée.
-5. Étant donné l'adresse du destinataire, alors elle est fixée à la construction (`--dart-define=STRATA_ADRESSE_RETOUR`), jamais écrite dans le code ; sans elle, le bouton n'apparaît pas.
+3. Étant donné le volet, quand il s'ouvre, alors il montre l'aperçu de la capture de l'écran concerné (celui de l'erreur, ou celui où le drapeau a été appuyé, capturé avant l'ouverture du volet), avec « Joindre la capture » coché ; la capture est prise par l'application, gardée en mémoire seulement, jamais écrite dans la base.
+4. Étant donné « Envoyer », alors l'application de messagerie du téléphone s'ouvre avec l'adresse du destinataire, l'objet « Strata 1.0.0 (3) : signalement » et un message prérempli : un espace pour décrire le problème, puis la version de l'application, le fournisseur et le modèle du service d'IA (US-39), la version d'Android, le modèle du téléphone et la dernière erreur de génération ; la capture est jointe si la case est cochée.
+5. Étant donné l'adresse du destinataire, alors elle est fixée à la construction (`--dart-define=STRATA_ADRESSE_RETOUR`, lue par `scripts/diffuser.sh` dans `diffusion/adresse-retour.txt`, hors de git), jamais écrite dans le code ; sans elle, ni le bouton ni l'action des notifications n'apparaissent.
 6. Étant donné le message, alors il ne contient jamais la clé d'accès ; une capture de Paramètres ne montre la clé que masquée (RG-42).
 7. Étant donné le lecteur d'écran, alors l'aperçu se lit « Capture de l'écran Module, jointe » ou « non jointe ».
 
-Remarque : version 2, hors cahier des charges ; capture demandée par l'utilisateur le 4 décembre 2026. Une capture peut montrer le contenu d'un cours : d'où l'aperçu et la case. Un lien `mailto:` ne joint pas de fichier : d'où le partage d'Android (`share_plus`, déjà utilisé par US-34). Petite adaptation : pas de maquette, jugée à l'essai.
+Remarque : version 2, hors cahier des charges ; capture demandée par l'utilisateur le 4 décembre 2026. Une capture peut montrer le contenu d'un cours : d'où l'aperçu et la case. Un lien `mailto:` ne joint pas de fichier, et le menu de partage d'Android ne remplit pas le destinataire : d'où la messagerie ouverte directement, préremplie (`flutter_email_sender`, décision de l'utilisateur du 4 décembre 2026) ; sans application de messagerie, un avertissement le dit. La capture devient un fichier du cache le temps de l'envoi. Les seules notifications rouges sont dans Paramètres (rappel, sauvegarde, restauration) ; l'erreur d'une génération s'affiche dans la fiche du module, sans « Signaler » : le drapeau de la fiche du module y supplée, avec la dernière erreur de génération dans le message. Le drapeau dans la barre du haut remplace, le 4 décembre 2026 à la demande de l'utilisateur, un bouton « Signaler » dans « À propos » : Paramètres ne s'ouvrant que depuis l'accueil, la capture montrait toujours l'accueil. La séance, sans barre du haut, n'a pas de drapeau : pendant une révision, un bouton de plus est surtout un risque d'appui par erreur. Petite adaptation : pas de maquette, jugée à l'essai.
 
 ## US-42 Voir la version et ce qui est envoyé au service d'IA
 Épic E · Version 2 · Taille S

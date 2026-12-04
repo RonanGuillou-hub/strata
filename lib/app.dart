@@ -1,5 +1,7 @@
 import 'dart:typed_data';
+import 'dart:ui' show ImageByteFormat;
 
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:sqflite/sqflite.dart';
@@ -12,6 +14,9 @@ import 'donnees/depot_seances.dart';
 import 'donnees/rappel.dart';
 import 'donnees/sauvegarde.dart';
 import 'donnees/service_ia.dart';
+import 'donnees/plantages.dart' show ObservateurEcrans;
+import 'donnees/signalement.dart';
+import 'configuration.dart' show adresseRetour;
 import 'ecrans/accueil.dart';
 import 'ecrans/carte_du_jour.dart' show dateLongue;
 import 'ecrans/image_rappel.dart';
@@ -32,6 +37,7 @@ class StrataApp extends StatefulWidget {
     this.serviceIa,
     this.notifieur,
     this.observateurs = const [],
+    this.signalement,
   }) : ouvrir = null;
 
   /// Application au lancement (main.dart) : l'écran de lancement ouvre la base, puis passe à l'accueil (T-10).
@@ -43,6 +49,7 @@ class StrataApp extends StatefulWidget {
     this.serviceIa,
     this.notifieur,
     this.observateurs = const [],
+    this.signalement,
   }) : base = null;
 
   final Database? base;
@@ -65,6 +72,10 @@ class StrataApp extends StatefulWidget {
   /// Qui suit les changements d'écran : l'écran ouvert, joint aux rapports de plantage (T-13 CA-1).
   final List<NavigatorObserver> observateurs;
 
+  /// Le service de signalement (US-41) : celui des tests, sinon un service créé si une adresse est fixée à la
+  /// construction (CA-5) ; sans adresse, pas de « Signaler ».
+  final Signalement? signalement;
+
   @override
   State<StrataApp> createState() => _EtatStrataApp();
 }
@@ -77,6 +88,20 @@ class _EtatStrataApp extends State<StrataApp> {
 
   /// Change à chaque restauration : l'accueil repart de zéro, sur les nouvelles données.
   var _generation = 0;
+
+  /// La zone capturée pour un signalement : tout ce qu'affiche l'application (US-41 CA-3).
+  final _zoneCapture = GlobalKey();
+  late final Signalement? _signalement =
+      widget.signalement ?? (adresseRetour.isEmpty ? null : Signalement(adresse: adresseRetour, capturer: _capturer));
+
+  /// L'image de l'écran affiché, en PNG, gardée en mémoire seulement.
+  Future<Uint8List?> _capturer() async {
+    final objet = _zoneCapture.currentContext?.findRenderObject();
+    if (objet is! RenderRepaintBoundary) return null;
+    final image = await objet.toImage(pixelRatio: 1.5);
+    final octets = await image.toByteData(format: ImageByteFormat.png);
+    return octets?.buffer.asUint8List();
+  }
 
   @override
   void initState() {
@@ -111,7 +136,14 @@ class _EtatStrataApp extends State<StrataApp> {
     return MaterialApp(
       title: 'Strata',
       navigatorKey: _navigateur,
-      navigatorObservers: widget.observateurs,
+      navigatorObservers: [...widget.observateurs, if (_signalement case final s?) ObservateurEcrans(s)],
+      builder: (context, enfant) => switch (_signalement) {
+        null => enfant!,
+        final s => PorteSignalement(
+          signalement: s,
+          child: RepaintBoundary(key: _zoneCapture, child: enfant),
+        ),
+      },
       debugShowCheckedModeBanner: false,
       theme: themeStrata(),
       locale: const Locale('fr'),

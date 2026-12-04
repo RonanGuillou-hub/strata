@@ -26,7 +26,7 @@ Dans Strata : roue dentée en haut à droite (**Paramètres**), cadre « Clé d'
 
 ## 4. Signaler un problème
 
-Paramètres, « **Signaler** » (ou « Signaler » sur un message d'erreur rouge) : décrivez ce qui s'est passé ; une capture de l'écran est jointe si vous le voulez, et le message part par votre messagerie. Un plantage est signalé automatiquement, sans le contenu de vos cours.
+Le **drapeau** en haut à droite de l'écran (ou « Signaler » sur un message d'erreur rouge) : appuyez-le sur l'écran où le problème se voit, puis décrivez ce qui s'est passé ; une capture de cet écran est jointe si vous le voulez, et le message part par votre messagerie. Un plantage est signalé automatiquement, sans le contenu de vos cours.
 
 ## 5. Ce qui quitte votre téléphone
 

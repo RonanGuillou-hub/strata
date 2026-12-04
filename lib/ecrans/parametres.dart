@@ -17,6 +17,7 @@ import '../donnees/depot_parametres.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'notification.dart';
+import 'signalement.dart';
 
 /// Écran 8, Paramètres : la clé d'accès au service d'IA, masquée, et sa vérification (US-21, EF-25, EF-27) ;
 /// le plafond de cartes par module (US-22, EF-26). Maquette validée le 25 novembre 2026 (version 7) : un cadre par
@@ -484,7 +485,7 @@ class VueParametres extends StatelessWidget {
   Widget build(BuildContext context) {
     final cleActuelle = cle;
     return Scaffold(
-      appBar: AppBar(title: const Text('Paramètres')),
+      appBar: AppBar(title: const Text('Paramètres'), actions: const [BoutonSignaler()]),
       body: !charge
           ? const SizedBox.shrink()
           : ListView(
@@ -757,14 +758,17 @@ class _APropos extends StatelessWidget {
           const SizedBox(height: 8),
           Text(ceQuiEstEnvoye, style: textes.bodyMedium?.copyWith(color: CouleursStrata.texte)),
           const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () =>
-                  showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
-              icon: const Icon(Icons.description_outlined),
-              label: const Text('Licences'),
-            ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () =>
+                    showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('Licences'),
+              ),
+            ],
           ),
         ],
       ),

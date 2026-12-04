@@ -21,6 +21,7 @@ import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
 import 'verification.dart';
+import 'signalement.dart';
 
 part 'assistant_module.dart';
 
@@ -476,6 +477,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           leading: RetourEtAccueil(avantAccueil: _avantAccueil),
           leadingWidth: largeurRetourEtAccueil,
           title: TitreModule(module.nom, nomCours: _cours?.nom),
+          actions: const [BoutonSignaler()],
         ),
         body: SafeArea(
           bottom: false,

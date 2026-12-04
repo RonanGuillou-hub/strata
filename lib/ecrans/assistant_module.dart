@@ -218,6 +218,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       appBar: AppBar(
         leading: IconButton(tooltip: 'Fermer l’assistant', icon: const Icon(Icons.close), onPressed: _fermer),
         title: const Text('Préparer le module'),
+        actions: const [BoutonSignaler()],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

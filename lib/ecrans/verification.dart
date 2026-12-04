@@ -10,6 +10,7 @@ import 'feu_artifice.dart';
 import 'notification.dart';
 import 'titre_barre.dart';
 import 'volet.dart';
+import 'signalement.dart';
 
 /// Écran 4, Vérification (US-07 ; maquette validée le 27/11/2026, variante A) : les cartes générées d'un module,
 /// une par une, en entier, avec la section d'origine repliée sous la carte ; « Rejeter » et « Accepter » fixés en
@@ -300,6 +301,7 @@ class _EtatVerification extends State<EcranVerification> {
                 ? _annuler
                 : null,
           ),
+          const BoutonSignaler(),
         ],
       ),
       body: Column(
@@ -541,6 +543,7 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
         leading: const RetourEtAccueil(),
         leadingWidth: largeurRetourEtAccueil,
         title: TitreModule(widget.nomModule, nomCours: widget.nomCours),
+        actions: const [BoutonSignaler()],
       ),
       body: carte == null
           ? const Center(child: CircularProgressIndicator())

@@ -11,6 +11,8 @@ export PATH="$HOME/.local/bin:$HOME/development/flutter/bin:$PATH"
 APPLI_FIREBASE=1:432075534677:android:0d89ecd5f5bb119dc0bfdc
 GROUPE=${1:-proches}
 NOTES=diffusion/notes.txt
+# L'adresse qui reçoit les signalements (US-41 CA-5) : une ligne, hors de git ; jamais écrite dans le code.
+ADRESSE=diffusion/adresse-retour.txt
 DERNIERE=diffusion/derniere-version.txt
 
 version=$(awk '/^version:/ {print $2; exit}' pubspec.yaml)
@@ -23,6 +25,8 @@ if [ ! -s "$NOTES" ] || ! grep -q "[^[:space:]]" "$NOTES"; then
   echo "Notes de version vides : écrire $NOTES (ce qui change pour les testeurs)." >&2
   exit 1
 fi
+[ -s "$ADRESSE" ] || { echo "Adresse des signalements absente : écrire $ADRESSE (une ligne, l'adresse)." >&2; exit 1; }
+adresse=$(tr -d '[:space:]' < "$ADRESSE")
 firebase login:list 2>/dev/null | grep -q "Logged in as" \
   || { echo "Outil firebase non connecté : lancer « firebase login --no-localhost »." >&2; exit 1; }
 [ -z "$(git status --porcelain -- lib pubspec.yaml android)" ] \
@@ -33,7 +37,7 @@ echo "--- Notes de version ---"; cat "$NOTES"; echo "-----------------------"
 read -r -p "Envoyer ? [o/N] " reponse
 [ "$reponse" = "o" ] || [ "$reponse" = "O" ] || { echo "Rien n'est envoyé."; exit 0; }
 
-flutter build apk --release
+flutter build apk --release --dart-define=STRATA_ADRESSE_RETOUR="$adresse"
 firebase appdistribution:distribute build/app/outputs/flutter-apk/app-release.apk \
   --app "$APPLI_FIREBASE" --release-notes-file "$NOTES" --groups "$GROUPE"
 echo "$version" > "$DERNIERE"

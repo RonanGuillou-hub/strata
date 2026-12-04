@@ -20,6 +20,7 @@ import 'fiche_module.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
+import 'signalement.dart';
 
 /// L'assistant d'ajout de module ouvert hors de la liste, depuis la fiche du cours (US-38 CA-4, CA-5) : fermé sur la
 /// fiche du module (génération lancée, module validé), celle-ci s'ouvre ensuite, comme depuis la liste (US-24 CA-5,
@@ -454,6 +455,7 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
           sousTitre: liste == null ? null : resumeModulesCartes(liste),
           cleSousTitre: const ValueKey('resume-cours'),
         ),
+        actions: const [BoutonSignaler()],
       ),
       body: liste == null
           ? const SizedBox.shrink()

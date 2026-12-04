@@ -14,6 +14,7 @@ import 'fiche_module.dart' show dateEnClair;
 import 'notification.dart';
 import '../theme/couleurs_strata.dart';
 import 'volet.dart';
+import 'signalement.dart';
 
 /// Le volet du cours (US-25 CA-1) : le nom du cours en titre, « Modifier » et « Archiver » (US-36 CA-1, grisé
 /// « Bientôt » sans [archiver]) ; pour un cours [archive], « Réactiver » seul (US-36 CA-3).
@@ -278,6 +279,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
                   avantAccueil: _avantAccueil,
                 ),
           leadingWidth: _nouveau ? null : largeurRetourEtAccueil,
+          actions: const [BoutonSignaler()],
         ),
         body: SafeArea(
           bottom: false,
