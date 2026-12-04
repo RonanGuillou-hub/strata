@@ -16,7 +16,8 @@ const plafondCartesDepart = 30;
 const plafondCartesMin = 5;
 const plafondCartesMax = 100;
 
-/// Série du jour (RG-25) : 20 cartes au plus, dont 10 cartes nouvelles au plus.
+/// Série du jour (RG-25) : 20 cartes au plus par séance, dont 10 cartes nouvelles au plus dans la première séance du
+/// jour ; une séance de plus n'a que le plafond de 20 cartes (US-43, décision de l'utilisateur du 4/12/2026).
 const cartesParSerie = 20;
 const nouvellesParJour = 10;
 
