@@ -11,7 +11,10 @@ enum NatureNotification {
   information(CouleursStrata.marine, Icons.info_outline, encre: CouleursStrata.blanc),
 
   /// L'action est faite, mais pas tout à fait comme prévu (sans connexion, par exemple) : ambre, point d'exclamation.
-  avertissement(CouleursStrata.ambre, Icons.error_outline);
+  avertissement(CouleursStrata.ambre, Icons.error_outline),
+
+  /// Une action a échoué, rien n'a changé (une sauvegarde refusée, US-34 CA-5) : rouge, texte blanc.
+  erreur(CouleursStrata.danger, Icons.error, encre: CouleursStrata.blanc);
 
   const NatureNotification(this.fond, this.icone, {this.encre = CouleursStrata.marine});
   final Color fond;
@@ -41,7 +44,13 @@ void signaler(
       behavior: SnackBarBehavior.floating,
       backgroundColor: nature.fond,
       // Un bandeau qui propose une action, ou qui en dit plus (US-20 CA-3), reste un peu plus longtemps.
-      duration: Duration(seconds: action == null && complements.isEmpty ? 4 : 6),
+      // Plus courte depuis l'essai du 2/12 (« un peu trop longue ») : 2,5 s ; 4 s avec une action ; les changements
+      // d'état d'une séance gardent 6 s, le temps de les lire (US-20 CA-3).
+      duration: complements.isNotEmpty
+          ? const Duration(seconds: 6)
+          : action != null
+          ? const Duration(seconds: 4)
+          : const Duration(milliseconds: 2500),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       content: Column(

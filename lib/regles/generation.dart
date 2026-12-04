@@ -1,7 +1,8 @@
-// Génération des cartes (US-05) : ce qu'on envoie au service d'IA et ce qu'on garde de sa réponse.
+// Génération des cartes (US-05, US-06) : ce qu'on envoie au service d'IA et ce qu'on garde de sa réponse.
 // Règles sans réseau ni base, reprises du prototype T-09 (spikes/t09_consigne/generer.py, docs/spikes/T-09-consigne.md).
 import 'dart:convert';
 
+import '../configuration.dart' show seuilDoublon;
 import '../donnees/depot_generations.dart';
 import '../donnees/schema.dart' show paliers;
 
@@ -77,21 +78,89 @@ String messageModule({
       '<module>\n${blocs.join('\n\n')}\n</module>';
 }
 
+/// Leçons des modules déjà vérifiés du cours, ajoutées au message (RG-09, US-06 CA-1) ; vide sans carte décidée.
+/// Forme du prototype T-09 (`lecons_des_rejets`), qui a mené à 99 % de cartes acceptées.
+String texteLecons(LeconsDuCours l) {
+  if (l.estVide) return '';
+  final acceptees = l.acceptees > 1 ? '${l.acceptees} cartes acceptées' : '${l.acceptees} carte acceptée';
+  final rejetees = l.rejetees > 1 ? '${l.rejetees} rejetées' : '${l.rejetees} rejetée';
+  return [
+    'Leçons de la vérification des modules précédents du cours : $acceptees, $rejetees.',
+    if (l.regles.isNotEmpty) ...['Règles tirées des rejets :', for (final r in l.regles) '- $r'],
+    if (l.rejets.isNotEmpty) ...[
+      'Cartes rejetées, avec leur motif — évite ces défauts :',
+      for (final r in l.rejets) '- [${r.motif}] ${r.question} → ${r.reponse}',
+    ],
+    if (l.exemples.isNotEmpty) ...[
+      'Exemples de cartes acceptées — inspire-toi de leur forme :',
+      for (final e in l.exemples) '- ${e.question} → ${e.reponse}',
+    ],
+    if (l.paliers.isNotEmpty) ...[
+      'Paliers corrigés par l’auteur — ajuste ton jugement du palier :',
+      for (final p in l.paliers) '- ${p.question} : ${_palier(p.propose)} → ${_palier(p.corrige)}',
+    ],
+  ].join('\n');
+}
+
+String _palier(String code) => code == 'intermediaire' ? 'intermédiaire' : code;
+
+/// Ressemblance de deux questions (DT-13) : part de mots communs (indice de Jaccard), une fois les textes mis en
+/// forme commune (minuscules, sans accents ni ponctuation, sans petits mots). Même liste de petits mots que T-09,
+/// où le seuil a été réglé.
+double ressemblance(String a, String b) {
+  final x = _mots(a), y = _mots(b);
+  final union = x.union(y);
+  return union.isEmpty ? 0 : x.intersection(y).length / union.length;
+}
+
+Set<String> _mots(String texte) {
+  final t = texte.toLowerCase().split('').map((c) => _sansAccent[c] ?? c).join();
+  return {
+    for (final m in RegExp('[a-z0-9]+').allMatches(t))
+      if (!_petitsMots.contains(m[0])) m[0]!,
+  };
+}
+
+const _sansAccent = {
+  'à': 'a', 'â': 'a', 'ä': 'a', 'á': 'a', 'ã': 'a', //
+  'ç': 'c', 'ñ': 'n', 'ÿ': 'y', 'œ': 'oe', 'æ': 'ae', //
+  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
+  'î': 'i', 'ï': 'i', 'í': 'i', //
+  'ô': 'o', 'ö': 'o', 'ó': 'o', 'õ': 'o', //
+  'ù': 'u', 'û': 'u', 'ü': 'u', 'ú': 'u', //
+};
+
+const _petitsMots = {
+  'a', 'an', 'the', 'of', 'to', 'in', 'on', 'for', 'and', 'or', 'is', 'are', 'be', 'by', 'with', 'what', //
+  'which', 'how', 'why', 'does', 'do', 'it', 'its', 'this', 'that', 'as', //
+  'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'et', 'ou', 'est', 'sont', 'en', 'au', 'aux', 'pour', //
+  'par', 'avec', 'que', 'quoi', 'quel', 'quelle', //
+};
+
 /// Cartes gardées d'une réponse, et ce qui a été laissé de côté.
 class CartesLues {
-  const CartesLues({required this.cartes, required this.ecartees, required this.auDelaDuPlafond});
+  const CartesLues({required this.cartes, required this.ecartees, required this.auDelaDuPlafond, this.doublons = 0});
 
   final List<CarteGeneree> cartes;
 
   /// Cartes écartées par les contrôles automatiques (CA-8), annoncées à l'auteur (CA-2).
   final int ecartees;
 
+  /// Cartes écartées comme doublons d'une carte du cours ou du même lot (RG-10, US-06 CA-2).
+  final int doublons;
+
   /// Cartes bonnes mais au-delà du plafond, non gardées (CA-4, RG-12).
   final int auDelaDuPlafond;
 }
 
-/// Lit la réponse du service : nettoie, contrôle (CA-8), puis impose le plafond (CA-4).
-CartesLues lireCartes(String texte, {required List<SectionDuModule> sections, required int plafond}) {
+/// Lit la réponse du service : nettoie, contrôle (CA-8), écarte les doublons des [questionsDuCours] et du même lot
+/// (US-06 CA-2), puis impose le plafond (CA-4) aux cartes gardées.
+CartesLues lireCartes(
+  String texte, {
+  required List<SectionDuModule> sections,
+  required int plafond,
+  List<String> questionsDuCours = const [],
+}) {
   final List<Object?> brutes;
   try {
     brutes = (jsonDecode(texte) as Map<String, Object?>)['cartes']! as List<Object?>;
@@ -113,10 +182,24 @@ CartesLues lireCartes(String texte, {required List<SectionDuModule> sections, re
       '(QCM mal formé ou section inconnue). Relancez la génération.',
     );
   }
+  final deja = [...questionsDuCours];
+  final gardees = <CarteGeneree>[];
+  for (final c in bonnes) {
+    if (deja.any((q) => ressemblance(q, c.question) >= seuilDoublon)) continue;
+    gardees.add(c);
+    deja.add(c.question);
+  }
+  if (gardees.isEmpty) {
+    throw const GenerationEchouee(
+      'Toutes les cartes produites sont des doublons de cartes déjà présentes dans le cours. '
+      'Vérifiez les ressources du module.',
+    );
+  }
   return CartesLues(
-    cartes: bonnes.take(plafond).toList(),
+    cartes: gardees.take(plafond).toList(),
     ecartees: brutes.length - bonnes.length,
-    auDelaDuPlafond: bonnes.length > plafond ? bonnes.length - plafond : 0,
+    doublons: bonnes.length - gardees.length,
+    auDelaDuPlafond: gardees.length > plafond ? gardees.length - plafond : 0,
   );
 }
 

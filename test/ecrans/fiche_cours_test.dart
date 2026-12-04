@@ -45,22 +45,17 @@ void main() {
     await attendreBase(tester);
   }
 
-  testWidgets('US-25 CA-1 : « ⋮ » ouvre le volet du cours, « Archiver » y est grisé avec « Bientôt »', (tester) async {
+  testWidgets('US-25 CA-1 : « ⋮ » ouvre le volet du cours ; « Archiver » y est actif depuis US-36', (tester) async {
     final semantique = tester.ensureSemantics();
     await ouvrirVolet(tester);
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Python')), findsOneWidget);
     expect(find.text('Le nom, la description et l’origine du cours.'), findsOneWidget);
-    expect(find.text('Bientôt'), findsOneWidget);
+    expect(find.text('Bientôt'), findsNothing, reason: 'US-36 CA-1');
     expect(
       tester.getSemantics(find.ancestor(of: find.text('Archiver'), matching: find.byType(Semantics)).first),
-      isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
-      reason: '« Archiver » annoncé désactivé',
+      isSemantics(isButton: true, hasEnabledState: true, isEnabled: true),
     );
-
-    await tester.tap(find.text('Archiver'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget, reason: '« Archiver » ne fait rien encore');
 
     await tester.tap(find.byTooltip('Fermer'));
     await tester.pumpAndSettle();
@@ -112,32 +107,73 @@ void main() {
     expect(bouton('Enregistrer'), findsNothing, reason: 'rien n’a changé');
   });
 
-  testWidgets('US-25 CA-2 : « Modules », à contour, ouvre la liste des modules ; le retour ramène à la fiche', (
+  testWidgets('US-19 CA-10 : la fiche du cours dit la fiabilité des cartes ; pas encore mesurable avant 50', (
     tester,
   ) async {
+    await creerModuleValide(base, python.id, 'Bases');
     await ouvrirFiche(tester);
-    expect(tester.widget(bouton('Modules')), isA<OutlinedButton>());
-    await tester.tap(bouton('Modules'));
-    await attendreBase(tester);
-    expect(find.byType(EcranModulesDuCours), findsOneWidget);
-    await tester.binding.handlePopRoute(); // retour d'Android
-    await attendreBase(tester);
-    expect(find.byType(EcranFicheCours), findsOneWidget);
+    final fiabilite = find.byKey(const ValueKey('fiabilite'));
+    expect(find.text('FIABILITÉ DES CARTES'), findsOneWidget);
+    expect(find.descendant(of: fiabilite, matching: find.text('Acceptées à la vérification')), findsOneWidget);
+    expect(find.descendant(of: fiabilite, matching: find.text('3 vérifiées sur 50')), findsOneWidget);
+    expect(find.text('Mesurable à partir de 50 cartes vérifiées.'), findsOneWidget);
+    expect(tester.getTopLeft(fiabilite).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('informations'))).dy));
   });
 
-  testWidgets('US-25 CA-3 : un champ change, « Annuler » et « Enregistrer » remplacent « Modules » ; « Annuler » '
+  testWidgets('US-19 CA-10 : à partir de 50 cartes vérifiées, « 59 sur 64 · 92 % » comme la fiche d’un module', (
+    tester,
+  ) async {
+    final m = await creerModuleValide(base, python.id, 'Bases');
+    await reglerCartes(base, m, nouvelles: 64);
+    final rejetees = await base.query('carte', columns: ['carte_id'], where: 'module_id = ?', whereArgs: [m], limit: 5);
+    for (final r in rejetees) {
+      await base.update(
+        'carte',
+        {'decision': 'rejetee', 'motif_rejet_id': (await base.query('motif_rejet', limit: 1)).single['motif_rejet_id']},
+        where: 'carte_id = ?',
+        whereArgs: [r['carte_id']],
+      );
+    }
+    await ouvrirFiche(tester);
+    final fiabilite = find.byKey(const ValueKey('fiabilite'));
+    expect(find.descendant(of: fiabilite, matching: find.text('59 sur 64 · 92\u00a0%')), findsOneWidget);
+    expect(find.text('Mesurable à partir de 50 cartes vérifiées.'), findsNothing);
+  });
+
+  testWidgets('US-19 CA-10 : sans carte vérifiée, pas de section « Fiabilité des cartes »', (tester) async {
+    await ouvrirFiche(tester);
+    expect(find.byKey(const ValueKey('fiabilite')), findsNothing);
+  });
+
+  testWidgets(
+    'US-38 CA-6 : (et US-25 CA-2) « 1 module », à contour, ouvre la liste des modules ; le retour ramène à la '
+    'fiche',
+    (tester) async {
+      await creerModuleValide(base, python.id, 'Bases');
+      await ouvrirFiche(tester);
+      expect(tester.widget(bouton('1 module')), isA<OutlinedButton>());
+      await tester.tap(bouton('1 module'));
+      await attendreBase(tester);
+      expect(find.byType(EcranModulesDuCours), findsOneWidget);
+      await tester.binding.handlePopRoute(); // retour d'Android
+      await attendreBase(tester);
+      expect(find.byType(EcranFicheCours), findsOneWidget);
+    },
+  );
+
+  testWidgets('US-25 CA-3 : un champ change, « Annuler » et « Enregistrer » remplacent le bouton du bas ; « Annuler » '
       'remet les valeurs', (tester) async {
     await ouvrirFiche(tester);
     await tester.enterText(champ('Description (facultatif)'), 'Objets et classes');
     await tester.pump();
     expect(bouton('Annuler'), findsOneWidget);
     expect(bouton('Enregistrer'), findsOneWidget);
-    expect(bouton('Modules'), findsNothing);
+    expect(bouton('Ajouter module'), findsNothing);
 
     await tester.tap(bouton('Annuler'));
     await tester.pump();
     expect(tester.widget<TextField>(champ('Description (facultatif)')).controller!.text, 'Bases du langage');
-    expect(bouton('Modules'), findsOneWidget);
+    expect(bouton('Ajouter module'), findsOneWidget);
   });
 
   testWidgets('US-25 CA-3 : quitter avec un changement demande « Abandonner les modifications ? »', (tester) async {
@@ -186,7 +222,7 @@ void main() {
     await attendreBase(tester);
     expect(find.text('Cours enregistré'), findsOneWidget);
     expect(find.descendant(of: find.byType(AppBar), matching: find.text('Python 3')), findsOneWidget);
-    expect(bouton('Modules'), findsOneWidget, reason: '« Modules » revient une fois enregistré');
+    expect(bouton('Ajouter module'), findsOneWidget, reason: 'le bouton du bas revient une fois enregistré');
 
     await tester.tap(find.byType(BackButton)); // la flèche (pageBack cherche celle de Flutter)
     await attendreBase(tester);
@@ -246,12 +282,13 @@ void main() {
       await tester.tap(crayon);
       await attendreBase(tester);
       expect(find.byType(EcranFicheCours), findsOneWidget);
-      expect(bouton('Modules'), findsNothing, reason: 'ouverte depuis un module : le retour y ramène');
+      expect(bouton('1 module'), findsNothing, reason: 'ouverte depuis un module : le retour y ramène');
+      expect(find.byKey(const ValueKey('premier-module')), findsNothing);
       await tester.enterText(champ('Nom du cours'), 'Python 3');
       await tester.pump();
       await tester.tap(bouton('Enregistrer'));
       await attendreBase(tester);
-      expect(bouton('Modules'), findsNothing);
+      expect(bouton('1 module'), findsNothing);
 
       await tester.tap(find.byType(BackButton));
       await attendreBase(tester);

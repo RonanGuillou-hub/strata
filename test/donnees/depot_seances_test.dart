@@ -5,7 +5,7 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_seances.dart';
-import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
+import 'package:strata/regles/repetition_espacee.dart' show Note, RepetitionEspacee;
 
 import '../aides/cours_revisable.dart';
 import '../aides/module_genere.dart';
@@ -492,6 +492,69 @@ void main() {
       await seance('2026-11-28', [true, true], duree: 40);
       await seance('2026-11-29', [true], duree: 300); // aujourd'hui : pas compté
       expect(await depot.dureeParCarte(), const Duration(seconds: 30));
+    });
+  });
+  group('US-31 : revoir les cartes d’une séance', () {
+    late List<int> cartes;
+    late int python;
+
+    setUp(() async {
+      final m = await creerModuleValide(base, cours, 'Preprocessing');
+      cartes = [
+        for (final l in await base.query('carte', where: 'module_id = ?', whereArgs: [m], orderBy: 'carte_id'))
+          l['carte_id']! as int,
+      ];
+      python = (await DepotCours(base).creer(nom: 'Python')).id;
+    });
+
+    /// Une séance du [jour] sur le cours, avec ses révisions : (carte, résultat, réponse choisie).
+    Future<void> seance(String jour, List<(int, String, String?)> revisions, {int? surCours}) async {
+      final id = await base.insert('seance', {
+        'cours_id': surCours ?? cours,
+        'date_jour': jour,
+        'nb_cartes_prevues': revisions.length,
+        'nb_cartes_revisees': revisions.length,
+        'comptee': 1,
+      });
+      for (final (carte, resultat, choix) in revisions) {
+        await base.insert('revision', {
+          'carte_id': carte,
+          'seance_id': id,
+          'resultat': resultat,
+          'reponse_choisie': choix,
+          'duree_secondes': 30,
+        });
+      }
+    }
+
+    test('US-31 CA-2 : les cartes de la séance, dans l’ordre, avec leur note et la réponse choisie (CA-3)', () async {
+      await seance('2026-11-26', [(cartes[1], 'bien', null), (cartes[0], 'a_revoir', 'Jamais')]);
+      await seance('2026-11-26', [(cartes[2], 'difficile', null)]); // même jour, même cours : la même séance
+      await seance('2026-11-26', [(cartes[0], 'bien', 'Avant toute transformation')], surCours: python);
+      await seance('2026-11-27', [(cartes[2], 'facile', null)]);
+      final revues = await depot.cartesRevues(jour: DateTime(2026, 11, 26), coursId: cours);
+      expect([for (final r in revues) r.rang], [1, 2, 3]);
+      expect([for (final r in revues) r.carte.id], [cartes[1], cartes[0], cartes[2]]);
+      expect([for (final r in revues) r.note], [Note.bien, Note.aRevoir, Note.difficile]);
+      expect([for (final r in revues) r.juste], [true, false, true]);
+      expect([for (final r in revues) r.etoiles], [3, 1, 2]);
+      expect(revues[1].choix, 'Jamais');
+      expect(revues[1].carte.qcm, isTrue);
+      expect(revues[1].carte.propositions, hasLength(4), reason: 'la carte entière, comme en séance');
+      expect(revues[0].choix, isNull, reason: 'question ouverte : pas de réponse choisie');
+    });
+
+    test('US-31 CA-7 : revoir une séance ne change ni les cartes, ni les révisions, ni les séances', () async {
+      await seance('2026-11-26', [(cartes[0], 'a_revoir', 'Jamais'), (cartes[1], 'bien', null)]);
+      Future<List<Object>> etat() async => [
+        await base.query('carte', orderBy: 'carte_id'),
+        await base.query('revision', orderBy: 'revision_id'),
+        await base.query('seance', orderBy: 'seance_id'),
+      ];
+      final avant = await etat();
+      await depot.cartesRevues(jour: DateTime(2026, 11, 26), coursId: cours);
+      expect(await etat(), avant);
+      expect(await depot.seancesSur7Jours(), 1, reason: 'la séance ne compte pas une deuxième fois (RG-33)');
     });
   });
 }

@@ -24,7 +24,7 @@ Future<void> ongletCours(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Ouvre la fenêtre « Nouveau cours » depuis l'accueil : « Créer » sans cours (US-11 CA-12), sinon le « + »
+/// Ouvre la fiche « Nouveau cours » (US-38) depuis l'accueil : « Créer » sans cours (US-11 CA-12), sinon le « + »
 /// flottant de l'onglet Cours (US-30 CA-6).
 Future<void> ouvrirNouveauCours(WidgetTester tester) async {
   if (bouton('Créer').evaluate().isEmpty) {

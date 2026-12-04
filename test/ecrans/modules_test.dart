@@ -398,7 +398,10 @@ void main() {
       FontWeight.w700,
       reason: 'nom en gras (version 17)',
     );
-    expect(tester.getTopLeft(find.text('Débloqué')).dx, tester.getTopLeft(find.text('Généré')).dx);
+    final xDebloque = tester.getTopLeft(find.text('Débloqué')).dx;
+    // Sous les filtres (US-32 CA-6), la dernière ligne est plus bas : on la fait venir.
+    await tester.scrollUntilVisible(find.text('Généré'), 200, scrollable: find.byType(Scrollable).last);
+    expect(xDebloque, tester.getTopLeft(find.text('Généré')).dx);
   });
 
   testWidgets('US-07 CA-13 : la ligne d’un module généré dit ses sections et ses cartes à vérifier (version 15)', (

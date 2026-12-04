@@ -431,9 +431,11 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
       setState(() => _enregistrement = false);
       FocusScope.of(context).unfocus();
       signaler(context, 'Nom enregistré');
-    } on NomDejaPris {
+    } on NomDejaPris catch (refus) {
       setState(() {
-        _erreurNom = 'Un module porte déjà ce nom dans ce cours.';
+        _erreurNom = refus.archive
+            ? 'Un module archivé porte déjà ce nom : réactivez-le.'
+            : 'Un module porte déjà ce nom dans ce cours.';
         _enregistrement = false;
       });
     }
@@ -648,6 +650,7 @@ String _sections(int n) => n == 1 ? '1 section' : '$n sections';
 IconData _iconeType(String code) => switch (code) {
   'pdf' => Icons.picture_as_pdf_outlined,
   'notebook' => Icons.data_object,
+  'markdown' => Icons.article_outlined,
   _ => Icons.description_outlined,
 };
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'navigation.dart';
 
@@ -12,12 +13,49 @@ import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import '../donnees/depot_ressources.dart';
 import '../regles/generateur.dart';
+import 'archivage.dart';
 import 'bandeau.dart';
 import 'carte_du_jour.dart' show FiligraneFond, vertBarre;
 import 'fiche_module.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
+
+/// L'assistant d'ajout de module ouvert hors de la liste, depuis la fiche du cours (US-38 CA-4, CA-5) : fermé sur la
+/// fiche du module (génération lancée, module validé), celle-ci s'ouvre ensuite, comme depuis la liste (US-24 CA-5,
+/// CA-6) ; son retour ramène à l'écran d'où l'on vient.
+Future<void> lancerAssistantModule(
+  BuildContext context, {
+  required int coursId,
+  required DepotModules depotModules,
+  Generateur? generateur,
+  VoidCallback? parametres,
+}) async {
+  final sortie = await Navigator.of(context).push(
+    MaterialPageRoute<SortieAssistant>(
+      builder: (_) => EcranAssistantModule(
+        coursId: coursId,
+        depotModules: depotModules,
+        depotRessources: DepotRessources(depotModules.base),
+        generateur: generateur,
+        parametres: parametres,
+      ),
+    ),
+  );
+  if (sortie == null || !context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EcranFicheModule(
+        module: sortie.module,
+        depotModules: depotModules,
+        depotRessources: DepotRessources(depotModules.base),
+        generateur: generateur,
+        parametres: parametres,
+        annonce: sortie.annonce,
+      ),
+    ),
+  );
+}
 
 /// Écran 2, Modules du cours : les modules dans l'ordre d'étude (US-02, EF-02), selon la maquette validée
 /// le 24 novembre 2026. La rétention de chaque module (EF-21) viendra avec la story qui la calcule.
@@ -55,6 +93,7 @@ class EcranModulesDuCours extends StatefulWidget {
 
 class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   List<Module>? _modules;
+  var _archives = const <Module>[];
   var _bandeauReduit = false;
 
   /// Générations suivies, pour redessiner la ligne quand l'une commence ou finit (US-05 CA-11).
@@ -85,7 +124,9 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
 
   Future<void> _charger() async {
     final modules = await widget.depotModules.lister(widget.cours.id);
+    final archives = await widget.depotModules.listerArchives(widget.cours.id);
     if (!mounted) return;
+    _archives = archives;
     final generateur = widget.generateur;
     if (generateur != null) {
       for (final m in modules) {
@@ -135,6 +176,56 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
     await _charger();
   }
 
+  /// « ⋮ » d'un module : son volet, « Modifier » ou « Archiver » (US-32 CA-1, CA-2).
+  Future<void> _plusActions(Module module) async {
+    final action = await ouvrirVoletModule(context, module);
+    if (!mounted) return;
+    switch (action) {
+      case ActionVolet.modifier:
+        await _ouvrir(module);
+      case ActionVolet.archiver:
+        await _archiver(module);
+      case ActionVolet.reactiver || null:
+        break;
+    }
+  }
+
+  /// Archive un module après confirmation (CA-2, CA-3) ; la notification propose « Annuler », qui le réactive.
+  Future<void> _archiver(Module module) async {
+    final oui = await demanderArchivage(
+      context,
+      nom: module.nom,
+      explication:
+          'Le module sort de la liste, des séances et de la progression. Ses cartes et leur mémoire sont gardées : '
+          'vous pourrez le réactiver.',
+    );
+    if (!oui) return;
+    await widget.depotModules.archiver(module.id);
+    await _charger();
+    if (!mounted) return;
+    signaler(
+      context,
+      'Module archivé',
+      icone: Icons.inventory_2_outlined,
+      action: ActionNotification(
+        libelle: 'Annuler',
+        icone: Icons.undo,
+        faire: () => _reactiver(module, annoncer: false),
+      ),
+    );
+  }
+
+  /// « ⋮ » d'un module archivé : « Réactiver » (CA-6, CA-7).
+  Future<void> _plusActionsArchive(Module module) async {
+    if (await ouvrirVoletModule(context, module, archive: true) == ActionVolet.reactiver) await _reactiver(module);
+  }
+
+  Future<void> _reactiver(Module module, {bool annoncer = true}) async {
+    await widget.depotModules.reactiver(module.id);
+    await _charger();
+    if (annoncer && mounted) signaler(context, 'Module réactivé', icone: Icons.unarchive_outlined);
+  }
+
   Future<void> _deplacer(Module module, int place) async {
     // Affichage immédiat, puis enregistrement ; en cas de refus, on recharge l'ordre enregistré.
     setState(() {
@@ -159,6 +250,9 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
     ajouter: _ajouter,
     ouvrir: _ouvrir,
     deplacer: _deplacer,
+    archives: _archives,
+    plusActions: _plusActions,
+    plusActionsArchive: _plusActionsArchive,
     enGeneration: {
       for (final m in _modules ?? const <Module>[])
         if (widget.generateur?.enCours(m.id) ?? false) m.id,
@@ -183,9 +277,19 @@ class VueModulesDuCours extends StatefulWidget {
     this.causesEchec = const {},
     this.bandeauReduit = false,
     this.basculerBandeau,
+    this.archives = const [],
+    this.plusActions,
+    this.plusActionsArchive,
   });
 
   final String titre;
+
+  /// Les modules archivés du cours, que montrent les filtres « Tous » et « Archivés » (US-32 CA-6).
+  final List<Module> archives;
+
+  /// « ⋮ » d'un module : son volet (US-32 CA-1) ; d'un module archivé : « Réactiver » (CA-6).
+  final void Function(Module)? plusActions;
+  final void Function(Module)? plusActionsArchive;
 
   /// Le bandeau est réduit, au choix de l'apprenant ; [basculerBandeau] change ce choix. Sans lui (aperçus,
   /// tests de la vue), l'écran le garde le temps de son affichage.
@@ -226,6 +330,9 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
 
   /// Le bandeau réduit d'un appui (US-29 CA-3, comme sur l'accueil), ou parce qu'on a fait remonter la liste.
   var _reduit = false;
+
+  /// Le filtre en tête de liste : tous, actifs, archivés ; « Actifs » à l'ouverture (US-32 CA-6).
+  var _filtre = FiltreArchive.actifs;
   var _remonte = false;
 
   @override
@@ -335,6 +442,8 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
   @override
   Widget build(BuildContext context) {
     final liste = widget.modules;
+    final actifs = liste != null && _filtre.montreActifs ? liste : const <Module>[];
+    final archives = _filtre.montreArchives ? widget.archives : const <Module>[];
     return Scaffold(
       // Le nom du cours et, dessous, ses modules et ses cartes (US-29 CA-1).
       appBar: AppBar(
@@ -355,6 +464,12 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                   reduit: (widget.basculerBandeau == null ? _reduit : widget.bandeauReduit) || _remonte,
                   basculer: widget.basculerBandeau ?? () => setState(() => _reduit = !_reduit),
                 ),
+                FiltresArchive(
+                  filtre: _filtre,
+                  actifs: liste.length,
+                  archives: widget.archives.length,
+                  choisir: (f) => setState(() => _filtre = f),
+                ),
                 Expanded(
                   child: Stack(
                     children: [
@@ -369,8 +484,28 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                           controller: _defilement,
                           // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
                           padding: EdgeInsets.fromLTRB(12, 8, 12, 96 + MediaQuery.viewPaddingOf(context).bottom),
-                          itemCount: liste.length,
+                          itemCount: max(1, actifs.length + archives.length),
                           itemBuilder: (context, i) {
+                            if (actifs.isEmpty && archives.isEmpty) {
+                              return VideFiltre(
+                                _filtre == FiltreArchive.archives ? 'Aucun module archivé' : 'Aucun module',
+                              );
+                            }
+                            // Les modules actifs, puis les archivés, en retrait (US-32 CA-6).
+                            if (i >= actifs.length) {
+                              final archive = archives[i - actifs.length];
+                              final reactiver = widget.plusActionsArchive;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: LigneModule(
+                                  key: ValueKey('archive-${archive.id}'),
+                                  module: archive,
+                                  archive: true,
+                                  ouvrir: () => reactiver?.call(archive),
+                                  plusActions: reactiver == null ? null : () => reactiver(archive),
+                                ),
+                              );
+                            }
                             final module = liste[i];
                             final cle = _cles.putIfAbsent(module.id, GlobalKey.new);
                             return Padding(
@@ -387,6 +522,9 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                                       poignee: (icone) => _poignee(module, cle, icone),
                                       enGeneration: widget.enGeneration.contains(module.id),
                                       causeEchec: widget.causesEchec[module.id],
+                                      plusActions: widget.plusActions == null
+                                          ? null
+                                          : () => widget.plusActions!(module),
                                     ),
                                   ),
                                   if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
@@ -614,7 +752,7 @@ class LigneCours extends StatelessWidget {
                 left: 8,
                 right: 0,
                 bottom: 0,
-                child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
+                child: JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
               ),
           ],
         ),
@@ -711,10 +849,19 @@ class LigneModule extends StatelessWidget {
     this.enVol = false,
     this.enGeneration = false,
     this.causeEchec,
+    this.plusActions,
+    this.archive = false,
   });
 
   final Module module;
   final VoidCallback ouvrir;
+
+  /// « ⋮ » en haut à droite de la ligne : le volet du module (US-32 CA-1), comme celui d'un cours ; l'icône d'état
+  /// descend alors en bas de la colonne. Absent, pas de bouton.
+  final VoidCallback? plusActions;
+
+  /// Module archivé, montré par les filtres « Tous » et « Archivés » : en retrait, comme un module bloqué (US-32 CA-6).
+  final bool archive;
 
   /// Cause du dernier échec, si elle est connue : icône rouge sous le nom (maquette de la ligne de module, cas 4).
   final CauseEchec? causeEchec;
@@ -730,10 +877,22 @@ class LigneModule extends StatelessWidget {
     // Validé mais bloqué : en retrait, à 60 % (US-29 CA-5 ; 75 % se voyait trop peu, essai du 30/11). Ses textes
     // passent en marine, qui garde 4,85:1 à cette opacité (le gris foncé tomberait à 3,8:1, ENF-05).
     final enRetrait =
-        !enVol &&
-        module.etatPreparation == EtatPreparation.valide &&
-        module.etatProgression == EtatProgression.bloque &&
-        !module.sansCarte;
+        archive ||
+        (!enVol &&
+            module.etatPreparation == EtatPreparation.valide &&
+            module.etatProgression == EtatProgression.bloque &&
+            !module.sansCarte);
+    final actions = enVol || enGeneration ? null : plusActions;
+    // Avec « ⋮ », la colonne de droite lui est réservée en haut ; l'icône d'état descend en bas (US-32 CA-1).
+    Widget colonneDroite(Widget icone) => actions == null
+        ? SizedBox(width: 44, child: Center(child: icone))
+        : SizedBox(
+            width: 48,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(padding: const EdgeInsets.only(bottom: 8), child: icone),
+            ),
+          );
     final encre = enVol
         ? CouleursStrata.blanc
         : enRetrait
@@ -818,22 +977,15 @@ class LigneModule extends StatelessWidget {
                       ),
                     )
                   else if (module.modifiable && module.generationEchouee && !enVol)
-                    const SizedBox(
-                      width: 44,
-                      child: Center(
-                        child: Icon(
-                          Icons.error_outline,
-                          key: ValueKey('droite'),
-                          size: 28,
-                          color: CouleursStrata.danger,
-                        ),
-                      ),
+                    colonneDroite(
+                      const Icon(Icons.error_outline, key: ValueKey('droite'), size: 28, color: CouleursStrata.danger),
                     ),
-                  if (_iconeProgression() case final icone?) SizedBox(width: 44, child: Center(child: icone)),
+                  if (_iconeProgression() case final icone?) colonneDroite(icone),
+                  if (actions != null && !_iconeDroite && _iconeProgression() == null) const SizedBox(width: 48),
                   // Pas de flèche d'ouverture : toute la ligne s'ouvre (maquette de la ligne de module, version 13).
                   // À droite, seulement ce qui renseigne : la génération en cours ou son échec ; ni « en préparation »
                   // ni « à vérifier », que la ligne dit déjà (essai du 27/11).
-                  SizedBox(width: _iconeDroite || _iconeProgression() != null ? 6 : 12),
+                  SizedBox(width: actions != null ? 2 : (_iconeDroite || _iconeProgression() != null ? 6 : 12)),
                 ],
               ),
             ),
@@ -861,13 +1013,32 @@ class LigneModule extends StatelessWidget {
                 left: 8,
                 right: 0,
                 bottom: 0,
-                child: _JaugeRetention(key: const ValueKey('jauge-retention'), retention: module.retention),
+                child: JaugeRetention(key: const ValueKey('jauge-retention'), retention: module.retention),
               ),
           ],
         ),
       ),
     );
-    return enRetrait ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: ligne) : ligne;
+    final avecActions = actions == null
+        ? ligne
+        : Stack(
+            children: [
+              ligne,
+              Positioned(
+                top: 0,
+                right: 0,
+                child: IconButton(
+                  key: const ValueKey('plus-actions'),
+                  tooltip: 'Plus d’actions pour ${module.nom}',
+                  icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
+                  onPressed: actions,
+                ),
+              ),
+            ],
+          );
+    return enRetrait
+        ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: avecActions)
+        : avecActions;
   }
 
   /// À droite d'un module validé : le cadenas s'il est bloqué, la coupe s'il est maîtrisé (avec des confettis) ou à
@@ -1121,8 +1292,10 @@ class _TexteGris extends StatelessWidget {
 /// (US-17 CA-9). Remplie en vert foncé : la teinte de la bande d'un module validé, plus foncée pour le contraste
 /// (4,4:1 ; maquette de la ligne de module, version 18). Derrière, en vert pâle, la part pondérée des cartes déjà
 /// vues (US-28 CA-1). Le lecteur d'écran lit les deux (CA-4).
-class _JaugeRetention extends StatelessWidget {
-  const _JaugeRetention({super.key, required this.retention});
+/// La jauge de rétention en deux verts (US-17, US-28) : ligne de module, ligne de cours, carte de l'onglet
+/// Progression (US-19 CA-8).
+class JaugeRetention extends StatelessWidget {
+  const JaugeRetention({super.key, required this.retention});
   final Retention retention;
 
   @override

@@ -6,7 +6,7 @@ Cahier des charges, section 3.1. Exigences EF-01 à EF-05, règles RG-04 à RG-1
 
 ## US-01 Créer un cours
 Épic A · Tranche 1 · Taille S
-Exigences : EF-01 · Écran : 1. Accueil · Dépend de : T-04
+Exigences : EF-01 · Écrans : 1. Accueil, 10. Fiche du cours · Dépend de : T-04
 
 En tant qu'auteur, je veux créer un cours en lui donnant un nom, afin d'y ranger les modules que j'étudie.
 
@@ -16,6 +16,8 @@ En tant qu'auteur, je veux créer un cours en lui donnant un nom, afin d'y range
 3. Étant donné la création d'un cours, quand je remplis aussi la description et l'origine, alors elles sont enregistrées. Quand je les laisse vides, le cours est créé quand même.
 4. Étant donné un cours déjà nommé « Python », quand j'en crée un autre avec le même nom, alors l'application refuse et explique pourquoi.
 5. Étant donné un nom vide, quand je valide, alors le cours n'est pas créé.
+
+Remarque : depuis US-38 (sprint 5), le cours se crée sur sa fiche (écran 10), la même que pour le modifier ; l'écran « Nouveau cours » n'existe plus (cahier des charges 0.36, EF-01).
 
 ---
 
@@ -116,12 +118,11 @@ Exigences : EF-05 · Règles : RG-09, RG-10 · Décisions : DT-13 · Dépend de 
 En tant qu'auteur, je veux que la génération apprenne de mes rejets et écarte les cartes en double, afin d'avoir moins de cartes à rejeter au fil des modules.
 
 **Critères d'acceptation**
-1. Étant donné des cartes rejetées dans les modules précédents du cours, quand je génère un nouveau module, alors la consigne envoyée contient leurs motifs de rejet, des exemples de cartes acceptées et les paliers corrigés.
-2. Étant donné une carte générée dont la question est très proche d'une carte déjà présente dans le cours, quand la génération se termine, alors cette carte est écartée avant la vérification (seuil de 0,6, réglé par T-09, DT-13).
-3. Étant donné une carte écartée comme doublon, quand on consulte la génération, alors elle est enregistrée comme écartée, et elle n'apparaît pas dans les cartes à vérifier.
+1. Étant donné des cartes décidées dans les autres modules du cours, quand je génère un nouveau module, alors le message envoyé contient, entre le plafond et les sections, les leçons de leur vérification : le nombre de cartes acceptées et rejetées, la règle de chaque motif utilisé, les cartes rejetées avec leur motif, des exemples de cartes acceptées et les paliers corrigés, au plus 30 rejets, 8 exemples et 20 paliers, les plus récents. Sans carte décidée dans le cours, le message n'a pas de leçons.
+2. Étant donné une carte générée dont la question est très proche d'une carte déjà présente dans le cours, quelle que soit sa décision, ou d'une carte du même lot, quand la génération se termine, alors cette carte est écartée avant la vérification et avant le plafond (part de mots communs d'au moins 0,6, réglée par T-09, DT-13). Si toutes les cartes sont des doublons, la génération échoue avec un message.
+3. Étant donné des cartes écartées comme doublons, quand la génération se termine, alors leur nombre est enregistré dans la génération, elles n'apparaissent pas dans les cartes à vérifier, et le bandeau de fin le dit : « 26 cartes générées, 2 écartées comme doublons », ou « 26 cartes générées, 3 écartées, dont 2 doublons » s'il y a aussi des cartes écartées par les contrôles.
 
-Remarque : cette story vient du même besoin que US-05 (EF-05), coupé en deux. La génération de base apporte déjà de la valeur ; l'apprentissage des rejets et le tri des doublons l'améliorent ensuite.
-
+Remarque : cette story vient du même besoin que US-05 (EF-05), coupé en deux. La génération de base apporte déjà de la valeur ; l'apprentissage des rejets et le tri des doublons l'améliorent ensuite. Lancement du sprint 5 (1er décembre 2026), avis validé par l'utilisateur : CA-1 limité en nombre (le message ne doit pas grossir sans fin au fil des modules) ; CA-2 compare aussi aux cartes rejetées (une carte presque identique serait de nouveau rejetée) et au même lot ; CA-3 réécrit : une carte écartée n'est pas enregistrée (il faudrait un état de carte de plus, pour une information consultée nulle part), seul leur nombre l'est (`generation.nb_doublons_ecartes`, déjà au schéma). Aucune maquette : seul le bandeau de fin change de texte. Prête. Codage (1er décembre 2026) : `DepotGenerations.lecons` et `questionsDuCours`, `texteLecons` et `ressemblance` (`regles/generation.dart`, petits mots de T-09), seuil et limites dans `configuration.dart`. Essai, état rare : dans un cours qui a déjà des cartes décidées, un nouveau module avec la même ressource qu'un module déjà généré ; la plupart des cartes doivent être écartées comme doublons (une génération, environ 0,65 $).
 ---
 
 ## US-24 Être guidé pour préparer un nouveau module
@@ -154,7 +155,7 @@ En tant qu'auteur, je veux modifier le nom, la description et l'origine d'un cou
 
 **Critères d'acceptation**
 1. Étant donné l'onglet Cours, quand j'appuie sur le bouton « ⋮ » en haut à droite d'une ligne de cours (48 dp, « Plus d'actions pour » et le nom du cours pour le lecteur d'écran), alors le volet du cours s'ouvre en bas, de la même forme que le volet des paliers (US-07 CA-8) : le nom du cours en titre, une croix, puis une ligne par action avec son explication, « Modifier » et « Archiver ». « Archiver » est grisé, marqué « Bientôt » et annoncé « désactivé » jusqu'à sa story. La croix, le retour d'Android ou un toucher sur le voile ferment le volet. Toucher la ligne elle-même ouvre toujours la liste des modules (US-30) ; pour un cours maîtrisé, la coupe descend en bas de la colonne de droite, sous le « ⋮ ».
-2. Étant donné le volet du cours, quand j'appuie sur « Modifier », alors le volet se ferme et la fiche du cours s'ouvre, sans clavier : nom, description et origine en champs directement modifiables, puis un bloc « Informations » en lecture (date de création, modules dont validés, cartes actives). En bas, le bouton « Modules », à contour comme « Cartes » sur la fiche d'un module, ouvre la liste des modules du cours ; le retour ramène à la fiche.
+2. Étant donné le volet du cours, quand j'appuie sur « Modifier », alors le volet se ferme et la fiche du cours s'ouvre, sans clavier : nom, description et origine en champs directement modifiables, puis un bloc « Informations » en lecture (date de création, modules dont validés, cartes actives). En bas, le bouton à contour, comme « Cartes » sur la fiche d'un module, dit le nombre de modules (« 6 modules ») et ouvre leur liste ; le retour ramène à la fiche. Pour un cours sans module, c'est « Ajouter module », plein (US-38).
 3. Étant donné la fiche du cours, quand un champ change, alors la barre du bas devient « Annuler » et « Enregistrer », comme sur la fiche d'un module (US-03 CA-14) ; « Modules » revient une fois enregistré ou annulé. Quand je quitte la fiche avec un changement non enregistré (flèche ou retour d'Android), une fenêtre demande « Abandonner les modifications ? » (US-03 CA-17).
 4. Étant donné un nom vidé, ou déjà pris par un autre cours, quand j'enregistre, alors l'application refuse, et l'erreur s'écrit sous le champ (règles d'US-01 CA-4 et CA-5).
 5. Étant donné un cours dont des modules sont générés ou validés, quand j'ouvre sa fiche, alors le nom, la description et l'origine restent modifiables : un cours ne se fige pas.
@@ -171,11 +172,66 @@ Exigences : EF-34 · Règles : RG-14, RG-39 · Écrans : 2. Modules du cours, 3.
 En tant qu'apprenant, je veux archiver un module dont je n'ai plus besoin, afin qu'il sorte de mes séances et de ma progression sans perdre ce que j'y ai fait.
 
 **Critères d'acceptation**
-1. Étant donné la fiche d'un module, quand je choisis « Archiver », alors une fenêtre de confirmation dit ce que cela change (le module sort de la liste, des séances et de la progression) et propose « Archiver » ou « Annuler ».
-2. Étant donné un module archivé, quand la liste des modules s'affiche, alors il n'y est plus ; ses cartes n'entrent plus dans la série du jour, et il ne compte plus dans la rétention du cours ni dans les tuiles.
-3. Étant donné une séance en cours, quand un de ses modules est archivé, alors les cartes déjà dans la série restent dans la séance, puis ne sont plus reprogrammées.
-4. Étant donné un module archivé qui bloquait le suivant, quand il est archivé, alors le module suivant est débloqué s'il ne l'était pas.
-5. Étant donné un module archivé, quand je veux le retrouver, alors je peux le réactiver, avec ses cartes et leur mémoire, à sa place dans le cours.
+1. Étant donné la liste des modules, quand elle s'affiche, alors chaque ligne a « ⋮ » en haut à droite, comme la ligne d'un cours (US-25), l'icône d'état descendant en bas de la colonne ; « ⋮ » ouvre le volet du module : « Modifier » (sa fiche) et « Archiver ». Pas de « ⋮ » pendant la génération des cartes du module.
+2. Étant donné le volet d'un module, quand je choisis « Archiver », alors une fenêtre demande « Archiver « Preprocessing » ? », dit ce que cela change (le module sort de la liste, des séances et de la progression ; ses cartes et leur mémoire sont gardées, on peut le réactiver) et propose « Annuler » ou « Archiver ».
+3. Étant donné un module archivé, alors il n'est plus dans la liste ni dans son résumé (« 5 modules · 98 cartes »), ses cartes n'entrent plus dans la série du jour, et il ne compte plus dans la rétention du cours ni dans les tuiles ; la notification dit « Module archivé », avec « Annuler », qui le réactive aussitôt.
+4. Étant donné une séance en cours, quand un de ses modules est archivé, alors les cartes déjà dans la série restent dans la séance, puis ne sont plus reprogrammées.
+5. Étant donné un module archivé qui n'était pas bloqué, quand il est archivé, alors le module suivant, s'il était bloqué, est débloqué (journal des changements d'état) ; un module bloqué archivé ne débloque rien.
+6. Étant donné la liste des modules, quand elle s'affiche, alors elle commence par les filtres des cartes du module (écran 9) : « Tous » (infini), « Actifs », « Archivés », chacun avec son nombre, puis un trait sous lequel la liste défile ; « Actifs » à l'ouverture. « Archivés » montre les modules archivés, en retrait (60 %), avec « ⋮ », dont le volet propose « Réactiver » ; « Tous », les actifs puis les archivés. Sans module archivé, le filtre « Archivés » dit « Aucun module archivé ».
+7. Étant donné un module archivé, quand je le réactive, alors il reprend sa place dans le cours avec ses cartes et leur mémoire, la notification dit « Module réactivé », et le module que son archivage avait débloqué le reste.
+8. Étant donné un module archivé, quand je crée ou renomme un module du même nom dans le cours, alors l'application refuse : « Un module archivé porte déjà ce nom : réactivez-le. » (RG-49).
 
-Remarque : idée V2-04 du cahier des charges (archiver un module ou un cours, règles déjà écrites), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026. Remplace RG-14 (« un module ne se supprime pas ») pour l'archivage seulement : la suppression reste impossible ; RG-14 réécrite et EF-34 ajoutée au cahier des charges 0.35 (revue du sprint 4) ; V2-04 ne garde que l'archivage d'un cours. Le schéma a déjà les champs `archive` et `date_archivage` (cahier 0.14). Pas encore prête : maquette d'abord (bouton de la fiche, fenêtre de confirmation, accès aux modules archivés pour les réactiver).
+Remarque : idée V2-04 du cahier des charges (archiver un module ou un cours, règles déjà écrites), remontée au sprint 5 par l'utilisateur à l'essai du 1er décembre 2026. Remplace RG-14 (« un module ne se supprime pas ») pour l'archivage seulement : la suppression reste impossible ; RG-14 réécrite et EF-34 ajoutée au cahier des charges 0.35 (revue du sprint 4) ; V2-04 ne garde que l'archivage d'un cours. Le schéma a déjà les champs `archive` et `date_archivage` (cahier 0.14). Pas encore prête : maquette d'abord (bouton de la fiche, fenêtre de confirmation, accès aux modules archivés pour les réactiver). Critères réécrits le 2 décembre 2026, sans maquette (décision de l'utilisateur : modification graphique mineure) : « ⋮ » et volet de la ligne de cours (US-25), fenêtre de confirmation, notification avec « Annuler », lignes en retrait comme les modules bloqués (US-29 CA-5). À l'essai du 2 décembre 2026, la ligne repliée « 2 modules archivés » est remplacée par les filtres « Tous », « Actifs », « Archivés » de l'écran 9 (remarque de l'utilisateur, CA-6 ; US-36 CA-3 de même). Les rangs restent uniques dans un cours, archivés compris : un module archivé garde son rang, que les modules actifs contournent, d'où « reprend sa place » sans donnée nouvelle. Prête. Lancement du sprint 5 (1er décembre 2026), décisions de l'utilisateur : l'archivage reste celui de RG-14 (un module avec ses cartes s'archive), pas réservé aux modules sans carte ; base de la maquette pour la réactivation : « Annuler » dans la notification juste après l'archivage, puis une ligne repliée « N modules archivés » en bas de la liste, qui montre les modules archivés en retrait, dont le volet « ⋮ » propose « Réactiver ». À écrire dans les critères : le nom d'un module archivé reste pris dans le cours (RG-49, le refus invite à le réactiver) ; réactiver un module ne rebloque pas celui que son archivage avait débloqué (comme US-17 CA-12).
+
+---
+
+## US-36 Archiver un cours
+Épic A · Tranche 2 · Taille S
+Exigences : EF-34 · Règles : RG-14 · Écrans : 1. Accueil (onglet Cours), 10. Fiche du cours · Dépend de : US-32, US-25
+
+En tant qu'apprenant, je veux archiver un cours terminé ou abandonné, afin qu'il sorte de mes séances et de l'onglet Cours sans perdre ce que j'y ai fait.
+
+**Critères d'acceptation**
+1. Étant donné le volet d'un cours (« ⋮ » de l'onglet Cours), quand je choisis « Archiver » (qui n'est plus grisé), alors une fenêtre demande « Archiver « Machine learning » ? », dit ce que cela change (le cours sort de l'onglet Cours, des séances et de la carte du jour ; ses modules, ses cartes et ses séances passées sont gardés, on peut le réactiver) et propose « Annuler » ou « Archiver ».
+2. Étant donné un cours archivé, alors il n'est plus dans l'onglet Cours, ni dans la carte du jour, ni dans les tuiles ; ses cartes n'entrent plus dans aucune série ; ses séances passées restent dans le fil des séances, où on peut les revoir (US-31). La notification dit « Cours archivé », avec « Annuler ».
+3. Étant donné l'onglet Cours, quand il s'affiche, alors il commence, sous le bandeau, par les filtres « Tous », « Actifs » (à l'ouverture) et « Archivés », comme la liste des modules (US-32 CA-6) ; « Archivés » montre les cours archivés, en retrait (60 %), avec « ⋮ », dont le volet propose « Réactiver ». Tous les cours archivés, l'onglet Cours reste, pour les réactiver. Réactivé, le cours revient avec ses modules dans l'état où il les avait laissés (un module archivé à part reste archivé), et la notification dit « Cours réactivé ».
+4. Étant donné un cours archivé, quand je crée ou renomme un cours du même nom, alors l'application refuse : « Un cours archivé porte déjà ce nom : réactivez-le. ».
+
+Remarque : idée V2-04 du cahier des charges, remontée au sprint 5 par l'utilisateur au lancement (1er décembre 2026) : un cours s'archive comme un module (RG-14). Hérite d'US-32 (fenêtre de confirmation, « Annuler » dans la notification, filtres des archivés, « Réactiver » dans le volet) et du volet du cours d'US-25, d'où la taille S. Exigence (EF-34) et RG-14 complétées au cahier des charges 0.36. Critères réécrits le 2 décembre 2026, sans maquette (décision de l'utilisateur), sur le modèle d'US-32. Prête.
+
+---
+
+## US-37 Ajouter une ressource Markdown
+Épic A · Tranche 2 · Taille S
+Exigences : EF-03 · Règles : RG-04, RG-07 · Décisions : DT-05, DT-06 · Écran : 3. Module · Dépend de : US-03
+
+En tant qu'auteur, je veux ajouter à un module un fichier Markdown (.md), en plus d'un PDF ou d'un notebook, afin de générer des cartes à partir de mes notes ou d'un cours écrit en Markdown.
+
+**Critères d'acceptation**
+1. Étant donné un module « en préparation », quand je choisis un fichier « .md » (ou « .markdown »), sans tenir compte des majuscules, alors il est reconnu comme une ressource « Markdown » et ajouté comme un notebook : il apparaît dans la liste, avec son icône et « Markdown · N sections ».
+2. Étant donné un fichier Markdown, quand il est lu, alors ses sections suivent ses lignes de titre (« # » à « ###### ») ; le texte avant le premier titre forme une section qui porte le nom du fichier ; un « # » dans un bloc de code (entre deux lignes « ``` ») n'est pas un titre.
+3. Étant donné un fichier Markdown sans titre, quand je l'ajoute, alors il forme une seule section, qui porte le nom du fichier (RG-07) ; vide, il est refusé, avec l'explication.
+4. Étant donné un fichier d'une autre extension, quand je le choisis, alors le refus cite les trois formats acceptés : « PDF, notebook (.ipynb) ou Markdown (.md) ».
+
+Remarque : demandée par l'utilisateur le 2 décembre 2026, à la maquette d'US-34, pour la version 1 ; ajoutée au sprint 5. Hérite du découpage des cellules Markdown du notebook (US-03 CA-4), d'où la taille S. Un nouveau type de ressource (table `type_ressource`), donc une version du schéma de plus. Sans maquette : seuls l'icône et le libellé du type sont nouveaux. EF-03 et RG-04 complétées au cahier des charges 0.36. Prête.
+
+---
+
+## US-38 Créer un cours sur sa fiche
+Épic A · Tranche 2 · Taille M
+Exigences : EF-01 · Écrans : 1. Accueil (onglet Cours), 10. Fiche du cours, 3. Module (assistant) · Dépend de : US-01, US-24, US-25
+
+En tant qu'auteur, je veux créer un cours sur la même fiche que celle qui le modifie, puis enchaîner sur son premier module, afin de préparer un cours d'un seul élan, sans changer de formulaire.
+
+**Critères d'acceptation**
+1. Étant donné l'onglet Cours (« + ») ou l'accueil sans cours (« Créer »), quand je demande un nouveau cours, alors la fiche du cours s'ouvre vide, titrée « Nouveau cours », le curseur dans « Nom du cours » et le clavier ouvert ; en bas, « Annuler » et « Enregistrer », « Enregistrer » grisé tant que le nom est vide ; la touche du clavier passe au champ suivant, puis enregistre sur l'origine (ENF-05).
+2. Étant donné un nom vide ou déjà pris, quand j'enregistre, alors l'application refuse et l'erreur s'écrit sous le champ, comme dans « Modifier » (US-01 CA-4 et CA-5, US-25 CA-4, US-36 pour un cours archivé).
+3. Étant donné un nouveau cours enregistré, quand la notification « Cours créé » s'affiche, alors la fiche reste ouverte, titrée du nom du cours, avec le bloc « Informations » (créé le, aucun module, aucune carte) : c'est désormais la fiche de modification (US-25).
+4. Étant donné un cours sans module, quand sa fiche s'affiche (après la création, ou par « Modifier »), alors un encart bleu pâle « Premier module », sous « Informations », dit « Ce cours n'a pas encore de module. Ajoutez-en un pour y mettre vos ressources et générer les cartes. », avec une flèche vers le bas, sans bouton à lui ; le bouton du bas devient « Ajouter module », plein, et ouvre l'assistant d'ajout de module (US-24).
+5. Étant donné l'assistant ouvert depuis la fiche, quand il se ferme, alors je reviens sur la fiche du cours, à jour (« Modules : 1, aucun validé ») ; s'il s'est fermé sur la fiche du module (génération lancée, module validé, US-24 CA-5 et CA-6), elle s'ouvre d'abord, comme depuis la liste des modules, et son retour ramène à la fiche du cours.
+6. Étant donné un cours qui a des modules, quand sa fiche s'affiche, alors l'encart n'y est pas et le bouton du bas, à contour, dit le nombre de modules (« 1 module », « 6 modules ») et ouvre la liste des modules ; il remplace « Modules » d'US-25 CA-2.
+7. Étant donné un nouveau cours pas encore enregistré, quand je quitte (« Annuler », flèche, maison ou retour d'Android), alors la fiche se ferme sans question si rien n'est saisi, et demande « Abandonner les modifications ? » sinon (US-25 CA-3).
+8. Étant donné l'application, quand on crée un cours, alors l'ancien écran « Nouveau cours » (bouton « Créer » sous les champs) n'existe plus.
+
+Remarque : demandée par l'utilisateur le 3 décembre 2026 : « Nouveau cours » et « Modifier » étaient deux formulaires différents, contraire à la règle « même élément, même forme » ; ajoutée au sprint 5 sur sa décision (17 points). Hérite de la fiche du cours (US-25) et de l'assistant (US-24). Maquette validée le 3 décembre 2026 (version 2, « A guidée », https://claude.ai/artifact/Mwz4zoGRCxkCAzaEJF5rzp) : la fiche et le bouton unique en bas de la variante A, l'explication de la variante B (un encart « Premier module » avec un bouton « Ajouter ») ; remarques de l'utilisateur : encart sous « Informations », bouton « Ajouter module » en deux mots (« Ajouter » seul ne disait pas quoi), puis le nombre de modules sur le bouton (« 1 module »). Critères réécrits d'après la maquette ; prête. Reporté à la revue du sprint 5 : US-01 (remarque) et US-25 CA-2 (le bouton dit le nombre de modules).
 

@@ -1,4 +1,4 @@
-// US-05 : enregistrer une génération et ses cartes (DepotGenerations). Base en mémoire sur le PC.
+// US-05 et US-06 : enregistrer une génération et ses cartes (DepotGenerations). Base en mémoire sur le PC.
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +9,10 @@ import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_generations.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_ressources.dart';
+import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/donnees/lecture_ressources.dart';
+
+import '../aides/module_genere.dart';
 
 RessourceLue lue(String nom, int sections) => RessourceLue(
   codeType: 'pdf',
@@ -36,11 +39,13 @@ void main() {
   late Database base;
   late DepotGenerations depot;
   late int module;
+  late int coursId;
 
   setUp(() async {
     base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
     depot = DepotGenerations(base);
     final cours = await DepotCours(base).creer(nom: 'Python');
+    coursId = cours.id;
     module = (await DepotModules(base).creer(coursId: cours.id, nom: 'Preprocessing')).id;
     await DepotRessources(base).ajouter(module, lue('B-cours.pdf', 2));
     await DepotRessources(base).ajouter(module, lue('A-annexe.pdf', 1));
@@ -175,5 +180,65 @@ void main() {
     );
     expect(await base.query('carte'), isEmpty, reason: 'rien n’est enregistré à moitié');
     expect(await etat(), 'en_preparation');
+  });
+
+  /// Un module voisin du même cours, généré (trois cartes) puis vérifié : la première acceptée, la deuxième rejetée
+  /// « en double », la troisième acceptée avec un palier corrigé.
+  Future<int> moduleVerifie(int cours, String nom) async {
+    final id = await creerModuleGenere(base, cours, nom);
+    final cartes = [
+      for (final l in await base.query('carte', where: 'module_id = ?', whereArgs: [id], orderBy: 'carte_id'))
+        l['carte_id']! as int,
+    ];
+    final verification = DepotVerification(base);
+    await verification.accepter(cartes[0]);
+    await verification.rejeter(cartes[1], 'en_double');
+    await verification.corrigerPalier(cartes[2], 'expert');
+    await verification.accepter(cartes[2]);
+    return id;
+  }
+
+  test('US-06 CA-1 : un cours sans carte décidée ne donne pas de leçons', () async {
+    await creerModuleGenere(base, coursId, 'Pas encore vérifié');
+    final lecons = await depot.lecons(module);
+    expect(lecons.acceptees + lecons.rejetees, 0);
+    expect(lecons.estVide, isTrue);
+  });
+
+  test('US-06 CA-1 : les leçons viennent des cartes décidées des autres modules du même cours', () async {
+    await moduleVerifie(coursId, 'Bases');
+    final autre = await DepotCours(base).creer(nom: 'Statistiques');
+    await moduleVerifie(autre.id, 'Lois');
+    final lecons = await depot.lecons(module);
+    expect(lecons.acceptees, 2);
+    expect(lecons.rejetees, 1, reason: 'les cartes d’un autre cours ne comptent pas');
+    expect(lecons.rejets, [(question: 'Question 2 ?', reponse: 'Réponse 2', motif: 'En double')]);
+    expect(lecons.regles, ['Ne pas produire deux cartes qui demandent la même chose, même formulées autrement.']);
+    expect(lecons.exemples.map((e) => e.question), [
+      'Question 3 ?',
+      'À quel moment faut-il faire le train/test split ?',
+    ], reason: 'les plus récentes d’abord');
+    expect(lecons.paliers, [(question: 'Question 3 ?', propose: 'simple', corrige: 'expert')]);
+  });
+
+  test(
+    'US-06 CA-2 : les questions du cours sont celles des autres modules du cours, toutes décisions comprises',
+    () async {
+      await moduleVerifie(coursId, 'Bases');
+      final autre = await DepotCours(base).creer(nom: 'Statistiques');
+      await creerModuleGenere(base, autre.id, 'Lois');
+      expect(await depot.questionsDuCours(module), [
+        'À quel moment faut-il faire le train/test split ?',
+        'Question 2 ?',
+        'Question 3 ?',
+      ]);
+    },
+  );
+
+  test('US-06 CA-3 : une génération terminée enregistre le nombre de doublons écartés', () async {
+    final sections = await depot.sections(module);
+    final id = await depot.commencer(moduleId: module, serviceIa: 'claude-opus-5-5');
+    await depot.terminer(id, cartes: [carte(sections[0])], serviceIa: 'claude-opus-5-5', doublons: 2);
+    expect((await base.query('generation')).single['nb_doublons_ecartes'], 2);
   });
 }

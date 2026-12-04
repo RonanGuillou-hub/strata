@@ -97,7 +97,9 @@ class BarreUneAction extends StatelessWidget {
 class BarreAnnulerEnregistrer extends StatelessWidget {
   const BarreAnnulerEnregistrer({super.key, required this.annuler, required this.enregistrer, this.occupe = false});
   final VoidCallback annuler;
-  final VoidCallback enregistrer;
+
+  /// Null : « Enregistrer » grisé (nom d'un nouveau cours encore vide, US-38 CA-1).
+  final VoidCallback? enregistrer;
   final bool occupe;
 
   @override

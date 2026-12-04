@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/couleurs_strata.dart';
 
-/// Un onglet de l'accueil : son libellé et son icône (US-11 CA-8). « Progression » viendra avec US-19.
+/// Un onglet de l'accueil : son libellé et son icône (US-11 CA-8) ; « Progression » depuis US-19.
 enum Onglet {
   revisions('Révisions', Icons.style_outlined, Icons.style),
-  cours('Cours', Icons.school_outlined, Icons.school);
+  cours('Cours', Icons.school_outlined, Icons.school),
+  progression('Progression', Icons.insights_outlined, Icons.insights);
 
   const Onglet(this.libelle, this.icone, this.iconeActive);
   final String libelle;

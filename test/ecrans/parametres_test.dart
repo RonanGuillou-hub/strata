@@ -215,11 +215,11 @@ void main() {
   ) async {
     await depot().enregistrer(cleClaude);
     await ouvrirParametres(tester);
-    final boutons = find.descendant(
-      of: find.byType(ListView),
-      matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-    );
-    expect(boutons, findsNothing, reason: 'aucun bouton en lecture (hors retour de la barre du haut)');
+    // Dans les cadres de réglages ; le cadre de la sauvegarde (US-34) a ses deux boutons d'action.
+    for (final cadre in [cadreCle(), find.byKey(const ValueKey('cadre-plafond'))]) {
+      final boutons = find.descendant(of: cadre, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+      expect(boutons, findsNothing, reason: 'aucun bouton en lecture (hors retour de la barre du haut)');
+    }
     expect(find.descendant(of: cadreCle(), matching: find.byIcon(Icons.edit_outlined)), findsOneWidget);
 
     await tester.tap(cadreCle());

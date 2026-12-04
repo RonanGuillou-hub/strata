@@ -36,3 +36,20 @@ const lancementLent = int.fromEnvironment('STRATA_LANCEMENT_LENT');
 const seuilDeblocage = 50;
 const seuilMaitrise = 80;
 const seuilConsolidation = 70;
+
+/// Doublons (RG-10, DT-13) : une carte dont la question partage au moins 60 % de ses mots avec une carte du cours est
+/// écartée avant la vérification. Seuil réglé par T-09 (aucun vrai doublon parmi 80 paires proches, la plus proche à
+/// 0,57), à confirmer à l'usage.
+const seuilDoublon = 0.6;
+
+/// Leçons des modules déjà vérifiés (RG-09, US-06) : au plus 30 cartes rejetées, 8 exemples acceptés et 20 paliers
+/// corrigés, les plus récents, pour que le message envoyé au service d'IA ne grossisse pas sans fin.
+const leconsRejetsMax = 30;
+const leconsExemplesMax = 8;
+const leconsPaliersMax = 20;
+
+/// Critères de réussite (cahier des charges, partie 1.6 ; US-19) : C1, un module maîtrisé en 30 séances au plus ;
+/// C2, au moins 80 % des cartes acceptées à la vérification, mesuré sur au moins 50 cartes.
+const objectifSeances = 30;
+const seuilFiabilite = 80;
+const cartesPourFiabilite = 50;

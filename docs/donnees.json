@@ -954,6 +954,18 @@
           "description": "Le bandeau de l'onglet Révisions est-il réduit ?"
         },
         {
+          "nom": "date_sauvegarde",
+          "nature": "Date-heure",
+          "obligatoire": false,
+          "description": "Date de la dernière sauvegarde des données dans un fichier."
+        },
+        {
+          "nom": "heure_rappel",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Heure du rappel du matin, « 08:00 »."
+        },
+        {
           "nom": "date_creation",
           "nature": "Date-heure",
           "obligatoire": true,

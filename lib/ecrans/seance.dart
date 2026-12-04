@@ -276,7 +276,7 @@ class _EtatSeance extends State<EcranSeance> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _VueCarte(
+                              VueCarteSeance(
                                 carte: _carte,
                                 choix: _choix,
                                 repondu: repondu,
@@ -415,7 +415,7 @@ class _Niveaux extends StatelessWidget {
           const SizedBox(height: 8),
           for (var i = 0; i < niveaux.length; i++) ...[
             if (i > 0) const SizedBox(height: 5),
-            _Niveau(etoiles: i + 1, nom: niveaux[i].$1, definition: niveaux[i].$2, noter: noter),
+            LigneNiveau(etoiles: i + 1, nom: niveaux[i].$1, definition: niveaux[i].$2, noter: noter),
           ],
         ],
       ),
@@ -423,27 +423,48 @@ class _Niveaux extends StatelessWidget {
   }
 }
 
-class _Niveau extends StatelessWidget {
-  const _Niveau({required this.etoiles, required this.nom, required this.definition, required this.noter});
+/// Un niveau d'une question ouverte : étoiles, nom et définition. Dans la séance revue (US-31 CA-4), seul le niveau
+/// [choisi] est montré, sur ambre pâle pour « Non acquis » (compté faux), sur vert pâle sinon.
+class LigneNiveau extends StatelessWidget {
+  const LigneNiveau({
+    super.key,
+    required this.etoiles,
+    required this.nom,
+    required this.definition,
+    this.noter,
+    this.choisi = false,
+  });
   final int etoiles;
   final String nom;
   final String definition;
   final ValueChanged<int>? noter;
+  final bool choisi;
 
   @override
   Widget build(BuildContext context) {
     final toucher = noter == null ? null : () => noter!(etoiles);
     return Semantics(
       label: '$etoiles ${etoiles > 1 ? 'étoiles' : 'étoile'}, $nom : $definition',
-      button: true,
+      button: noter != null,
       onTap: toucher,
       excludeSemantics: true,
       child: Material(
         key: ValueKey('niveau-$etoiles'),
-        color: CouleursStrata.blanc,
+        color: !choisi
+            ? CouleursStrata.blanc
+            : etoiles == 1
+            ? CouleursStrata.etatAmbre
+            : CouleursStrata.vertClair,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: CouleursStrata.filet, width: 1.5),
+          side: BorderSide(
+            color: !choisi
+                ? CouleursStrata.filet
+                : etoiles == 1
+                ? CouleursStrata.ambre
+                : CouleursStrata.vertFonce,
+            width: 1.5,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -607,21 +628,34 @@ class _Bandeau extends StatelessWidget {
 
 /// La carte de la séance, avec les composants de la vérification : étiquettes de type et de palier, question,
 /// propositions ; après la réponse, la correction et « En savoir plus » (US-12 CA-6 à CA-8, US-23 CA-1 à CA-3).
-class _VueCarte extends StatelessWidget {
-  const _VueCarte({
+/// Reprise en lecture par la séance revue (US-31 CA-4) : le [verdict] en haut à droite, et le [niveau] donné à une
+/// question ouverte sous sa réponse.
+class VueCarteSeance extends StatelessWidget {
+  const VueCarteSeance({
+    super.key,
     required this.carte,
     required this.choix,
     required this.repondu,
-    required this.repondre,
-    required this.reveler,
+    this.repondre,
+    this.reveler,
+    this.verdict,
+    this.niveau,
   });
   final CarteDeSeance carte;
   final String? choix;
 
   /// La correction est affichée (QCM) ou la réponse révélée (question ouverte).
   final bool repondu;
-  final ValueChanged<String> repondre;
-  final VoidCallback reveler;
+
+  /// Toucher une proposition, révéler la réponse : null en lecture (US-31).
+  final ValueChanged<String>? repondre;
+  final VoidCallback? reveler;
+
+  /// L'étiquette du verdict, en haut à droite (US-31).
+  final Widget? verdict;
+
+  /// Le niveau donné à la question ouverte, de 1 à 4 (US-31) ; null en séance.
+  final int? niveau;
 
   @override
   Widget build(BuildContext context) {
@@ -640,20 +674,28 @@ class _VueCarte extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EtiquetteCarte(
-                  icone: carte.qcm ? Icons.checklist : Icons.short_text,
-                  libelle: carte.qcm ? 'QCM' : 'Question ouverte',
-                  fond: CouleursStrata.etatGris,
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      EtiquetteCarte(
+                        icone: carte.qcm ? Icons.checklist : Icons.short_text,
+                        libelle: carte.qcm ? 'QCM' : 'Question ouverte',
+                        fond: CouleursStrata.etatGris,
+                      ),
+                      Semantics(
+                        label: 'Palier : $palier',
+                        excludeSemantics: true,
+                        child: EtiquetteCarte(icone: iconePalier, libelle: palier, fond: CouleursStrata.etatBleu),
+                      ),
+                    ],
+                  ),
                 ),
-                Semantics(
-                  label: 'Palier : $palier',
-                  excludeSemantics: true,
-                  child: EtiquetteCarte(icone: iconePalier, libelle: palier, fond: CouleursStrata.etatBleu),
-                ),
+                if (verdict case final v?) ...[const SizedBox(width: 8), v],
               ],
             ),
             const SizedBox(height: 10),
@@ -668,7 +710,15 @@ class _VueCarte extends StatelessWidget {
               for (final p in carte.propositions) _proposition(p),
             ] else ...[
               const RubriqueCarte('Réponse'),
-              if (repondu) TexteAvecCode(carte.reponse) else _ReponseMasquee(texte: carte.reponse, reveler: reveler),
+              if (repondu)
+                TexteAvecCode(carte.reponse)
+              else
+                _ReponseMasquee(texte: carte.reponse, reveler: reveler ?? () {}),
+              if (niveau case final n?) ...[
+                const SizedBox(height: 12),
+                const RubriqueCarte('Votre niveau'),
+                LigneNiveau(etoiles: n, nom: niveaux[n - 1].$1, definition: niveaux[n - 1].$2, choisi: true),
+              ],
             ],
             if (repondu && carte.eclaircissement.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -682,7 +732,7 @@ class _VueCarte extends StatelessWidget {
   }
 
   Widget _proposition(String p) {
-    if (choix == null) return PropositionQcm(texte: p, toucher: () => repondre(p));
+    if (choix == null) return PropositionQcm(texte: p, toucher: repondre == null ? null : () => repondre!(p));
     if (p == carte.reponse) {
       return PropositionQcm(
         texte: p,

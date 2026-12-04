@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../configuration.dart' show leconsExemplesMax, leconsPaliersMax, leconsRejetsMax;
 import 'depot_modules.dart' show rangerModules;
 import 'schema.dart';
 
@@ -68,6 +69,38 @@ class CarteGeneree {
   final String eclaircissement;
 }
 
+/// Ce que la vérification des autres modules du cours apprend à la génération suivante (RG-09, US-06 CA-1).
+class LeconsDuCours {
+  const LeconsDuCours({
+    required this.acceptees,
+    required this.rejetees,
+    required this.regles,
+    required this.rejets,
+    required this.exemples,
+    required this.paliers,
+  });
+
+  static const vides = LeconsDuCours(acceptees: 0, rejetees: 0, regles: [], rejets: [], exemples: [], paliers: []);
+
+  /// Nombre de cartes acceptées et rejetées dans le cours, en tout.
+  final int acceptees;
+  final int rejetees;
+
+  /// Règle de consigne de chaque motif utilisé (`motif_rejet.regle_consigne`), dans l'ordre des motifs.
+  final List<String> regles;
+
+  /// Les cartes rejetées les plus récentes, avec le libellé de leur motif.
+  final List<({String question, String reponse, String motif})> rejets;
+
+  /// Les cartes acceptées les plus récentes.
+  final List<({String question, String reponse})> exemples;
+
+  /// Les paliers corrigés les plus récents (codes : `simple`, `intermediaire`, `expert`).
+  final List<({String question, String propose, String corrige})> paliers;
+
+  bool get estVide => acceptees == 0 && rejetees == 0 && paliers.isEmpty;
+}
+
 /// Issue d'une génération qui ne s'est pas terminée (table generation, champ issue).
 enum IssueGeneration { interrompue, echouee }
 
@@ -115,6 +148,69 @@ class DepotGenerations {
       MotifRejet(code: l['code']! as String, libelle: l['libelle']! as String, definition: l['definition']! as String),
   ];
 
+  /// Les leçons des cartes décidées des autres modules du même cours (RG-09, US-06 CA-1), les plus récentes d'abord.
+  Future<LeconsDuCours> lecons(int moduleId) async {
+    const duCours =
+        'FROM carte c JOIN module m USING (module_id) '
+        'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ?';
+    const recentes = 'ORDER BY c.date_decision DESC, c.carte_id DESC';
+    final args = [moduleId, moduleId];
+    final compte = (await _base.rawQuery(
+      "SELECT TOTAL(c.decision = 'acceptee') AS acceptees, TOTAL(c.decision = 'rejetee') AS rejetees $duCours",
+      args,
+    )).single;
+    final rejets = await _base.rawQuery(
+      'SELECT c.question, c.reponse, r.libelle FROM carte c JOIN module m USING (module_id) '
+      'JOIN motif_rejet r USING (motif_rejet_id) '
+      'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? '
+      "AND c.decision = 'rejetee' $recentes LIMIT $leconsRejetsMax",
+      args,
+    );
+    final regles = await _base.rawQuery(
+      'SELECT r.regle_consigne FROM motif_rejet r WHERE r.motif_rejet_id IN '
+      "(SELECT c.motif_rejet_id $duCours AND c.decision = 'rejetee') ORDER BY r.motif_rejet_id",
+      args,
+    );
+    final exemples = await _base.rawQuery(
+      "SELECT c.question, c.reponse $duCours AND c.decision = 'acceptee' $recentes LIMIT $leconsExemplesMax",
+      args,
+    );
+    final paliers = await _base.rawQuery(
+      'SELECT c.question, c.palier, c.palier_corrige $duCours AND c.palier_corrige IS NOT NULL '
+      '$recentes LIMIT $leconsPaliersMax',
+      args,
+    );
+    return LeconsDuCours(
+      acceptees: (compte['acceptees']! as num).toInt(),
+      rejetees: (compte['rejetees']! as num).toInt(),
+      regles: [for (final l in regles) l['regle_consigne']! as String],
+      rejets: [
+        for (final l in rejets)
+          (question: l['question']! as String, reponse: l['reponse']! as String, motif: l['libelle']! as String),
+      ],
+      exemples: [for (final l in exemples) (question: l['question']! as String, reponse: l['reponse']! as String)],
+      paliers: [
+        for (final l in paliers)
+          (
+            question: l['question']! as String,
+            propose: l['palier']! as String,
+            corrige: l['palier_corrige']! as String,
+          ),
+      ],
+    );
+  }
+
+  /// Les questions des cartes des autres modules du même cours, quelle que soit leur décision : la génération écarte
+  /// une carte trop proche de l'une d'elles (RG-10, US-06 CA-2).
+  Future<List<String>> questionsDuCours(int moduleId) async => [
+    for (final l in await _base.rawQuery(
+      'SELECT c.question FROM carte c JOIN module m USING (module_id) '
+      'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? ORDER BY c.carte_id',
+      [moduleId, moduleId],
+    ))
+      l['question']! as String,
+  ];
+
   /// Enregistre le lancement d'une génération (issue « en_cours ») et rend son identifiant.
   Future<int> commencer({required int moduleId, required String serviceIa}) async {
     final consigne = await consigneEnVigueur();
@@ -134,49 +230,50 @@ class DepotGenerations {
 
   /// Termine une génération : écrit ses cartes et passe le module à « généré », tout ou rien.
   /// [serviceIa] est le modèle qui a vraiment répondu (il peut différer du modèle demandé après un repli).
-  Future<void> terminer(int generationId, {required List<CarteGeneree> cartes, required String serviceIa}) =>
-      _base.transaction((txn) async {
-        final g = (await txn.query('generation', where: 'generation_id = ?', whereArgs: [generationId])).single;
-        final types = {for (final t in await txn.query('type_carte')) t['code']! as String: t['type_carte_id']! as int};
-        for (final c in cartes) {
-          await txn.insert('carte', {
-            'module_id': g['module_id'],
-            'ressource_id': c.section.ressourceId,
-            'section_id': c.section.id,
-            'generation_id': generationId,
-            'type_carte_id': types[c.type],
-            'question': c.question,
-            'reponse': c.reponse,
-            'propositions': c.propositions == null ? null : jsonEncode(c.propositions),
-            'palier': c.palier,
-            'eclaircissement': c.eclaircissement,
-          });
-        }
-        await txn.update(
-          'generation',
-          {
-            'issue': 'terminee',
-            'service_ia': serviceIa,
-            'nb_cartes_produites': cartes.length,
-            'date_fin': _maintenant,
-            'date_modification': _maintenant,
-          },
-          where: 'generation_id = ?',
-          whereArgs: [generationId],
-        );
-        await txn.rawUpdate(
-          "UPDATE module SET etat_preparation = 'genere', date_modification = $maintenant WHERE module_id = ?",
-          [g['module_id']],
-        );
-        // Généré, le module rejoint les modules figés en tête du cours (décision du 27/11/2026).
-        final cours = await txn.query(
-          'module',
-          columns: ['cours_id'],
-          where: 'module_id = ?',
-          whereArgs: [g['module_id']],
-        );
-        await rangerModules(txn, cours.single['cours_id']! as int);
+  /// [doublons] : cartes écartées comme doublons (RG-10, US-06 CA-3), comptées dans la génération.
+  Future<void> terminer(
+    int generationId, {
+    required List<CarteGeneree> cartes,
+    required String serviceIa,
+    int doublons = 0,
+  }) => _base.transaction((txn) async {
+    final g = (await txn.query('generation', where: 'generation_id = ?', whereArgs: [generationId])).single;
+    final types = {for (final t in await txn.query('type_carte')) t['code']! as String: t['type_carte_id']! as int};
+    for (final c in cartes) {
+      await txn.insert('carte', {
+        'module_id': g['module_id'],
+        'ressource_id': c.section.ressourceId,
+        'section_id': c.section.id,
+        'generation_id': generationId,
+        'type_carte_id': types[c.type],
+        'question': c.question,
+        'reponse': c.reponse,
+        'propositions': c.propositions == null ? null : jsonEncode(c.propositions),
+        'palier': c.palier,
+        'eclaircissement': c.eclaircissement,
       });
+    }
+    await txn.update(
+      'generation',
+      {
+        'issue': 'terminee',
+        'service_ia': serviceIa,
+        'nb_cartes_produites': cartes.length,
+        'nb_doublons_ecartes': doublons,
+        'date_fin': _maintenant,
+        'date_modification': _maintenant,
+      },
+      where: 'generation_id = ?',
+      whereArgs: [generationId],
+    );
+    await txn.rawUpdate(
+      "UPDATE module SET etat_preparation = 'genere', date_modification = $maintenant WHERE module_id = ?",
+      [g['module_id']],
+    );
+    // Généré, le module rejoint les modules figés en tête du cours (décision du 27/11/2026).
+    final cours = await txn.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [g['module_id']]);
+    await rangerModules(txn, cours.single['cours_id']! as int);
+  });
 
   /// Une génération arrêtée par l'auteur (RG-53) ou échouée : aucune carte, le module reste en préparation.
   Future<void> abandonner(int generationId, IssueGeneration issue) => _base.transaction((txn) async {

@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 6;
+const versionSchema = 9;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -32,6 +32,12 @@ final migrationsStrata = <int, List<String>>{
   5: migrationSeanceV5,
   // US-18 : le bandeau de l'onglet Révisions, réduit ou déplié, au choix de l'apprenant.
   6: migrationParametresV6,
+  // US-34 : la date de la dernière sauvegarde, pour la pastille de Paramètres.
+  7: ['ALTER TABLE parametres ADD COLUMN date_sauvegarde TEXT'],
+  // US-37 : le type de ressource Markdown (.md), découpé en sections d'après ses titres.
+  8: ["INSERT INTO type_ressource (code, libelle, structure) VALUES ('markdown', 'Markdown', 1)"],
+  // US-35 : l'heure du rappel du matin, vide s'il est désactivé.
+  9: ['ALTER TABLE parametres ADD COLUMN heure_rappel TEXT'],
 };
 
 /// Texte SQL entre apostrophes, les apostrophes droites du texte doublées.

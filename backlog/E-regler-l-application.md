@@ -37,3 +37,23 @@ En tant qu'auteur, je veux régler le nombre maximal de cartes par module, afin 
 5. Étant donné l'écran Paramètres, quand un cadre est ouvert, alors l'autre est estompé et ne s'ouvre pas ; dans les cadres de réglages, les boutons n'ont pas de texte : coche pleine marine pour enregistrer, croix à contour pour annuler, chacun avec son info-bulle.
 
 Ajoutée au sprint 1 le 25 novembre 2026 (sprint fini en avance), avec l'accord de l'utilisateur ; elle était prévue au sprint 4. Son ancien critère 3 (un nouveau module respecte le plafond, les modules déjà générés gardent leurs cartes, RG-45) passe dans US-05, qui fait la génération : US-22 ne dépend donc plus d'US-05. Maquette validée le 25 novembre 2026 : cadre et crayon comme la clé, « − », champ et « + », boutons sans texte dans les cadres de réglages (décision de l'utilisateur ; fiches, fenêtres et écrans gardent icône et libellé).
+
+---
+
+## US-34 Sauvegarder et restaurer ses données
+Épic E · Tranche 2 · Taille M
+Exigences : EF-35 · Décisions : DT-14 · Écran : 8. Paramètres · Dépend de : T-04
+
+En tant qu'apprenant, je veux enregistrer une copie de mes données dans un fichier et pouvoir la recharger, afin de ne pas perdre mes cours, mes cartes et leur mémoire si le téléphone est perdu, changé ou réinitialisé.
+
+**Critères d'acceptation**
+1. Étant donné l'écran Paramètres, quand il s'affiche, alors une troisième section, « Sauvegarde des données », montre un cadre « Copie de vos données » : ce que contient la copie (cours, modules, cartes, séances), où la ranger, que la clé d'accès n'y est pas ; une pastille d'état, « Jamais sauvegardées » en ambre, ou « Sauvegardées le 02/12 » en vert, comme « Vérifiée le » pour la clé ; puis « Restaurer » (contour) et « Sauvegarder » (plein).
+2. Étant donné le cadre, quand j'appuie sur « Sauvegarder », alors le menu de partage d'Android s'ouvre avec le fichier « strata-2026-12-02.db », OneDrive compris (« Charger dans OneDrive ») ; une application choisie, la notification verte le dit (« Sauvegarde envoyée : strata-2026-12-02.db ») et la pastille passe au vert, datée ; partage fermé sans choix, rien ne change, sans message.
+3. Étant donné une dernière sauvegarde de plus de 30 jours, quand Paramètres s'affiche, alors la pastille repasse à l'ambre : « Dernière sauvegarde il y a 35 jours » ; aucun rappel ailleurs dans l'application.
+4. Étant donné le cadre, quand j'appuie sur « Restaurer » et que je choisis un fichier, alors une fenêtre « Remplacer vos données ? » compare son contenu à celui d'aujourd'hui (nombres de cours, de cartes et de séances) et propose « Annuler » ou « Restaurer » ; restaurées, l'application rouvre sur l'accueil, avec la notification « Données restaurées : sauvegarde du 28 novembre ».
+5. Étant donné un fichier qui n'est pas une sauvegarde de Strata, abîmé, ou d'une version du schéma plus récente que l'application, quand je le choisis, alors la restauration est refusée par une notification rouge qui dit pourquoi, et rien ne change.
+6. Étant donné une sauvegarde d'une version plus ancienne du schéma, quand je la restaure, alors elle est mise à jour comme au démarrage.
+7. Étant donné la clé d'accès au service d'IA, alors elle n'est jamais dans le fichier (ENF-02) ; elle reste sur le téléphone après une restauration.
+8. Étant donné le cadre du plafond, quand il s'affiche, alors le crayon ne touche plus la valeur (défaut vu le 2 décembre 2026).
+
+Remarque : proposée au lancement du sprint 5 (1er décembre 2026), retenue par l'utilisateur : la version 1 n'avait aucune sauvegarde (DT-14), et la base de l'usage réel n'a survécu au chargement du jeu d'essai que par la copie du script. Sauvegarde à la main, sans nuage ni automatisme. Exigence EF-35 et DT-14 réécrite au cahier des charges 0.36. Maquette validée le 2 décembre 2026 (version 2, variante A, https://claude.ai/artifact/Pe1hemtGyqmkiaPnkGoGHH) : une section de Paramètres ; la variante B (un écran Sauvegarde) est écartée. Retenus sans objection : rappel ambre après 30 jours dans Paramètres seulement, fichier d'abord puis confirmation avec la comparaison, nom daté. Le fichier est une copie de la base SQLite ; la clé vit dans le coffre d'Android, hors de la base (DT-12). Hérite du sélecteur de fichiers (US-03) et des pastilles de la clé (US-21) ; taille M gardée pour la restauration et ses refus. Prête. Essai du 2 décembre 2026 : OneDrive n'apparaît pas dans le sélecteur d'Android en mode « enregistrer » (l'application OneDrive n'y accepte pas de nouveau fichier ; elle y figure pour ouvrir) ; « Sauvegarder » passe donc par le menu de partage (bibliothèque `share_plus`), où OneDrive figure (CA-2 réécrit, accord de l'utilisateur). Android dit seulement qu'une application a été choisie : la pastille se date dès l'envoi.

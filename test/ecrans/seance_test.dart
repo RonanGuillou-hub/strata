@@ -182,7 +182,7 @@ void main() {
       expect(find.text('Linear regressions débloqué'), findsOneWidget);
     });
 
-    testWidgets('US-20 CA-3 : sans changement, la notification garde une ligne et 4 secondes, sans feu', (
+    testWidgets('US-20 CA-3 : sans changement, la notification garde une ligne et sa durée courte, sans feu', (
       tester,
     ) async {
       await lancer(tester);
@@ -193,7 +193,8 @@ void main() {
       await reveler(tester);
       await noter(tester, 'Acquis'); // plus rien à débloquer
       expect(find.byKey(const ValueKey('complement-notification')), findsNothing);
-      expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(seconds: 4));
+      // 2,5 s depuis l'essai du 2/12 (« un peu trop longue ») ; 4 s auparavant.
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(milliseconds: 2500));
     });
   });
 

@@ -1,4 +1,4 @@
-// US-05 : déroulement d'une génération (Generateur), avec une base en mémoire et un faux service d'IA.
+// US-05 et US-06 : déroulement d'une génération (Generateur), avec une base en mémoire et un faux service d'IA.
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,11 +10,13 @@ import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/donnees/depot_ressources.dart';
+import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/donnees/lecture_ressources.dart';
 import 'package:strata/donnees/service_ia.dart';
 import 'package:strata/regles/generateur.dart';
 
 import '../aides/cle.dart';
+import '../aides/module_genere.dart';
 import '../aides/service_ia.dart';
 
 String cartes(int n, {int section = 1}) => jsonEncode({
@@ -39,6 +41,7 @@ void main() {
   late CoffreMemoire coffre;
   late Generateur generateur;
   late int module;
+  late int coursId;
 
   setUp(() async {
     base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
@@ -48,6 +51,7 @@ void main() {
     await depotCle.enregistrer('sk-ant-cle-essai-1234');
     generateur = Generateur(base: base, service: service, depotCle: depotCle);
     final cours = await DepotCours(base).creer(nom: 'Python');
+    coursId = cours.id;
     module = (await DepotModules(base).creer(coursId: cours.id, nom: 'Preprocessing')).id;
     await DepotRessources(base).ajouter(
       module,
@@ -207,4 +211,64 @@ void main() {
       expect(generateur.suivre(module).value, isNull);
     },
   );
+  test('US-06 CA-1 : la génération envoie les leçons des modules déjà vérifiés du cours', () async {
+    final voisin = await creerModuleGenere(base, coursId, 'Bases');
+    final premiere = (await base.query('carte', where: 'module_id = ?', whereArgs: [voisin], orderBy: 'carte_id'));
+    await DepotVerification(base).rejeter(premiere[1]['carte_id']! as int, 'hors_sujet');
+    final fin = generateur.lancer(module);
+    await jusquAuService();
+    final message = service.appels.single.message;
+    expect(
+      message,
+      contains(
+        'Leçons de la vérification des modules précédents du cours : 0 carte acceptée, 1 '
+        'rejetée.',
+      ),
+    );
+    expect(message, contains('- [Hors sujet] Question 2 ? → Réponse 2'));
+    expect(message.indexOf('Leçons'), lessThan(message.indexOf('<module>')));
+    service.repondre(cartes(1));
+    await fin;
+  });
+
+  test('US-06 CA-1 : sans module vérifié dans le cours, le message n’a pas de leçons', () async {
+    final fin = generateur.lancer(module);
+    await jusquAuService();
+    expect(service.appels.single.message, isNot(contains('Leçons')));
+    service.repondre(cartes(1));
+    await fin;
+  });
+
+  test('US-06 CA-2 : une carte en double d’une carte du cours est écartée, comptée et annoncée (CA-3)', () async {
+    await creerModuleGenere(base, coursId, 'Bases');
+    final fin = generateur.lancer(module);
+    await jusquAuService();
+    service.repondre(cartes(4)); // « Question 2 ? » et « Question 3 ? » existent déjà dans « Bases ».
+    await fin;
+    final etat = generateur.suivre(module).value! as GenerationTerminee;
+    expect(etat.cartes, 2);
+    expect(etat.doublons, 2);
+    expect(etat.annonce, '2 cartes générées, 2 écartées comme doublons');
+    final cartesDuModule = await base.query('carte', where: 'module_id = ?', whereArgs: [module]);
+    expect(cartesDuModule.map((c) => c['question']), ['Question 1 ?', 'Question 4 ?']);
+    expect(
+      (await base.query('generation', where: 'module_id = ?', whereArgs: [module])).single['nb_doublons_ecartes'],
+      2,
+    );
+  });
+
+  test('US-06 CA-3 : l’annonce distingue les cartes écartées par les contrôles et les doublons', () {
+    expect(
+      const GenerationTerminee(cartes: 26, ecartees: 0, doublons: 1).annonce,
+      '26 cartes générées, 1 écartée comme doublon',
+    );
+    expect(
+      const GenerationTerminee(cartes: 26, ecartees: 1, doublons: 2).annonce,
+      '26 cartes générées, 3 écartées, dont 2 doublons',
+    );
+    expect(
+      const GenerationTerminee(cartes: 26, ecartees: 2, doublons: 1).annonce,
+      '26 cartes générées, 3 écartées, dont 1 doublon',
+    );
+  });
 }

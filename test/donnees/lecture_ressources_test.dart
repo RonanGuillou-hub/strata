@@ -233,7 +233,13 @@ void main() {
       ]) {
         expect(
           () => lireRessource(codeType: 'notebook', nomFichier: nom, octets: octets),
-          throwsA(isA<FormatNonAccepte>().having((e) => e.message, 'message', contains('PDF et notebook (.ipynb)'))),
+          throwsA(
+            isA<FormatNonAccepte>().having(
+              (e) => e.message,
+              'message',
+              contains('PDF, notebook (.ipynb) ou Markdown (.md)'),
+            ),
+          ),
           reason: nom,
         );
       }
@@ -286,5 +292,73 @@ void main() {
         throwsA(isA<SansTexteExploitable>()),
       );
     }, skip: !present);
+  });
+  group('Markdown', () {
+    Uint8List md(String texte) => Uint8List.fromList(utf8.encode(texte));
+
+    test('US-37 CA-1 : un fichier .md ou .markdown est une ressource Markdown, sans tenir compte des majuscules', () {
+      expect(typeDuFichier('Notes de cours.md'), 'markdown');
+      expect(typeDuFichier('NOTES.MD'), 'markdown');
+      expect(typeDuFichier('notes.markdown'), 'markdown');
+      expect(typeDuFichier('notes.mdx'), isNull);
+    });
+
+    test('US-37 CA-2 : les sections suivent les titres ; le texte avant le premier titre porte le nom du fichier', () {
+      final lue = lireRessource(
+        codeType: 'markdown',
+        nomFichier: 'regression.md',
+        octets: md(
+          'Introduction sans titre.\n'
+          '# Régression linéaire\nOn ajuste une droite.\n'
+          '## Les moindres carrés\nOn minimise la somme des carrés.\n'
+          '```python\n# un commentaire, pas un titre\nmodel.fit(X, y)\n```\n'
+          '###### Niveau 6\nFin.\n',
+        ),
+      );
+      expect(
+        [for (final s in lue.sections) (s.niveau, s.titre)],
+        [(0, 'regression.md'), (1, 'Régression linéaire'), (2, 'Les moindres carrés'), (6, 'Niveau 6')],
+      );
+      expect(lue.sections[0].contenu, 'Introduction sans titre.');
+      expect(lue.sections[2].contenu, allOf(contains('# un commentaire, pas un titre'), contains('model.fit(X, y)')));
+      expect(lue.codeType, 'markdown');
+    });
+
+    test('US-37 CA-2 : un bloc de code entre « ~~~ » protège aussi ses « # »', () {
+      final lue = lireRessource(
+        codeType: 'markdown',
+        nomFichier: 'shell.md',
+        octets: md('# Commandes\n~~~bash\n# installer\npip install sklearn\n~~~\nFin.'),
+      );
+      expect(lue.sections.single.titre, 'Commandes');
+      expect(lue.sections.single.contenu, contains('# installer'));
+    });
+
+    test('US-37 CA-3 : sans titre, une seule section au nom du fichier ; vide, il est refusé', () {
+      final lue = lireRessource(
+        codeType: 'markdown',
+        nomFichier: 'brouillon.md',
+        octets: md('Quelques notes.\nSuite.'),
+      );
+      expect(lue.sections.single.titre, 'brouillon.md');
+      expect(lue.sections.single.contenu, 'Quelques notes.\nSuite.');
+      expect(
+        () => lireRessource(codeType: 'markdown', nomFichier: 'vide.md', octets: md('  \n\n')),
+        throwsA(isA<RessourceRefusee>().having((e) => e.message, 'message', contains('vide'))),
+      );
+    });
+
+    test('US-37 CA-4 : le refus d’un format cite les trois formats acceptés', () {
+      expect(
+        () => lireRessource(codeType: 'markdown', nomFichier: 'notes.txt', octets: md('texte')),
+        throwsA(
+          isA<FormatNonAccepte>().having(
+            (e) => e.message,
+            'message',
+            'Refusé : format non accepté. Formats acceptés : PDF, notebook (.ipynb) ou Markdown (.md).',
+          ),
+        ),
+      );
+    });
   });
 }

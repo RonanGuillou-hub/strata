@@ -20,8 +20,8 @@ class TuileBandeau {
 }
 
 /// Pastille ronde d'une tuile, de couleur, avec son icône marine.
-Widget Function(double) pastille(Color couleur, IconData icone) =>
-    (taille) => _Pastille(couleur: couleur, icone: icone, taille: taille);
+Widget Function(double) pastille(Color couleur, IconData icone, {Color? couleurIcone}) =>
+    (taille) => _Pastille(couleur: couleur, icone: icone, taille: taille, couleurIcone: couleurIcone);
 
 /// Les trois chiffres du bandeau : les cartes à réviser aujourd'hui (tous cours), les séances des 7 derniers
 /// jours, et le prochain cap (null s'il n'y en a pas).
@@ -144,42 +144,12 @@ class Bandeau extends StatelessWidget {
                       for (var i = 0; i < n; i++) ...[
                         if (i > 0) const SizedBox(width: 8),
                         Expanded(
-                          child: Semantics(
-                            container: true,
-                            label: phrases[i],
-                            child: ExcludeSemantics(
-                              child: Container(
-                                key: ValueKey('tuile-$i'),
-                                padding: const EdgeInsets.fromLTRB(10, 10, 10, 11),
-                                decoration: BoxDecoration(
-                                  color: const Color(0x17FFFFFF),
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    pastilles[i],
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      chiffres[i],
-                                      style: titre?.copyWith(
-                                        fontSize: 26,
-                                        height: 28 / 26,
-                                        color: CouleursStrata.blanc,
-                                        fontFeatures: const [FontFeature.tabularFigures()],
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      libelles[i],
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12, height: 15 / 12, color: _libelle),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                          child: TuileIndicateur(
+                            key: ValueKey('tuile-$i'),
+                            pastille: pastilles[i],
+                            chiffre: chiffres[i],
+                            libelle: libelles[i],
+                            phrase: phrases[i],
                           ),
                         ),
                       ],
@@ -218,19 +188,96 @@ class Bandeau extends StatelessWidget {
   }
 }
 
-/// Pastille ronde de couleur et son icône marine.
+/// Une tuile du bandeau déplié : la pastille, le chiffre en grand, le libellé dessous ; lue en une phrase. Reprise
+/// telle quelle par la carte d'un cours de l'onglet Progression (US-19 CA-3), en plus petit.
+class TuileIndicateur extends StatelessWidget {
+  const TuileIndicateur({
+    super.key,
+    required this.pastille,
+    required this.chiffre,
+    required this.libelle,
+    required this.phrase,
+    this.compacte = false,
+  });
+  final Widget pastille;
+  final String chiffre;
+  final String libelle;
+  final String phrase;
+
+  /// Dans une carte de cours : marges, chiffre et pastille un peu plus petits, libellé plus clair.
+  final bool compacte;
+
+  static const _libelle = Color(0xFFC9D3EE);
+  static const _libelleCompact = Color(0xFFD5DDF2);
+
+  @override
+  Widget build(BuildContext context) {
+    final taille = compacte ? 23.0 : 26.0;
+    return Semantics(
+      container: true,
+      label: phrase,
+      child: ExcludeSemantics(
+        child: Container(
+          padding: compacte ? const EdgeInsets.fromLTRB(9, 9, 9, 10) : const EdgeInsets.fromLTRB(10, 10, 10, 11),
+          decoration: BoxDecoration(color: const Color(0x17FFFFFF), borderRadius: BorderRadius.circular(16)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              pastille,
+              SizedBox(height: compacte ? 4 : 5),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  chiffre,
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontSize: taille,
+                    height: (taille + 2) / taille,
+                    color: CouleursStrata.blanc,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              SizedBox(height: compacte ? 4 : 5),
+              Text(
+                libelle,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, height: 15 / 12, color: compacte ? _libelleCompact : _libelle),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// L'anneau seul, sans icône : la rétention, en vert, sur une piste blanche translucide (icône de la tuile « rétention »
+/// d'une carte de cours, US-19 CA-3).
+Widget Function(double) anneauSeul(double valeur) =>
+    (taille) => SizedBox(
+      key: const ValueKey('anneau-retention'),
+      width: taille,
+      height: taille,
+      child: CustomPaint(painter: _PeintreAnneau(valeur.clamp(0, 1))),
+    );
+
+/// Pastille ronde de couleur et son icône (marine par défaut).
 class _Pastille extends StatelessWidget {
-  const _Pastille({required this.couleur, required this.icone, required this.taille});
+  const _Pastille({required this.couleur, required this.icone, required this.taille, this.couleurIcone});
   final Color couleur;
   final IconData icone;
   final double taille;
+  final Color? couleurIcone;
 
   @override
   Widget build(BuildContext context) => Container(
     width: taille,
     height: taille,
     decoration: BoxDecoration(color: couleur, shape: BoxShape.circle),
-    child: Icon(icone, size: taille * .56, color: CouleursStrata.marine),
+    child: Icon(icone, size: taille * .56, color: couleurIcone ?? CouleursStrata.marine),
   );
 }
 

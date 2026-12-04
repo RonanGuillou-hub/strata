@@ -42,7 +42,8 @@ sealed class RessourceRefusee implements Exception {
 
 /// Format non accepté (US-03 CA-6).
 class FormatNonAccepte extends RessourceRefusee {
-  const FormatNonAccepte() : super('Refusé : format non accepté. Formats acceptés : PDF et notebook (.ipynb).');
+  const FormatNonAccepte()
+    : super('Refusé : format non accepté. Formats acceptés : PDF, notebook (.ipynb) ou Markdown (.md).');
 }
 
 /// PDF scanné ou imprimé sous forme d'image (US-03 CA-7).
@@ -54,20 +55,29 @@ class SansTexteExploitable extends RessourceRefusee {
       );
 }
 
+/// Fichier Markdown sans texte (US-37 CA-3).
+class FichierVide extends RessourceRefusee {
+  const FichierVide() : super('Refusé : ce fichier Markdown est vide.');
+}
+
 /// Fichier déjà présent dans le module (US-03 CA-8, RG-52).
 class DejaDansLeModule extends RessourceRefusee {
   const DejaDansLeModule() : super('Refusé : ce fichier est déjà dans ce module.');
 }
 
-/// Extension attendue pour chaque type de ressource (RG-04).
-const extensionsAcceptees = {'pdf': '.pdf', 'notebook': '.ipynb'};
+/// Extensions acceptées pour chaque type de ressource (RG-04) ; Markdown depuis US-37.
+const extensionsAcceptees = {
+  'pdf': ['.pdf'],
+  'notebook': ['.ipynb'],
+  'markdown': ['.md', '.markdown'],
+};
 
 /// Type de ressource d'un fichier, reconnu à son extension (décision de l'utilisateur, 26/11/2026 : on ne choisit
 /// plus le type avant d'ouvrir le sélecteur) ; null si le format n'est pas accepté (CA-6).
 String? typeDuFichier(String nomFichier) {
   final nom = nomFichier.toLowerCase();
-  for (final MapEntry(key: code, value: extension) in extensionsAcceptees.entries) {
-    if (nom.endsWith(extension)) return code;
+  for (final MapEntry(key: code, value: extensions) in extensionsAcceptees.entries) {
+    if (extensions.any(nom.endsWith)) return code;
   }
   return null;
 }
@@ -78,10 +88,11 @@ const caracteresParPageMinimum = 50;
 /// Lit le fichier [octets] choisi pour le type [codeType] et le découpe en sections.
 /// Lève [FormatNonAccepte] ou [SansTexteExploitable].
 RessourceLue lireRessource({required String codeType, required String nomFichier, required Uint8List octets}) {
-  final extension = extensionsAcceptees[codeType];
-  if (extension == null || !nomFichier.toLowerCase().endsWith(extension)) throw const FormatNonAccepte();
+  final extensions = extensionsAcceptees[codeType];
+  if (extensions == null || !extensions.any(nomFichier.toLowerCase().endsWith)) throw const FormatNonAccepte();
   final sections = switch (codeType) {
     'pdf' => _decouperPdf(octets, nomFichier),
+    'markdown' => _decouperMarkdown(octets, nomFichier),
     _ => _decouperNotebook(octets, nomFichier),
   };
   final numerotees = [
@@ -263,6 +274,31 @@ final _titreMarkdown = RegExp(r'^(#{1,6})\s+(.+?)\s*#*\s*$');
 
 /// Un notebook est un JSON : ses cellules Markdown et code sont lues dans l'ordre ; une ligne Markdown qui commence
 /// par # ouvre une section de ce niveau ; les sorties des cellules sont ignorées.
+/// Un fichier Markdown (US-37) : ses sections suivent ses lignes de titre, comme les cellules Markdown d'un notebook
+/// (US-03 CA-4) ; un « # » dans un bloc de code (entre « ``` » ou « ~~~ ») n'est pas un titre (CA-2).
+List<_Section> _decouperMarkdown(Uint8List octets, String nomFichier) {
+  final texte = utf8.decode(octets, allowMalformed: true);
+  if (texte.trim().isEmpty) throw const FichierVide();
+  final sections = [_Section(0, nomFichier)];
+  String? cloture;
+  for (final ligne in const LineSplitter().convert(texte)) {
+    final debut = ligne.trimLeft();
+    if (cloture == null && (debut.startsWith('```') || debut.startsWith('~~~'))) {
+      cloture = debut.substring(0, 3);
+    } else if (cloture != null && debut.startsWith(cloture)) {
+      cloture = null;
+    } else if (cloture == null) {
+      final titre = _titreMarkdown.firstMatch(ligne);
+      if (titre != null) {
+        sections.add(_Section(titre.group(1)!.length, titre.group(2)!));
+        continue;
+      }
+    }
+    sections.last.texte.writeln(ligne);
+  }
+  return _garder(sections);
+}
+
 List<_Section> _decouperNotebook(Uint8List octets, String nomFichier) {
   final List<Map<String, dynamic>> cellules;
   try {

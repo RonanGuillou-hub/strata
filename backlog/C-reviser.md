@@ -150,3 +150,22 @@ En tant qu'apprenant, je veux revenir à l'accueil d'un seul appui depuis les é
 3. Étant donné une fiche avec un changement non enregistré (fiche du cours, fiche d'un module), quand j'appuie sur la maison, alors la fenêtre « Abandonner les modifications ? » s'ouvre d'abord, comme avec la flèche : « Continuer » reste sur la fiche, « Abandonner » revient à l'accueil.
 
 Remarque : demandée par l'utilisateur le 1er décembre 2026, après l'essai d'US-25 : depuis la carte du jour ou l'onglet Cours, on empile jusqu'à cinq écrans. Variante choisie sans maquette : la maison à gauche, après la flèche. Ajoutée au sprint 4 à sa demande ; prête.
+
+---
+
+## US-35 Recevoir un rappel le matin
+Épic C · Tranche 2 · Taille L
+Exigences : EF-36 · Décisions : DT-17 · Écrans : 8. Paramètres · Dépend de : US-11
+
+En tant qu'apprenant, je veux qu'Android me rappelle chaque matin, à l'heure que j'ai choisie, les cartes à revoir aujourd'hui, afin de ne pas oublier ma séance.
+
+**Critères d'acceptation**
+1. Étant donné l'écran Paramètres, quand il s'affiche, alors une section « Rappel du matin », entre « Génération des cartes » et « Sauvegarde des données », montre un cadre : « Rappel du matin », l'explication et, à droite, un interrupteur, désactivé au départ ; activé, l'heure apparaît dessous dans un bouton (8 h 00 par défaut), et la notification habituelle confirme (« Rappel chaque matin à 8 h 00. ») ; désactivé : « Rappel désactivé. ».
+2. Étant donné le rappel activé, quand je touche l'heure, alors l'horloge d'Android s'ouvre ; « OK » enregistre la nouvelle heure aussitôt, « Annuler » ne change rien. Le choix est retrouvé après un redémarrage.
+3. Étant donné Android 13 ou plus récent, quand j'active le rappel pour la première fois, alors Android demande l'autorisation d'afficher des notifications ; refusée (ou retirée plus tard), l'interrupteur reste désactivé et un encadré ambre dit pourquoi, avec « Réglages », qui ouvre la page de Strata dans les réglages d'Android.
+4. Étant donné le rappel activé, quand l'heure arrive, alors une notification d'Android dit, en titre, le nombre de cartes du jour, tous cours (« 12 cartes à revoir aujourd'hui »), et dessous la part de chaque cours et la durée estimée (« Machine learning 9 · Python 3. Environ 6 min. »), à quelques minutes près ; un appui ouvre l'accueil sur la carte du jour.
+5. Étant donné la notification, quand je la déplie, alors elle montre l'image de la carte du jour, dessinée par Strata (badge « Aujourd'hui », nombre, barre « à revoir » et « nouvelles », cours et durée), puis les boutons « Réviser », qui ouvre l'accueil sur la carte du jour, et « Plus tard », qui la ferme.
+6. Étant donné qu'il ne reste aucune carte à revoir ce jour-là, ou que la séance du jour est déjà terminée avant l'heure du rappel, alors aucune notification n'est envoyée.
+7. Étant donné le téléphone redémarré, quand l'heure arrive, alors le rappel est toujours programmé.
+
+Remarque : demandée par l'utilisateur au lancement du sprint 5 (1er décembre 2026) ; idée V2-06 du cahier des charges, sortie de la réserve. Le texte d'une notification programmée est fixé à la programmation : il est recalculé à chaque ouverture de l'application et à chaque fin de séance. Nouveau champ des paramètres (heure du rappel, vide s'il est désactivé), donc une version du schéma de plus. Exigence EF-36 et décision DT-17 au cahier des charges 0.36. Maquette validée le 2 décembre 2026 (version 2, variante B, https://claude.ai/artifact/KW1N3DRnbW7huFFsab1r2m) : un interrupteur et l'heure réglés directement ; la variante A (un cadre de réglage, comme le plafond) est écartée. Demande de l'utilisateur : la notification ressemble à la carte du jour, dans la mesure où Android le permet (style « grande image » : l'image de la carte du jour, dessinée par Strata, dans la notification dépliée) ; une mise en page entièrement personnalisée demanderait du code Android natif. Le texte et l'image sont préparés à la programmation (ouverture de l'application, fin de séance). Taille passée de M à L pour l'image dessinée hors écran. L'interrupteur est une exception à la forme des cadres de réglages (convention d'Android). Prête.

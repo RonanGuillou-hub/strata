@@ -118,7 +118,7 @@ void main() {
     List<Object?> codes(List<Map<String, Object?>> lignes) => lignes.map((l) => l['code']).toList();
 
     final types = await base.query('type_ressource', orderBy: 'code');
-    expect(codes(types), ['notebook', 'pdf']);
+    expect(codes(types), ['markdown', 'notebook', 'pdf'], reason: 'Markdown depuis la version 8 du schéma (US-37)');
     expect(types.every((t) => t['structure'] == 1), isTrue);
 
     final cartes = await base.query('type_carte', orderBy: 'code');
@@ -278,6 +278,37 @@ void main() {
     final p = (await v6.query('parametres')).single;
     expect([p['plafond_cartes'], p['bandeau_reduit']], [40, 0]);
     await v6.close();
+  });
+
+  test('US-35 CA-1 : une base version 8 passe en version 9, rappel désactivé', () async {
+    final v8 = await ouvrir(version: 8);
+    await v8.close();
+    final v9 = await ouvrir();
+    expect(await v9.getVersion(), greaterThanOrEqualTo(9));
+    expect((await v9.query('parametres')).single['heure_rappel'], isNull);
+    await v9.close();
+  });
+
+  test('US-37 CA-1 : une base version 7 passe en version 8, avec le type de ressource Markdown', () async {
+    final v7 = await ouvrir(version: 7);
+    expect((await v7.query('type_ressource', where: "code = 'markdown'")), isEmpty);
+    await v7.close();
+    final v8 = await ouvrir();
+    expect(await v8.getVersion(), greaterThanOrEqualTo(8));
+    final md = (await v8.query('type_ressource', where: "code = 'markdown'")).single;
+    expect([md['libelle'], md['structure'], md['archive']], ['Markdown', 1, 0]);
+    await v8.close();
+  });
+
+  test('US-34 CA-6 : une base version 6 passe en version 7, réglages gardés, jamais sauvegardée', () async {
+    final v6 = await ouvrir(version: 6);
+    await v6.update('parametres', {'plafond_cartes': 40, 'bandeau_reduit': 1});
+    await v6.close();
+    final v7 = await ouvrir();
+    expect(await v7.getVersion(), greaterThanOrEqualTo(7));
+    final p = (await v7.query('parametres')).single;
+    expect([p['plafond_cartes'], p['bandeau_reduit'], p['date_sauvegarde']], [40, 1, null]);
+    await v7.close();
   });
 
   test('T-09 CA-4 : une base neuve contient la consigne 1.0, issue du prototype, en vigueur', () async {
