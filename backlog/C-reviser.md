@@ -188,3 +188,38 @@ En tant qu'apprenant, je veux enchaîner une autre séance le jour même, une fo
 7. Étant donné le lecteur d'écran, alors une ligne se lit « Nouvelle révision de 14 cartes ?, Biologie, 4 à revoir, 10 nouvelles, Réviser ».
 
 Remarque : demande de l'utilisateur (4 décembre 2026) : avec 10 cartes nouvelles par jour, un cours de 250 cartes demande 25 jours. Idée V2-34, retenue après le sprint 6 puis avancée dans le sprint 6 à la place d'US-39 (décision de l'utilisateur) ; 10 cartes nouvelles par séance de plus, et autant de séances qu'on veut (au lieu des 5 prévues pour V2-34) ; puis, le même jour, la règle devient « 20 cartes par séance » : une séance de plus peut compter 20 cartes nouvelles, la première séance du jour garde 10 nouvelles au plus, puisque le rappel du matin la propose sans qu'on l'ait demandée (décision de l'utilisateur). Rappel de la charge : chaque carte nouvelle revient dans 2 à 3 jours (T-08 CA-6), donc les jours suivants comptent plus de cartes à revoir. Lève la règle « rien d'autre à réviser une fois la série faite » (`revueAujourdhui`, décision du 29 novembre 2026) seulement sur demande ; la série du jour elle-même ne change pas. Bloc compact sous la carte du jour, plutôt qu'un bouton sur la carte verte (proposition de l'utilisateur, 4 décembre 2026) : la carte verte garde son message, ce qui vient ensuite se lit en dessous dans le fil, et le fond translucide dit que c'est facultatif (l'ambre reste à ce qui est à faire) ; forme simplifiée à sa demande (ni pastille, ni nombre en grand, ni barre). Pas de maquette, jugé à l'essai ; à l'essai du 4 décembre 2026, trait du fil entre la carte terminée et le bloc, et une question au lieu de « Encore 14 cartes » (remarques de l'utilisateur). Essai : sur le Galaxy, terminer la séance du jour d'un cours qui a encore des cartes nouvelles débloquées, puis « Réviser » dans le bloc de la séance de plus. Prête.
+
+## US-45 Rejeter une carte pendant la révision
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 5. Séance, 4. Vérification · Dépend de : US-07, US-12, US-13
+
+En tant qu'apprenant, je veux rejeter en séance une carte que je découvre fausse ou mal formulée, en disant pourquoi, afin qu'elle ne revienne plus et que les générations suivantes en tiennent compte.
+
+**Critères d'acceptation**
+1. Étant donné une carte en séance, quand la correction est affichée ou la réponse révélée, alors un bouton « Rejeter » (icône pouce vers le bas, contour) apparaît sous la carte, au-dessus des boutons fixés en bas ; avant, il n'apparaît pas.
+2. Étant donné « Rejeter », quand j'appuie, alors le volet des motifs de la vérification s'ouvre (« fausse », « hors sujet », « en double », « mal formulée ») ; le fermer sans choisir ramène la carte, rien n'est enregistré.
+3. Étant donné le volet des motifs, en séance comme à la vérification, alors un champ « Commentaire (facultatif) » de 200 caractères au plus précède les motifs ; un appui sur un motif rejette la carte avec le commentaire saisi (V2-19).
+4. Étant donné une carte rejetée en séance, alors elle quitte la séance sans être notée : elle ne compte ni comme juste ni comme fausse, sa case de la barre de la séance passe en rouge clair, et la carte suivante s'affiche ; si c'était la dernière, la séance se termine comme d'habitude.
+5. Étant donné une carte rejetée en séance, alors elle ne revient plus en séance, sort de la jauge de rétention de son module et compte dans la fiabilité des cartes du module comme une carte rejetée à la vérification ; dans la liste des cartes du module (écran 9), elle porte l'étiquette « Rejetée en révision » et son motif.
+6. Étant donné un rejet en séance, alors la notification dit « Carte rejetée : fausse » avec « Annuler » ; « Annuler » remet la carte dans la séance, à sa place, sans note.
+7. Étant donné la génération suivante d'un module du même cours, alors les rejets faits en séance et leurs commentaires servent à la consigne comme ceux de la vérification (US-06).
+8. Étant donné le lecteur d'écran, alors le bouton se lit « Rejeter la carte », et le champ « Commentaire, facultatif ».
+
+Remarque : version 2, hors cahier des charges (idées V2-03 et V2-19, retenues après le sprint 6, 4 décembre 2026). Réutilise le volet des motifs de la vérification (US-07 CA-9) : le commentaire s'y ajoute aux deux endroits (même composant partout) ; petite adaptation, pas de maquette, jugée à l'essai. À trancher au codage : la place exacte du bouton quand l'éclaircissement fait défiler la carte (US-23 CA-4). Comment essayer : réviser une séance de quelques cartes, rejeter la dernière, puis annuler.
+
+## US-48 Approfondir une carte avec le service d'IA pendant la révision
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 5. Séance · Dépend de : US-23, US-39
+
+En tant qu'apprenant, je veux demander une explication plus poussée d'une carte que je ne comprends pas, tirée de mon cours, afin de comprendre au lieu d'apprendre par cœur.
+
+**Critères d'acceptation**
+1. Étant donné une carte en séance dont la réponse est visible, alors la rubrique « En savoir plus » se termine par un bouton « Approfondir » (icône ampoule, contour).
+2. Étant donné « Approfondir », quand j'appuie, alors Strata envoie au service d'IA de la clé la carte, son éclaircissement et le texte de sa section d'origine, sans recherche sur internet ; pendant l'attente, le bouton montre une roue et la séance reste utilisable (noter la carte est permis).
+3. Étant donné la réponse du service, alors l'approfondissement s'affiche sous l'éclaircissement, précédé de la mention « Rédigé par l'IA, non vérifié », et il est enregistré avec la carte : la fois suivante, il s'affiche sans nouvelle demande et le bouton disparaît.
+4. Étant donné une carte sans section d'origine (ajoutée à la main, US-46), alors l'approfondissement s'appuie sur la carte seule, et la mention le dit (« sans le texte du cours »).
+5. Étant donné pas de connexion, pas de clé ou un refus du service, alors une notification rouge le dit (« Pas de connexion : l'approfondissement n'a pas été demandé. ») et rien n'est enregistré ; la séance continue.
+6. Étant donné un approfondissement, alors il est aussi visible à la vérification et dans la liste des cartes du module, avec la même mention.
+7. Étant donné le lecteur d'écran, alors le bouton se lit « Approfondir la carte avec l'IA », puis l'approfondissement est annoncé à son arrivée.
+
+Remarque : version 2, hors cahier des charges (idée V2-28, retenue après le sprint 6, 4 décembre 2026 : à partir des sections du cours, sans recherche web). Coût : une demande par carte au plus, avec le modèle choisi (US-39) ; la consigne d'approfondissement est courte et fixée dans le code. Données : un champ de la carte, mise à jour du schéma. US-42 : la phrase de ce qui est envoyé couvre déjà les sections. Petite adaptation de la carte : pas de maquette, jugée à l'essai. Lexique : approfondissement.

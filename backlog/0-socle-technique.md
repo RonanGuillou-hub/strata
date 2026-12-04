@@ -229,3 +229,29 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-12, T-
 3. Étant donné l'essai, alors son déroulé et son résultat sont notés dans le README (procédure d'envoi, T-12 CA-4).
 
 Remarque : version 2, hors cahier des charges ; téléphone d'essai : le Galaxy, avec « Strata » installé par App Tester après T-11 CA-5.
+
+## T-15 Rendre fiables les tests de la sauvegarde
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-34
+
+**Objectif.** Que `test/ecrans/sauvegarde_test.dart` donne toujours le même verdict : aujourd'hui, un test y échoue de temps en temps sur la suite complète (US-34 CA-4), alors qu'il passe seul et à la relance ; un test instable cache les vraies régressions.
+
+**Critères d'acceptation**
+1. Étant donné le test qui échoue, alors la cause est trouvée et écrite dans la remarque (attente fondée sur un délai, état partagé entre tests, fichier temporaire commun, horloge…), puis corrigée à la source, sans augmenter un délai d'attente ni relancer le test automatiquement.
+2. Étant donné la suite complète (`flutter test`), quand on la lance 20 fois de suite, alors les tests de la sauvegarde passent à chaque fois.
+3. Étant donné les autres tests d'écran qui suivent la même façon d'attendre, alors ils sont corrigés de la même manière s'ils ont le même défaut.
+
+Remarque : version 2, hors cahier des charges. Relevé pendant T-11 (4 décembre 2026) et reporté à la revue du sprint 6. À faire en premier dans le sprint 7 : un test instable brouille le verdict des stories qui suivent.
+
+## T-16 Spike : un module vivant, qui reçoit des cartes au fil de l'eau
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-05, US-10, US-17
+
+**Objectif.** Décider comment un module peut rester ouvert et recevoir des cartes une à une (un mot saisi, un texte partagé depuis une autre application), sans casser les états de préparation (en préparation, généré, validé), le déblocage ni la rétention. Le lot « langue » (cartes de traduction à partir d'un mot saisi) et l'idée « Partager vers Strata » en dépendent ; ce spike livre une réponse, pas une fonction.
+
+**Critères d'acceptation**
+1. Étant donné les idées V2-07, V2-10 et V2-29 et le lot « langue », alors une note compare au moins deux façons de faire (par exemple : un type de module « ouvert » à part ; ou un module validé qui accepte des cartes ajoutées, chacune vérifiée à son arrivée) selon : les états et leurs étiquettes, la vérification des cartes, le déblocage, la jauge de rétention, le quota de cartes nouvelles, la sauvegarde.
+2. Étant donné la note, alors elle recommande une façon, dit ce qu'elle change dans le schéma de la base, et propose les stories du lot « langue » avec leur taille.
+3. Étant donné la note, alors elle est relue avec l'utilisateur et rangée dans `docs/` du dépôt (`docs/module-vivant.md`) ; les stories proposées entrent au backlog seulement après son accord.
+
+Remarque : version 2, hors cahier des charges. Idées retenues après le sprint 6 (4 décembre 2026) : le lot « langue » demande un module ouvert et un flux limité par le quota de cartes nouvelles. Durée bornée : une demi-journée. Aucun code livré, sauf un essai jetable si une question technique le demande.
