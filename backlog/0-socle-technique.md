@@ -194,7 +194,7 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-11
 **Objectif.** Envoyer une version signée aux testeurs d'une commande ; ils l'installent depuis une invitation par e-mail et sont prévenus des versions suivantes.
 
 **Critères d'acceptation**
-1. Étant donné un projet Firebase « Strata » (compte Google de l'utilisateur), quand on lance la commande d'envoi (script `outils/diffuser.sh` du dépôt), alors l'APK signé (T-11) est construit puis envoyé, avec des notes de version tirées d'un fichier texte, au groupe de testeurs « proches ».
+1. Étant donné un projet Firebase « Strata » (compte Google de l'utilisateur), quand on lance la commande d'envoi (script `scripts/diffuser.sh` du dépôt, avec les autres scripts), alors l'APK signé (T-11) est construit puis envoyé, avec des notes de version tirées d'un fichier texte, au groupe de testeurs « proches ».
 2. Étant donné un testeur invité par son adresse, quand il ouvre l'invitation sur son téléphone, alors il installe l'application « App Tester » de Firebase, puis Strata ; une version suivante lui est annoncée par une notification.
 3. Étant donné la notice des testeurs (`docs/testeurs.md`, une page, exportable en PDF), alors elle dit : comment installer (avec l'autorisation d'installer depuis App Tester), Android 13 ou plus récent, comment saisir la clé d'accès reçue de l'utilisateur, le parcours en cinq étapes (cours, ressource, génération, vérification, séance), comment signaler un problème (US-41), et que les ressources sont envoyées au service d'IA (US-42).
 4. Étant donné le README, alors il décrit la procédure d'envoi : monter le numéro (T-11 CA-3), écrire les notes, lancer le script, vérifier l'arrivée sur un téléphone.

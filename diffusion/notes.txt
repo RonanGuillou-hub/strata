@@ -1,0 +1,4 @@
+Première version de Strata pour les testeurs (1.0.0).
+- Créez un cours, ajoutez un module et ses ressources, générez les cartes, vérifiez-les, puis révisez chaque jour.
+- Nouveau : une fois la séance du jour terminée, « Nouvelle révision » propose une séance de plus.
+Lisez la notice des testeurs avant de commencer : elle dit comment saisir votre clé d'accès.

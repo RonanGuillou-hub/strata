@@ -155,6 +155,27 @@ Ensuite, les mises à jour s'installent par-dessus (`adb install -r`, ou par Fir
 
 Icône de l'application : toque et strates sur tuile blanche (fond vert retiré le 24 novembre 2026) (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
 
+#### Envoyer une version aux testeurs (T-12)
+
+Les testeurs (groupe « proches ») reçoivent « Strata » par **Firebase App Distribution** : une invitation par e-mail, l'application App Tester, puis une notification à chaque version. Notice à leur donner : `docs/testeurs.md` (PDF par Edge, voir `docs/pdf-depuis-edge.md`).
+
+| Quoi | Où |
+|---|---|
+| Projet Firebase | « Strata », compte Google de l'utilisateur ; appli Android `fr.strata.strata`, ID `1:432075534677:android:0d89ecd5f5bb119dc0bfdc` |
+| Testeurs | console Firebase, App Distribution, « Testeurs et groupes », groupe `proches` |
+| Outil `firebase` | version autonome **15.38.1** dans `~/.local/bin/firebase` (sans sudo, ni Node.js) ; connexion une fois par `firebase login --no-localhost` |
+| Notes de version | `diffusion/notes.txt` ; dernière version envoyée : `diffusion/derniere-version.txt` |
+
+**Envoyer une version :**
+
+1. Monter le numéro dans `pubspec.yaml` : le nombre après « + » à chaque envoi (`1.0.0+2` → `1.0.0+3`), sinon le script refuse (T-11 CA-3).
+2. Écrire dans `diffusion/notes.txt` ce qui change pour les testeurs, en quelques lignes.
+3. Lancer `scripts/diffuser.sh` : il contrôle clé, numéro, notes et connexion, montre la version et les notes, demande confirmation, construit l'APK signé et l'envoie au groupe.
+4. Commiter `diffusion/` (`chore(T-12): diffusion 1.0.0+3`).
+5. Vérifier l'arrivée sur un téléphone : notification d'App Tester, installation par-dessus, données gardées.
+
+Installer l'outil (une fois) : `curl -sSL -o ~/.local/bin/firebase https://firebase.tools/bin/linux/latest && chmod +x ~/.local/bin/firebase`.
+
 ### Où voir les interfaces
 
 | Quoi | Où |
