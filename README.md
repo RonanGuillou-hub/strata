@@ -174,6 +174,8 @@ Les testeurs (groupe « proches ») reçoivent « Strata » par **Firebase App D
 4. Commiter `diffusion/` (`chore(T-12): diffusion 1.0.0+3`).
 5. Vérifier l'arrivée sur un téléphone : notification d'App Tester, installation par-dessus, données gardées.
 
+**Essai de mise à jour de bout en bout (T-14, 4 décembre 2026).** Sur le Galaxy : « Strata » 1.0.0 (2), signée par la clé de diffusion (installée par câble), avec 1 cours, 4 modules, 30 cartes acceptées, 2 séances, la clé d'accès et le rappel ; sauvegarde du jour vérifiée dans OneDrive avant l'envoi. 1.0.0 (3) envoyée par `scripts/diffuser.sh`, App Tester installé depuis l'invitation, mise à jour installée par App Tester par-dessus (sans désinstallation) : **toutes les données retrouvées**. Constats : sans App Tester installé, rien n'annonce la version (seul l'e-mail arrive) ; il faut accepter l'invitation, se connecter avec un compte Google lié à l'adresse invitée, puis autoriser les notifications d'App Tester (notice des testeurs). Mise à jour du schéma de la base non essayée (aucune dans le sprint 6) : à vérifier au premier envoi qui en porte une.
+
 Installer l'outil (une fois) : `curl -sSL -o ~/.local/bin/firebase https://firebase.tools/bin/linux/latest && chmod +x ~/.local/bin/firebase`.
 
 #### Rapports de plantage (T-13)
