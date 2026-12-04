@@ -104,3 +104,21 @@ En tant que testeur, je veux savoir quelle version j'utilise et ce qui quitte mo
 3. Étant donné le cadre de la clé (US-21), quand aucune clé n'est enregistrée, alors la même information, en une ligne, figure sous le champ de saisie.
 
 Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Petite adaptation : pas de maquette.
+
+## US-44 Être prévenu d'une nouvelle version à l'ouverture
+Épic E · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 1. Accueil, 8. Paramètres · Dépend de : T-12, US-42
+
+En tant que testeur, je veux que Strata me dise à l'ouverture qu'une version plus récente existe, afin de ne pas rester sur une ancienne version si je n'ai pas lu l'e-mail de Firebase.
+
+**Critères d'acceptation**
+1. Étant donné un envoi réussi par `scripts/diffuser.sh`, alors le script publie le numéro de la version envoyée (le nombre après « + ») dans Remote Config ; si cette publication échoue, l'envoi est quand même compté et le script dit comment la refaire.
+2. Étant donné la version signée, quand Strata s'ouvre et que Remote Config donne un numéro plus grand que celui de l'application, alors l'accueil montre la notification habituelle, en ambre : « Une nouvelle version de Strata est disponible. », avec un bouton « Installer ».
+3. Étant donné « Installer », quand on appuie, alors App Tester s'ouvre ; si App Tester n'est pas sur le téléphone, la notification dit à la place : « Ouvrez l'e-mail de Firebase pour l'installer. »
+4. Étant donné l'ouverture, alors la vérification ne retarde jamais l'écran de lancement ; si elle échoue (pas de connexion, Firebase injoignable) ou si sa réponse arrive après l'accueil, rien ne s'affiche à cette ouverture.
+5. Étant donné la notification, alors elle apparaît une fois par ouverture de l'application, pas à chaque retour sur l'accueil.
+6. Étant donné une version plus récente connue, alors « À propos » (US-42) ajoute sous la version une ligne ambre « Version 1.0.0 (N) disponible », avec le même bouton « Installer ».
+7. Étant donné la version de développement (« Strata dev ») ou les tests, alors rien n'est demandé à Remote Config.
+8. Étant donné la phrase de ce qui est envoyé (US-42 CA-2, cadre de la clé, notice des testeurs), alors elle cite aussi la vérification des mises à jour : « … sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. »
+
+Remarque : version 2, hors cahier des charges. Demande de l'utilisateur du 4 décembre 2026, après l'envoi de la 1.0.0 (4) : l'e-mail de Firebase suffit pour l'annonce (T-12 CA-2), et Strata la rappelle à l'ouverture. Remote Config préféré aux alertes du SDK App Distribution (en bêta, et chaque testeur devrait se connecter à Google dans Strata). La notification habituelle et « À propos » existent déjà : pas de maquette. Sur le Galaxy de l'utilisateur, installé par `adb` sans App Tester, la variante « Ouvrez l'e-mail… » est attendue (accord de l'utilisateur). À vérifier en début de story : publier le numéro depuis le script (API REST de Remote Config, avec le compte déjà connecté à l'outil `firebase`) ; si c'est plus long que prévu, taille L, et CA-6 passe en « si le temps le permet ». Comment essayer : publier un numéro supérieur à la version installée sur le Galaxy, ouvrir Strata, puis remettre le bon numéro.
