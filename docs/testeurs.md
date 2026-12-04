@@ -8,7 +8,7 @@ Merci d'essayer **Strata**, une application de révision qui transforme vos cour
 - Ouvrez l'**e-mail d'invitation** de Firebase sur votre téléphone, puis « Accepter l'invitation ». Connectez-vous avec un **compte Google lié à l'adresse invitée** ; si elle n'en a pas (une adresse Hotmail, par exemple), la page propose d'en créer un avec cette adresse, sans Gmail.
 - Suivez les instructions pour installer l'application **App Tester** de Firebase : c'est elle qui installe Strata et ses mises à jour.
 - Dans App Tester, appuyez sur Strata, puis « Télécharger ». Android demande d'**autoriser l'installation d'applications depuis App Tester** : acceptez (Paramètres d'Android, « Installer des applis inconnues », App Tester).
-- Dans App Tester, **autorisez les notifications** : les versions suivantes vous sont annoncées ainsi (et par e-mail). Installez-les par-dessus, vos données restent.
+- Les versions suivantes vous sont annoncées **par un e-mail de Firebase** : ouvrez-le sur votre téléphone, puis installez la version depuis App Tester, par-dessus la précédente. Vos données restent.
 
 ## 2. Saisir votre clé d'accès
 
