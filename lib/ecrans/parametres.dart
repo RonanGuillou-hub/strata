@@ -1,5 +1,6 @@
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'dart:typed_data';
 
@@ -16,6 +17,7 @@ import '../donnees/depot_parametres.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'notification.dart';
+import 'signalement.dart';
 
 /// Écran 8, Paramètres : la clé d'accès au service d'IA, masquée, et sa vérification (US-21, EF-25, EF-27) ;
 /// le plafond de cartes par module (US-22, EF-26). Maquette validée le 25 novembre 2026 (version 7) : un cadre par
@@ -62,6 +64,9 @@ class EcranParametres extends StatefulWidget {
 class _EtatParametres extends State<EcranParametres> {
   final _saisie = TextEditingController();
   bool _charge = false;
+
+  /// « Strata 1.0.0 (3) » : la version installée, lue dans le paquet (US-42 CA-1).
+  String? _version;
   CleEnregistree? _cle;
   int _plafond = 0;
 
@@ -95,6 +100,11 @@ class _EtatParametres extends State<EcranParametres> {
     final plafond = await widget.depotParametres.plafondCartes();
     final sauvegarde = await widget.depotSauvegarde?.derniereSauvegarde();
     final rappels = widget.rappels;
+    // Sans la version (tests d'autres écrans), Paramètres s'affiche quand même ; « À propos » reste sans numéro.
+    final version = await PackageInfo.fromPlatform().then(
+      (p) => 'Strata ${p.version} (${p.buildNumber})',
+      onError: (Object _) => 'Strata',
+    );
     var heure = await rappels?.depot.heure();
     var bloque = false;
     // L'autorisation retirée dans Android : le rappel se désactive, l'encadré le dit (US-35 CA-3).
@@ -112,6 +122,7 @@ class _EtatParametres extends State<EcranParametres> {
         _sauvegarde = sauvegarde,
         _heureRappel = heure,
         _rappelBloque = bloque,
+        _version = version,
         _charge = true,
       ),
     );
@@ -356,6 +367,7 @@ class _EtatParametres extends State<EcranParametres> {
   @override
   Widget build(BuildContext context) => VueParametres(
     charge: _charge,
+    version: _version,
     sauvegarde: widget.depotSauvegarde == null ? null : etatSauvegarde(_sauvegarde, widget.horloge()),
     sauvegardeEnCours: _sauvegardeEnCours,
     rappel: widget.rappels == null ? null : (heure: _heureRappel, bloque: _rappelBloque),
@@ -393,6 +405,7 @@ class VueParametres extends StatelessWidget {
   const VueParametres({
     super.key,
     required this.charge,
+    this.version,
     required this.cle,
     required this.plafond,
     required this.cleOuverte,
@@ -425,6 +438,9 @@ class VueParametres extends StatelessWidget {
   });
 
   final bool charge;
+
+  /// La version installée, dans « À propos » (US-42 CA-1) ; null pendant le chargement.
+  final String? version;
 
   /// Le rappel du matin (US-35) : son heure (null : désactivé) et l'autorisation refusée ; null, pas de section.
   final ({HeureRappel? heure, bool bloque})? rappel;
@@ -469,7 +485,7 @@ class VueParametres extends StatelessWidget {
   Widget build(BuildContext context) {
     final cleActuelle = cle;
     return Scaffold(
-      appBar: AppBar(title: const Text('Paramètres')),
+      appBar: AppBar(title: const Text('Paramètres'), actions: const [BoutonSignaler()]),
       body: !charge
           ? const SizedBox.shrink()
           : ListView(
@@ -520,6 +536,28 @@ class VueParametres extends StatelessWidget {
                       enCours: sauvegardeEnCours,
                       sauvegarder: sauvegarder,
                       restaurer: restaurer,
+                    ),
+                  ),
+                ],
+                // La dernière section : la version et ce qui quitte le téléphone (US-42 CA-1, CA-2).
+                const _Section('À propos'),
+                _APropos(version: version ?? ''),
+                // Construction d'essai seulement (T-13 CA-5) : une erreur imprévue, hors du framework, donc fatale,
+                // dont le message contient de quoi éprouver le filtre du rapport (CA-2).
+                if (plantageEssai) ...[
+                  const _Section('Essai'),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('planter'),
+                      onPressed: () => Future<void>(
+                        () => throw StateError(
+                          'Plantage d’essai (T-13) : « Quelle est la dérivée de la sigmoïde ? » '
+                          'sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+                        ),
+                      ),
+                      icon: const Icon(Icons.bug_report_outlined),
+                      label: const Text('Planter'),
                     ),
                   ),
                 ],
@@ -587,6 +625,11 @@ class VueParametres extends StatelessWidget {
           ),
           onChanged: (_) => saisieChangee(),
         ),
+        // Sans clé, ce qui part vers le service, en une ligne (US-42 CA-3) ; le détail est dans « À propos ».
+        if (cleActuelle == null) ...[
+          const SizedBox(height: 6),
+          Text('Seules les sections de vos ressources sont envoyées à ce service.', style: textes.bodySmall),
+        ],
         const SizedBox(height: 14),
         BoutonsReglage(annuler: cleActuelle == null ? null : annuler, enregistrer: enregistrer, enCours: enCours),
       ],
@@ -691,6 +734,48 @@ class VueParametres extends StatelessWidget {
 }
 
 /// Titre d'une section de réglages, couleur du texte.
+/// Ce qui est envoyé au service d'IA, et ce qui reste sur le téléphone (US-42 CA-2).
+const ceQuiEstEnvoye =
+    'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
+    '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes '
+    'et les rapports de plantage, sans contenu.';
+
+/// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page
+/// standard de Flutter des licences des bibliothèques.
+class _APropos extends StatelessWidget {
+  const _APropos({required this.version});
+  final String version;
+
+  @override
+  Widget build(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    return CadreReglage(
+      key: const ValueKey('cadre-a-propos'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(version, style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
+          const SizedBox(height: 8),
+          Text(ceQuiEstEnvoye, style: textes.bodyMedium?.copyWith(color: CouleursStrata.texte)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () =>
+                    showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('Licences'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Section extends StatelessWidget {
   const _Section(this.titre);
 

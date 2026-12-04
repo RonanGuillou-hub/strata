@@ -1,0 +1,3 @@
+Strata 1.0.0 (3) : mise à jour.
+- En cas de plantage, un rapport part automatiquement au lancement suivant, sans le contenu de vos cours ni votre clé d'accès.
+- Installez-la par-dessus la version précédente : vos cours, cartes et séances sont gardés.

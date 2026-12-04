@@ -1,7 +1,27 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // T-13 : Firebase et Crashlytics. La configuration Firebase (google-services.json) n'est que dans src/release/ :
+    // « Strata dev » et « Strata profil » n'ont pas de Firebase, rien n'en part (CA-3).
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
+}
+
+googleServices {
+    // Sans configuration pour dev et profil : un avertissement, pas une erreur.
+    missingGoogleServicesStrategy = com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.WARN
+}
+
+// T-11 : la version d'usage réel (« Strata ») est signée par la clé de diffusion de Strata, décrite dans
+// android/key.properties (hors du dépôt : storePassword, keyPassword, keyAlias, storeFile). Sans ce fichier, toute
+// construction release s'arrête : jamais de repli sur la clé de débogage, qui empêcherait les mises à jour.
+val proprietesCle = Properties()
+val fichierProprietesCle = rootProject.file("key.properties")
+if (fichierProprietesCle.exists()) {
+    fichierProprietesCle.inputStream().use { proprietesCle.load(it) }
 }
 
 android {
@@ -39,6 +59,17 @@ android {
         resValues = true
     }
 
+    signingConfigs {
+        if (fichierProprietesCle.exists()) {
+            create("diffusion") {
+                storeFile = file(proprietesCle.getProperty("storeFile"))
+                storePassword = proprietesCle.getProperty("storePassword")
+                keyAlias = proprietesCle.getProperty("keyAlias")
+                keyPassword = proprietesCle.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -51,9 +82,7 @@ android {
             resValue("string", "app_name", "Strata profil")
         }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("diffusion")
         }
     }
 }
@@ -70,4 +99,15 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+// T-11 CA-1 : une construction release sans clé de diffusion s'arrête avec un message qui dit quoi faire.
+gradle.taskGraph.whenReady {
+    val release = allTasks.any { it.project == project && it.name.contains("Release") }
+    if (release && !fichierProprietesCle.exists()) {
+        throw GradleException(
+            "Clé de diffusion absente : créez android/key.properties (voir le README, « Signer la version " +
+                "d'usage réel »). Strata n'est jamais signée par la clé de débogage."
+        )
+    }
 }

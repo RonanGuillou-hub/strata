@@ -78,7 +78,7 @@ void main() {
     depotModules: modules,
     depotRessources: DepotRessources(base),
     generateur: generateur,
-    parametres: () => parametres++,
+    parametres: () async => parametres++,
   );
 
   Future<GlobalKey<NavigatorState>> ouvrir(WidgetTester tester) async {

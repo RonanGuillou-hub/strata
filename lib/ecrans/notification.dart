@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../donnees/signalement.dart';
 import '../theme/couleurs_strata.dart';
+import 'signalement.dart';
 
 /// Nature d'une notification : la couleur et l'icône du bandeau en dépendent.
 enum NatureNotification {
@@ -36,6 +38,19 @@ void signaler(
   ActionNotification? action,
   List<(IconData, String)> complements = const [],
 }) {
+  // Une erreur peut se signaler d'ici (US-41 CA-2) : la capture est prise maintenant, sur l'écran de l'erreur (CA-3).
+  final signalement = nature == NatureNotification.erreur ? PorteSignalement.de(context) : null;
+  if (signalement != null && action == null) {
+    signalement.prendre();
+    action = ActionNotification(
+      libelle: 'Signaler',
+      icone: Icons.flag_outlined,
+      faire: () {
+        if (context.mounted) ouvrirSignalement(context);
+      },
+    );
+  }
+  final proposee = action;
   final messager = ScaffoldMessenger.of(context);
   messager.hideCurrentSnackBar();
   messager.showSnackBar(
@@ -48,7 +63,7 @@ void signaler(
       // d'état d'une séance gardent 6 s, le temps de les lire (US-20 CA-3).
       duration: complements.isNotEmpty
           ? const Duration(seconds: 6)
-          : action != null
+          : proposee != null
           ? const Duration(seconds: 4)
           : const Duration(milliseconds: 2500),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -64,7 +79,7 @@ void signaler(
               Expanded(
                 child: Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: nature.encre)),
               ),
-              if (action != null) ...[
+              if (proposee != null) ...[
                 const SizedBox(width: 8),
                 // Bouton à contour, icône et libellé d'un mot, comme partout (charte des boutons).
                 OutlinedButton.icon(
@@ -78,10 +93,10 @@ void signaler(
                   ),
                   onPressed: () {
                     messager.hideCurrentSnackBar();
-                    action.faire();
+                    proposee.faire();
                   },
-                  icon: Icon(action.icone, size: 20),
-                  label: Text(action.libelle),
+                  icon: Icon(proposee.icone, size: 20),
+                  label: Text(proposee.libelle),
                 ),
               ],
             ],

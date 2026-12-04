@@ -21,6 +21,7 @@ import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
 import 'verification.dart';
+import 'signalement.dart';
 
 part 'assistant_module.dart';
 
@@ -59,7 +60,7 @@ class EcranFicheModule extends StatefulWidget {
   final Generateur? generateur;
 
   /// Ouvre les Paramètres (clé d'accès absente ou refusée, US-05 CA-6).
-  final VoidCallback? parametres;
+  final Future<void> Function()? parametres;
 
   @override
   State<EcranFicheModule> createState() => _EtatFicheModule();
@@ -476,6 +477,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           leading: RetourEtAccueil(avantAccueil: _avantAccueil),
           leadingWidth: largeurRetourEtAccueil,
           title: TitreModule(module.nom, nomCours: _cours?.nom),
+          actions: const [BoutonSignaler()],
         ),
         body: SafeArea(
           bottom: false,

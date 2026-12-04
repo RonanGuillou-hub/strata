@@ -1,0 +1,6 @@
+# Modèle de android/key.properties (T-11). Copier en key.properties (ignoré par git), puis remplacer les valeurs.
+# Avec un keystore PKCS12 (format par défaut de keytool), les deux mots de passe sont le même.
+storePassword=MOT_DE_PASSE_DU_KEYSTORE
+keyPassword=MOT_DE_PASSE_DU_KEYSTORE
+keyAlias=strata
+storeFile=/home/ronanguilloueee/.strata/strata-diffusion.jks

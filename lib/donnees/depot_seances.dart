@@ -189,8 +189,14 @@ DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as
 
 /// Compose la série du jour du cours [coursId] à l'instant [maintenant] (RG-25) : les cartes à revoir, de la plus
 /// en retard à la plus récente, puis les cartes nouvelles dans l'ordre des modules et de la génération. Une carte
-/// déjà révisée aujourd'hui n'y revient pas avant demain (décision du 29/11/2026).
-Future<SerieDuJour> serieDuJourDe(DatabaseExecutor base, int coursId, DateTime maintenant) async {
+/// déjà révisée aujourd'hui n'y revient pas avant demain (décision du 29/11/2026). [enPlus] : la série d'une séance
+/// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2).
+Future<SerieDuJour> serieDuJourDe(
+  DatabaseExecutor base,
+  int coursId,
+  DateTime maintenant, {
+  bool enPlus = false,
+}) async {
   final lignes = await base.rawQuery(_cartesActives, [coursId]);
   final aRevoir = <CarteCandidate>[];
   final nouvelles = <(CarteCandidate, int)>[];
@@ -210,7 +216,7 @@ Future<SerieDuJour> serieDuJourDe(DatabaseExecutor base, int coursId, DateTime m
     return parDate != 0 ? parDate : a.id.compareTo(b.id);
   });
   nouvelles.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
-  return composerSerie(aRevoir: aRevoir, nouvelles: [for (final c in nouvelles) c.$1]);
+  return composerSerie(aRevoir: aRevoir, nouvelles: [for (final c in nouvelles) c.$1], enPlus: enPlus);
 }
 
 String _jourLocal(DateTime d) {
@@ -235,6 +241,10 @@ class DepotSeances {
 
   /// La série du jour du cours, composée maintenant (US-11, RG-25).
   Future<SerieDuJour> serieDuJour(int coursId) => serieDuJourDe(_base, coursId, _horloge());
+
+  /// La série d'une séance de plus, la séance du jour terminée (US-43 CA-2) : 20 cartes au plus, toutes nouvelles
+  /// s'il le faut.
+  Future<SerieDuJour> serieDePlus(int coursId) => serieDuJourDe(_base, coursId, _horloge(), enPlus: true);
 
   /// Le cours a-t-il des cartes actives dans un module débloqué (même si aucune n'est à réviser aujourd'hui) ?
   Future<bool> revisable(int coursId) async => (await _base.rawQuery('$_cartesActives LIMIT 1', [coursId])).isNotEmpty;
@@ -366,6 +376,7 @@ class DepotSeances {
 
   /// La séance d'aujourd'hui sur le cours, en date locale, ou null s'il n'y en a pas encore (US-15 CA-6 à CA-10) :
   /// une séance d'un jour précédent n'est pas reprise.
+  /// Avec des séances de plus (US-43), c'est la dernière commencée.
   Future<SeanceOuverte?> seanceDuJour(int coursId) async {
     final lignes = await _base.query(
       'seance',
@@ -374,8 +385,42 @@ class DepotSeances {
       orderBy: 'seance_id DESC',
       limit: 1,
     );
-    if (lignes.isEmpty) return null;
-    final l = lignes.single;
+    return lignes.isEmpty ? null : _ouverte(lignes.single);
+  }
+
+  /// Le cumul des séances terminées aujourd'hui sur le cours (US-43 CA-5) : leurs résultats dans l'ordre, la somme
+  /// de leurs durées et leurs changements d'état (le dernier état d'un module l'emporte) ; null s'il n'y en a pas.
+  /// Comme le fil des séances, plusieurs séances d'un même jour n'en font qu'une.
+  Future<SeanceOuverte?> journee(int coursId) async {
+    final lignes = await _base.query(
+      'seance',
+      where: 'cours_id = ? AND date_jour = ? AND serie IS NOT NULL',
+      whereArgs: [coursId, _jourLocal(_horloge())],
+      orderBy: 'seance_id',
+    );
+    final finies = [
+      for (final l in lignes)
+        if (await _ouverte(l) case final s when (s.terminee || s.restantes.estVide) && s.resultats.isNotEmpty) s,
+    ];
+    if (finies.isEmpty) return null;
+    if (finies.length == 1) return finies.single;
+    final changements = <String, ChangementEtat>{
+      for (final s in finies)
+        for (final c in s.changements) c.module: c,
+    };
+    return SeanceOuverte(
+      id: finies.last.id,
+      serie: [for (final s in finies) ...s.serie],
+      resultats: [for (final s in finies) ...s.resultats],
+      restantes: SerieDuJour.vide,
+      terminee: true,
+      duree: finies.fold(Duration.zero, (d, s) => d + s.duree),
+      derniereActivite: finies.last.derniereActivite,
+      changements: changements.values.toList(),
+    );
+  }
+
+  Future<SeanceOuverte> _ouverte(Map<String, Object?> l) async {
     final id = l['seance_id']! as int;
     final serie = List<int>.from(jsonDecode(l['serie']! as String) as List);
     final revisions = await _base.query(

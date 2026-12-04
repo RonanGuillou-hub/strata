@@ -261,7 +261,7 @@ void main() {
     expect(t.center.dy, moreOrLessEquals(891 / 2, epsilon: 0.5));
     expect(find.image(nom), findsOneWidget);
     final devise = tester.getRect(find.text('Apprendre par étapes'));
-    final invitation = find.textContaining('Créez un cours, ajoutez-y un module');
+    final invitation = find.byKey(const ValueKey('chemin-0'));
     expect(tester.getRect(invitation).top, moreOrLessEquals(devise.bottom + 16, epsilon: 0.5));
     expect(find.byTooltip('Paramètres'), findsOneWidget);
     expect(bouton('Créer'), findsOneWidget, reason: 'US-11 CA-12 : « Créer » remplace le « + »');

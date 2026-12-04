@@ -20,6 +20,7 @@ import 'fiche_module.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
+import 'signalement.dart';
 
 /// L'assistant d'ajout de module ouvert hors de la liste, depuis la fiche du cours (US-38 CA-4, CA-5) : fermé sur la
 /// fiche du module (génération lancée, module validé), celle-ci s'ouvre ensuite, comme depuis la liste (US-24 CA-5,
@@ -29,7 +30,7 @@ Future<void> lancerAssistantModule(
   required int coursId,
   required DepotModules depotModules,
   Generateur? generateur,
-  VoidCallback? parametres,
+  Future<void> Function()? parametres,
 }) async {
   final sortie = await Navigator.of(context).push(
     MaterialPageRoute<SortieAssistant>(
@@ -82,7 +83,7 @@ class EcranModulesDuCours extends StatefulWidget {
   final Generateur? generateur;
 
   /// Ouvre les Paramètres (clé d'accès absente ou refusée, US-05 CA-6).
-  final VoidCallback? parametres;
+  final Future<void> Function()? parametres;
 
   /// Garde le choix du bandeau réduit ou déplié, le même que sur l'accueil (US-29 CA-3, US-18 CA-6).
   final DepotParametres? depotParametres;
@@ -454,6 +455,7 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
           sousTitre: liste == null ? null : resumeModulesCartes(liste),
           cleSousTitre: const ValueKey('resume-cours'),
         ),
+        actions: const [BoutonSignaler()],
       ),
       body: liste == null
           ? const SizedBox.shrink()

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widget_previews.dart';
 
 import 'dart:typed_data';
@@ -15,6 +17,7 @@ import '../donnees/depot_seances.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
+import '../donnees/signalement.dart';
 import '../regles/generateur.dart';
 import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
@@ -34,6 +37,7 @@ import 'parametres.dart';
 import 'seance.dart';
 import 'seance_revue.dart';
 import 'titre_barre.dart';
+import 'signalement.dart';
 
 /// Un cours tel que l'accueil le montre : ses modules, sa série du jour et sa prochaine révision.
 class CoursDuJour {
@@ -44,6 +48,7 @@ class CoursDuJour {
     this.revisable = false,
     this.prochaine,
     this.seance,
+    this.journee,
   });
 
   final Cours cours;
@@ -56,12 +61,16 @@ class CoursDuJour {
 
   /// La séance d'aujourd'hui sur ce cours, en pause ou terminée (US-15) ; null s'il n'y en a pas encore.
   final SeanceOuverte? seance;
+
+  /// Le cumul des séances terminées aujourd'hui sur ce cours (US-43 CA-5) ; null s'il n'y en a pas.
+  final SeanceOuverte? journee;
 }
 
 /// Ce que dit la carte du jour, tous cours confondus (US-11) : un bloc par cours à réviser ou à reprendre (CA-10,
 /// CA-11, US-15 CA-8) ; sinon la séance terminée aujourd'hui (US-15 CA-9) ; sinon « Tout est à jour » et la
-/// prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5). Une seule séance par jour et par cours :
-/// une fois terminée, rien d'autre n'est proposé ce jour-là.
+/// prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5). Une fois la séance du jour terminée, la
+/// carte en donne le cumul de la journée, et le bloc « Encore » propose une séance de plus sur chaque cours qui a
+/// encore des cartes (US-43) : sa série, ou ce qui reste de la séance de plus en pause.
 EtatDuJour etatDuJour(List<CoursDuJour> liste) {
   // Tous les cours archivés (US-36) : rien à réviser.
   if (liste.isEmpty) return const JourAJour(null);
@@ -71,7 +80,7 @@ EtatDuJour etatDuJour(List<CoursDuJour> liste) {
     final s = c.seance;
     if (s == null) {
       if (!c.serie.estVide) blocs.add(BlocDuJour(c.cours, c.serie));
-    } else if (!terminee(s)) {
+    } else if (!terminee(s) && c.journee == null) {
       // Une séance commencée mais sans carte notée se relance comme une nouvelle : « Réviser ».
       blocs.add(BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s));
     }
@@ -79,9 +88,19 @@ EtatDuJour etatDuJour(List<CoursDuJour> liste) {
   if (blocs.isNotEmpty) return JourAReviser(blocs);
   final terminees = [
     for (final c in liste)
-      if (c.seance case final s? when terminee(s) && s.resultats.isNotEmpty) (c.cours, s, c.prochaine),
+      if (c.journee case final j?) (c.cours, j, c.prochaine),
   ];
-  if (terminees.isNotEmpty) return JourTermine(terminees);
+  if (terminees.isNotEmpty) {
+    final encore = [
+      for (final c in liste)
+        if (c.journee != null)
+          if (c.seance case final s? when !terminee(s))
+            BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s)
+          else if (!c.serie.estVide)
+            BlocDuJour(c.cours, c.serie),
+    ];
+    return JourTermine(terminees, encore: encore);
+  }
   final revisables = liste.where((c) => c.revisable).toList();
   if (revisables.isNotEmpty) {
     final prochaines = [for (final c in revisables) ?c.prochaine]..sort((a, b) => a.jour.compareTo(b.jour));
@@ -178,17 +197,22 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   Future<void> _charger() async {
     final seances = widget.depotSeances;
-    final liste = [
-      for (final c in await widget.depotCours.lister())
+    final liste = <CoursDuJour>[];
+    for (final c in await widget.depotCours.lister()) {
+      // La séance du jour terminée, la série est celle d'une séance de plus (US-43 CA-2).
+      final journee = await seances.journee(c.id);
+      liste.add(
         CoursDuJour(
           cours: c,
           modules: await widget.depotModules.lister(c.id),
-          serie: await seances.serieDuJour(c.id),
+          serie: journee == null ? await seances.serieDuJour(c.id) : await seances.serieDePlus(c.id),
           revisable: await seances.revisable(c.id),
           prochaine: await seances.prochaineRevision(c.id),
           seance: await seances.seanceDuJour(c.id),
+          journee: journee,
         ),
-    ];
+      );
+    }
     final archives = [
       for (final c in await widget.depotCours.listerArchives())
         CoursDuJour(cours: c, modules: await widget.depotModules.lister(c.id)),
@@ -308,12 +332,13 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// « Réviser » : la série du jour est composée maintenant, au lancement, puis ne change plus (US-11 CA-1, RG-26) ;
   /// la séance est créée dès l'appui (US-12, choix du 29/11/2026). « Reprendre » rouvre la séance du jour, à la
-  /// première carte non notée (US-15 CA-6) : une seule séance par jour et par cours.
+  /// première carte non notée (US-15 CA-6). La séance du jour terminée, « Réviser » du bloc « Encore » en commence
+  /// une de plus, sur les cartes pas encore révisées aujourd'hui (US-43 CA-2, CA-3).
   Future<void> _reviser(Cours cours) async {
     final depot = widget.depotSeances;
     var seance = await depot.seanceDuJour(cours.id);
-    if (seance == null) {
-      final serie = await depot.serieDuJour(cours.id);
+    if (seance == null || seance.terminee || seance.restantes.estVide) {
+      final serie = seance == null ? await depot.serieDuJour(cours.id) : await depot.serieDePlus(cours.id);
       if (!serie.estVide) {
         await depot.commencer(cours.id, serie);
         seance = await depot.seanceDuJour(cours.id);
@@ -368,6 +393,16 @@ class _EtatAccueil extends State<EcranAccueil> {
       builder: (_) => EcranSeanceRevue(depot: widget.depotSeances, jour: jour, coursId: coursId, nomCours: nomCours),
     ),
   );
+
+  /// Le signalement (US-41) apprend de l'accueil le service de la clé et la dernière erreur de génération (CA-4).
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final signalement = PorteSignalement.de(context);
+    if (signalement == null) return;
+    signalement.service = () async => serviceDeCle(await widget.depotCle.lire());
+    signalement.derniereErreur = () => _generateur.derniereCause?.libelle;
+  }
 
   Future<void> _parametres() => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -520,6 +555,7 @@ class VueAccueil extends StatelessWidget {
           ),
           actions: [
             IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),
+            const BoutonSignaler(),
           ],
         ),
         body: Stack(
@@ -529,6 +565,7 @@ class VueAccueil extends StatelessWidget {
                   ? MarqueStrata(
                       apparition: false,
                       ecart: 16,
+                      remonter: liste == null ? 0 : remonterInvitation(context),
                       dessous: liste == null ? null : _Invitation(creer: ajouter),
                     )
                   : switch (onglet) {
@@ -602,26 +639,85 @@ class VueAccueil extends StatelessWidget {
 }
 
 /// Aucun cours (cas A1, US-11 CA-12) : sous le logo et la devise (T-10 CA-6), comment commencer, et « Créer ».
+/// Le chemin jusqu'à la première séance, sur l'accueil sans cours (US-40 CA-1) : il remplace la phrase d'invitation
+/// d'US-01.
+const cheminPremiereSeance = [
+  'Créez un cours et un module.',
+  'Ajoutez-y vos ressources.',
+  'Strata en tire des cartes.',
+  'Vérifiez-les, puis révisez.',
+];
+
+/// Ce qui tient sous le milieu de l'écran : demi-toque, nom, devise, puis le chemin (une ligne de 36 dp chacune) et
+/// « Créer ». Sur un écran trop court, le bloc remonte d'autant, pour que « Créer » reste visible ; sinon la toque
+/// reste à la place de celle de l'écran de lancement (T-10 CA-6).
+double remonterInvitation(BuildContext context) {
+  const sousLeMilieu =
+      MarqueStrata.hauteurToque / 2 + 24 + MarqueStrata.hauteurNom + 20 + 28 + 16 + 4 * 36 + 6 + 40 + 16;
+  final bas = MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).bottom;
+  return max(0, MarqueStrata.milieuEcran(context) + sousLeMilieu - bas);
+}
+
+/// Sous la devise : le chemin en quatre lignes numérotées, puis « Créer » (US-40 CA-1, US-11 CA-12).
 class _Invitation extends StatelessWidget {
   const _Invitation({required this.creer});
   final VoidCallback creer;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 32),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Créez un cours, ajoutez-y un module et ses ressources : vos séances de révision apparaîtront ici.',
-          style: Theme.of(context).textTheme.bodyLarge,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(onPressed: creer, icon: const Icon(Icons.add), label: const Text('Créer')),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, ligne) in cheminPremiereSeance.indexed)
+            // Lu avec son numéro : « 1 sur 4, Créez un cours… » (US-40 CA-4).
+            Semantics(
+              key: ValueKey('chemin-$i'),
+              label: '${i + 1} sur ${cheminPremiereSeance.length}, $ligne',
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: CouleursStrata.marine, shape: BoxShape.circle),
+                      child: Text(
+                        '${i + 1}',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.blanc),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          ligne,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: textes.bodyLarge?.copyWith(height: 1.3),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Center(
+            child: FilledButton.icon(onPressed: creer, icon: const Icon(Icons.add), label: const Text('Créer')),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Onglet Révisions : en haut, le bandeau (US-18), dans le prolongement de la barre du haut ; dessous, le fil des
@@ -685,7 +781,7 @@ class _EtatRevisions extends State<_Revisions> {
               itemCount: 1 + 2 * w.fil.length,
               itemBuilder: (context, k) {
                 if (k == 0) {
-                  return CarteDuJour(
+                  final carte = CarteDuJour(
                     etat: w.etat,
                     aujourdhui: w.aujourdhui,
                     reviser: w.reviser,
@@ -693,6 +789,19 @@ class _EtatRevisions extends State<_Revisions> {
                     dureeParCarte: w.dureeParCarte,
                     revoir: w.revoir == null ? null : (c) => w.revoir!(w.aujourdhui, c.id, c.nom),
                   );
+                  // Sous la carte du jour terminée, la séance de plus (US-43 CA-1) : ce qui vient ensuite.
+                  if (w.etat case JourTermine(:final encore) when encore.isNotEmpty) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        carte,
+                        // Le trait du fil relie la carte terminée à la suivante, pas encore cochée (essai, 4/12).
+                        const LienDuFil(key: ValueKey('lien-encore'), coche: false),
+                        BlocEncore(blocs: encore, reviser: w.reviser),
+                      ],
+                    );
+                  }
+                  return carte;
                 }
                 // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la
                 // plus ancienne. Près du haut, la page suivante se charge.

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "432075534677",
+    "project_id": "strata-e4b68",
+    "storage_bucket": "strata-e4b68.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:432075534677:android:0d89ecd5f5bb119dc0bfdc",
+        "android_client_info": {
+          "package_name": "fr.strata.strata"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSb4iySjgb79-YvAudL9dq6Z7nY-TEw9U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

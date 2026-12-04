@@ -30,10 +30,12 @@ class BlocDuJour {
   final SeanceOuverte? reprise;
 }
 
-/// La séance du jour est terminée : la carte passe au vert et en donne le score (US-15 CA-9, cas A6).
+/// La séance du jour est terminée : la carte passe au vert et en donne le score (US-15 CA-9, cas A6), cumulé sur
+/// la journée (US-43 CA-5). [encore] : les séances de plus proposées dessous, une par cours (US-43 CA-1, CA-4).
 class JourTermine extends EtatDuJour {
-  const JourTermine(this.seances);
+  const JourTermine(this.seances, {this.encore = const []});
   final List<(Cours, SeanceOuverte, ProchaineRevision?)> seances;
+  final List<BlocDuJour> encore;
 }
 
 /// Aucun module validé et débloqué : la carte dit pourquoi, et mène au module à faire avancer (cas A2, CA-5).
@@ -640,4 +642,99 @@ class FiligraneCarte extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Le bloc « Encore », sous la carte du jour terminée (US-43, proposition de l'utilisateur du 4/12/2026) : compact, au
+/// fond translucide parce que facultatif (l'ambre reste à ce qui est à faire), le texte et le bouton à plein
+/// contraste, relié à la carte du jour par le trait du fil. Une ligne par cours : « Nouvelle révision de 14 cartes ? »,
+/// « Biologie · 4 à revoir, 10 nouvelles », « Réviser » à contour, ou « Reprendre » pour une séance de plus en pause.
+class BlocEncore extends StatelessWidget {
+  const BlocEncore({super.key, required this.blocs, required this.reviser});
+
+  final List<BlocDuJour> blocs;
+  final void Function(Cours) reviser;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const ValueKey('encore'),
+      padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+      decoration: BoxDecoration(
+        color: CouleursStrata.marine.withValues(alpha: .07),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CouleursStrata.marine.withValues(alpha: .14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, b) in blocs.indexed) ...[
+            if (i > 0) Divider(height: 1, color: CouleursStrata.marine.withValues(alpha: .14)),
+            _LigneEncore(bloc: b, reviser: () => reviser(b.cours), theme: theme),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LigneEncore extends StatelessWidget {
+  const _LigneEncore({required this.bloc, required this.reviser, required this.theme});
+
+  final BlocDuJour bloc;
+  final VoidCallback reviser;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = bloc.serie;
+    final parts = [
+      if (s.aRevoir.isNotEmpty) '${s.aRevoir.length} à revoir',
+      if (s.nouvelles.isNotEmpty) s.nouvelles.length > 1 ? '${s.nouvelles.length} nouvelles' : '1 nouvelle',
+    ];
+    final libelle = bloc.reprise == null ? 'Réviser' : 'Reprendre';
+    // Une question, qui dit que c'est facultatif (essai du 4/12/2026, à la place de « Encore 10 cartes »).
+    final cartes = s.taille > 1 ? 'de ${s.taille} cartes' : 'd’une carte';
+    final titre = bloc.reprise == null ? 'Nouvelle révision $cartes ?' : 'Reprendre la révision $cartes ?';
+    return Semantics(
+      label: '$titre, ${bloc.cours.nom}, ${parts.join(', ')}, $libelle',
+      button: true,
+      excludeSemantics: true,
+      onTap: reviser,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titre,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: CouleursStrata.marine,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${bloc.cours.nom} · ${parts.join(', ')}',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: CouleursStrata.marine),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton.icon(
+              key: ValueKey('encore-${bloc.cours.id}'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: reviser,
+              icon: const Icon(Icons.play_arrow),
+              label: Text(libelle),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

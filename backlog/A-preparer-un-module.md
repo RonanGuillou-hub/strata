@@ -235,3 +235,17 @@ En tant qu'auteur, je veux créer un cours sur la même fiche que celle qui le m
 
 Remarque : demandée par l'utilisateur le 3 décembre 2026 : « Nouveau cours » et « Modifier » étaient deux formulaires différents, contraire à la règle « même élément, même forme » ; ajoutée au sprint 5 sur sa décision (17 points). Hérite de la fiche du cours (US-25) et de l'assistant (US-24). Maquette validée le 3 décembre 2026 (version 2, « A guidée », https://claude.ai/artifact/Mwz4zoGRCxkCAzaEJF5rzp) : la fiche et le bouton unique en bas de la variante A, l'explication de la variante B (un encart « Premier module » avec un bouton « Ajouter ») ; remarques de l'utilisateur : encart sous « Informations », bouton « Ajouter module » en deux mots (« Ajouter » seul ne disait pas quoi), puis le nombre de modules sur le bouton (« 1 module »). Critères réécrits d'après la maquette ; prête. Reporté à la revue du sprint 5 : US-01 (remarque) et US-25 CA-2 (le bouton dit le nombre de modules).
 
+
+## US-40 Être guidé au premier lancement
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil, assistant d'ajout de module · Dépend de : US-01, US-21, US-24, US-38
+
+En tant que nouvel utilisateur, je veux voir le chemin jusqu'à ma première séance, et saisir ma clé d'accès au moment où elle sert, afin de commencer seul, sans explication de vive voix.
+
+**Critères d'acceptation**
+1. Étant donné l'accueil sans cours, quand il s'affiche, alors il montre, sous la toque, le nom et la devise (T-10 CA-6), le chemin en quatre lignes numérotées, d'une ligne chacune : « Créez un cours et un module. », « Ajoutez-y vos ressources. », « Strata en tire des cartes. », « Vérifiez-les, puis révisez. » ; sur un écran trop court, le bloc remonte pour que « Créer » reste visible ; puis « Créer » (bouton plein), qui ouvre la fiche d'un nouveau cours (US-38). Elles remplacent la phrase d'invitation d'US-01 CA-1.
+2. Étant donné l'étape 3 de l'assistant (génération) sans clé d'accès enregistrée, quand elle s'affiche, alors un cadre « Clé d'accès » dit qu'il en faut une pour générer les cartes, avec « Saisir » (icône de clé, contour) qui ouvre Paramètres ; « Générer » reste grisé.
+3. Étant donné la clé enregistrée dans Paramètres, quand je reviens à l'assistant, alors le cadre disparaît et « Générer » devient actif : l'assistant reste à l'étape 3.
+4. Étant donné le lecteur d'écran, alors chaque ligne du chemin se lit avec son numéro (« 1 sur 4, Créez un cours et un module. »).
+
+Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Réduite le 4 décembre 2026, à la demande de l'utilisateur, de L à M : la maquette d'un guide en six étapes, qui suivait l'état de l'application à la place de la carte du jour, est abandonnée, car la fiche du cours (US-38), l'assistant (US-24) et la carte du jour en attente (US-11) guident déjà jusqu'à la première séance ; seule la clé d'accès manquait sur ce chemin (une génération sans clé échouait). « Saisir » ouvre Paramètres plutôt que d'en recopier le cadre : vérification, refus et aide de la clé restent à un seul endroit. Petite adaptation : pas de maquette, jugée à l'essai.

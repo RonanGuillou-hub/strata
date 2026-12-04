@@ -67,9 +67,14 @@ DateTime finDuJour(DateTime maintenant) {
 bool aRevoirAujourdhui(DateTime echeance, DateTime maintenant) => echeance.isBefore(finDuJour(maintenant));
 
 /// Compose la série du jour (RG-25) : d'abord les cartes à revoir, puis des cartes nouvelles, [nouvellesParJour]
-/// au plus, et [cartesParSerie] cartes au plus en tout. Les deux listes arrivent déjà dans l'ordre voulu.
-SerieDuJour composerSerie({required List<CarteCandidate> aRevoir, required List<CarteCandidate> nouvelles}) {
+/// au plus, et [cartesParSerie] cartes au plus en tout. Les deux listes arrivent déjà dans l'ordre voulu. Une
+/// séance de plus ([enPlus], US-43) remplit les 20 places de cartes nouvelles, sans le plafond de 10.
+SerieDuJour composerSerie({
+  required List<CarteCandidate> aRevoir,
+  required List<CarteCandidate> nouvelles,
+  bool enPlus = false,
+}) {
   final revoir = aRevoir.take(cartesParSerie).toList();
-  final place = min(nouvellesParJour, cartesParSerie - revoir.length);
+  final place = min(enPlus ? cartesParSerie : nouvellesParJour, cartesParSerie - revoir.length);
   return SerieDuJour(aRevoir: revoir, nouvelles: nouvelles.take(place).toList());
 }

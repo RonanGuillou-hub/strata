@@ -97,6 +97,9 @@ class Generateur {
   final Database _base;
   final ServiceIa _service;
   final DepotCle _depotCle;
+
+  /// Vrai si une clé d'accès est enregistrée : sans elle, l'assistant la demande avant de générer (US-40 CA-2).
+  Future<bool> aUneCle() async => await _depotCle.lire() != null;
   final DepotGenerations _depot;
   final _suivis = <int, ValueNotifier<EtatGeneration?>>{};
   final _annulations = <int, Annulation>{};
@@ -105,6 +108,10 @@ class Generateur {
   /// Cause du dernier échec d'un module, gardée après la fermeture du message, tant que l'application tourne ;
   /// null après un redémarrage (la cause n'est pas enregistrée dans la base).
   CauseEchec? causeEchec(int moduleId) => _causes[moduleId];
+
+  /// La cause du dernier échec, tous modules confondus, pour un signalement (US-41 CA-4) ; null s'il n'y en a pas eu
+  /// depuis le lancement.
+  CauseEchec? derniereCause;
 
   /// L'état de la génération d'un module, à écouter ; null s'il n'y en a pas (ou si elle a été oubliée).
   ValueListenable<EtatGeneration?> suivre(int moduleId) => _suivi(moduleId);
@@ -178,16 +185,16 @@ class Generateur {
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.interrompue);
       suivi.value = const GenerationArreteeEtat();
     } on ErreurServiceIa catch (e) {
-      _causes[moduleId] = CauseEchec.de(e);
+      _causes[moduleId] = derniereCause = CauseEchec.de(e);
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
       suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService);
     } on GenerationEchouee catch (e) {
-      _causes[moduleId] = CauseEchec.reponse;
+      _causes[moduleId] = derniereCause = CauseEchec.reponse;
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
       suivi.value = GenerationEchoueeEtat(e.message);
     } catch (e, pile) {
       debugPrint('US-05 génération : erreur inattendue : $e\n$pile');
-      _causes[moduleId] = CauseEchec.reponse;
+      _causes[moduleId] = derniereCause = CauseEchec.reponse;
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
       suivi.value = const GenerationEchoueeEtat('La génération a échoué. Relancez-la.');
     } finally {

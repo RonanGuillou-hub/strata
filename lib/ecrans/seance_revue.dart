@@ -12,6 +12,7 @@ import 'composants_carte.dart';
 import 'navigation.dart';
 import 'seance.dart' show VueCarteSeance, niveaux;
 import 'titre_barre.dart';
+import 'signalement.dart';
 
 /// Les filtres de la séance revue, ceux de l'écran 9 (CA-2) : toutes, fausses, justes.
 enum FiltreRevue {
@@ -64,6 +65,7 @@ AppBar _barre(DateTime jour, String nomCours) => AppBar(
   leading: const RetourEtAccueil(),
   leadingWidth: largeurRetourEtAccueil,
   title: TitreBarre('Séance du ${dateLongue(jour)}', sousTitre: nomCours),
+  actions: const [BoutonSignaler()],
 );
 
 String _decompte(List<CarteRevue> cartes) {

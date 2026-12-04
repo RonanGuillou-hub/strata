@@ -26,7 +26,9 @@ class EcranAssistantModule extends StatefulWidget {
   final ChoisirFichier choisir;
   final LireFichier lire;
   final Generateur? generateur;
-  final VoidCallback? parametres;
+
+  /// Ouvre Paramètres ; se termine au retour à l'assistant (US-40 CA-3).
+  final Future<void> Function()? parametres;
 
   @override
   State<EcranAssistantModule> createState() => _EtatAssistant();
@@ -68,6 +70,26 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
     final modules = await widget.depotModules.lister(widget.coursId);
     await _chargerRessources();
     if (mounted) setState(() => _module = modules.firstWhere((m) => m.id == _module!.id));
+  }
+
+  /// Une clé d'accès est-elle enregistrée ? null tant que ce n'est pas lu ; sans clé, l'étape 3 la demande (US-40).
+  bool? _cle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lireCle();
+  }
+
+  Future<void> _lireCle() async {
+    final cle = await widget.generateur?.aUneCle();
+    if (mounted) setState(() => _cle = cle);
+  }
+
+  /// « Saisir » : Paramètres, puis, au retour, la clé relue ; l'assistant reste à l'étape 3 (US-40 CA-3).
+  Future<void> _saisirCle() async {
+    await widget.parametres?.call();
+    await _lireCle();
   }
 
   @override
@@ -218,6 +240,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       appBar: AppBar(
         leading: IconButton(tooltip: 'Fermer l’assistant', icon: const Icon(Icons.close), onPressed: _fermer),
         title: const Text('Préparer le module'),
+        actions: const [BoutonSignaler()],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,6 +321,10 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
         const SizedBox(height: 20),
       ],
       _question('Générer les cartes ?'),
+      if (_cle == false) ...[
+        _CadreCle(saisir: widget.parametres == null ? null : _saisirCle),
+        const SizedBox(height: 16),
+      ],
       CadreFiche(
         child: Padding(
           key: const ValueKey('recapitulatif'),
@@ -391,7 +418,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       ),
       3 => deux(
         contour('Retour', Icons.arrow_back, _retour),
-        plein('Générer', Icons.auto_awesome, widget.generateur == null ? null : _generer),
+        plein('Générer', Icons.auto_awesome, widget.generateur == null || _cle != true ? null : _generer),
       ),
       _ => deux(
         contour('Plus tard', Icons.schedule, _fermer),
@@ -399,4 +426,59 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       ),
     };
   }
+}
+
+/// Sans clé d'accès, à l'étape 3 : ce qu'il faut, et « Saisir », qui ouvre Paramètres (US-40 CA-2). Ambre plein et
+/// texte marine : une chose à faire.
+class _CadreCle extends StatelessWidget {
+  const _CadreCle({required this.saisir});
+  final VoidCallback? saisir;
+
+  @override
+  Widget build(BuildContext context) => CadreFiche(
+    key: const ValueKey('cadre-cle-assistant'),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(color: CouleursStrata.ambre, shape: BoxShape.circle),
+                child: const Icon(Icons.key, size: 20, color: CouleursStrata.marine),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Il faut une clé d’accès pour générer les cartes.',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Saisissez-la dans Paramètres, puis revenez ici : vos ressources restent en place.',
+                      style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (saisir != null) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(onPressed: saisir, icon: const Icon(Icons.key), label: const Text('Saisir')),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }

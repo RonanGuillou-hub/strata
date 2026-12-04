@@ -16,7 +16,8 @@ const plafondCartesDepart = 30;
 const plafondCartesMin = 5;
 const plafondCartesMax = 100;
 
-/// Série du jour (RG-25) : 20 cartes au plus, dont 10 cartes nouvelles au plus.
+/// Série du jour (RG-25) : 20 cartes au plus par séance, dont 10 cartes nouvelles au plus dans la première séance du
+/// jour ; une séance de plus n'a que le plafond de 20 cartes (US-43, décision de l'utilisateur du 4/12/2026).
 const cartesParSerie = 20;
 const nouvellesParJour = 10;
 
@@ -30,6 +31,16 @@ const modeleMistral = String.fromEnvironment('STRATA_MODELE_MISTRAL', defaultVal
 /// barre de progression, qui n'apparaît qu'après 1,5 s. Zéro par défaut : seule une construction d'essai le règle
 /// (--dart-define=STRATA_LANCEMENT_LENT=4), jamais la version d'usage réel.
 const lancementLent = int.fromEnvironment('STRATA_LANCEMENT_LENT');
+
+/// Essai des rapports de plantage (T-13 CA-5) : un bouton « Planter » en bas de Paramètres provoque une erreur
+/// imprévue. Faux par défaut : seule une construction d'essai le règle (--dart-define=STRATA_PLANTAGE_ESSAI=true),
+/// jamais la version envoyée aux testeurs.
+const plantageEssai = bool.fromEnvironment('STRATA_PLANTAGE_ESSAI');
+
+/// L'adresse qui reçoit les signalements des testeurs (US-41 CA-5), fixée à la construction
+/// (--dart-define=STRATA_ADRESSE_RETOUR=…, lue par scripts/diffuser.sh dans diffusion/adresse-retour.txt, hors de git),
+/// jamais écrite dans le code. Vide : pas de « Signaler ».
+const adresseRetour = String.fromEnvironment('STRATA_ADRESSE_RETOUR');
 
 /// Progression d'un module (RG-37 à RG-39, fixes en première version, RG-41), en pour cent de rétention : 50 débloque
 /// le module suivant, 80 donne la maîtrise, sous 70 un module maîtrisé est à consolider.
