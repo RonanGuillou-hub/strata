@@ -6,7 +6,7 @@ Cahier des charges, section 3.1. Exigences EF-01 à EF-05, règles RG-04 à RG-1
 
 ## US-01 Créer un cours
 Épic A · Tranche 1 · Taille S
-Exigences : EF-01 · Écran : 1. Accueil · Dépend de : T-04
+Exigences : EF-01 · Écrans : 1. Accueil, 10. Fiche du cours · Dépend de : T-04
 
 En tant qu'auteur, je veux créer un cours en lui donnant un nom, afin d'y ranger les modules que j'étudie.
 
@@ -16,6 +16,8 @@ En tant qu'auteur, je veux créer un cours en lui donnant un nom, afin d'y range
 3. Étant donné la création d'un cours, quand je remplis aussi la description et l'origine, alors elles sont enregistrées. Quand je les laisse vides, le cours est créé quand même.
 4. Étant donné un cours déjà nommé « Python », quand j'en crée un autre avec le même nom, alors l'application refuse et explique pourquoi.
 5. Étant donné un nom vide, quand je valide, alors le cours n'est pas créé.
+
+Remarque : depuis US-38 (sprint 5), le cours se crée sur sa fiche (écran 10), la même que pour le modifier ; l'écran « Nouveau cours » n'existe plus (cahier des charges 0.36, EF-01).
 
 ---
 
@@ -153,7 +155,7 @@ En tant qu'auteur, je veux modifier le nom, la description et l'origine d'un cou
 
 **Critères d'acceptation**
 1. Étant donné l'onglet Cours, quand j'appuie sur le bouton « ⋮ » en haut à droite d'une ligne de cours (48 dp, « Plus d'actions pour » et le nom du cours pour le lecteur d'écran), alors le volet du cours s'ouvre en bas, de la même forme que le volet des paliers (US-07 CA-8) : le nom du cours en titre, une croix, puis une ligne par action avec son explication, « Modifier » et « Archiver ». « Archiver » est grisé, marqué « Bientôt » et annoncé « désactivé » jusqu'à sa story. La croix, le retour d'Android ou un toucher sur le voile ferment le volet. Toucher la ligne elle-même ouvre toujours la liste des modules (US-30) ; pour un cours maîtrisé, la coupe descend en bas de la colonne de droite, sous le « ⋮ ».
-2. Étant donné le volet du cours, quand j'appuie sur « Modifier », alors le volet se ferme et la fiche du cours s'ouvre, sans clavier : nom, description et origine en champs directement modifiables, puis un bloc « Informations » en lecture (date de création, modules dont validés, cartes actives). En bas, le bouton « Modules », à contour comme « Cartes » sur la fiche d'un module, ouvre la liste des modules du cours ; le retour ramène à la fiche.
+2. Étant donné le volet du cours, quand j'appuie sur « Modifier », alors le volet se ferme et la fiche du cours s'ouvre, sans clavier : nom, description et origine en champs directement modifiables, puis un bloc « Informations » en lecture (date de création, modules dont validés, cartes actives). En bas, le bouton à contour, comme « Cartes » sur la fiche d'un module, dit le nombre de modules (« 6 modules ») et ouvre leur liste ; le retour ramène à la fiche. Pour un cours sans module, c'est « Ajouter module », plein (US-38).
 3. Étant donné la fiche du cours, quand un champ change, alors la barre du bas devient « Annuler » et « Enregistrer », comme sur la fiche d'un module (US-03 CA-14) ; « Modules » revient une fois enregistré ou annulé. Quand je quitte la fiche avec un changement non enregistré (flèche ou retour d'Android), une fenêtre demande « Abandonner les modifications ? » (US-03 CA-17).
 4. Étant donné un nom vidé, ou déjà pris par un autre cours, quand j'enregistre, alors l'application refuse, et l'erreur s'écrit sous le champ (règles d'US-01 CA-4 et CA-5).
 5. Étant donné un cours dont des modules sont générés ou validés, quand j'ouvre sa fiche, alors le nom, la description et l'origine restent modifiables : un cours ne se fige pas.
@@ -185,7 +187,7 @@ Remarque : idée V2-04 du cahier des charges (archiver un module ou un cours, r�
 
 ## US-36 Archiver un cours
 Épic A · Tranche 2 · Taille S
-Exigences : à créer à la revue (V2-04) · Règles : RG-14 · Écrans : 1. Accueil (onglet Cours), 10. Fiche du cours · Dépend de : US-32, US-25
+Exigences : EF-34 · Règles : RG-14 · Écrans : 1. Accueil (onglet Cours), 10. Fiche du cours · Dépend de : US-32, US-25
 
 En tant qu'apprenant, je veux archiver un cours terminé ou abandonné, afin qu'il sorte de mes séances et de l'onglet Cours sans perdre ce que j'y ai fait.
 
@@ -195,13 +197,13 @@ En tant qu'apprenant, je veux archiver un cours terminé ou abandonné, afin qu'
 3. Étant donné l'onglet Cours, quand il s'affiche, alors il commence, sous le bandeau, par les filtres « Tous », « Actifs » (à l'ouverture) et « Archivés », comme la liste des modules (US-32 CA-6) ; « Archivés » montre les cours archivés, en retrait (60 %), avec « ⋮ », dont le volet propose « Réactiver ». Tous les cours archivés, l'onglet Cours reste, pour les réactiver. Réactivé, le cours revient avec ses modules dans l'état où il les avait laissés (un module archivé à part reste archivé), et la notification dit « Cours réactivé ».
 4. Étant donné un cours archivé, quand je crée ou renomme un cours du même nom, alors l'application refuse : « Un cours archivé porte déjà ce nom : réactivez-le. ».
 
-Remarque : idée V2-04 du cahier des charges, remontée au sprint 5 par l'utilisateur au lancement (1er décembre 2026) : un cours s'archive comme un module (RG-14). Hérite d'US-32 (fenêtre de confirmation, « Annuler » dans la notification, filtres des archivés, « Réactiver » dans le volet) et du volet du cours d'US-25, d'où la taille S. Exigence et RG-14 à compléter au cahier des charges à la revue. Critères réécrits le 2 décembre 2026, sans maquette (décision de l'utilisateur), sur le modèle d'US-32. Prête.
+Remarque : idée V2-04 du cahier des charges, remontée au sprint 5 par l'utilisateur au lancement (1er décembre 2026) : un cours s'archive comme un module (RG-14). Hérite d'US-32 (fenêtre de confirmation, « Annuler » dans la notification, filtres des archivés, « Réactiver » dans le volet) et du volet du cours d'US-25, d'où la taille S. Exigence (EF-34) et RG-14 complétées au cahier des charges 0.36. Critères réécrits le 2 décembre 2026, sans maquette (décision de l'utilisateur), sur le modèle d'US-32. Prête.
 
 ---
 
 ## US-37 Ajouter une ressource Markdown
 Épic A · Tranche 2 · Taille S
-Exigences : EF-03 · Règles : RG-04, RG-07 · Écran : 3. Module · Dépend de : US-03
+Exigences : EF-03 · Règles : RG-04, RG-07 · Décisions : DT-05, DT-06 · Écran : 3. Module · Dépend de : US-03
 
 En tant qu'auteur, je veux ajouter à un module un fichier Markdown (.md), en plus d'un PDF ou d'un notebook, afin de générer des cartes à partir de mes notes ou d'un cours écrit en Markdown.
 
@@ -211,7 +213,7 @@ En tant qu'auteur, je veux ajouter à un module un fichier Markdown (.md), en pl
 3. Étant donné un fichier Markdown sans titre, quand je l'ajoute, alors il forme une seule section, qui porte le nom du fichier (RG-07) ; vide, il est refusé, avec l'explication.
 4. Étant donné un fichier d'une autre extension, quand je le choisis, alors le refus cite les trois formats acceptés : « PDF, notebook (.ipynb) ou Markdown (.md) ».
 
-Remarque : demandée par l'utilisateur le 2 décembre 2026, à la maquette d'US-34, pour la version 1 ; ajoutée au sprint 5. Hérite du découpage des cellules Markdown du notebook (US-03 CA-4), d'où la taille S. Un nouveau type de ressource (table `type_ressource`), donc une version du schéma de plus. Sans maquette : seuls l'icône et le libellé du type sont nouveaux. Exigence EF-03 et RG-04 à compléter au cahier des charges à la revue. Prête.
+Remarque : demandée par l'utilisateur le 2 décembre 2026, à la maquette d'US-34, pour la version 1 ; ajoutée au sprint 5. Hérite du découpage des cellules Markdown du notebook (US-03 CA-4), d'où la taille S. Un nouveau type de ressource (table `type_ressource`), donc une version du schéma de plus. Sans maquette : seuls l'icône et le libellé du type sont nouveaux. EF-03 et RG-04 complétées au cahier des charges 0.36. Prête.
 
 ---
 
@@ -231,5 +233,5 @@ En tant qu'auteur, je veux créer un cours sur la même fiche que celle qui le m
 7. Étant donné un nouveau cours pas encore enregistré, quand je quitte (« Annuler », flèche, maison ou retour d'Android), alors la fiche se ferme sans question si rien n'est saisi, et demande « Abandonner les modifications ? » sinon (US-25 CA-3).
 8. Étant donné l'application, quand on crée un cours, alors l'ancien écran « Nouveau cours » (bouton « Créer » sous les champs) n'existe plus.
 
-Remarque : demandée par l'utilisateur le 3 décembre 2026 : « Nouveau cours » et « Modifier » étaient deux formulaires différents, contraire à la règle « même élément, même forme » ; ajoutée au sprint 5 sur sa décision (17 points). Hérite de la fiche du cours (US-25) et de l'assistant (US-24). Maquette validée le 3 décembre 2026 (version 2, « A guidée », https://claude.ai/artifact/Mwz4zoGRCxkCAzaEJF5rzp) : la fiche et le bouton unique en bas de la variante A, l'explication de la variante B (un encart « Premier module » avec un bouton « Ajouter ») ; remarques de l'utilisateur : encart sous « Informations », bouton « Ajouter module » en deux mots (« Ajouter » seul ne disait pas quoi), puis le nombre de modules sur le bouton (« 1 module »). Critères réécrits d'après la maquette ; prête. À reporter à la revue : US-01 (création sur la fiche) et US-25 CA-2 (le bouton dit le nombre de modules).
+Remarque : demandée par l'utilisateur le 3 décembre 2026 : « Nouveau cours » et « Modifier » étaient deux formulaires différents, contraire à la règle « même élément, même forme » ; ajoutée au sprint 5 sur sa décision (17 points). Hérite de la fiche du cours (US-25) et de l'assistant (US-24). Maquette validée le 3 décembre 2026 (version 2, « A guidée », https://claude.ai/artifact/Mwz4zoGRCxkCAzaEJF5rzp) : la fiche et le bouton unique en bas de la variante A, l'explication de la variante B (un encart « Premier module » avec un bouton « Ajouter ») ; remarques de l'utilisateur : encart sous « Informations », bouton « Ajouter module » en deux mots (« Ajouter » seul ne disait pas quoi), puis le nombre de modules sur le bouton (« 1 module »). Critères réécrits d'après la maquette ; prête. Reporté à la revue du sprint 5 : US-01 (remarque) et US-25 CA-2 (le bouton dit le nombre de modules).
 
