@@ -976,6 +976,18 @@
           "nature": "Date-heure",
           "obligatoire": true,
           "description": "Dernière modification de la ligne."
+        },
+        {
+          "nom": "modele_claude",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Modèle choisi pour Claude (US-39, version 2, hors cahier des charges) ; vide : celui fixé à la construction."
+        },
+        {
+          "nom": "modele_mistral",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Modèle choisi pour Mistral (US-39, version 2, hors cahier des charges) ; vide : celui fixé à la construction."
         }
       ]
     }

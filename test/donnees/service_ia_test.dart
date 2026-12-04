@@ -84,6 +84,7 @@ Future<ReponseIa> appeler(
   Fournisseur fournisseur = Fournisseur.claude,
   void Function(String)? progression,
   Annulation? annulation,
+  String? modele,
 }) => service.generer(
   cle: fournisseur == Fournisseur.claude ? 'sk-ant-essai' : 'mstrl_essai',
   fournisseur: fournisseur,
@@ -92,6 +93,7 @@ Future<ReponseIa> appeler(
   schema: const {'type': 'object'},
   progression: progression,
   annulation: annulation,
+  modele: modele,
 );
 
 void main() {
@@ -269,5 +271,64 @@ void main() {
     annulation.annuler();
     await expectLater(appel, throwsA(isA<GenerationArretee>()));
     await flux.close();
+  });
+
+  test('US-39 CA-3 : le modèle choisi part dans la demande ; Haiku, sans repli du service', () async {
+    final corps = <Map<String, dynamic>>[];
+    final betas = <String?>[];
+    final service = ServiceIaHttp(
+      client: () => MockClient.streaming((r, octets) async {
+        betas.add(r.headers['anthropic-beta']);
+        corps.add(jsonDecode(await utf8.decodeStream(octets)) as Map<String, dynamic>);
+        return reponseFlux(fluxClaude(['{"cartes": []}']));
+      }),
+      attendre: sansAttendre,
+    );
+    await appeler(service, modele: 'claude-sonnet-5-5');
+    await appeler(service, modele: 'claude-haiku-5-5');
+    expect(corps[0]['model'], 'claude-sonnet-5-5');
+    expect(corps[0]['fallbacks'], 'default');
+    expect(betas[0], 'server-side-fallback-2026-07-01');
+    expect(corps[1]['model'], 'claude-haiku-5-5');
+    expect(corps[1].containsKey('fallbacks'), isFalse);
+    expect(betas[1], isNull);
+  });
+
+  test('US-39 CA-3 : Mistral reçoit le modèle choisi', () async {
+    late Map<String, dynamic> corps;
+    final service = ServiceIaHttp(
+      client: () => MockClient.streaming((r, octets) async {
+        corps = jsonDecode(await utf8.decodeStream(octets)) as Map<String, dynamic>;
+        return reponseFlux(fluxMistral(['{"cartes": []}']));
+      }),
+      attendre: sansAttendre,
+    );
+    await appeler(service, fournisseur: Fournisseur.mistral, modele: 'mistral-small-latest');
+    expect(corps['model'], 'mistral-small-latest');
+  });
+
+  test('US-39 CA-6 : un modèle que le service ne connaît pas arrête la génération avec un message clair', () async {
+    for (final statut in [404, 400]) {
+      final service = ServiceIaHttp(
+        client: () => MockClient.streaming(
+          (_, _) async => http.StreamedResponse(
+            Stream.value(utf8.encode('{"type":"error","error":{"type":"not_found_error","message":"model: x"}}')),
+            statut,
+          ),
+        ),
+        attendre: sansAttendre,
+      );
+      await expectLater(
+        appeler(service, modele: 'claude-retire'),
+        throwsA(
+          isA<ModeleRefuse>().having(
+            (e) => e.message,
+            'message',
+            'Claude ne propose plus ce modèle : choisissez-en un autre dans Paramètres.',
+          ),
+        ),
+        reason: 'statut $statut',
+      );
+    }
   });
 }

@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 9;
+const versionSchema = 10;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -38,6 +38,8 @@ final migrationsStrata = <int, List<String>>{
   8: ["INSERT INTO type_ressource (code, libelle, structure) VALUES ('markdown', 'Markdown', 1)"],
   // US-35 : l'heure du rappel du matin, vide s'il est désactivé.
   9: ['ALTER TABLE parametres ADD COLUMN heure_rappel TEXT'],
+  // US-39 : le modèle choisi pour chaque fournisseur, vide tant qu'on garde celui de la construction.
+  10: ['ALTER TABLE parametres ADD COLUMN modele_claude TEXT', 'ALTER TABLE parametres ADD COLUMN modele_mistral TEXT'],
 };
 
 /// Texte SQL entre apostrophes, les apostrophes droites du texte doublées.

@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../configuration.dart';
 import 'cle_acces.dart';
+import 'modeles_ia.dart';
 import 'plantages.dart' show Rapporteur, PlantageStrata;
 
 /// Le message prêt à partir.
@@ -128,11 +128,11 @@ class Signalement implements Rapporteur {
   Future<void> envoyer({required bool joindre}) async => _envoyer(await preparer(joindre: joindre));
 }
 
-/// « Claude, modèle claude-opus-5-5 » : le service de la clé enregistrée et le modèle qui génère les cartes.
-String serviceDeCle(CleEnregistree? cle) => switch (cle?.fournisseur) {
+/// « Claude, modèle claude-opus-5-5 » : le service de la clé enregistrée et le modèle qui génère les cartes, celui
+/// choisi dans Paramètres (US-39) ou, sans choix, celui de la construction.
+String serviceDeCle(CleEnregistree? cle, {String? modele}) => switch (cle?.fournisseur) {
   null => 'aucune clé',
-  Fournisseur.claude => 'Claude, modèle $modeleClaude',
-  Fournisseur.mistral => 'Mistral, modèle $modeleMistral',
+  final f => '${f.nomCourt}, modèle ${modele ?? modeleParDefaut(f)}',
 };
 
 Future<String> _versionInstallee() async {

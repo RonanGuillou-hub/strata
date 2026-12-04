@@ -14,10 +14,12 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import '../configuration.dart';
 import '../donnees/depot_parametres.dart';
+import '../donnees/modeles_ia.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'notification.dart';
 import 'signalement.dart';
+import 'volet.dart';
 
 /// Écran 8, Paramètres : la clé d'accès au service d'IA, masquée, et sa vérification (US-21, EF-25, EF-27) ;
 /// le plafond de cartes par module (US-22, EF-26). Maquette validée le 25 novembre 2026 (version 7) : un cadre par
@@ -70,6 +72,9 @@ class _EtatParametres extends State<EcranParametres> {
   CleEnregistree? _cle;
   int _plafond = 0;
 
+  /// Le modèle de la génération pour le fournisseur de la clé (US-39) ; null sans clé.
+  String? _modele;
+
   /// Vrai quand le cadre de la clé est ouvert pour la remplacer.
   bool _ouvert = false;
   bool _masquer = true;
@@ -98,6 +103,7 @@ class _EtatParametres extends State<EcranParametres> {
   Future<void> _charger() async {
     var cle = await widget.depotCle.lire();
     final plafond = await widget.depotParametres.plafondCartes();
+    final modele = cle == null ? null : await widget.depotParametres.modele(cle.fournisseur);
     final sauvegarde = await widget.depotSauvegarde?.derniereSauvegarde();
     final rappels = widget.rappels;
     // Sans la version (tests d'autres écrans), Paramètres s'affiche quand même ; « À propos » reste sans numéro.
@@ -119,6 +125,7 @@ class _EtatParametres extends State<EcranParametres> {
       () => (
         _cle = cle,
         _plafond = plafond,
+        _modele = modele,
         _sauvegarde = sauvegarde,
         _heureRappel = heure,
         _rappelBloque = bloque,
@@ -145,7 +152,9 @@ class _EtatParametres extends State<EcranParametres> {
     try {
       final cle = await widget.depotCle.enregistrer(_saisie.text);
       if (!mounted) return;
-      setState(() => (_cle = cle, _ouvert = false, _enCours = false, _masquer = true));
+      final modele = await widget.depotParametres.modele(cle.fournisseur);
+      if (!mounted) return;
+      setState(() => (_cle = cle, _modele = modele, _ouvert = false, _enCours = false, _masquer = true));
       _saisie.clear();
       if (cle.etat == EtatCle.verifiee) {
         signaler(context, 'Clé vérifiée et enregistrée.');
@@ -175,6 +184,45 @@ class _EtatParametres extends State<EcranParametres> {
   void _annuler() {
     _saisie.clear();
     setState(() => (_ouvert = false, _erreur = null, _masquer = true));
+  }
+
+  /// La ligne « Modèle » du cadre de la clé ouvert : le volet du bas des modèles du fournisseur, comme celui des
+  /// paliers ; le choix est gardé et annoncé, le cadre reste ouvert (US-39 CA-2, CA-3).
+  Future<void> _choisirModele() async {
+    final cle = _cle;
+    if (cle == null) return;
+    final choisi = await showModalBottomSheet<ModeleIa>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (contexte) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TeteVolet('Modèle ${cle.fournisseur.nomCourt}'),
+              for (final (i, m) in modelesProposes[cle.fournisseur]!.indexed)
+                ChoixVolet(
+                  icone: const [Icons.workspace_premium_outlined, Icons.balance_outlined, Icons.savings_outlined][i],
+                  libelle: m.nom,
+                  explication: m.role,
+                  actuel: m.id == _modele,
+                  fin: m.id == _modele ? const Icon(Icons.check, color: CouleursStrata.marine) : null,
+                  choisir: () => Navigator.pop(contexte, m),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choisi == null || !mounted) return;
+    await widget.depotParametres.reglerModele(cle.fournisseur, choisi.id);
+    if (!mounted) return;
+    setState(() => _modele = choisi.id);
+    signaler(context, 'Modèle : ${choisi.nom}');
   }
 
   void _ouvrirPlafond() {
@@ -378,6 +426,8 @@ class _EtatParametres extends State<EcranParametres> {
     restaurer: _restaurer,
     cle: _cle,
     plafond: _plafond,
+    modele: _modele,
+    choisirModele: _choisirModele,
     cleOuverte: _cle == null || _ouvert,
     cleActive: _ouvert,
     plafondOuvert: _plafondOuvert,
@@ -414,6 +464,8 @@ class VueParametres extends StatelessWidget {
     this.plafondSaisie,
     this.erreurPlafond,
     this.ouvrirPlafond,
+    this.modele,
+    this.choisirModele,
     this.changerPlafond,
     this.plafondSaisieChangee,
     this.enregistrerPlafond,
@@ -467,6 +519,10 @@ class VueParametres extends StatelessWidget {
   final TextEditingController? plafondSaisie;
   final String? erreurPlafond;
   final VoidCallback? ouvrirPlafond;
+
+  /// Le modèle en cours (US-39) ; null sans clé, et le cadre n'apparaît pas.
+  final String? modele;
+  final VoidCallback? choisirModele;
   final void Function(int ecart)? changerPlafond;
   final VoidCallback? plafondSaisieChangee;
   final VoidCallback? enregistrerPlafond;
@@ -491,7 +547,7 @@ class VueParametres extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                const _Section('Clé d’accès au service d’IA'),
+                const _Section('Service d’IA'),
                 // Un seul cadre ouvert à la fois : l'autre est estompé et ne réagit pas (US-22 CA-5).
                 _Estompe(
                   actif: plafondOuvert,
@@ -500,7 +556,13 @@ class VueParametres extends StatelessWidget {
                       : CadreReglage(
                           key: const ValueKey('cadre-cle'),
                           ouvrir: ouvrirCle,
-                          child: CleEnLecture(cle: cleActuelle!),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              CleEnLecture(cle: cleActuelle!),
+                              if (modele case final m?) ...[const SizedBox(height: 12), _Modele(nom: nomModele(m))],
+                            ],
+                          ),
                         ),
                 ),
                 const _Section('Génération des cartes'),
@@ -569,6 +631,7 @@ class VueParametres extends StatelessWidget {
   Widget _saisieCle(BuildContext context) {
     final textes = Theme.of(context).textTheme;
     final cleActuelle = cle;
+    final modeleActuel = modele;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -629,6 +692,37 @@ class VueParametres extends StatelessWidget {
         if (cleActuelle == null) ...[
           const SizedBox(height: 6),
           Text('Seules les sections de vos ressources sont envoyées à ce service.', style: textes.bodySmall),
+        ],
+        // Le modèle dépend de la clé : sous elle, une ligne qui ouvre le volet des modèles (US-39 CA-2).
+        if (cleActuelle != null && modeleActuel != null) ...[
+          const SizedBox(height: 12),
+          Material(
+            color: CouleursStrata.grisClair,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              key: const ValueKey('ligne-modele'),
+              borderRadius: BorderRadius.circular(10),
+              onTap: enCours ? null : choisirModele,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Semantics(
+                    button: true,
+                    label: 'Modèle, ${nomModele(modeleActuel)}, changer',
+                    excludeSemantics: true,
+                    child: Row(
+                      children: [
+                        Expanded(child: Text('Modèle', style: textes.bodyMedium)),
+                        Text(nomModele(modeleActuel), style: textes.titleSmall?.copyWith(color: CouleursStrata.marine)),
+                        const Icon(Icons.arrow_drop_down, color: CouleursStrata.marine),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
         const SizedBox(height: 14),
         BoutonsReglage(annuler: cleActuelle == null ? null : annuler, enregistrer: enregistrer, enCours: enCours),
@@ -891,6 +985,32 @@ class CleEnLecture extends StatelessWidget {
 }
 
 /// Le plafond de cartes par module, en lecture seule (le régler viendra avec US-22).
+/// La ligne du modèle, sous la clé en lecture (US-39 CA-1, CA-7) : le crayon du cadre de la clé l'ouvre aussi.
+class _Modele extends StatelessWidget {
+  const _Modele({required this.nom});
+
+  final String nom;
+
+  @override
+  Widget build(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Semantics(
+        label: 'Modèle, $nom',
+        excludeSemantics: true,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text('Modèle', style: textes.bodyMedium?.copyWith(color: CouleursStrata.texte)),
+            ),
+            Text(nom, style: textes.titleSmall?.copyWith(color: CouleursStrata.marine)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Plafond extends StatelessWidget {
   const _Plafond({required this.plafond});
 

@@ -400,7 +400,10 @@ class _EtatAccueil extends State<EcranAccueil> {
     super.didChangeDependencies();
     final signalement = PorteSignalement.de(context);
     if (signalement == null) return;
-    signalement.service = () async => serviceDeCle(await widget.depotCle.lire());
+    signalement.service = () async {
+      final cle = await widget.depotCle.lire();
+      return serviceDeCle(cle, modele: cle == null ? null : await widget.depotParametres.modele(cle.fournisseur));
+    };
     signalement.derniereErreur = () => _generateur.derniereCause?.libelle;
   }
 

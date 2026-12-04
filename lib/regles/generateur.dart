@@ -64,6 +64,7 @@ enum CauseEchec {
   connexion('pas de connexion'),
   cle('clé d’accès refusée'),
   service('service indisponible'),
+  modele('modèle refusé'),
   reponse('réponse inutilisable');
 
   const CauseEchec(this.libelle);
@@ -73,6 +74,7 @@ enum CauseEchec {
     SansConnexion() => connexion,
     CleRefuseeParLeService() => cle,
     ServiceIndisponible() => service,
+    ModeleRefuse() => modele,
     _ => reponse,
   };
 }
@@ -151,6 +153,7 @@ class Generateur {
       final consigne = await _depot.consigneEnVigueur();
       final motifs = await _depot.motifs();
       final plafond = await DepotParametres(_base).plafondCartes();
+      final modele = await DepotParametres(_base).modele(cle.fournisseur);
       final lecons = texteLecons(await _depot.lecons(moduleId));
       final questionsDuCours = await _depot.questionsDuCours(moduleId);
       generationId = await _depot.commencer(
@@ -166,6 +169,7 @@ class Generateur {
         consigne: consigneSysteme(consigne.contenu, motifs),
         message: messageModule(nomModule: nom, sections: sections, plafond: plafond, lecons: lecons),
         schema: schemaCartes,
+        modele: modele,
         annulation: annulation,
         progression: (recu) {
           final n = compterCartesRedigees(recu);
@@ -187,7 +191,7 @@ class Generateur {
     } on ErreurServiceIa catch (e) {
       _causes[moduleId] = derniereCause = CauseEchec.de(e);
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
-      suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService);
+      suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService || e is ModeleRefuse);
     } on GenerationEchouee catch (e) {
       _causes[moduleId] = derniereCause = CauseEchec.reponse;
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);

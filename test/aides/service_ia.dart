@@ -6,6 +6,9 @@ import 'package:strata/donnees/service_ia.dart';
 
 class ServiceIaFactice implements ServiceIa {
   final appels = <({Fournisseur fournisseur, String cle, String consigne, String message})>[];
+
+  /// Le modèle demandé à chaque appel (US-39) ; null : celui fixé à la construction.
+  final modeles = <String?>[];
   Completer<ReponseIa>? _reponse;
   void Function(String)? _progression;
 
@@ -21,7 +24,9 @@ class ServiceIaFactice implements ServiceIa {
     required Map<String, Object> schema,
     void Function(String recu)? progression,
     Annulation? annulation,
+    String? modele,
   }) {
+    modeles.add(modele);
     appels.add((fournisseur: fournisseur, cle: cle, consigne: consigne, message: message));
     _progression = progression;
     final reponse = _reponse = Completer<ReponseIa>();

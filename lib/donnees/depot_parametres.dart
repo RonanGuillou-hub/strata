@@ -3,6 +3,8 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../configuration.dart';
+import 'cle_acces.dart';
+import 'modeles_ia.dart';
 import 'schema.dart' show maintenant;
 
 /// Refus : le plafond doit rester entre 5 et 100 (RG-44).
@@ -39,5 +41,18 @@ class DepotParametres {
   Future<void> reglerBandeau({required bool reduit}) => _base.rawUpdate(
     'UPDATE parametres SET bandeau_reduit = ?, date_modification = $maintenant WHERE parametres_id = 1',
     [reduit ? 1 : 0],
+  );
+
+  /// Le modèle de la génération pour ce fournisseur : celui choisi, sinon celui de la construction (US-39 CA-4, CA-5).
+  Future<String> modele(Fournisseur fournisseur) async {
+    final colonne = 'modele_${fournisseur.code}';
+    final choisi = (await _base.query('parametres', columns: [colonne])).single[colonne] as String?;
+    return choisi ?? modeleParDefaut(fournisseur);
+  }
+
+  /// Garde le modèle choisi pour ce fournisseur ; il sert à la prochaine génération (US-39 CA-3).
+  Future<void> reglerModele(Fournisseur fournisseur, String id) => _base.rawUpdate(
+    'UPDATE parametres SET modele_${fournisseur.code} = ?, date_modification = $maintenant WHERE parametres_id = 1',
+    [id],
   );
 }

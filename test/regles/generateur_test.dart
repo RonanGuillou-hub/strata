@@ -155,6 +155,7 @@ void main() {
       (const ServiceIndisponible(), false, CauseEchec.service),
       (const CleRefuseeParLeService(), true, CauseEchec.cle),
       (const ReponseCoupee(), false, CauseEchec.reponse),
+      (const ModeleRefuse(Fournisseur.claude), true, CauseEchec.modele),
     ]) {
       final fin = generateur.lancer(module);
       await jusquAuService();
@@ -270,5 +271,14 @@ void main() {
       const GenerationTerminee(cartes: 26, ecartees: 2, doublons: 1).annonce,
       '26 cartes générées, 3 écartées, dont 1 doublon',
     );
+  });
+
+  test('US-39 CA-3 : la génération utilise le modèle choisi dans Paramètres', () async {
+    await DepotParametres(base).reglerModele(Fournisseur.claude, 'claude-haiku-5-5');
+    final fin = generateur.lancer(module);
+    await jusquAuService();
+    expect(service.modeles.single, 'claude-haiku-5-5');
+    service.echouer(const ServiceIndisponible());
+    await fin;
   });
 }
