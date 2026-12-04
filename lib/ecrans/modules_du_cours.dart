@@ -30,7 +30,7 @@ Future<void> lancerAssistantModule(
   required int coursId,
   required DepotModules depotModules,
   Generateur? generateur,
-  VoidCallback? parametres,
+  Future<void> Function()? parametres,
 }) async {
   final sortie = await Navigator.of(context).push(
     MaterialPageRoute<SortieAssistant>(
@@ -83,7 +83,7 @@ class EcranModulesDuCours extends StatefulWidget {
   final Generateur? generateur;
 
   /// Ouvre les Paramètres (clé d'accès absente ou refusée, US-05 CA-6).
-  final VoidCallback? parametres;
+  final Future<void> Function()? parametres;
 
   /// Garde le choix du bandeau réduit ou déplié, le même que sur l'accueil (US-29 CA-3, US-18 CA-6).
   final DepotParametres? depotParametres;

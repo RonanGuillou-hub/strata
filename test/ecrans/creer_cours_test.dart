@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
+
+import '../aides/cle.dart';
+
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/fiche_cours.dart';
@@ -25,7 +28,8 @@ void main() {
   tearDown(() => base.close());
 
   Future<void> lancer(WidgetTester tester) async {
-    await tester.pumpWidget(StrataApp(base: base));
+    // Un coffre en mémoire : l'assistant lit la clé d'accès (US-40), hors du stockage d'Android.
+    await tester.pumpWidget(StrataApp(base: base, coffre: CoffreMemoire()));
     await attendreBase(tester);
   }
 
@@ -49,7 +53,7 @@ void main() {
 
   testWidgets('US-01 CA-1 : au premier lancement, l’accueil invite à créer un premier cours', (tester) async {
     await lancer(tester);
-    expect(find.textContaining('Créez un cours, ajoutez-y un module'), findsOneWidget);
+    expect(find.text('Créez un cours et un module.'), findsOneWidget);
     expect(bouton('Créer'), findsOneWidget);
   });
 

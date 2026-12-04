@@ -92,7 +92,7 @@ void main() {
   }
 
   /// La liste des modules, avec un sélecteur qui rend un notebook (US-03), puis « + » : l'assistant à l'étape 1.
-  Future<void> ouvrirAssistant(WidgetTester tester) async {
+  Future<void> ouvrirAssistant(WidgetTester tester, {Future<void> Function()? parametres}) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
@@ -103,6 +103,7 @@ void main() {
           cours: cours,
           depotModules: modules,
           generateur: generateur,
+          parametres: parametres,
           choisir: () async => FichierChoisi('03-Preprocessing.ipynb', notebook()),
           lire: (type, nom, octets) async => lireRessource(codeType: type, nomFichier: nom, octets: octets),
         ),
@@ -135,8 +136,8 @@ void main() {
   }
 
   /// Jusqu'à l'étape 3, récapitulatif affiché.
-  Future<void> jusquAGeneration(WidgetTester tester) async {
-    await ouvrirAssistant(tester);
+  Future<void> jusquAGeneration(WidgetTester tester, {Future<void> Function()? parametres}) async {
+    await ouvrirAssistant(tester, parametres: parametres);
     await nommer(tester, 'Preprocessing');
     await ajouterRessource(tester);
     await tester.tap(bouton('Suivant'));
@@ -343,5 +344,61 @@ void main() {
     expect(find.text('Génération arrêtée'), findsOneWidget);
     expect((await modules.lister(cours.id)).single.etatPreparation, EtatPreparation.enPreparation);
     semantique.dispose();
+  });
+
+  group('US-40 : la clé d’accès à l’étape 3 de l’assistant', () {
+    late DepotCle sansCle;
+    late int ouvertures;
+
+    setUp(() {
+      sansCle = DepotCle(coffre: CoffreMemoire(), base: base, verificateur: VerificateurFactice());
+      generateur = Generateur(base: base, service: service, depotCle: sansCle);
+      ouvertures = 0;
+    });
+
+    /// Paramètres, simulé : la clé y est saisie et enregistrée, puis on revient à l'assistant.
+    Future<void> parametres() async {
+      ouvertures++;
+      await sansCle.enregistrer('sk-ant-cle-essai-1234');
+    }
+
+    FilledButton generer(WidgetTester tester) =>
+        tester.widget<FilledButton>(find.ancestor(of: find.text('Générer'), matching: find.byType(FilledButton)));
+
+    testWidgets('US-40 CA-2 : sans clé, un cadre « Clé d’accès » et « Saisir » ; « Générer » grisé', (tester) async {
+      await jusquAGeneration(tester, parametres: parametres);
+      expect(find.text('Étape 3 sur 4'), findsOneWidget);
+      expect(find.byKey(const ValueKey('cadre-cle-assistant')), findsOneWidget);
+      expect(find.text('Il faut une clé d’accès pour générer les cartes.'), findsOneWidget);
+      expect(tester.widget(bouton('Saisir')), isA<OutlinedButton>());
+      expect(generer(tester).onPressed, isNull);
+    });
+
+    testWidgets('US-40 CA-3 : la clé enregistrée dans Paramètres, le cadre disparaît et « Générer » s’active', (
+      tester,
+    ) async {
+      await jusquAGeneration(tester, parametres: parametres);
+      await tester.tap(bouton('Saisir'));
+      await attendreBase(tester);
+      expect(ouvertures, 1);
+      expect(find.text('Étape 3 sur 4'), findsOneWidget, reason: 'l’assistant reste à l’étape 3');
+      expect(find.byKey(const ValueKey('cadre-cle-assistant')), findsNothing);
+      expect(generer(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('US-40 CA-3 : revenu de Paramètres sans clé, le cadre reste et « Générer » aussi grisé', (
+      tester,
+    ) async {
+      await jusquAGeneration(tester, parametres: () async => ouvertures++);
+      await tester.tap(bouton('Saisir'));
+      await attendreBase(tester);
+      expect(find.byKey(const ValueKey('cadre-cle-assistant')), findsOneWidget);
+      expect(generer(tester).onPressed, isNull);
+    });
+  });
+
+  testWidgets('US-40 CA-2 : avec une clé enregistrée, pas de cadre de clé à l’étape 3', (tester) async {
+    await jusquAGeneration(tester);
+    expect(find.byKey(const ValueKey('cadre-cle-assistant')), findsNothing);
   });
 }

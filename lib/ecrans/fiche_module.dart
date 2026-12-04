@@ -60,7 +60,7 @@ class EcranFicheModule extends StatefulWidget {
   final Generateur? generateur;
 
   /// Ouvre les Paramètres (clé d'accès absente ou refusée, US-05 CA-6).
-  final VoidCallback? parametres;
+  final Future<void> Function()? parametres;
 
   @override
   State<EcranFicheModule> createState() => _EtatFicheModule();

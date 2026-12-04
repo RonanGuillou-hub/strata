@@ -97,6 +97,9 @@ class Generateur {
   final Database _base;
   final ServiceIa _service;
   final DepotCle _depotCle;
+
+  /// Vrai si une clé d'accès est enregistrée : sans elle, l'assistant la demande avant de générer (US-40 CA-2).
+  Future<bool> aUneCle() async => await _depotCle.lire() != null;
   final DepotGenerations _depot;
   final _suivis = <int, ValueNotifier<EtatGeneration?>>{};
   final _annulations = <int, Annulation>{};

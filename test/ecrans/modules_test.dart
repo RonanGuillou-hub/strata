@@ -12,6 +12,7 @@ import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/theme/couleurs_strata.dart';
 
+import '../aides/cle.dart';
 import '../aides/ecrans.dart';
 import '../aides/module_genere.dart';
 
@@ -43,7 +44,7 @@ void main() {
 
   /// Lance l'application et ouvre le cours « Python » depuis l'accueil.
   Future<void> ouvrirPython(WidgetTester tester) async {
-    await tester.pumpWidget(StrataApp(base: base));
+    await tester.pumpWidget(StrataApp(base: base, coffre: CoffreMemoire()));
     await attendreBase(tester);
     await ongletCours(tester);
     await tester.tap(find.text('Python'));
@@ -94,7 +95,7 @@ void main() {
 
   testWidgets('US-02 CA-6 : toucher un cours ouvre ses modules, toucher un module ouvre sa fiche', (tester) async {
     await creer(['Bases']);
-    await tester.pumpWidget(StrataApp(base: base));
+    await tester.pumpWidget(StrataApp(base: base, coffre: CoffreMemoire()));
     await attendreBase(tester);
     await ongletCours(tester);
     expect(find.byIcon(Icons.chevron_right), findsNothing, reason: 'accueil : pas de flèche d’ouverture');

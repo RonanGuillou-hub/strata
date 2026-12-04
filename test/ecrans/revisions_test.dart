@@ -167,7 +167,7 @@ void main() {
     tester,
   ) async {
     await lancer(tester);
-    expect(find.textContaining('Créez un cours, ajoutez-y un module et ses ressources'), findsOneWidget);
+    expect(find.text('Créez un cours et un module.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('onglet-cours')),
       findsNothing,

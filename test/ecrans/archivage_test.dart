@@ -11,6 +11,7 @@ import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/theme/couleurs_strata.dart';
 
+import '../aides/cle.dart';
 import '../aides/ecrans.dart';
 
 void main() {
@@ -32,7 +33,7 @@ void main() {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(StrataApp(base: base));
+    await tester.pumpWidget(StrataApp(base: base, coffre: CoffreMemoire()));
     await attendreBase(tester);
     await ongletCours(tester);
   }

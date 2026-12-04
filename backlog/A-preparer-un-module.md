@@ -237,16 +237,15 @@ Remarque : demandée par l'utilisateur le 3 décembre 2026 : « Nouveau cours »
 
 
 ## US-40 Être guidé au premier lancement
-Épic A · Version 2 · Taille L
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil · Dépend de : US-01, US-21, US-24, US-11
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil, assistant d'ajout de module · Dépend de : US-01, US-21, US-24, US-38
 
-En tant que nouvel utilisateur, je veux voir les étapes qui mènent à ma première séance, afin de commencer seul, sans explication de vive voix.
+En tant que nouvel utilisateur, je veux voir le chemin jusqu'à ma première séance, et saisir ma clé d'accès au moment où elle sert, afin de commencer seul, sans explication de vive voix.
 
 **Critères d'acceptation**
-1. Étant donné l'accueil sans cours, quand il s'affiche, alors il montre, sous la toque, le nom et la devise (T-10 CA-6), les étapes dans l'ordre : saisir la clé d'accès, créer un cours, ajouter une ressource, générer les cartes, vérifier les cartes, faire sa première séance ; les étapes faites sont cochées, l'étape en cours est mise en avant (seule action principale), les suivantes sont en retrait.
-2. Étant donné l'étape en cours, quand j'appuie dessus, alors elle ouvre l'écran où elle se fait : Paramètres (clé), fiche d'un nouveau cours (US-38), assistant d'ajout de module (US-24), écran Vérification (US-07), séance (US-12).
-3. Étant donné une clé déjà enregistrée ou un cours déjà créé, alors l'étape correspondante est cochée d'emblée : les étapes suivent l'état réel de l'application, pas un parcours enregistré.
-4. Étant donné la première séance terminée, alors le guide disparaît pour de bon et l'accueil habituel le remplace.
-5. Étant donné le lecteur d'écran, alors chaque étape se lit avec son numéro et son état (« Étape 2 sur 6, créer un cours, à faire »), jamais par la couleur seule.
+1. Étant donné l'accueil sans cours, quand il s'affiche, alors il montre, sous la toque, le nom et la devise (T-10 CA-6), le chemin en quatre lignes numérotées, d'une ligne chacune : « Créez un cours et un module. », « Ajoutez-y vos ressources. », « Strata en tire des cartes. », « Vérifiez-les, puis révisez. » ; sur un écran trop court, le bloc remonte pour que « Créer » reste visible ; puis « Créer » (bouton plein), qui ouvre la fiche d'un nouveau cours (US-38). Elles remplacent la phrase d'invitation d'US-01 CA-1.
+2. Étant donné l'étape 3 de l'assistant (génération) sans clé d'accès enregistrée, quand elle s'affiche, alors un cadre « Clé d'accès » dit qu'il en faut une pour générer les cartes, avec « Saisir » (icône de clé, contour) qui ouvre Paramètres ; « Générer » reste grisé.
+3. Étant donné la clé enregistrée dans Paramètres, quand je reviens à l'assistant, alors le cadre disparaît et « Générer » devient actif : l'assistant reste à l'étape 3.
+4. Étant donné le lecteur d'écran, alors chaque ligne du chemin se lit avec son numéro (« 1 sur 4, Créez un cours et un module. »).
 
-Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Composant nouveau : maquette en un seul tour avant de coder (questions qui décident posées d'abord). Le guide remplace l'invitation à créer un premier cours d'US-01 CA-1.
+Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Réduite le 4 décembre 2026, à la demande de l'utilisateur, de L à M : la maquette d'un guide en six étapes, qui suivait l'état de l'application à la place de la carte du jour, est abandonnée, car la fiche du cours (US-38), l'assistant (US-24) et la carte du jour en attente (US-11) guident déjà jusqu'à la première séance ; seule la clé d'accès manquait sur ce chemin (une génération sans clé échouait). « Saisir » ouvre Paramètres plutôt que d'en recopier le cadre : vérification, refus et aide de la clé restent à un seul endroit. Petite adaptation : pas de maquette, jugée à l'essai.

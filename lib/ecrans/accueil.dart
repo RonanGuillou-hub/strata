@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widget_previews.dart';
 
 import 'dart:typed_data';
@@ -563,6 +565,7 @@ class VueAccueil extends StatelessWidget {
                   ? MarqueStrata(
                       apparition: false,
                       ecart: 16,
+                      remonter: liste == null ? 0 : remonterInvitation(context),
                       dessous: liste == null ? null : _Invitation(creer: ajouter),
                     )
                   : switch (onglet) {
@@ -636,26 +639,85 @@ class VueAccueil extends StatelessWidget {
 }
 
 /// Aucun cours (cas A1, US-11 CA-12) : sous le logo et la devise (T-10 CA-6), comment commencer, et « Créer ».
+/// Le chemin jusqu'à la première séance, sur l'accueil sans cours (US-40 CA-1) : il remplace la phrase d'invitation
+/// d'US-01.
+const cheminPremiereSeance = [
+  'Créez un cours et un module.',
+  'Ajoutez-y vos ressources.',
+  'Strata en tire des cartes.',
+  'Vérifiez-les, puis révisez.',
+];
+
+/// Ce qui tient sous le milieu de l'écran : demi-toque, nom, devise, puis le chemin (une ligne de 36 dp chacune) et
+/// « Créer ». Sur un écran trop court, le bloc remonte d'autant, pour que « Créer » reste visible ; sinon la toque
+/// reste à la place de celle de l'écran de lancement (T-10 CA-6).
+double remonterInvitation(BuildContext context) {
+  const sousLeMilieu =
+      MarqueStrata.hauteurToque / 2 + 24 + MarqueStrata.hauteurNom + 20 + 28 + 16 + 4 * 36 + 6 + 40 + 16;
+  final bas = MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).bottom;
+  return max(0, MarqueStrata.milieuEcran(context) + sousLeMilieu - bas);
+}
+
+/// Sous la devise : le chemin en quatre lignes numérotées, puis « Créer » (US-40 CA-1, US-11 CA-12).
 class _Invitation extends StatelessWidget {
   const _Invitation({required this.creer});
   final VoidCallback creer;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 32),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Créez un cours, ajoutez-y un module et ses ressources : vos séances de révision apparaîtront ici.',
-          style: Theme.of(context).textTheme.bodyLarge,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(onPressed: creer, icon: const Icon(Icons.add), label: const Text('Créer')),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, ligne) in cheminPremiereSeance.indexed)
+            // Lu avec son numéro : « 1 sur 4, Créez un cours… » (US-40 CA-4).
+            Semantics(
+              key: ValueKey('chemin-$i'),
+              label: '${i + 1} sur ${cheminPremiereSeance.length}, $ligne',
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: CouleursStrata.marine, shape: BoxShape.circle),
+                      child: Text(
+                        '${i + 1}',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.blanc),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          ligne,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: textes.bodyLarge?.copyWith(height: 1.3),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Center(
+            child: FilledButton.icon(onPressed: creer, icon: const Icon(Icons.add), label: const Text('Créer')),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Onglet Révisions : en haut, le bandeau (US-18), dans le prolongement de la barre du haut ; dessous, le fil des
