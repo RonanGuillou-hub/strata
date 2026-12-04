@@ -169,3 +169,22 @@ En tant qu'apprenant, je veux qu'Android me rappelle chaque matin, à l'heure qu
 7. Étant donné le téléphone redémarré, quand l'heure arrive, alors le rappel est toujours programmé.
 
 Remarque : demandée par l'utilisateur au lancement du sprint 5 (1er décembre 2026) ; idée V2-06 du cahier des charges, sortie de la réserve. Le texte d'une notification programmée est fixé à la programmation : il est recalculé à chaque ouverture de l'application et à chaque fin de séance. Nouveau champ des paramètres (heure du rappel, vide s'il est désactivé), donc une version du schéma de plus. Exigence EF-36 et décision DT-17 au cahier des charges 0.36. Maquette validée le 2 décembre 2026 (version 2, variante B, https://claude.ai/artifact/KW1N3DRnbW7huFFsab1r2m) : un interrupteur et l'heure réglés directement ; la variante A (un cadre de réglage, comme le plafond) est écartée. Demande de l'utilisateur : la notification ressemble à la carte du jour, dans la mesure où Android le permet (style « grande image » : l'image de la carte du jour, dessinée par Strata, dans la notification dépliée) ; une mise en page entièrement personnalisée demanderait du code Android natif. Le texte et l'image sont préparés à la programmation (ouverture de l'application, fin de séance). Taille passée de M à L pour l'image dessinée hors écran. L'interrupteur est une exception à la forme des cadres de réglages (convention d'Android). Prête.
+
+---
+
+## US-43 Enchaîner une séance de plus
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 1. Accueil, 5. Séance · Dépend de : US-11, US-15, US-16
+
+En tant qu'apprenant, je veux enchaîner une autre séance le jour même, une fois celle du jour terminée, afin d'avancer dans un cours à mon rythme sans attendre des semaines que toutes ses cartes nouvelles me soient proposées.
+
+**Critères d'acceptation**
+1. Étant donné la séance du jour terminée et des cartes encore disponibles sur le cours, quand l'accueil s'affiche, alors la carte du jour terminée (verte, US-15 CA-9) porte un bouton « Encore » (icône et libellé, contour) et une ligne qui dit ce qu'il propose : « Encore 14 cartes : 4 à revoir, 10 nouvelles ».
+2. Étant donné « Encore », quand j'appuie dessus, alors une séance de plus démarre, composée comme la série du jour (RG-25) : d'abord les cartes à revoir pas encore révisées aujourd'hui, puis des cartes nouvelles, 10 au plus, 20 cartes au plus en tout ; les modules bloqués restent exclus (RG-26).
+3. Étant donné une carte déjà révisée aujourd'hui, alors elle n'entre jamais dans une séance de plus, même notée « à revoir » ; aucune carte n'est révisée en avance de sa date (une carte prévue demain attend demain).
+4. Étant donné une séance de plus, alors elle se déroule comme une autre (US-12 à US-16) : bandeau, « Pause », « Reprendre » le même jour, fin enregistrée avec sa durée, bilan sur la carte du jour.
+5. Étant donné deux séances terminées le même jour, quand l'accueil s'affiche, alors la carte du jour donne le cumul de la journée (score, barre, durée), comme le fil des séances qui n'en montre qu'une par jour et par cours (US-26 CA-4) ; C1 compte toujours un jour de séance (RG-33).
+6. Étant donné un cours sans carte disponible (aucune à revoir hors celles d'aujourd'hui, aucune nouvelle débloquée), alors « Encore » n'apparaît pas et la carte du jour reste celle d'aujourd'hui.
+7. Étant donné le lecteur d'écran, alors le bouton se lit « Encore, une séance de plus, 14 cartes, dont 10 nouvelles ».
+
+Remarque : demande de l'utilisateur (4 décembre 2026) : avec 10 cartes nouvelles par jour, un cours de 250 cartes demande 25 jours. Idée V2-34, retenue après le sprint 6 puis avancée dans le sprint 6 à la place d'US-39 (décision de l'utilisateur) ; 10 cartes nouvelles par séance de plus, et autant de séances qu'on veut (au lieu des 5 prévues pour V2-34). Rappel de la charge : chaque carte nouvelle revient dans 2 à 3 jours (T-08 CA-6), donc les jours suivants comptent plus de cartes à revoir. Lève la règle « rien d'autre à réviser une fois la série faite » (`revueAujourdhui`, décision du 29 novembre 2026) seulement sur demande ; la série du jour elle-même ne change pas. Petite adaptation de la carte du jour : pas de maquette, jugée à l'essai. Essai : sur le Galaxy, terminer la séance du jour d'un cours qui a encore des cartes nouvelles débloquées, puis « Encore ». Prête.
