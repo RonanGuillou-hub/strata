@@ -171,3 +171,61 @@ Android 12 et plus imposent leur propre écran de démarrage (icône centrée su
 6. Étant donné le premier lancement (aucun cours), quand l'accueil s'affiche, alors il reprend la toque, le nom et la devise à la même place que l'écran de lancement, et seuls l'invitation à créer un premier cours, la roue dentée et le bouton « + » apparaissent (US-01 CA-1).
 
 Maquette : `docs/maquettes/ecran-lancement.html` et `.pdf` (version 2, validée le 26 novembre 2026). Le fond de l'écran d'Android n'est pas imposé quand le téléphone est en mode sombre (décision du 26 novembre 2026, à revoir si l'essai montre un écran noir).
+
+## T-11 Signer la version de diffusion
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-01
+
+**Objectif.** Une version que d'autres peuvent installer et mettre à jour : signée par une clé qui n'appartient qu'à Strata, avec un numéro qui monte à chaque envoi. Aujourd'hui, la version d'usage réel est signée par la clé de débogage.
+
+**Critères d'acceptation**
+1. Étant donné la construction de la version d'usage réel (`flutter build apk --release`), alors elle est signée par la clé de signature de Strata (keystore) ; la clé et ses mots de passe sont lus dans `android/key.properties`, hors du dépôt (`.gitignore`) ; sans ce fichier, la construction s'arrête avec un message qui dit quoi faire (jamais de repli silencieux sur la clé de débogage).
+2. Étant donné la clé créée, alors une copie de secours est rangée hors du PC (avec ses mots de passe), et le README dit où, sans donner les mots de passe : perdue, aucune mise à jour ne pourrait plus être installée par-dessus.
+3. Étant donné un envoi aux testeurs, alors le numéro de version (`version:` de `pubspec.yaml`, `1.0.0+1` aujourd'hui) monte : le nombre après « + » à chaque envoi, le numéro lisible à chaque sprint.
+4. Étant donné la version « Strata dev » (suffixe `.debug`), alors elle reste signée par la clé de débogage et s'installe toujours à côté de « Strata ».
+5. Étant donné « Strata » déjà installé sur le Galaxy, signé par la clé de débogage, quand on passe à la version signée, alors la procédure du README est suivie pas à pas : sauvegarde (US-34), désinstallation, installation de la version signée, restauration ; les données sont retrouvées (cours, cartes, séances), et la clé d'accès est ressaisie (elle n'est pas dans la sauvegarde).
+
+Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (décision de l'utilisateur, 4 décembre 2026). Android refuse d'installer une application par-dessus une autre signée par une autre clé : d'où CA-5.
+
+## T-12 Distribuer aux testeurs par Firebase App Distribution
+Épic 0 · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-11
+
+**Objectif.** Envoyer une version signée aux testeurs d'une commande ; ils l'installent depuis une invitation par e-mail et sont prévenus des versions suivantes.
+
+**Critères d'acceptation**
+1. Étant donné un projet Firebase « Strata » (compte Google de l'utilisateur), quand on lance la commande d'envoi (script `outils/diffuser.sh` du dépôt), alors l'APK signé (T-11) est construit puis envoyé, avec des notes de version tirées d'un fichier texte, au groupe de testeurs « proches ».
+2. Étant donné un testeur invité par son adresse, quand il ouvre l'invitation sur son téléphone, alors il installe l'application « App Tester » de Firebase, puis Strata ; une version suivante lui est annoncée par une notification.
+3. Étant donné la notice des testeurs (`docs/testeurs.md`, une page, exportable en PDF), alors elle dit : comment installer (avec l'autorisation d'installer depuis App Tester), Android 13 ou plus récent, comment saisir la clé d'accès reçue de l'utilisateur, le parcours en cinq étapes (cours, ressource, génération, vérification, séance), comment signaler un problème (US-41), et que les ressources sont envoyées au service d'IA (US-42).
+4. Étant donné le README, alors il décrit la procédure d'envoi : monter le numéro (T-11 CA-3), écrire les notes, lancer le script, vérifier l'arrivée sur un téléphone.
+5. Étant donné l'outil `firebase` en ligne de commande, alors il est installé sans droits d'administrateur (pas de sudo dans WSL) et sa version est notée dans le README.
+
+Remarque : version 2, hors cahier des charges. Firebase retenu par l'utilisateur le 4 décembre 2026 (gratuit, invitation par e-mail, mises à jour annoncées) plutôt qu'un APK envoyé à la main. La clé d'accès des testeurs : une clé par testeur, créée par l'utilisateur dans un espace de travail « Testeurs » de la console du service, avec une limite de dépense mensuelle (hypothèse non contredite, 4 décembre 2026). L'iPhone d'un testeur n'est pas couvert (pas de Mac).
+
+## T-13 Recevoir un rapport de chaque plantage
+Épic 0 · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-12
+
+**Objectif.** Savoir qu'une erreur imprévue est arrivée chez un testeur, et où, sans qu'il ait à le raconter.
+
+**Critères d'acceptation**
+1. Étant donné une erreur imprévue (Dart ou Android) dans la version signée, alors un rapport arrive dans la console Firebase Crashlytics du projet « Strata » : erreur, pile d'appels, écran ouvert, version de l'application et d'Android, modèle du téléphone.
+2. Étant donné un rapport, alors il ne contient ni le contenu des cours (ressources, sections, cartes, réponses), ni la clé d'accès, ni l'adresse du testeur ; un test le vérifie sur les données ajoutées au rapport.
+3. Étant donné « Strata dev » et les tests, alors rien n'est envoyé (collecte désactivée hors de la version signée).
+4. Étant donné l'intégration continue sur GitHub, alors la construction et les tests passent toujours (fichier de configuration Firebase présent ou remplacé dans la CI).
+5. Étant donné une erreur provoquée exprès (réglage d'essai seulement, `--dart-define=STRATA_PLANTAGE_ESSAI=1`), quand on l'essaie sur le Galaxy, alors le rapport apparaît dans la console.
+
+Remarque : version 2, hors cahier des charges. Crashlytics plutôt que Sentry : même console que la distribution (T-12), gratuit.
+
+## T-14 Essayer une mise à jour de bout en bout
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-12, T-13
+
+**Objectif.** Vérifier, avant d'inviter les testeurs, qu'une mise à jour par Firebase garde toutes les données.
+
+**Critères d'acceptation**
+1. Étant donné la version N installée par App Tester sur un téléphone d'essai, avec un cours, des cartes vérifiées et une séance faite, quand la version N+1 est envoyée et installée par App Tester, alors tout est retrouvé : cours, cartes, séances, réglages, clé d'accès, rappel du matin.
+2. Étant donné la version N+1, quand elle porte une mise à jour du schéma de la base, alors elle est appliquée au démarrage sans perte (si le sprint n'en a pas, essai fait avec la migration vers la version 10 d'US-39).
+3. Étant donné l'essai, alors son déroulé et son résultat sont notés dans le README (procédure d'envoi, T-12 CA-4).
+
+Remarque : version 2, hors cahier des charges ; téléphone d'essai : le Galaxy, avec « Strata » installé par App Tester après T-11 CA-5.

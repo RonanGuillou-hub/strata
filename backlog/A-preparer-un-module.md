@@ -235,3 +235,18 @@ En tant qu'auteur, je veux créer un cours sur la même fiche que celle qui le m
 
 Remarque : demandée par l'utilisateur le 3 décembre 2026 : « Nouveau cours » et « Modifier » étaient deux formulaires différents, contraire à la règle « même élément, même forme » ; ajoutée au sprint 5 sur sa décision (17 points). Hérite de la fiche du cours (US-25) et de l'assistant (US-24). Maquette validée le 3 décembre 2026 (version 2, « A guidée », https://claude.ai/artifact/Mwz4zoGRCxkCAzaEJF5rzp) : la fiche et le bouton unique en bas de la variante A, l'explication de la variante B (un encart « Premier module » avec un bouton « Ajouter ») ; remarques de l'utilisateur : encart sous « Informations », bouton « Ajouter module » en deux mots (« Ajouter » seul ne disait pas quoi), puis le nombre de modules sur le bouton (« 1 module »). Critères réécrits d'après la maquette ; prête. Reporté à la revue du sprint 5 : US-01 (remarque) et US-25 CA-2 (le bouton dit le nombre de modules).
 
+
+## US-40 Être guidé au premier lancement
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil · Dépend de : US-01, US-21, US-24, US-11
+
+En tant que nouvel utilisateur, je veux voir les étapes qui mènent à ma première séance, afin de commencer seul, sans explication de vive voix.
+
+**Critères d'acceptation**
+1. Étant donné l'accueil sans cours, quand il s'affiche, alors il montre, sous la toque, le nom et la devise (T-10 CA-6), les étapes dans l'ordre : saisir la clé d'accès, créer un cours, ajouter une ressource, générer les cartes, vérifier les cartes, faire sa première séance ; les étapes faites sont cochées, l'étape en cours est mise en avant (seule action principale), les suivantes sont en retrait.
+2. Étant donné l'étape en cours, quand j'appuie dessus, alors elle ouvre l'écran où elle se fait : Paramètres (clé), fiche d'un nouveau cours (US-38), assistant d'ajout de module (US-24), écran Vérification (US-07), séance (US-12).
+3. Étant donné une clé déjà enregistrée ou un cours déjà créé, alors l'étape correspondante est cochée d'emblée : les étapes suivent l'état réel de l'application, pas un parcours enregistré.
+4. Étant donné la première séance terminée, alors le guide disparaît pour de bon et l'accueil habituel le remplace.
+5. Étant donné le lecteur d'écran, alors chaque étape se lit avec son numéro et son état (« Étape 2 sur 6, créer un cours, à faire »), jamais par la couleur seule.
+
+Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Composant nouveau : maquette en un seul tour avant de coder (questions qui décident posées d'abord). Le guide remplace l'invitation à créer un premier cours d'US-01 CA-1.

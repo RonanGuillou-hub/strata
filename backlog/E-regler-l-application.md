@@ -57,3 +57,50 @@ En tant qu'apprenant, je veux enregistrer une copie de mes données dans un fich
 8. Étant donné le cadre du plafond, quand il s'affiche, alors le crayon ne touche plus la valeur (défaut vu le 2 décembre 2026).
 
 Remarque : proposée au lancement du sprint 5 (1er décembre 2026), retenue par l'utilisateur : la version 1 n'avait aucune sauvegarde (DT-14), et la base de l'usage réel n'a survécu au chargement du jeu d'essai que par la copie du script. Sauvegarde à la main, sans nuage ni automatisme. Exigence EF-35 et DT-14 réécrite au cahier des charges 0.36. Maquette validée le 2 décembre 2026 (version 2, variante A, https://claude.ai/artifact/Pe1hemtGyqmkiaPnkGoGHH) : une section de Paramètres ; la variante B (un écran Sauvegarde) est écartée. Retenus sans objection : rappel ambre après 30 jours dans Paramètres seulement, fichier d'abord puis confirmation avec la comparaison, nom daté. Le fichier est une copie de la base SQLite ; la clé vit dans le coffre d'Android, hors de la base (DT-12). Hérite du sélecteur de fichiers (US-03) et des pastilles de la clé (US-21) ; taille M gardée pour la restauration et ses refus. Prête. Essai du 2 décembre 2026 : OneDrive n'apparaît pas dans le sélecteur d'Android en mode « enregistrer » (l'application OneDrive n'y accepte pas de nouveau fichier ; elle y figure pour ouvrir) ; « Sauvegarder » passe donc par le menu de partage (bibliothèque `share_plus`), où OneDrive figure (CA-2 réécrit, accord de l'utilisateur). Android dit seulement qu'une application a été choisie : la pastille se date dès l'envoi.
+
+## US-39 Choisir le modèle du service d'IA
+Épic E · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètres · Dépend de : US-21, US-05
+
+En tant qu'apprenant, je veux choisir le modèle qui génère mes cartes, afin d'arbitrer entre la qualité des cartes et le coût de la génération, par exemple pour les personnes à qui je fais essayer l'application.
+
+**Critères d'acceptation**
+1. Étant donné une clé d'accès enregistrée, quand Paramètres s'affiche, alors le cadre de la clé montre une ligne « Modèle » avec le modèle en cours et un crayon, comme le cadre du plafond.
+2. Étant donné le crayon, quand j'appuie dessus, alors un volet propose les modèles du fournisseur de la clé, chacun avec un mot qui l'explique : pour Claude, Opus 5.5 (« Meilleure qualité »), Sonnet 5.5 (« Équilibré »), Haiku 5.5 (« Économique ») ; pour Mistral, Large (« Meilleure qualité »), Medium (« Équilibré »), Small (« Économique »). Le modèle en cours est coché.
+3. Étant donné un modèle choisi, alors il sert à la prochaine génération ; une génération en cours garde son modèle. La notification verte le dit (« Modèle : Sonnet 5.5 »).
+4. Étant donné aucun choix, alors le modèle est celui fixé à la construction de l'application (`STRATA_MODELE_CLAUDE`, `STRATA_MODELE_MISTRAL` dans `configuration.dart`), qui reste la valeur par défaut.
+5. Étant donné un choix fait pour chaque fournisseur, quand je remplace une clé Claude par une clé Mistral, puis l'inverse, alors chaque fournisseur retrouve son modèle (un réglage par fournisseur, dans la table `parametres`, schéma version 10) ; une sauvegarde (US-34) garde ces choix.
+6. Étant donné un modèle que le service refuse (retiré, inconnu), quand une génération démarre, alors elle s'arrête avec la notification rouge « Claude ne propose plus ce modèle : choisissez-en un autre dans Paramètres. », et rien n'est perdu.
+7. Étant donné le lecteur d'écran, alors la ligne se lit « Modèle, Opus 5.5, modifier ».
+
+Remarque : demande de l'utilisateur (4 décembre 2026), pour la diffusion à des testeurs : le modèle par défaut, Opus 5.5, est le plus cher. Aujourd'hui le modèle se règle seulement à la construction (`--dart-define`). Petite adaptation d'un écran existant : pas de maquette, jugée à l'essai (rétrospective du sprint 5). À vérifier en codant : les paramètres envoyés (effort, réflexion) sont acceptés par chaque modèle de la liste ; essai réel d'une génération avec chacun des six modèles sur un même module, pour comparer qualité, durée et coût. Hors cahier des charges (décision du 4 décembre 2026 : la version 2 sort de l'étude de cas). Brouillon validé par l'utilisateur le 4 décembre 2026 : prête.
+
+## US-41 Signaler un problème
+Épic E · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètres · Dépend de : US-34, US-42
+
+En tant que testeur, je veux envoyer un signalement avec ce qui s'est passé et une capture de l'écran, afin que le problème puisse être compris et corrigé sans échange de messages.
+
+**Critères d'acceptation**
+1. Étant donné Paramètres, quand il s'affiche, alors un bouton « Signaler » (icône et libellé, contour) ouvre le volet du signalement.
+2. Étant donné une notification rouge d'erreur, alors elle porte aussi « Signaler », qui ouvre le même volet.
+3. Étant donné le volet, quand il s'ouvre, alors il montre l'aperçu de la capture de l'écran concerné (celui de l'erreur, ou le dernier écran affiché avant Paramètres), avec « Joindre la capture » coché ; la capture est prise par l'application, gardée en mémoire seulement, jamais écrite dans la base.
+4. Étant donné « Envoyer », alors le menu de partage d'Android s'ouvre (comme pour la sauvegarde, US-34) avec l'adresse du destinataire, l'objet « Strata 1.0.0 (3) : signalement » et un message prérempli : un espace pour décrire le problème, puis la version de l'application, le fournisseur et le modèle du service d'IA (US-39), la version d'Android, le modèle du téléphone et la dernière erreur de génération ; la capture est jointe si la case est cochée.
+5. Étant donné l'adresse du destinataire, alors elle est fixée à la construction (`--dart-define=STRATA_ADRESSE_RETOUR`), jamais écrite dans le code ; sans elle, le bouton n'apparaît pas.
+6. Étant donné le message, alors il ne contient jamais la clé d'accès ; une capture de Paramètres ne montre la clé que masquée (RG-42).
+7. Étant donné le lecteur d'écran, alors l'aperçu se lit « Capture de l'écran Module, jointe » ou « non jointe ».
+
+Remarque : version 2, hors cahier des charges ; capture demandée par l'utilisateur le 4 décembre 2026. Une capture peut montrer le contenu d'un cours : d'où l'aperçu et la case. Un lien `mailto:` ne joint pas de fichier : d'où le partage d'Android (`share_plus`, déjà utilisé par US-34). Petite adaptation : pas de maquette, jugée à l'essai.
+
+## US-42 Voir la version et ce qui est envoyé au service d'IA
+Épic E · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètres · Dépend de : US-21
+
+En tant que testeur, je veux savoir quelle version j'utilise et ce qui quitte mon téléphone, afin de citer la version dans un signalement et d'utiliser l'application en connaissance de cause.
+
+**Critères d'acceptation**
+1. Étant donné Paramètres, quand il s'affiche, alors une dernière section « À propos » montre la version (« Strata 1.0.0 (3) »), et un bouton « Licences » qui ouvre la liste des licences des bibliothèques (page standard de Flutter).
+2. Étant donné « À propos », alors une phrase dit ce qui est envoyé : « Pour générer les cartes, les sections de vos ressources sont envoyées au service d'IA de votre clé (Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes et les rapports de plantage, sans contenu. »
+3. Étant donné le cadre de la clé (US-21), quand aucune clé n'est enregistrée, alors la même information, en une ligne, figure sous le champ de saisie.
+
+Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Petite adaptation : pas de maquette.
