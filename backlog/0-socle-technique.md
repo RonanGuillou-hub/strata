@@ -238,10 +238,10 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-34
 
 **Critères d'acceptation**
 1. Étant donné le test qui échoue, alors la cause est trouvée et écrite dans la remarque (attente fondée sur un délai, état partagé entre tests, fichier temporaire commun, horloge…), puis corrigée à la source, sans augmenter un délai d'attente ni relancer le test automatiquement.
-2. Étant donné la suite complète (`flutter test`), quand on la lance 20 fois de suite, alors les tests de la sauvegarde passent à chaque fois.
+2. Étant donné la cause trouvée, alors la preuve en est faite : en réduisant l'attente, l'ancien code fait échouer les tests, et l'attente sur un état de l'écran les fait passer ; la suite complète passe. (Réécrit le 5 décembre 2026 : 20 passages de la suite ne prouvaient rien sur un défaut aussi rare, décision de l'utilisateur.)
 3. Étant donné les autres tests d'écran qui suivent la même façon d'attendre, alors ils sont corrigés de la même manière s'ils ont le même défaut.
 
-Remarque : version 2, hors cahier des charges. Relevé pendant T-11 (4 décembre 2026) et reporté à la revue du sprint 6. À faire en premier dans le sprint 7 : un test instable brouille le verdict des stories qui suivent.
+Remarque : version 2, hors cahier des charges. Relevé pendant T-11 (4 décembre 2026) et reporté à la revue du sprint 6. À faire en premier dans le sprint 7 : un test instable brouille le verdict des stories qui suivent. Codage (5 décembre 2026) : cause, une attente de durée fixe (1 s dans `sauvegarde_test.dart`, 0,4 et 0,6 s dans `generation_test.dart` et `assistant_test.dart`, 0,1 s dans `verification_test.dart`) que de vraies lectures et écritures de fichiers dépassaient sur un PC chargé ; remplacée par `attendreQue` (`test/aides/ecrans.dart`), qui attend un état de l'écran et échoue au bout de 15 s en disant ce qu'il attendait. Avec l'attente ramenée à 1 ms, l'ancien code faisait échouer 4 tests de la sauvegarde. Suite complète : un échec non identifié sur le premier passage, lancé pendant l'arrêt d'une autre série de tests, puis deux passages sans échec ; à surveiller.
 
 ## T-16 Spike : un module vivant, qui reçoit des cartes au fil de l'eau
 Épic 0 · Version 2 · Taille S

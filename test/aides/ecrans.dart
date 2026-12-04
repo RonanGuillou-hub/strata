@@ -13,6 +13,24 @@ Future<void> attendreBase(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Attend qu'une condition soit vraie, en alternant attente réelle et image suivante : pour les vraies
+/// entrées-sorties (fichiers, base), qui ne suivent pas le temps simulé des tests. On attend un état de l'écran,
+/// jamais une durée fixe, qui échouerait sur un PC chargé (T-15). Au-delà de [limite] de temps réel, le test échoue
+/// en nommant ce qu'il attendait. Pas de `pumpAndSettle` à la fin : un rouet peut encore tourner.
+Future<void> attendreQue(
+  WidgetTester tester,
+  bool Function() condition, {
+  String quoi = 'la condition',
+  Duration limite = const Duration(seconds: 15),
+}) async {
+  final debut = DateTime.now();
+  while (!condition()) {
+    if (DateTime.now().difference(debut) > limite) fail('Attendu en moins de ${limite.inSeconds} s : $quoi');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+}
+
 /// Le bouton (plein, à contour, texte…) qui porte ce libellé, avec ou sans icône.
 /// `find.widgetWithText(FilledButton, …)` ne trouve pas `FilledButton.icon`, qui est une sous-classe.
 Finder bouton(String libelle) =>

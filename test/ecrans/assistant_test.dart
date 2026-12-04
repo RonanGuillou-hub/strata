@@ -126,15 +126,6 @@ void main() {
     await attendreBase(tester);
   }
 
-  /// Laisse la génération avancer jusqu'à ce que [condition] soit vraie (la base répond hors du temps simulé).
-  Future<void> attendreQue(WidgetTester tester, bool Function() condition) async {
-    for (var i = 0; i < 60 && !condition(); i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-      await tester.pump();
-    }
-    expect(condition(), isTrue);
-  }
-
   /// Jusqu'à l'étape 3, récapitulatif affiché.
   Future<void> jusquAGeneration(WidgetTester tester, {Future<void> Function()? parametres}) async {
     await ouvrirAssistant(tester, parametres: parametres);
