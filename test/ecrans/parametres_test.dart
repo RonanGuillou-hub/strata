@@ -2,6 +2,7 @@
 // Base en mémoire, coffre en mémoire, service simulé.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
@@ -22,6 +23,13 @@ void main() {
   late VerificateurFactice service;
 
   setUp(() async {
+    PackageInfo.setMockInitialValues(
+      appName: 'Strata',
+      packageName: 'fr.strata.strata',
+      version: '1.0.0',
+      buildNumber: '3',
+      buildSignature: '',
+    );
     base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
     coffre = CoffreMemoire();
     service = VerificateurFactice();
@@ -44,6 +52,53 @@ void main() {
     await tester.tap(find.byTooltip('Enregistrer'));
     await attendreBase(tester);
   }
+
+  /// Revient en haut de Paramètres (depuis US-42, l'écran dépasse la hauteur de la fenêtre des tests).
+  Future<void> enHaut(WidgetTester tester) async {
+    await tester.drag(find.byType(ListView), const Offset(0, 3000));
+    await tester.pumpAndSettle();
+  }
+
+  /// Fait défiler Paramètres jusqu'en bas, où est « À propos ».
+  Future<void> enBas(WidgetTester tester) async {
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('US-42 CA-1 : « À propos », dernière section, donne la version et « Licences »', (tester) async {
+    await ouvrirParametres(tester);
+    await enBas(tester);
+    expect(find.text('À propos'), findsOneWidget);
+    expect(find.text('Strata 1.0.0 (3)'), findsOneWidget);
+    final sections = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList();
+    expect(sections.indexOf('À propos'), greaterThan(sections.indexOf('Génération des cartes')), reason: 'en dernier');
+    expect(tester.widget(bouton('Licences')), isA<OutlinedButton>());
+    await tester.tap(bouton('Licences'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets('US-42 CA-2 : « À propos » dit ce qui est envoyé au service d’IA, et ce qui reste', (tester) async {
+    await ouvrirParametres(tester);
+    await enBas(tester);
+    expect(
+      find.text(
+        'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
+        '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes '
+        'et les rapports de plantage, sans contenu.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('US-42 CA-3 : sans clé, une ligne sous le champ dit ce qui part vers le service', (tester) async {
+    await ouvrirParametres(tester);
+    final ligne = find.text('Seules les sections de vos ressources sont envoyées à ce service.');
+    expect(ligne, findsOneWidget);
+    expect(tester.getRect(ligne).top, greaterThan(tester.getRect(find.byType(TextField)).bottom));
+    await saisirEtEnregistrer(tester, cleClaude);
+    expect(ligne, findsNothing, reason: 'clé enregistrée : seulement dans « À propos »');
+  });
 
   testWidgets('T-13 CA-5 : sans réglage d’essai, pas de bouton « Planter » dans Paramètres', (tester) async {
     await ouvrirParametres(tester);
@@ -299,6 +354,8 @@ void main() {
     await ouvrirPlafond(tester);
     await tester.enterText(champPlafond(), '150');
     await tester.pump();
+    await tester.ensureVisible(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Enregistrer')));
+    await tester.pump();
     await tester.tap(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Enregistrer')));
     await attendreBase(tester);
     expect(find.text('Choisissez un nombre de 5 à 100.'), findsOneWidget);
@@ -313,8 +370,11 @@ void main() {
     await ouvrirPlafond(tester);
     await tester.enterText(champPlafond(), '20');
     await tester.pump();
+    await tester.ensureVisible(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Enregistrer')));
+    await tester.pump();
     await tester.tap(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Enregistrer')));
     await attendreBase(tester);
+    await enHaut(tester);
     expect(await plafondEnBase(), 20);
     expect(champPlafond(), findsNothing, reason: 'cadre refermé');
     expect(find.descendant(of: cadrePlafond(), matching: find.text('20')), findsOneWidget);
@@ -337,8 +397,11 @@ void main() {
     await ouvrirPlafond(tester);
     await tester.enterText(champPlafond(), '42');
     await tester.pump();
+    await tester.ensureVisible(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Annuler')));
+    await tester.pump();
     await tester.tap(find.descendant(of: cadrePlafond(), matching: find.byTooltip('Annuler')));
     await tester.pump();
+    await enHaut(tester);
     expect(champPlafond(), findsNothing);
     expect(find.descendant(of: cadrePlafond(), matching: find.text('30')), findsOneWidget);
     expect(await plafondEnBase(), 30);
