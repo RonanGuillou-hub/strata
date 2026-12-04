@@ -1,3 +1,6 @@
-Strata 1.0.0 (3) : mise à jour.
-- En cas de plantage, un rapport part automatiquement au lancement suivant, sans le contenu de vos cours ni votre clé d'accès.
+Strata 1.0.0 (4) : mise à jour.
+- Nouveau : le drapeau « Signaler », en haut des écrans, envoie une remarque avec une capture de l'écran.
+- Au premier lancement, l'accueil montre le chemin jusqu'au premier module ; la clé d'accès est demandée dans l'assistant d'ajout, au moment où elle sert.
+- Séance terminée ? Vous pouvez en faire une de plus le jour même : d'abord les cartes en retard, puis 5 nouvelles au plus.
+- Paramètres : la version de l'application et ce qui est envoyé au service d'IA.
 - Installez-la par-dessus la version précédente : vos cours, cartes et séances sont gardés.
