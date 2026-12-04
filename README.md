@@ -53,7 +53,7 @@ Pour que le développement ne touche jamais aux vraies données (T-04 CA-6) :
 | Développement | F5 dans VS Code, `flutter run` | « Strata dev » (`fr.strata.strata.debug`) | sa propre `strata.db` |
 | Tests de bout en bout | `scripts/tests-telephone.sh` | « Strata dev » | `strata_test.db`, recréée à chaque lancement |
 | Mesure des performances | `flutter run --profile` | « Strata profil » (`fr.strata.strata.profile`) | sa propre `strata.db` |
-| Usage réel | `flutter build apk --release`, puis installation à la main (DT-04) | « Strata » (`fr.strata.strata`) | la base des révisions réelles |
+| Usage réel | `flutter build apk --release` (signée par la clé de diffusion, T-11), puis installation à la main (DT-04) | « Strata » (`fr.strata.strata`) | la base des révisions réelles |
 
 #### Comment se fait le basculement entre développement et usage réel
 
@@ -114,6 +114,44 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
 `-r` remplace l'application en gardant ses données ; Android refuse la mise à jour si l'APK n'est pas signé par la même clé que la version installée. Une nouvelle version de « Strata » applique les mises à jour du schéma aux vraies données : les éprouver d'abord dans « Strata dev », sur une base remplie.
+
+#### Signer la version d'usage réel (T-11)
+
+« Strata » est signée par la **clé de diffusion** de Strata, jamais par la clé de débogage : Android n'installe une mise à jour que si elle est signée par la même clé que la version en place. Clé perdue = plus aucune mise à jour possible chez les testeurs sans désinstaller, donc sans perdre leurs données.
+
+| Quoi | Où | Dans git ? |
+|---|---|---|
+| Le keystore (fichier de la clé) | `~/.strata/strata-diffusion.jks` | Non (`*.jks` ignoré) |
+| Ses réglages et son mot de passe | `android/key.properties` (modèle : `android/key.properties.exemple`) | Non (ignoré) |
+| La copie de secours (keystore + mot de passe) | OneDrive, dossier `Strata` (keystore) ; mot de passe rangé à part | Non |
+
+**Créer la clé (une seule fois)**, dans le terminal WSL ; keytool demande un mot de passe (au moins 6 caractères, le même pour la clé), puis nom, organisation et pays (« Strata », « FR » suffisent) :
+
+```bash
+mkdir -p ~/.strata && keytool -genkeypair -v -keystore ~/.strata/strata-diffusion.jks -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10000 -alias strata
+```
+
+Puis copier `android/key.properties.exemple` en `android/key.properties` et y mettre le mot de passe. Sans ce fichier, `flutter build apk --release` (et `flutter run --release`) s'arrête avec le message « Clé de diffusion absente ». « Strata dev » et « Strata profil » restent signées par la clé de débogage.
+
+**Vérifier qu'un APK est bien signé par la clé de diffusion** (empreinte SHA-256 à comparer à celle du keystore) :
+
+```bash
+keytool -list -v -keystore ~/.strata/strata-diffusion.jks -alias strata | grep SHA256
+"$HOME/Android/Sdk/build-tools/$(ls ~/Android/Sdk/build-tools | tail -1)/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep SHA-256
+```
+
+**Numéro de version** (`version:` de `pubspec.yaml`, par exemple `1.0.0+2`) : le nombre après « + » (versionCode, lu par Android) monte à **chaque** envoi aux testeurs, sinon Android refuse la mise à jour ; le numéro lisible (`1.0.0`) monte à chaque sprint. `1.0.0+2` : première version signée par la clé de diffusion.
+
+**Passer un téléphone de l'ancienne signature à la nouvelle (une seule fois, T-11 CA-5).** Jusqu'au sprint 6, « Strata » était signée par la clé de débogage : Android refusera d'installer la version signée par-dessus. Il faut donc :
+
+1. Dans « Strata » : Paramètres, « Sauvegarder », envoyer le fichier dans OneDrive ; vérifier qu'il y est (US-34). **Ne désinstaller qu'après avoir vu le fichier du jour** dans `OneDrive/Strata/Sauvegardes` (depuis WSL : `ls -l /mnt/c/Users/<compte>/OneDrive/Strata/Sauvegardes/`) : la désinstallation efface la base, et la sauvegarde automatique d'Android est désactivée sur le Galaxy (base perdue le 4 décembre 2026, l'utilisateur est reparti de zéro).
+2. Retrouver sa clé d'accès au service d'IA (elle n'est pas dans la sauvegarde).
+3. Désinstaller « Strata » : `adb uninstall fr.strata.strata` (« Strata dev » n'est pas touchée).
+4. Installer la version signée : `flutter build apk --release`, puis `adb install build/app/outputs/flutter-apk/app-release.apk`.
+5. Ouvrir « Strata » : Paramètres, « Restaurer », choisir la sauvegarde ; vérifier cours, cartes et séances.
+6. Ressaisir la clé d'accès ; vérifier le rappel du matin dans Paramètres.
+
+Ensuite, les mises à jour s'installent par-dessus (`adb install -r`, ou par Firebase App Distribution, T-12) en gardant les données.
 
 Icône de l'application : toque et strates sur tuile blanche (fond vert retiré le 24 novembre 2026) (`assets/icone/`), générée par `dart run flutter_launcher_icons` (réglages dans `pubspec.yaml`).
 
