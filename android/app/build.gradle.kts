@@ -4,6 +4,15 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // T-13 : Firebase et Crashlytics. La configuration Firebase (google-services.json) n'est que dans src/release/ :
+    // « Strata dev » et « Strata profil » n'ont pas de Firebase, rien n'en part (CA-3).
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
+}
+
+googleServices {
+    // Sans configuration pour dev et profil : un avertissement, pas une erreur.
+    missingGoogleServicesStrategy = com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.WARN
 }
 
 // T-11 : la version d'usage réel (« Strata ») est signée par la clé de diffusion de Strata, décrite dans

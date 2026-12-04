@@ -32,6 +32,11 @@ const modeleMistral = String.fromEnvironment('STRATA_MODELE_MISTRAL', defaultVal
 /// (--dart-define=STRATA_LANCEMENT_LENT=4), jamais la version d'usage réel.
 const lancementLent = int.fromEnvironment('STRATA_LANCEMENT_LENT');
 
+/// Essai des rapports de plantage (T-13 CA-5) : un bouton « Planter » en bas de Paramètres provoque une erreur
+/// imprévue. Faux par défaut : seule une construction d'essai le règle (--dart-define=STRATA_PLANTAGE_ESSAI=true),
+/// jamais la version envoyée aux testeurs.
+const plantageEssai = bool.fromEnvironment('STRATA_PLANTAGE_ESSAI');
+
 /// Progression d'un module (RG-37 à RG-39, fixes en première version, RG-41), en pour cent de rétention : 50 débloque
 /// le module suivant, 80 donne la maîtrise, sous 70 un module maîtrisé est à consolider.
 const seuilDeblocage = 50;

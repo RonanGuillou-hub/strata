@@ -31,6 +31,7 @@ class StrataApp extends StatefulWidget {
     this.verificateur,
     this.serviceIa,
     this.notifieur,
+    this.observateurs = const [],
   }) : ouvrir = null;
 
   /// Application au lancement (main.dart) : l'écran de lancement ouvre la base, puis passe à l'accueil (T-10).
@@ -41,6 +42,7 @@ class StrataApp extends StatefulWidget {
     this.verificateur,
     this.serviceIa,
     this.notifieur,
+    this.observateurs = const [],
   }) : base = null;
 
   final Database? base;
@@ -59,6 +61,9 @@ class StrataApp extends StatefulWidget {
 
   /// Les notifications d'Android du rappel du matin (US-35) ; sans elles (tests d'écran), pas de rappel.
   final Notifieur? notifieur;
+
+  /// Qui suit les changements d'écran : l'écran ouvert, joint aux rapports de plantage (T-13 CA-1).
+  final List<NavigatorObserver> observateurs;
 
   @override
   State<StrataApp> createState() => _EtatStrataApp();
@@ -106,6 +111,7 @@ class _EtatStrataApp extends State<StrataApp> {
     return MaterialApp(
       title: 'Strata',
       navigatorKey: _navigateur,
+      navigatorObservers: widget.observateurs,
       debugShowCheckedModeBanner: false,
       theme: themeStrata(),
       locale: const Locale('fr'),

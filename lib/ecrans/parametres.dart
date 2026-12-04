@@ -523,6 +523,25 @@ class VueParametres extends StatelessWidget {
                     ),
                   ),
                 ],
+                // Construction d'essai seulement (T-13 CA-5) : une erreur imprévue, hors du framework, donc fatale,
+                // dont le message contient de quoi éprouver le filtre du rapport (CA-2).
+                if (plantageEssai) ...[
+                  const _Section('Essai'),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('planter'),
+                      onPressed: () => Future<void>(
+                        () => throw StateError(
+                          'Plantage d’essai (T-13) : « Quelle est la dérivée de la sigmoïde ? » '
+                          'sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+                        ),
+                      ),
+                      icon: const Icon(Icons.bug_report_outlined),
+                      label: const Text('Planter'),
+                    ),
+                  ),
+                ],
               ],
             ),
     );

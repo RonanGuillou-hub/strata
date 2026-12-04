@@ -5,16 +5,19 @@ import 'app.dart';
 import 'configuration.dart';
 import 'donnees/base_strata.dart';
 import 'donnees/notifieur_android.dart';
+import 'donnees/plantages.dart';
 
 /// Démarrage : l'écran de lancement s'affiche tout de suite et ouvre la base (créée ou mise à jour si besoin, T-04),
-/// puis passe à l'accueil (T-10).
-void main() {
+/// puis passe à l'accueil (T-10). Dans la version signée, les plantages sont rapportés (T-13).
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final rapporteur = await brancherRapports();
   runApp(
-    const StrataApp.auLancement(
+    StrataApp.auLancement(
+      observateurs: [if (rapporteur != null) ObservateurEcrans(rapporteur)],
       ouvrir: lancementLent > 0 ? _ouvrirLentement : ouvrirBase,
       // Le rappel du matin (US-35) : les notifications d'Android.
-      notifieur: NotifieurAndroid(),
+      notifieur: const NotifieurAndroid(),
     ),
   );
 }

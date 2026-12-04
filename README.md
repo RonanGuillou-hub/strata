@@ -176,6 +176,12 @@ Les testeurs (groupe « proches ») reçoivent « Strata » par **Firebase App D
 
 Installer l'outil (une fois) : `curl -sSL -o ~/.local/bin/firebase https://firebase.tools/bin/linux/latest && chmod +x ~/.local/bin/firebase`.
 
+#### Rapports de plantage (T-13)
+
+Dans « Strata » (version signée) seulement, une erreur imprévue part vers **Firebase Crashlytics** (console Firebase, projet `strata-e4b68`, Crashlytics) : type d'erreur, message filtré, pile d'appels, écran ouvert (clé `ecran`), modèle du téléphone, versions d'Android et de Strata. Le filtre (`lib/regles/rapport_plantage.dart`) retire du message les textes entre guillemets, les valeurs entre crochets, les clés d'accès et les adresses ; jamais de contenu de cours. « Strata dev », « Strata profil » et les tests n'ont pas de Firebase : la configuration `google-services.json` n'est que dans `android/app/src/release/` (dans git, le dépôt étant privé ; à retirer s'il devient public).
+
+Une erreur Dart ne ferme pas l'application : le rapport part **au lancement suivant**. **Essayer** : `flutter build apk --release --dart-define=STRATA_PLANTAGE_ESSAI=true`, installer par-dessus, Paramètres, « Planter » tout en bas, fermer et rouvrir Strata ; suivre l'envoi par `adb shell setprop log.tag.FirebaseCrashlytics DEBUG` puis `adb logcat | grep FirebaseCrashlytics` ; réinstaller ensuite la version normale.
+
 ### Où voir les interfaces
 
 | Quoi | Où |

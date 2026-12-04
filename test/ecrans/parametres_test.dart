@@ -45,6 +45,14 @@ void main() {
     await attendreBase(tester);
   }
 
+  testWidgets('T-13 CA-5 : sans réglage d’essai, pas de bouton « Planter » dans Paramètres', (tester) async {
+    await ouvrirParametres(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('planter')), findsNothing);
+    expect(find.text('Planter'), findsNothing);
+  });
+
   testWidgets('US-21 ENF-05 : la touche « Valider » du clavier enregistre la clé', (tester) async {
     await ouvrirParametres(tester);
     await tester.enterText(find.byType(TextField), cleClaude);
