@@ -17,15 +17,17 @@ Future<void> attendreBase(WidgetTester tester) async {
 /// entrées-sorties (fichiers, base), qui ne suivent pas le temps simulé des tests. On attend un état de l'écran,
 /// jamais une durée fixe, qui échouerait sur un PC chargé (T-15). Au-delà de [limite] de temps réel, le test échoue
 /// en nommant ce qu'il attendait. Pas de `pumpAndSettle` à la fin : un rouet peut encore tourner.
+/// La limite se mesure au chronomètre (horloge monotone), pas à `DateTime.now()` : sous WSL, l'heure du système se
+/// recale par sauts de plusieurs minutes et faisait échouer l'attente au bout de 0,1 s.
 Future<void> attendreQue(
   WidgetTester tester,
   bool Function() condition, {
   String quoi = 'la condition',
   Duration limite = const Duration(seconds: 15),
 }) async {
-  final debut = DateTime.now();
+  final chrono = Stopwatch()..start();
   while (!condition()) {
-    if (DateTime.now().difference(debut) > limite) fail('Attendu en moins de ${limite.inSeconds} s : $quoi');
+    if (chrono.elapsed > limite) fail('Attendu en moins de ${limite.inSeconds} s : $quoi');
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pump();
   }
