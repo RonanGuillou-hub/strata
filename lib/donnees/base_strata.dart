@@ -35,12 +35,24 @@ final migrationsStrata = <int, List<String>>{
   // US-34 : la date de la dernière sauvegarde, pour la pastille de Paramètres.
   7: ['ALTER TABLE parametres ADD COLUMN date_sauvegarde TEXT'],
   // US-37 : le type de ressource Markdown (.md), découpé en sections d'après ses titres.
-  8: ["INSERT INTO type_ressource (code, libelle, structure) VALUES ('markdown', 'Markdown', 1)"],
+  8: ["INSERT OR IGNORE INTO type_ressource (code, libelle, structure) VALUES ('markdown', 'Markdown', 1)"],
   // US-35 : l'heure du rappel du matin, vide s'il est désactivé.
   9: ['ALTER TABLE parametres ADD COLUMN heure_rappel TEXT'],
   // US-39 : le modèle choisi pour chaque fournisseur, vide tant qu'on garde celui de la construction.
   10: ['ALTER TABLE parametres ADD COLUMN modele_claude TEXT', 'ALTER TABLE parametres ADD COLUMN modele_mistral TEXT'],
 };
+
+/// Une instruction qui ajoute une colonne : la table, puis la colonne.
+final _ajoutDeColonne = RegExp(r'^ALTER TABLE (\w+) ADD COLUMN (\w+)', caseSensitive: false);
+
+/// Refus d'ouvrir une base venue d'une version plus récente de l'application (T-04 CA-4) : rien n'y est changé.
+class BasePlusRecente implements Exception {
+  const BasePlusRecente(this.base, this.application);
+  final int base;
+  final int application;
+  @override
+  String toString() => 'Base en version $base, application en version $application : mettez Strata à jour.';
+}
 
 /// Texte SQL entre apostrophes, les apostrophes droites du texte doublées.
 String _texteSql(String texte) => "'${texte.replaceAll("'", "''")}'";
@@ -66,6 +78,12 @@ Future<Database> ouvrirBase({
   Future<void> migrer(Database base, int depuis, int vers) async {
     for (var v = depuis + 1; v <= vers; v++) {
       for (final instruction in etapes[v] ?? const <String>[]) {
+        // Une colonne déjà là n'est pas rajoutée : une version plus ancienne de l'application (avant le refus
+        // ci-dessous) a pu redescendre le numéro de la base sans retirer ses colonnes (Galaxy, 6/12/2026).
+        if (_ajoutDeColonne.firstMatch(instruction) case final m?) {
+          final colonnes = await base.rawQuery('PRAGMA table_info(${m[1]})');
+          if (colonnes.any((c) => c['name'] == m[2])) continue;
+        }
         await base.execute(instruction);
       }
     }
@@ -86,6 +104,9 @@ Future<Database> ouvrirBase({
         await migrer(base, 1, v);
       },
       onUpgrade: (base, ancienne, nouvelle) => migrer(base, ancienne, nouvelle),
+      // Une base d'une version plus récente de l'application : refusée, intacte ; sinon sqflite noterait la version
+      // plus ancienne et la mise à jour suivante rejouerait des étapes déjà faites (T-04 CA-4).
+      onDowngrade: (base, ancienne, nouvelle) => throw BasePlusRecente(ancienne, nouvelle),
     ),
   );
 }

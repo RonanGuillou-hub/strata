@@ -178,6 +178,31 @@ void main() {
     await v2.close();
   });
 
+  test('T-04 CA-4 : une base redescendue par une version plus ancienne de l’application se remet à jour', () async {
+    // Cas du Galaxy, 6/12 : la 1.0.0 (4), en schéma 9, réinstallée par App Tester, a ouvert une base en version 10 ;
+    // sqflite a noté la version 9 sans retirer les colonnes de la 10, que la mise à jour suivante voulait rajouter.
+    final recente = await ouvrir();
+    await recente.insert('cours', {'nom': 'Certification'});
+    await recente.setVersion(9);
+    await recente.close();
+    final remise = await ouvrir();
+    expect(await remise.getVersion(), versionSchema);
+    expect((await remise.query('cours')).single['nom'], 'Certification');
+    await remise.close();
+  });
+
+  test(
+    'T-04 CA-4 : une version plus ancienne de l’application refuse une base plus récente, sans la toucher',
+    () async {
+      final recente = await ouvrir();
+      await recente.close();
+      await expectLater(ouvrir(version: versionSchema - 1), throwsA(isA<BasePlusRecente>()));
+      final relue = await ouvrir();
+      expect(await relue.getVersion(), versionSchema, reason: 'la version notée ne redescend pas');
+      await relue.close();
+    },
+  );
+
   test('T-04 CA-4 : une base neuve passe par toutes les mises à jour du schéma', () async {
     final base = await ouvrir(
       version: 2,
