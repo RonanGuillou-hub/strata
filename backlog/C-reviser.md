@@ -205,7 +205,7 @@ En tant qu'apprenant, je veux rejeter en séance une carte que je découvre faus
 7. Étant donné la génération suivante d'un module du même cours, alors les rejets faits en séance et leurs commentaires servent à la consigne comme ceux de la vérification (US-06).
 8. Étant donné le lecteur d'écran, alors le bouton se lit « Rejeter la carte », et le champ « Commentaire, facultatif ».
 
-Remarque : version 2, hors cahier des charges (idées V2-03 et V2-19, retenues après le sprint 6, 4 décembre 2026). Réutilise le volet des motifs de la vérification (US-07 CA-9) : le commentaire s'y ajoute aux deux endroits (même composant partout) ; petite adaptation, pas de maquette, jugée à l'essai. À trancher au codage : la place exacte du bouton quand l'éclaircissement fait défiler la carte (US-23 CA-4). Comment essayer : réviser une séance de quelques cartes, rejeter la dernière, puis annuler.
+Remarque : version 2, hors cahier des charges (idées V2-03 et V2-19, retenues après le sprint 6, 4 décembre 2026). Réutilise le volet des motifs de la vérification (US-07 CA-9) : le commentaire s'y ajoute aux deux endroits (même composant partout) ; petite adaptation, pas de maquette, jugée à l'essai. À trancher au codage : la place exacte du bouton quand l'éclaircissement fait défiler la carte (US-23 CA-4). Comment essayer : réviser une séance de quelques cartes, rejeter la dernière, puis annuler. Retirée du sprint 7 le 6 décembre 2026 (évolution mineure, demande de l'utilisateur) ; à faire : un QCM est déjà noté quand « Rejeter » apparaît, le rejet doit défaire sa révision (mémoire d'avant, décompte de la séance) : taille L plutôt que M.
 
 ## US-48 Approfondir une carte avec le service d'IA pendant la révision
 Épic C · Version 2 · Taille M
