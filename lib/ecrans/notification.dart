@@ -37,6 +37,7 @@ void signaler(
   IconData? icone,
   ActionNotification? action,
   List<(IconData, String)> complements = const [],
+  Duration? duree,
 }) {
   // Une erreur peut se signaler d'ici (US-41 CA-2) : la capture est prise maintenant, sur l'écran de l'erreur (CA-3).
   final signalement = nature == NatureNotification.erreur ? PorteSignalement.de(context) : null;
@@ -61,11 +62,14 @@ void signaler(
       // Un bandeau qui propose une action, ou qui en dit plus (US-20 CA-3), reste un peu plus longtemps.
       // Plus courte depuis l'essai du 2/12 (« un peu trop longue ») : 2,5 s ; 4 s avec une action ; les changements
       // d'état d'une séance gardent 6 s, le temps de les lire (US-20 CA-3).
-      duration: complements.isNotEmpty
-          ? const Duration(seconds: 6)
-          : proposee != null
-          ? const Duration(seconds: 4)
-          : const Duration(milliseconds: 2500),
+      // [duree] : une alerte à lire avant de décider (une nouvelle version, US-44 CA-2) reste 6 s.
+      duration:
+          duree ??
+          (complements.isNotEmpty
+              ? const Duration(seconds: 6)
+              : proposee != null
+              ? const Duration(seconds: 4)
+              : const Duration(milliseconds: 2500)),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       content: Column(

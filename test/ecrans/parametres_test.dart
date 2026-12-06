@@ -80,14 +80,16 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
-  testWidgets('US-42 CA-2 : « À propos » dit ce qui est envoyé au service d’IA, et ce qui reste', (tester) async {
+  testWidgets('US-44 CA-8 : « À propos » dit ce qui est envoyé, vérification des mises à jour comprise (US-42 CA-2)', (
+    tester,
+  ) async {
     await ouvrirParametres(tester);
     await enBas(tester);
     expect(
       find.text(
         'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
-        '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes '
-        'et les rapports de plantage, sans contenu.',
+        '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
+        'les rapports de plantage et la vérification des mises à jour, sans contenu.',
       ),
       findsOneWidget,
     );

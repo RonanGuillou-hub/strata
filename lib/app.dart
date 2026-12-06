@@ -11,6 +11,7 @@ import 'donnees/depot_cours.dart';
 import 'donnees/depot_modules.dart';
 import 'donnees/depot_parametres.dart';
 import 'donnees/depot_seances.dart';
+import 'donnees/mise_a_jour.dart';
 import 'donnees/rappel.dart';
 import 'donnees/sauvegarde.dart';
 import 'donnees/service_ia.dart';
@@ -18,6 +19,7 @@ import 'donnees/plantages.dart' show ObservateurEcrans;
 import 'donnees/signalement.dart';
 import 'configuration.dart' show adresseRetour;
 import 'ecrans/accueil.dart';
+import 'ecrans/alerte_version.dart';
 import 'ecrans/carte_du_jour.dart' show dateLongue;
 import 'ecrans/image_rappel.dart';
 import 'ecrans/lancement.dart';
@@ -38,6 +40,7 @@ class StrataApp extends StatefulWidget {
     this.notifieur,
     this.observateurs = const [],
     this.signalement,
+    this.miseAJour,
   }) : ouvrir = null;
 
   /// Application au lancement (main.dart) : l'écran de lancement ouvre la base, puis passe à l'accueil (T-10).
@@ -50,6 +53,7 @@ class StrataApp extends StatefulWidget {
     this.notifieur,
     this.observateurs = const [],
     this.signalement,
+    this.miseAJour,
   }) : base = null;
 
   final Database? base;
@@ -75,6 +79,9 @@ class StrataApp extends StatefulWidget {
   /// Le service de signalement (US-41) : celui des tests, sinon un service créé si une adresse est fixée à la
   /// construction (CA-5) ; sans adresse, pas de « Signaler ».
   final Signalement? signalement;
+
+  /// Ce que Strata sait d'une version plus récente (US-44) : seulement dans la version signée ; sinon null (CA-7).
+  final MiseAJour? miseAJour;
 
   @override
   State<StrataApp> createState() => _EtatStrataApp();
@@ -137,12 +144,18 @@ class _EtatStrataApp extends State<StrataApp> {
       title: 'Strata',
       navigatorKey: _navigateur,
       navigatorObservers: [...widget.observateurs, if (_signalement case final s?) ObservateurEcrans(s)],
-      builder: (context, enfant) => switch (_signalement) {
-        null => enfant!,
-        final s => PorteSignalement(
-          signalement: s,
-          child: RepaintBoundary(key: _zoneCapture, child: enfant),
-        ),
+      builder: (context, enfant) {
+        final ecran = switch (_signalement) {
+          null => enfant!,
+          final s => PorteSignalement(
+            signalement: s,
+            child: RepaintBoundary(key: _zoneCapture, child: enfant),
+          ),
+        };
+        return switch (widget.miseAJour) {
+          null => ecran,
+          final m => PorteMiseAJour(miseAJour: m, child: ecran),
+        };
       },
       debugShowCheckedModeBanner: false,
       theme: themeStrata(),

@@ -31,6 +31,7 @@ import 'fiche_module.dart';
 import 'lancement.dart';
 import 'menu_pilule.dart';
 import 'modules_du_cours.dart';
+import 'alerte_version.dart';
 import 'notification.dart';
 import 'onglet_progression.dart';
 import 'parametres.dart';
@@ -193,6 +194,10 @@ class _EtatAccueil extends State<EcranAccueil> {
     // Une génération restée « en cours » a été coupée par la fermeture de l'application (US-05 CA-7).
     DepotGenerations(widget.depotModules.base).nettoyerInterrompues();
     _charger();
+    // Une version plus récente connue à l'ouverture, annoncée une fois (US-44 CA-2, CA-5).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) annoncerMiseAJour(context);
+    });
   }
 
   Future<void> _charger() async {

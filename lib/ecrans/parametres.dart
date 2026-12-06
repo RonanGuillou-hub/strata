@@ -17,6 +17,7 @@ import '../donnees/depot_parametres.dart';
 import '../donnees/modeles_ia.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
+import 'alerte_version.dart';
 import 'notification.dart';
 import 'signalement.dart';
 import 'volet.dart';
@@ -828,11 +829,11 @@ class VueParametres extends StatelessWidget {
 }
 
 /// Titre d'une section de réglages, couleur du texte.
-/// Ce qui est envoyé au service d'IA, et ce qui reste sur le téléphone (US-42 CA-2).
+/// Ce qui est envoyé au service d'IA, et ce qui reste sur le téléphone (US-42 CA-2, US-44 CA-8).
 const ceQuiEstEnvoye =
     'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
-    '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes '
-    'et les rapports de plantage, sans contenu.';
+    '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
+    'les rapports de plantage et la vérification des mises à jour, sans contenu.';
 
 /// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page
 /// standard de Flutter des licences des bibliothèques.
@@ -849,6 +850,8 @@ class _APropos extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(version, style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
+          // Une version plus récente connue à l'ouverture (US-44 CA-6).
+          const LigneVersionDisponible(),
           const SizedBox(height: 8),
           Text(ceQuiEstEnvoye, style: textes.bodyMedium?.copyWith(color: CouleursStrata.texte)),
           const SizedBox(height: 12),
