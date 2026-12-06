@@ -154,6 +154,16 @@
           "nature": "Date-heure",
           "obligatoire": true,
           "description": "Dernière modification de la ligne."
+        },
+        {
+          "nom": "choix_manuel",
+          "nature": "Liste : bloque, debloque",
+          "obligatoire": false,
+          "description": "Choix de l'apprenant sur le déblocage (US-47, version 2, hors cahier des charges) ; vide : la règle de déblocage mène.",
+          "valeurs": [
+            "bloque",
+            "debloque"
+          ]
         }
       ]
     },
@@ -922,6 +932,12 @@
           "nature": "Date-heure",
           "obligatoire": true,
           "description": "Création de la ligne."
+        },
+        {
+          "nom": "a_la_main",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "Changement fait à la main par l'apprenant (US-47, version 2, hors cahier des charges) : pas annoncé en fin de séance."
         }
       ]
     },

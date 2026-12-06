@@ -53,6 +53,7 @@ class Module {
     this.nbSections = 0,
     this.generationEchouee = false,
     this.retention = const Retention(),
+    this.bloqueALaMain = false,
   });
 
   final int id;
@@ -89,6 +90,17 @@ class Module {
 
   /// Rétention du module, sur ses cartes actives (US-17, RG-35) ; non mesurable sans carte active.
   final Retention retention;
+
+  /// Bloqué par l'apprenant (US-47) : la règle ne le débloque plus ; ses cartes à revoir restent dans la série.
+  final bool bloqueALaMain;
+
+  /// « Débloquer » dans le volet (US-47 CA-1) : un module validé et bloqué, par la règle ou à la main.
+  bool get deblocable =>
+      etatPreparation == EtatPreparation.valide && !sansCarte && etatProgression == EtatProgression.bloque;
+
+  /// « Bloquer » dans le volet (US-47 CA-2) : un module validé, débloqué, pas encore maîtrisé ni à consolider.
+  bool get blocable =>
+      etatPreparation == EtatPreparation.valide && !sansCarte && etatProgression == EtatProgression.debloque;
 
   /// Seul un module en préparation se renomme et change de place (RG-05).
   bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
@@ -127,6 +139,33 @@ class PlaceInterdite implements Exception {
   const PlaceInterdite();
   @override
   String toString() => 'Un module en préparation reste après les modules générés ou validés.';
+}
+
+/// Refus : le module ne peut pas être débloqué (ou bloqué) à la main dans son état (US-47 CA-1, CA-2).
+class ChoixManuelImpossible implements Exception {
+  const ChoixManuelImpossible(this.voulu);
+  final EtatProgression voulu;
+  @override
+  String toString() => voulu == EtatProgression.debloque
+      ? 'Seul un module validé et bloqué se débloque à la main.'
+      : 'Seul un module débloqué, pas encore maîtrisé, se bloque à la main.';
+}
+
+/// Ce qu'il faut pour annuler un blocage ou un déblocage à la main (US-47 CA-9) : l'état d'avant et la ligne du
+/// journal écrite.
+class ChoixManuel {
+  const ChoixManuel({
+    required this.moduleId,
+    required this.etat,
+    required this.choix,
+    required this.dateDeblocage,
+    required this.journal,
+  });
+  final int moduleId;
+  final String etat;
+  final String? choix;
+  final String? dateDeblocage;
+  final int journal;
 }
 
 /// Ce que montre le bloc « Informations » de la fiche du module (US-03 CA-10) : dates qui existent, cartes.
@@ -225,6 +264,7 @@ class DepotModules {
           nbSections: l['nb_sections'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
           retention: retentions[l['module_id']] ?? const Retention(),
+          bloqueALaMain: l['choix_manuel'] == 'bloque',
         ),
     ];
   }
@@ -247,13 +287,16 @@ class DepotModules {
     if (seance.isNotEmpty && m['etat_progression'] != EtatProgression.bloque.code) {
       final suivant = (await txn.query(
         'module',
-        columns: ['module_id', 'etat_progression'],
+        columns: ['module_id', 'etat_progression', 'choix_manuel'],
         where: 'cours_id = ? AND archive = 0 AND rang > ?',
         whereArgs: [coursId, m['rang']],
         orderBy: 'rang',
         limit: 1,
       )).firstOrNull;
-      if (suivant != null && suivant['etat_progression'] == EtatProgression.bloque.code) {
+      // Un module bloqué à la main ne prend pas la place (US-47 CA-5).
+      if (suivant != null &&
+          suivant['etat_progression'] == EtatProgression.bloque.code &&
+          suivant['choix_manuel'] != 'bloque') {
         final id = suivant['module_id']! as int;
         final r = (await retentionsDe(txn, coursId))[id] ?? const Retention();
         await txn.rawUpdate(
@@ -269,6 +312,62 @@ class DepotModules {
       }
     }
     await ajusterDeblocage(txn, coursId);
+  });
+
+  /// « Débloquer » (US-47 CA-1) : un module validé et bloqué, par la règle ou à la main, est débloqué aussitôt, et
+  /// le reste ; le journal le note fait à la main, hors séance (CA-8). Rend de quoi l'annuler (CA-9).
+  Future<ChoixManuel> debloquerALaMain(int moduleId) => _choisir(moduleId, EtatProgression.debloque);
+
+  /// « Bloquer » (US-47 CA-2) : un module débloqué, pas encore maîtrisé, est bloqué ; la règle ne le débloque plus
+  /// (CA-5) ; ses cartes à revoir restent dans la série du jour (CA-4). Rend de quoi l'annuler (CA-9).
+  Future<ChoixManuel> bloquerALaMain(int moduleId) => _choisir(moduleId, EtatProgression.bloque);
+
+  Future<ChoixManuel> _choisir(int moduleId, EtatProgression voulu) => _base.transaction((txn) async {
+    final m = (await lister(
+      (await txn.query(
+            'module',
+            columns: ['cours_id'],
+            where: 'module_id = ?',
+            whereArgs: [moduleId],
+          )).single['cours_id']!
+          as int,
+      executeur: txn,
+    )).where((m) => m.id == moduleId).firstOrNull;
+    final permis = voulu == EtatProgression.debloque ? m?.deblocable : m?.blocable;
+    if (m == null || permis != true) throw ChoixManuelImpossible(voulu);
+    final avant = (await txn.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+    final date = _horloge().toUtc().toIso8601String();
+    await txn.rawUpdate(
+      'UPDATE module SET etat_progression = ?, choix_manuel = ?, date_deblocage = ?, date_modification = ? '
+      'WHERE module_id = ?',
+      [voulu.code, voulu.code, voulu == EtatProgression.debloque ? date : null, date, moduleId],
+    );
+    final r = m.retention;
+    final journal = await txn.insert('changement_etat', {
+      'module_id': moduleId,
+      'ancien_etat': avant['etat_progression'],
+      'nouvel_etat': voulu.code,
+      'retention': r.mesurable ? r.retenu * 100 / r.total : 0.0,
+      'a_la_main': 1,
+      'date_creation': date,
+    });
+    return ChoixManuel(
+      moduleId: moduleId,
+      etat: avant['etat_progression']! as String,
+      choix: avant['choix_manuel'] as String?,
+      dateDeblocage: avant['date_deblocage'] as String?,
+      journal: journal,
+    );
+  });
+
+  /// « Annuler » (US-47 CA-9) : le module revient à son état d'avant le choix, et la ligne du journal est effacée.
+  Future<void> annulerChoix(ChoixManuel choix) => _base.transaction((txn) async {
+    await txn.rawUpdate(
+      'UPDATE module SET etat_progression = ?, choix_manuel = ?, date_deblocage = ?, date_modification = $maintenant '
+      'WHERE module_id = ?',
+      [choix.etat, choix.choix, choix.dateDeblocage, choix.moduleId],
+    );
+    await txn.delete('changement_etat', where: 'changement_etat_id = ?', whereArgs: [choix.journal]);
   });
 
   /// Réactive un module archivé (US-32 CA-7) : il reprend sa place (son rang, que les autres ont contourné), avec ses
@@ -370,7 +469,7 @@ class DepotModules {
 Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId, DateTime? quand}) async {
   final liste = await txn.rawQuery(
     '''
-    SELECT module_id, etat_progression,
+    SELECT module_id, etat_progression, choix_manuel,
       etat_preparation = 'valide' AND EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id)
         AND NOT EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee')
         AS sans_carte
@@ -381,7 +480,12 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId,
   if (seances.isNotEmpty) return _progresser(txn, coursId, liste, seanceId, quand);
   final premier = liste.indexWhere((m) => m['sans_carte'] == 0);
   for (final (i, m) in liste.indexed) {
-    final voulu = i == premier ? EtatProgression.debloque : EtatProgression.bloque;
+    // Le choix de l'apprenant passe avant la règle (US-47 CA-5).
+    final voulu = switch (m['choix_manuel']) {
+      'bloque' => EtatProgression.bloque,
+      'debloque' => EtatProgression.debloque,
+      _ => i == premier ? EtatProgression.debloque : EtatProgression.bloque,
+    };
     if (m['etat_progression'] == voulu.code) continue;
     await txn.rawUpdate(
       'UPDATE module SET etat_progression = ?, date_deblocage = ${voulu == EtatProgression.debloque ? maintenant : 'NULL'}, '
@@ -395,6 +499,7 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId,
 /// précédent est débloqué et à 50 % de rétention ou plus est débloqué, définitivement (RG-39, CA-4, CA-12) ; puis
 /// chaque module révisable prend l'état que donne sa rétention (maîtrisé, à consolider : RG-37, RG-38). Un module
 /// « sans carte » est sauté : celui qui le suit prend sa place (RG-23, CA-7). Chaque changement va au journal (CA-8).
+/// Un module bloqué à la main n'est jamais débloqué par la règle (US-47 CA-5).
 Future<void> _progresser(
   DatabaseExecutor txn,
   int coursId,
@@ -428,6 +533,7 @@ Future<void> _progresser(
     final id = m['module_id']! as int;
     var etat = EtatProgression.deCode(m['etat_progression']! as String);
     if (etat == EtatProgression.bloque &&
+        m['choix_manuel'] != 'bloque' &&
         precedent != null &&
         precedent != EtatProgression.bloque &&
         de(idPrecedent).debloqueLeSuivant) {

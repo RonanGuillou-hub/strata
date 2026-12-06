@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 10;
+const versionSchema = 11;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -40,6 +40,8 @@ final migrationsStrata = <int, List<String>>{
   9: ['ALTER TABLE parametres ADD COLUMN heure_rappel TEXT'],
   // US-39 : le modèle choisi pour chaque fournisseur, vide tant qu'on garde celui de la construction.
   10: ['ALTER TABLE parametres ADD COLUMN modele_claude TEXT', 'ALTER TABLE parametres ADD COLUMN modele_mistral TEXT'],
+  // US-47 : un module bloqué ou débloqué à la main, et la marque « à la main » du journal.
+  11: migrationChoixManuelV11,
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

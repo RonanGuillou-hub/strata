@@ -178,17 +178,21 @@ class ChangementEtat {
   bool get progres => etat == EtatProgression.debloque || etat == EtatProgression.maitrise;
 }
 
-/// Les cartes actives des modules validés et débloqués du cours (RG-25), avec le rang de leur module.
+/// Les cartes actives des modules validés et débloqués du cours (RG-25), avec le rang de leur module. D'un module
+/// bloqué, seules les cartes déjà vues restent : celles d'un module bloqué à la main, qui continuent de revenir
+/// (US-47 CA-4) ; un module bloqué par la règle n'en a pas, le déblocage étant définitif.
 const _cartesActives = '''
   SELECT c.carte_id, c.module_id, c.etat_memorisation, c.date_echeance, c.date_revision, m.rang
   FROM carte c JOIN module m ON m.module_id = c.module_id
-  WHERE m.cours_id = ? AND m.archive = 0 AND m.etat_preparation = 'valide' AND m.etat_progression <> 'bloque'
+  WHERE m.cours_id = ? AND m.archive = 0 AND m.etat_preparation = 'valide'
+    AND (m.etat_progression <> 'bloque' OR c.etat_memorisation <> 'nouvelle')
     AND c.decision = 'acceptee' ''';
 
 DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as String);
 
 /// Compose la série du jour du cours [coursId] à l'instant [maintenant] (RG-25) : les cartes à revoir, de la plus
-/// en retard à la plus récente, puis les cartes nouvelles dans l'ordre des modules et de la génération. Une carte
+/// en retard à la plus récente, puis les cartes nouvelles à tour de rôle entre les modules, dans leur ordre et celui
+/// de la génération (US-47 CA-6). Une carte
 /// déjà révisée aujourd'hui n'y revient pas avant demain (décision du 29/11/2026). [enPlus] : la série d'une séance
 /// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2).
 Future<SerieDuJour> serieDuJourDe(
@@ -216,7 +220,8 @@ Future<SerieDuJour> serieDuJourDe(
     return parDate != 0 ? parDate : a.id.compareTo(b.id);
   });
   nouvelles.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
-  return composerSerie(aRevoir: aRevoir, nouvelles: [for (final c in nouvelles) c.$1], enPlus: enPlus);
+  // À tour de rôle entre les modules débloqués (US-47 CA-6).
+  return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
 }
 
 String _jourLocal(DateTime d) {

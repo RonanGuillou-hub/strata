@@ -133,8 +133,8 @@ void main() {
       final modules = await DepotModules(base, horloge: () => maintenant).lister(cours);
       expect(
         [for (final m in modules) m.cartesDuJour],
-        [8, 3],
-        reason: '10 nouvelles au plus : 8 + 2, plus 1 à revoir',
+        [5, 6],
+        reason: '10 nouvelles au plus, à tour de rôle (US-47 CA-6) : 5 + 5, plus 1 à revoir',
       );
     },
   );

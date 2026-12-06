@@ -877,7 +877,8 @@ class _EtatListeCours extends State<_ListeCours> {
         widget.modifier?.call(cours);
       case ActionVolet.archiver:
         widget.archiver?.call(cours);
-      case ActionVolet.reactiver || null:
+      // Débloquer et bloquer ne concernent que les modules (US-47).
+      case ActionVolet.reactiver || ActionVolet.debloquer || ActionVolet.bloquer || null:
         break;
     }
   }

@@ -78,3 +78,19 @@ SerieDuJour composerSerie({
   final place = min(enPlus ? cartesParSerie : nouvellesParJour, cartesParSerie - revoir.length);
   return SerieDuJour(aRevoir: revoir, nouvelles: nouvelles.take(place).toList());
 }
+
+/// Les cartes nouvelles à tour de rôle entre leurs modules (US-47 CA-6) : une du premier module, une du deuxième, et
+/// ainsi de suite, puis un nouveau tour. [nouvelles] arrive rangée par module (dans l'ordre des modules), puis par
+/// carte ; chaque module garde l'ordre de ses cartes.
+List<CarteCandidate> aTourDeRole(List<CarteCandidate> nouvelles) {
+  final parModule = <int, List<CarteCandidate>>{};
+  for (final c in nouvelles) {
+    (parModule[c.moduleId] ??= []).add(c);
+  }
+  final files = parModule.values.toList();
+  return [
+    for (var tour = 0; files.any((f) => tour < f.length); tour++)
+      for (final f in files)
+        if (tour < f.length) f[tour],
+  ];
+}

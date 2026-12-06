@@ -264,3 +264,11 @@ const migrationSeanceV5 = <String>[
 /// Mise à jour du schéma version 6 (US-18, 29/11/2026) : le choix de l'apprenant de réduire le bandeau de l'onglet
 /// Révisions, gardé d'une ouverture à l'autre (US-18 CA-6). Déplié au départ.
 final migrationParametresV6 = <String>['ALTER TABLE parametres ADD COLUMN ${_booleen('bandeau_reduit')}'];
+
+/// Mise à jour du schéma version 11 (US-47) : le choix de l'apprenant sur le déblocage d'un module, vide tant que la
+/// règle mène (« bloque » : la règle ne le débloque plus ; « debloque » : il le reste) ; et, au journal des
+/// changements d'état, ceux faits à la main, qui ne s'annoncent pas en fin de séance.
+final migrationChoixManuelV11 = <String>[
+  "ALTER TABLE module ADD COLUMN choix_manuel TEXT CHECK (choix_manuel IN ('bloque', 'debloque'))",
+  'ALTER TABLE changement_etat ADD COLUMN ${_booleen('a_la_main')}',
+];

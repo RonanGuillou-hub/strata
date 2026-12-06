@@ -36,7 +36,7 @@ Future<bool> demanderArchivage(BuildContext context, {required String nom, requi
     false;
 
 /// Ce que l'on choisit dans le volet d'un module ou d'un cours.
-enum ActionVolet { modifier, archiver, reactiver }
+enum ActionVolet { modifier, debloquer, bloquer, archiver, reactiver }
 
 /// Le choix « Réactiver » du volet d'un module ou d'un cours archivé (US-32 CA-6, US-36 CA-3).
 Widget choixReactiver(BuildContext contexte, String explication) => Padding(
@@ -60,8 +60,8 @@ Widget choixArchiver(BuildContext contexte, String explication) => Padding(
   ),
 );
 
-/// Le volet d'un module (US-32 CA-1, CA-6), ouvert par « ⋮ » sur sa ligne : « Modifier » (sa fiche) et « Archiver » ;
-/// « Réactiver » pour un module archivé.
+/// Le volet d'un module (US-32 CA-1, CA-6), ouvert par « ⋮ » sur sa ligne : « Modifier » (sa fiche), « Débloquer »
+/// ou « Bloquer » selon son état (US-47 CA-1, CA-2), et « Archiver » ; « Réactiver » pour un module archivé.
 Future<ActionVolet?> ouvrirVoletModule(BuildContext context, Module module, {bool archive = false}) =>
     showModalBottomSheet<ActionVolet>(
       context: context,
@@ -88,6 +88,29 @@ Future<ActionVolet?> ouvrirVoletModule(BuildContext context, Module module, {boo
                     choisir: () => Navigator.of(contexte).pop(ActionVolet.modifier),
                   ),
                 ),
+                if (module.deblocable)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: ChoixVolet(
+                      icone: Icons.lock_open,
+                      libelle: 'Débloquer',
+                      explication:
+                          'Ses cartes nouvelles entrent dans la série du jour, à tour de rôle avec celles des autres '
+                          'modules.',
+                      choisir: () => Navigator.of(contexte).pop(ActionVolet.debloquer),
+                    ),
+                  )
+                else if (module.blocable)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: ChoixVolet(
+                      icone: Icons.lock_outline,
+                      libelle: 'Bloquer',
+                      explication:
+                          'Ses cartes nouvelles ne sont plus proposées ; les cartes déjà vues continuent de revenir.',
+                      choisir: () => Navigator.of(contexte).pop(ActionVolet.bloquer),
+                    ),
+                  ),
                 choixArchiver(contexte, 'Le ranger, sans perdre ses cartes ni leur mémoire.'),
               ],
             ],
