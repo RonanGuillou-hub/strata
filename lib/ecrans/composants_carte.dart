@@ -254,6 +254,88 @@ class _BlocCode extends StatelessWidget {
   );
 }
 
+// ------------------------------------------------------------------------------------- approfondissement
+
+/// La mention qui précède un approfondissement (US-48 CA-3, CA-4).
+String mentionApprofondissement({required bool sansCours}) =>
+    'Rédigé par l’IA, non vérifié${sansCours ? ' · sans le texte du cours' : ''}';
+
+/// « Approfondir » (US-48 CA-1) : ampoule, contour, à la fin de « En savoir plus » ; une roue pendant l'attente
+/// (CA-2). Le lecteur d'écran le lit « Approfondir la carte avec l'IA » (CA-7).
+class BoutonApprofondir extends StatelessWidget {
+  const BoutonApprofondir({super.key, required this.approfondir, this.enAttente = false});
+  final VoidCallback approfondir;
+  final bool enAttente;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: OutlinedButton.icon(
+      key: const ValueKey('approfondir'),
+      onPressed: enAttente ? null : approfondir,
+      icon: enAttente
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(key: ValueKey('approfondir-attente'), strokeWidth: 2),
+            )
+          : const Icon(Icons.lightbulb_outline),
+      label: Semantics(
+        label: 'Approfondir la carte avec l’IA',
+        excludeSemantics: true,
+        child: const Text('Approfondir'),
+      ),
+    ),
+  );
+}
+
+/// L'approfondissement d'une carte, sous l'éclaircissement, précédé de sa mention (US-48 CA-3) ; le même en séance,
+/// à la vérification et dans la liste des cartes (CA-6). Annoncé par le lecteur d'écran à son arrivée (CA-7).
+class BlocApprofondissement extends StatelessWidget {
+  const BlocApprofondissement({super.key, required this.texte, required this.sansCours});
+  final String texte;
+
+  /// La carte n'a pas de section d'origine (écrite à la main) : l'IA n'a eu que la carte (CA-4).
+  final bool sansCours;
+
+  @override
+  Widget build(BuildContext context) {
+    final mention = mentionApprofondissement(sansCours: sansCours);
+    return Semantics(
+      key: const ValueKey('approfondissement'),
+      liveRegion: true,
+      container: true,
+      label: '$mention. $texte',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.only(left: 12),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: CouleursStrata.filet, width: 3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.lightbulb_outline, size: 16, color: CouleursStrata.texteSecondaire),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    mention,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: CouleursStrata.texteSecondaire, fontStyle: FontStyle.italic),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            TexteAvecCode(texte),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // -------------------------------------------------------------------------------------------- section
 
 /// La section d'origine, repliée sous la carte ; elle se déplie sur place (CA-12, EF-06).

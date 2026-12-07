@@ -33,6 +33,7 @@ class CarteDeSeance {
     this.palier = 'simple',
     this.eclaircissement = '',
     this.section,
+    this.approfondissement,
   });
 
   final int id;
@@ -51,6 +52,9 @@ class CarteDeSeance {
   final String eclaircissement;
   final SectionOrigine? section;
 
+  /// L'approfondissement demandé au service d'IA (US-48) ; null tant qu'il n'y en a pas.
+  final String? approfondissement;
+
   /// La même carte, ses propositions dans un ordre tiré au [hasard] (US-12 CA-10) : l'IA met presque toujours la
   /// bonne réponse en premier (17 fois sur 17 aux essais de T-09), et un ordre fixe s'apprendrait à la place de la
   /// réponse. Une question ouverte reste telle quelle.
@@ -66,6 +70,7 @@ class CarteDeSeance {
           palier: palier,
           eclaircissement: eclaircissement,
           section: section,
+          approfondissement: approfondissement,
         );
 }
 
@@ -510,7 +515,7 @@ class DepotSeances {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
       SELECT c.carte_id, m.nom AS module, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
-             c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu,
+             c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c
         JOIN module m ON m.module_id = c.module_id
@@ -541,6 +546,7 @@ class DepotSeances {
                   fichier: l['fichier']! as String,
                   typeRessource: l['type_ressource']! as String,
                 ),
+          approfondissement: l['approfondissement'] as String?,
         ),
     };
     return [for (final id in ids) parId[id]!];

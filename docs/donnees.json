@@ -558,6 +558,12 @@
           "description": "Ce qu'ouvre « En savoir plus » : quelques phrases, parfois un court extrait de code (RG-48)."
         },
         {
+          "nom": "approfondissement",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Explication plus poussée demandée en séance au service d'IA, à partir de la carte et de sa section d'origine ; non vérifiée, vide tant qu'elle n'est pas demandée (US-48, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "decision",
           "nature": "Liste : a_verifier, acceptee, rejetee",
           "obligatoire": true,

@@ -85,6 +85,8 @@ Future<ReponseIa> appeler(
   void Function(String)? progression,
   Annulation? annulation,
   String? modele,
+  String? effort,
+  int? maxJetons,
 }) => service.generer(
   cle: fournisseur == Fournisseur.claude ? 'sk-ant-essai' : 'mstrl_essai',
   fournisseur: fournisseur,
@@ -94,6 +96,8 @@ Future<ReponseIa> appeler(
   progression: progression,
   annulation: annulation,
   modele: modele,
+  effort: effort,
+  maxJetons: maxJetons,
 );
 
 void main() {
@@ -306,6 +310,27 @@ void main() {
     await appeler(service, fournisseur: Fournisseur.mistral, modele: 'mistral-small-latest');
     expect(corps['model'], 'mistral-small-latest');
   });
+
+  test(
+    'US-48 CA-2 : une demande courte fixe l’effort et le plafond de jetons ; sans eux, ceux d’une génération',
+    () async {
+      final corps = <Map<String, dynamic>>[];
+      MockClient client(List<String> Function() flux) => MockClient.streaming((r, octets) async {
+        corps.add(jsonDecode(await utf8.decodeStream(octets)) as Map<String, dynamic>);
+        return reponseFlux(flux());
+      });
+      final claude = ServiceIaHttp(client: () => client(() => fluxClaude(['{}'])), attendre: sansAttendre);
+      await appeler(claude, effort: 'low', maxJetons: 6000);
+      await appeler(claude);
+      expect((corps[0]['output_config'] as Map)['effort'], 'low');
+      expect(corps[0]['max_tokens'], 6000);
+      expect((corps[1]['output_config'] as Map)['effort'], 'high');
+      expect(corps[1]['max_tokens'], 64000);
+      final mistral = ServiceIaHttp(client: () => client(() => fluxMistral(['{}'])), attendre: sansAttendre);
+      await appeler(mistral, fournisseur: Fournisseur.mistral, effort: 'low', maxJetons: 6000);
+      expect(corps[2]['max_tokens'], 6000);
+    },
+  );
 
   test('US-39 CA-6 : un modèle que le service ne connaît pas arrête la génération avec un message clair', () async {
     for (final statut in [404, 400]) {

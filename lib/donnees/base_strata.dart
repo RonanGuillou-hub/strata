@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 12;
+const versionSchema = 13;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -44,6 +44,8 @@ final migrationsStrata = <int, List<String>>{
   11: migrationChoixManuelV11,
   // T-17 : un module validé reçoit des apports (cartes écrites à la main, mots) ; jetons de chaque génération.
   12: migrationApportsV12,
+  // US-48 : l'approfondissement d'une carte, demandé en séance au service d'IA ; vide tant qu'il n'y en a pas.
+  13: ['ALTER TABLE carte ADD COLUMN approfondissement TEXT'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

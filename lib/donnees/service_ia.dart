@@ -108,6 +108,11 @@ abstract interface class ServiceIa {
 
     /// Le modèle choisi dans Paramètres (US-39) ; null : celui fixé à la construction.
     String? modele,
+
+    /// L'effort de Claude et le plafond de jetons écrits, pour une demande courte (US-48) ; null : ceux d'une
+    /// génération.
+    String? effort,
+    int? maxJetons,
   });
 }
 
@@ -136,11 +141,21 @@ class ServiceIaHttp implements ServiceIa {
     void Function(String recu)? progression,
     Annulation? annulation,
     String? modele,
+    String? effort,
+    int? maxJetons,
   }) async {
     final choisi = modele ?? modeleParDefaut(fournisseur);
     final demande = switch (fournisseur) {
-      Fournisseur.claude => _demandeClaude(cle, consigne, message, schema, choisi),
-      Fournisseur.mistral => _demandeMistral(cle, consigne, message, schema, choisi),
+      Fournisseur.claude => _demandeClaude(
+        cle,
+        consigne,
+        message,
+        schema,
+        choisi,
+        effort: effort ?? effortClaude,
+        maxJetons: maxJetons ?? 64000,
+      ),
+      Fournisseur.mistral => _demandeMistral(cle, consigne, message, schema, choisi, maxJetons: maxJetons ?? 32000),
     };
     for (var essai = 1; ; essai++) {
       if (annulation?.annulee ?? false) throw const GenerationArretee();
@@ -187,8 +202,10 @@ class ServiceIaHttp implements ServiceIa {
     String consigne,
     String message,
     Map<String, Object> schema,
-    String modele,
-  ) =>
+    String modele, {
+    required String effort,
+    required int maxJetons,
+  }) =>
       () => http.Request('POST', Uri.parse('https://api.anthropic.com/v1/messages'))
         ..headers.addAll({
           'x-api-key': cle,
@@ -199,7 +216,7 @@ class ServiceIaHttp implements ServiceIa {
         })
         ..body = jsonEncode({
           'model': modele,
-          'max_tokens': 64000,
+          'max_tokens': maxJetons,
           'stream': true,
           'system': consigne,
           'messages': [
@@ -208,7 +225,7 @@ class ServiceIaHttp implements ServiceIa {
           'thinking': {'type': 'adaptive'},
           // Effort élevé, comme dans le prototype T-09 (99 % de cartes acceptées) ; le défaut du modèle est moyen.
           'output_config': {
-            'effort': effortClaude,
+            'effort': effort,
             'format': {'type': 'json_schema', 'schema': schema},
           },
           if (avecRepliDuService(modele)) 'fallbacks': 'default',
@@ -219,13 +236,14 @@ class ServiceIaHttp implements ServiceIa {
     String consigne,
     String message,
     Map<String, Object> schema,
-    String modele,
-  ) =>
+    String modele, {
+    required int maxJetons,
+  }) =>
       () => http.Request('POST', Uri.parse('https://api.mistral.ai/v1/chat/completions'))
         ..headers.addAll({'authorization': 'Bearer $cle', 'content-type': 'application/json'})
         ..body = jsonEncode({
           'model': modele,
-          'max_tokens': 32000,
+          'max_tokens': maxJetons,
           'stream': true,
           'messages': [
             {'role': 'system', 'content': consigne},

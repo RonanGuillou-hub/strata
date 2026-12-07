@@ -842,6 +842,11 @@ class _VueCarte extends StatelessWidget {
             const SizedBox(height: 12),
             const RubriqueCarte('En savoir plus'),
             TexteAvecCode(eclaircissement(carte.eclaircissement)),
+            // L'approfondissement demandé en séance, avec sa mention (US-48 CA-6).
+            if (carte.approfondissement case final texte?) ...[
+              const SizedBox(height: 12),
+              BlocApprofondissement(texte: texte, sansCours: carte.section == null),
+            ],
           ],
         ),
       ),

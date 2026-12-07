@@ -18,6 +18,7 @@ import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
 import '../donnees/signalement.dart';
+import '../regles/approfondisseur.dart';
 import '../regles/generateur.dart';
 import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
@@ -182,9 +183,13 @@ class _EtatAccueil extends State<EcranAccueil> {
   var _bandeauReduit = false;
 
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
-  late final _generateur = Generateur(
+  late final _service = widget.serviceIa ?? ServiceIaHttp();
+  late final _generateur = Generateur(base: widget.depotModules.base, service: _service, depotCle: widget.depotCle);
+
+  /// L'approfondissement d'une carte en séance (US-48), par le même service et la même clé que la génération.
+  late final _approfondisseur = Approfondisseur(
     base: widget.depotModules.base,
-    service: widget.serviceIa ?? ServiceIaHttp(),
+    service: _service,
     depotCle: widget.depotCle,
   );
 
@@ -353,7 +358,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     if (seance != null && !seance.terminee) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!),
+          builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, approfondisseur: _approfondisseur),
         ),
       );
     }

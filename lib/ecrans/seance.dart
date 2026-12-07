@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_seances.dart';
+import '../regles/approfondisseur.dart';
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
@@ -19,7 +20,14 @@ import 'notification.dart';
 /// US-12 : répondre à un QCM. US-13 : la question ouverte, floutée jusqu'à « Révéler », puis notée de ★ à ★★★★.
 /// US-15 : la feuille « Faire une pause ? », la reprise de la même séance et sa fin, à la dernière carte notée. La série est composée au lancement et ne change plus (RG-26).
 class EcranSeance extends StatefulWidget {
-  const EcranSeance({super.key, required this.cours, required this.depot, required this.seance, this.hasard});
+  const EcranSeance({
+    super.key,
+    required this.cours,
+    required this.depot,
+    required this.seance,
+    this.hasard,
+    this.approfondisseur,
+  });
 
   final Cours cours;
   final DepotSeances depot;
@@ -30,6 +38,9 @@ class EcranSeance extends StatefulWidget {
 
   /// Le hasard qui mélange les propositions des QCM à chaque affichage (US-12 CA-10) ; les tests le fixent.
   final Random? hasard;
+
+  /// Demande au service d'IA l'approfondissement d'une carte (US-48) ; null : pas de bouton « Approfondir ».
+  final Approfondisseur? approfondisseur;
 
   @override
   State<EcranSeance> createState() => _EtatSeance();
@@ -58,6 +69,10 @@ class _EtatSeance extends State<EcranSeance> {
 
   /// Les progrès que le feu salue, dits par son médaillon (US-20 CA-7).
   var _progres = const <ChangementEtat>[];
+
+  /// Les approfondissements reçus pendant la séance, par carte, et les demandes qui attendent leur réponse (US-48).
+  final _approfondis = <int, String>{};
+  final _demandes = <int>{};
 
   @override
   void initState() {
@@ -96,6 +111,21 @@ class _EtatSeance extends State<EcranSeance> {
   }
 
   void _reveler() => setState(() => _revelee = true);
+
+  /// « Approfondir » (US-48 CA-2) : la séance reste utilisable pendant l'attente ; la réponse est enregistrée avec
+  /// la carte même si elle a quitté l'écran. Un refus s'annonce en rouge, rien n'est enregistré (CA-5).
+  Future<void> _approfondir() async {
+    final id = _carte.id;
+    setState(() => _demandes.add(id));
+    try {
+      final texte = await widget.approfondisseur!.approfondir(id);
+      if (mounted) setState(() => _approfondis[id] = texte);
+    } on ApprofondissementImpossible catch (e) {
+      if (mounted) signaler(context, e.message, nature: NatureNotification.erreur);
+    } finally {
+      if (mounted) setState(() => _demandes.remove(id));
+    }
+  }
 
   /// La dernière carte de la série notée termine la séance : sa fin et sa durée sont enregistrées (US-15 CA-4).
   Future<void> _terminerSiDerniere() async {
@@ -282,6 +312,9 @@ class _EtatSeance extends State<EcranSeance> {
                                 repondu: repondu,
                                 repondre: _repondre,
                                 reveler: _reveler,
+                                approfondissement: _approfondis[_carte.id],
+                                approfondir: widget.approfondisseur == null ? null : _approfondir,
+                                enAttente: _demandes.contains(_carte.id),
                               ),
                               if (repondu && _carte.section != null) ...[
                                 const SizedBox(height: 10),
@@ -640,6 +673,9 @@ class VueCarteSeance extends StatelessWidget {
     this.reveler,
     this.verdict,
     this.niveau,
+    this.approfondissement,
+    this.approfondir,
+    this.enAttente = false,
   });
   final CarteDeSeance carte;
   final String? choix;
@@ -657,9 +693,19 @@ class VueCarteSeance extends StatelessWidget {
   /// Le niveau donné à la question ouverte, de 1 à 4 (US-31) ; null en séance.
   final int? niveau;
 
+  /// L'approfondissement reçu pendant la séance, à la place de celui lu avec la carte (US-48 CA-3).
+  final String? approfondissement;
+
+  /// « Approfondir » (US-48 CA-1) ; null en lecture (séance revue) : pas de bouton.
+  final VoidCallback? approfondir;
+
+  /// La demande d'approfondissement attend sa réponse (US-48 CA-2).
+  final bool enAttente;
+
   @override
   Widget build(BuildContext context) {
     final (iconePalier, palier, _) = paliersCarte[carte.palier]!;
+    final approfondi = approfondissement ?? carte.approfondissement;
     return Material(
       key: const ValueKey('carte-seance'),
       color: CouleursStrata.blanc,
@@ -718,10 +764,19 @@ class VueCarteSeance extends StatelessWidget {
                 LigneNiveau(etoiles: n, nom: niveaux[n - 1].$1, definition: niveaux[n - 1].$2, choisi: true),
               ],
             ],
-            if (repondu && carte.eclaircissement.isNotEmpty) ...[
+            // « En savoir plus » : l'éclaircissement, puis l'approfondissement ou « Approfondir » (US-48 CA-1, CA-3) ;
+            // une carte écrite à la main sans éclaircissement garde la rubrique pour le bouton (CA-4).
+            if (repondu && (carte.eclaircissement.isNotEmpty || approfondi != null || approfondir != null)) ...[
               const SizedBox(height: 12),
               const RubriqueCarte('En savoir plus'),
-              TexteAvecCode(eclaircissement(carte.eclaircissement)),
+              if (carte.eclaircissement.isNotEmpty) TexteAvecCode(eclaircissement(carte.eclaircissement)),
+              if (approfondi case final texte?) ...[
+                if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 12),
+                BlocApprofondissement(texte: texte, sansCours: carte.section == null),
+              ] else if (approfondir case final demander?) ...[
+                if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 10),
+                BoutonApprofondir(approfondir: demander, enAttente: enAttente),
+              ],
             ],
           ],
         ),

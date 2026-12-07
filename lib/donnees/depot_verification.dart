@@ -68,6 +68,7 @@ class CarteAVerifier {
     this.decision = Decision.aVerifier,
     this.motif,
     this.aLaMain = false,
+    this.approfondissement,
   });
 
   final int id;
@@ -97,6 +98,9 @@ class CarteAVerifier {
 
   /// Carte écrite à la main par l'apprenant, sans génération (US-46, `carte.origine`).
   final bool aLaMain;
+
+  /// L'approfondissement demandé en séance au service d'IA (US-48 CA-6) ; null tant qu'il n'y en a pas.
+  final String? approfondissement;
 }
 
 /// Où en est la vérification d'un module (CA-4).
@@ -143,7 +147,7 @@ class DepotVerification {
   Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite}) async {
     final lignes = await _base.rawQuery('''
       SELECT c.carte_id, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
-             c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine,
+             c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
       FROM carte c
         JOIN type_carte t USING (type_carte_id)
@@ -178,6 +182,7 @@ class DepotVerification {
           decision: Decision.deCode(c['decision']! as String),
           motif: c['motif'] as String?,
           aLaMain: c['origine'] == 'main',
+          approfondissement: c['approfondissement'] as String?,
         ),
     ];
   }
