@@ -13,10 +13,15 @@ import 'modeles_ia.dart';
 
 /// Ce qu'a rendu le service : le texte (JSON des cartes) et le modèle qui a vraiment répondu.
 class ReponseIa {
-  const ReponseIa({required this.texte, required this.modele});
+  const ReponseIa({required this.texte, required this.modele, this.jetonsEntree, this.jetonsSortie});
 
   final String texte;
   final String modele;
+
+  /// Jetons envoyés et écrits (réflexion comprise), tels que le service les compte ; vides s'il ne les dit pas
+  /// (T-17 CA-7, pour mesurer le coût d'une génération).
+  final int? jetonsEntree;
+  final int? jetonsSortie;
 }
 
 /// Une génération ne peut pas aboutir à cause du service : le message est montré à l'auteur (US-05 CA-6).
@@ -244,6 +249,8 @@ class ServiceIaHttp implements ServiceIa {
     final texte = StringBuffer();
     var modele = demande;
     String? fin;
+    int? entree, sortie;
+    int? entier(Object? v) => v is num ? v.toInt() : null;
 
     void echouer(Object erreur) {
       if (!fini.isCompleted) fini.completeError(erreur);
@@ -253,7 +260,16 @@ class ServiceIaHttp implements ServiceIa {
       if (fournisseur == Fournisseur.claude) {
         switch (e['type']) {
           case 'message_start':
-            modele = (e['message'] as Map)['model'] as String? ?? modele;
+            final message = e['message'] as Map;
+            modele = message['model'] as String? ?? modele;
+            // Jetons envoyés : ceux lus normalement, plus ceux écrits ou lus dans le cache.
+            if (message['usage'] case final Map u) {
+              entree = [
+                u['input_tokens'],
+                u['cache_creation_input_tokens'],
+                u['cache_read_input_tokens'],
+              ].map(entier).nonNulls.fold<int>(0, (a, b) => a + b);
+            }
           case 'content_block_start':
             final bloc = e['content_block'] as Map;
             if (bloc['type'] == 'fallback') modele = (bloc['to'] as Map)['model'] as String? ?? modele;
@@ -265,12 +281,17 @@ class ServiceIaHttp implements ServiceIa {
             }
           case 'message_delta':
             fin = (e['delta'] as Map)['stop_reason'] as String? ?? fin;
+            sortie = entier((e['usage'] as Map?)?['output_tokens']) ?? sortie;
           case 'error':
             _journal('US-05 service d’IA : erreur en cours de réponse : $e');
             echouer(const ServiceIndisponible());
         }
       } else {
         modele = e['model'] as String? ?? modele;
+        if (e['usage'] case final Map u) {
+          entree = entier(u['prompt_tokens']) ?? entree;
+          sortie = entier(u['completion_tokens']) ?? sortie;
+        }
         final choix = (e['choices'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
         if (choix.isEmpty) return;
         final contenu = (choix.first['delta'] as Map?)?['content'];
@@ -317,7 +338,11 @@ class ServiceIaHttp implements ServiceIa {
           onDone: () {
             switch (fin) {
               case 'end_turn' || 'stop':
-                if (!fini.isCompleted) fini.complete(ReponseIa(texte: texte.toString(), modele: modele));
+                if (!fini.isCompleted) {
+                  fini.complete(
+                    ReponseIa(texte: texte.toString(), modele: modele, jetonsEntree: entree, jetonsSortie: sortie),
+                  );
+                }
               case 'max_tokens' || 'length':
                 echouer(const ReponseCoupee());
               case 'refusal':

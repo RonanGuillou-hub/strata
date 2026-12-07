@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 11;
+const versionSchema = 12;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -42,6 +42,8 @@ final migrationsStrata = <int, List<String>>{
   10: ['ALTER TABLE parametres ADD COLUMN modele_claude TEXT', 'ALTER TABLE parametres ADD COLUMN modele_mistral TEXT'],
   // US-47 : un module bloqué ou débloqué à la main, et la marque « à la main » du journal.
   11: migrationChoixManuelV11,
+  // T-17 : un module validé reçoit des apports (cartes écrites à la main, mots) ; jetons de chaque génération.
+  12: migrationApportsV12,
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.
@@ -89,14 +91,21 @@ Future<Database> ouvrirBase({
         await base.execute(instruction);
       }
     }
+    // Les identifiants externes ne sont pas contrôlés pendant la mise à jour (une table refaite, version 12) : une
+    // référence cassée annule toute la mise à jour (ENF-03).
+    final casses = await base.rawQuery('PRAGMA foreign_key_check');
+    if (casses.isNotEmpty) throw StateError('Mise à jour du schéma : références cassées ($casses).');
   }
 
   return f.openDatabase(
     fichier,
     options: OpenDatabaseOptions(
       version: version,
-      // SQLite ne contrôle les identifiants externes que si on le lui demande, à chaque ouverture.
-      onConfigure: (base) => base.execute('PRAGMA foreign_keys = ON'),
+      // SQLite ne contrôle les identifiants externes que si on le lui demande, à chaque ouverture : après la création
+      // ou la mise à jour, car refaire une table demande de les laisser de côté, et la consigne est sans effet dans
+      // une transaction (procédure de SQLite, « Making Other Kinds Of Table Schema Changes »).
+      onConfigure: (base) => base.execute('PRAGMA foreign_keys = OFF'),
+      onOpen: (base) => base.execute('PRAGMA foreign_keys = ON'),
       // sqflite exécute onCreate et onUpgrade dans une transaction : une interruption n'en laisse rien (ENF-03).
       onCreate: (base, v) async {
         for (final instruction in schemaV1) {

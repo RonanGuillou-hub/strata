@@ -231,11 +231,14 @@ class DepotGenerations {
   /// Termine une génération : écrit ses cartes et passe le module à « généré », tout ou rien.
   /// [serviceIa] est le modèle qui a vraiment répondu (il peut différer du modèle demandé après un repli).
   /// [doublons] : cartes écartées comme doublons (RG-10, US-06 CA-3), comptées dans la génération.
+  /// [jetonsEntree], [jetonsSortie] : ce que la génération a coûté, si le service l'a dit (T-17 CA-7).
   Future<void> terminer(
     int generationId, {
     required List<CarteGeneree> cartes,
     required String serviceIa,
     int doublons = 0,
+    int? jetonsEntree,
+    int? jetonsSortie,
   }) => _base.transaction((txn) async {
     final g = (await txn.query('generation', where: 'generation_id = ?', whereArgs: [generationId])).single;
     final types = {for (final t in await txn.query('type_carte')) t['code']! as String: t['type_carte_id']! as int};
@@ -260,6 +263,8 @@ class DepotGenerations {
         'service_ia': serviceIa,
         'nb_cartes_produites': cartes.length,
         'nb_doublons_ecartes': doublons,
+        'jetons_entree': ?jetonsEntree,
+        'jetons_sortie': ?jetonsSortie,
         'date_fin': _maintenant,
         'date_modification': _maintenant,
       },

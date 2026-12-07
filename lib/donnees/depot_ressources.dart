@@ -32,9 +32,13 @@ class DepotRessources {
 
   final Database _base;
 
-  /// Les types de ressource proposés à l'ajout (RG-04) : (code, libellé), types archivés exclus.
+  /// Les types de fichier proposés à l'ajout (RG-04) : (code, libellé), types archivés et apports exclus (T-17).
   Future<List<(String, String)>> types() async => [
-    for (final l in await _base.query('type_ressource', where: 'archive = 0', orderBy: 'type_ressource_id'))
+    for (final l in await _base.query(
+      'type_ressource',
+      where: 'archive = 0 AND apport = 0',
+      orderBy: 'type_ressource_id',
+    ))
       (l['code']! as String, l['libelle']! as String),
   ];
 
@@ -114,6 +118,36 @@ class DepotRessources {
       libelleType: type['libelle']! as String,
       nbSections: lue.sections.length,
     );
+  });
+
+  /// Enregistre un apport (T-17 CA-3) : une ressource courte d'un type `apport` (un mot), sans sections, dans un
+  /// module en préparation ou validé (RG-06 assouplie). Lève [ModuleFige] pour un module généré, qui attend la
+  /// vérification de ses cartes, et pour un type qui n'est pas un apport (un fichier).
+  Future<Ressource> ajouterApport(
+    int moduleId, {
+    required String codeType,
+    required String titre,
+    required String contenu,
+  }) => _base.transaction((txn) async {
+    final etat = (await txn.query(
+      'module',
+      columns: ['etat_preparation'],
+      where: 'module_id = ?',
+      whereArgs: [moduleId],
+    )).single['etat_preparation'];
+    final type = (await txn.query(
+      'type_ressource',
+      where: 'code = ? AND archive = 0 AND apport = 1',
+      whereArgs: [codeType],
+    )).firstOrNull;
+    if (type == null || etat == 'genere') throw const ModuleFige();
+    final id = await txn.insert('ressource', {
+      'module_id': moduleId,
+      'type_ressource_id': type['type_ressource_id'],
+      'titre': titre,
+      'contenu': contenu,
+    });
+    return Ressource(id: id, titre: titre, codeType: codeType, libelleType: type['libelle']! as String, nbSections: 0);
   });
 
   /// Retire la ressource [ressourceId] du module, avec ses sections (effacées par la base, EF-04) : elle ne sert

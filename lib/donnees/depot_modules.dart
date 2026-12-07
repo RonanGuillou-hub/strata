@@ -598,3 +598,32 @@ Future<void> rangerModules(DatabaseExecutor txn, int coursId) async {
   }
   await ajusterDeblocage(txn, coursId);
 }
+
+/// Un module maîtrisé qui reçoit au moins une carte acceptée encore jamais vue (carte écrite à la main, mot) redevient
+/// débloqué (T-17 CA-5) : il n'est plus « fini ». Le journal le note hors séance, sans annonce (US-47 CA-8) ; le module
+/// suivant reste débloqué (RG-39). Rend vrai si le module a changé d'état. À appeler après chaque apport accepté.
+Future<bool> rouvrirApresApport(DatabaseExecutor txn, int moduleId, {DateTime? quand}) async {
+  final m = (await txn.rawQuery(
+    '''
+    SELECT m.cours_id FROM module m
+    WHERE m.module_id = ? AND m.etat_progression = 'maitrise'
+      AND EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee'
+                    AND c.etat_memorisation = 'nouvelle')''',
+    [moduleId],
+  )).firstOrNull;
+  if (m == null) return false;
+  final date = (quand ?? DateTime.now()).toUtc().toIso8601String();
+  final r = (await retentionsDe(txn, m['cours_id']! as int))[moduleId] ?? const Retention();
+  await txn.rawUpdate("UPDATE module SET etat_progression = 'debloque', date_modification = ? WHERE module_id = ?", [
+    date,
+    moduleId,
+  ]);
+  await txn.insert('changement_etat', {
+    'module_id': moduleId,
+    'ancien_etat': 'maitrise',
+    'nouvel_etat': 'debloque',
+    'retention': r.mesurable ? r.retenu * 100 / r.total : 0.0,
+    'date_creation': date,
+  });
+  return true;
+}

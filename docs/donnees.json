@@ -196,6 +196,12 @@
           "description": "La ressource se découpe-t-elle en sections ?"
         },
         {
+          "nom": "apport",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "Le type entre-t-il dans un module validé, en apport (un mot) ? Un fichier, non (T-17, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "archive",
           "nature": "Booléen",
           "obligatoire": true,
@@ -470,8 +476,8 @@
         {
           "nom": "ressource_id",
           "nature": "Identifiant externe → ressource",
-          "obligatoire": true,
-          "description": "Ressource d'où vient la carte.",
+          "obligatoire": false,
+          "description": "Ressource d'où vient la carte ; vide pour une carte écrite à la main (T-17, version 2).",
           "reference": "ressource"
         },
         {
@@ -484,9 +490,19 @@
         {
           "nom": "generation_id",
           "nature": "Identifiant externe → generation",
-          "obligatoire": true,
-          "description": "Génération qui a produit la carte.",
+          "obligatoire": false,
+          "description": "Génération qui a produit la carte ; vide pour une carte écrite à la main (T-17, version 2).",
           "reference": "generation"
+        },
+        {
+          "nom": "origine",
+          "nature": "Liste : generation, main",
+          "obligatoire": true,
+          "description": "D'où vient la carte : une génération (avec sa ressource), ou écrite à la main par l'apprenant (T-17, version 2, hors cahier des charges).",
+          "valeurs": [
+            "generation",
+            "main"
+          ]
         },
         {
           "nom": "type_carte_id",
@@ -687,6 +703,18 @@
           "nature": "Entier",
           "obligatoire": false,
           "description": "Cartes écartées comme doublons (RG-10)."
+        },
+        {
+          "nom": "jetons_entree",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Jetons envoyés au service d'IA, lus dans sa réponse ; vide avant la version 12 (T-17, version 2)."
+        },
+        {
+          "nom": "jetons_sortie",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Jetons écrits par le service d'IA, réflexion comprise, lus dans sa réponse ; vide avant la version 12 (T-17, version 2)."
         },
         {
           "nom": "date_creation",

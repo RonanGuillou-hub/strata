@@ -118,8 +118,17 @@ void main() {
     List<Object?> codes(List<Map<String, Object?>> lignes) => lignes.map((l) => l['code']).toList();
 
     final types = await base.query('type_ressource', orderBy: 'code');
-    expect(codes(types), ['markdown', 'notebook', 'pdf'], reason: 'Markdown depuis la version 8 du schéma (US-37)');
-    expect(types.every((t) => t['structure'] == 1), isTrue);
+    expect(codes(types), [
+      'markdown',
+      'mot',
+      'notebook',
+      'pdf',
+    ], reason: 'Markdown depuis la version 8 du schéma (US-37), mot depuis la version 12 (T-17)');
+    expect(
+      types.every((t) => t['structure'] == (t['code'] == 'mot' ? 0 : 1)),
+      isTrue,
+      reason: 'un mot n’a pas de sections',
+    );
 
     final cartes = await base.query('type_carte', orderBy: 'code');
     expect(cartes.map((c) => [c['code'], c['juge_par'], c['poids']]), [

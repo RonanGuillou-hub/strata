@@ -331,4 +331,38 @@ void main() {
       );
     }
   });
+
+  group('T-17 CA-7 : les jetons de la génération', () {
+    test('T-17 CA-7 : Claude dit les jetons envoyés au début, et les jetons écrits à la fin', () async {
+      final morceaux = fluxClaude(['{"cartes": []}']);
+      morceaux[0] =
+          'event: message_start\ndata: ${jsonEncode({
+            'type': 'message_start',
+            'message': {
+              'model': 'claude-sonnet-5-5',
+              'content': [],
+              'usage': {'input_tokens': 2100, 'cache_read_input_tokens': 400, 'output_tokens': 1},
+            },
+          })}\n\n';
+      final service = ServiceIaHttp(client: () => MockClient.streaming((_, _) async => reponseFlux(morceaux)));
+      final r = await appeler(service);
+      expect((r.jetonsEntree, r.jetonsSortie), (2500, 12));
+    });
+
+    test('T-17 CA-7 : Mistral les dit dans son dernier morceau ; sans compte, ils restent vides', () async {
+      final morceaux = fluxMistral(['{"cartes": []}']);
+      final dernier = morceaux.length - 2;
+      final fin = jsonDecode(morceaux[dernier].substring(6)) as Map<String, dynamic>;
+      fin['usage'] = {'prompt_tokens': 1800, 'completion_tokens': 950, 'total_tokens': 2750};
+      morceaux[dernier] = 'data: ${jsonEncode(fin)}\n\n';
+      var service = ServiceIaHttp(client: () => MockClient.streaming((_, _) async => reponseFlux(morceaux)));
+      var r = await appeler(service, fournisseur: Fournisseur.mistral);
+      expect((r.jetonsEntree, r.jetonsSortie), (1800, 950));
+      service = ServiceIaHttp(
+        client: () => MockClient.streaming((_, _) async => reponseFlux(fluxMistral(['{"cartes": []}']))),
+      );
+      r = await appeler(service, fournisseur: Fournisseur.mistral);
+      expect((r.jetonsEntree, r.jetonsSortie), (null, null));
+    });
+  });
 }

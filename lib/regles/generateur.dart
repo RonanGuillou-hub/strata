@@ -183,7 +183,14 @@ class Generateur {
 
       suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigees);
       final lues = lireCartes(reponse.texte, sections: sections, plafond: plafond, questionsDuCours: questionsDuCours);
-      await _depot.terminer(generationId, cartes: lues.cartes, serviceIa: reponse.modele, doublons: lues.doublons);
+      await _depot.terminer(
+        generationId,
+        cartes: lues.cartes,
+        serviceIa: reponse.modele,
+        doublons: lues.doublons,
+        jetonsEntree: reponse.jetonsEntree,
+        jetonsSortie: reponse.jetonsSortie,
+      );
       suivi.value = GenerationTerminee(cartes: lues.cartes.length, ecartees: lues.ecartees, doublons: lues.doublons);
     } on GenerationArretee {
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.interrompue);
