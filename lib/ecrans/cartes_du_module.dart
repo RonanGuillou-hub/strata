@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_verification.dart';
 import '../theme/couleurs_strata.dart';
+import 'carte_a_la_main.dart';
 import 'carte_du_jour.dart' show FiligraneFond;
 import 'composants_carte.dart';
 import 'notification.dart';
@@ -85,6 +86,25 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
     if (annonce != null && mounted) signaler(context, annonce, nature: NatureNotification.confirmation);
   }
 
+  /// Le « + » flottant ouvre le formulaire d'une carte écrite à la main (US-46 CA-1) ; enregistrée, elle vient en
+  /// tête de la liste et la notification verte le dit (CA-4).
+  Future<void> _ajouter() async {
+    final ajoutee = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EcranCarteALaMain(
+          moduleId: widget.moduleId,
+          nomModule: widget.nomModule,
+          depot: widget.depot,
+          nomCours: widget.nomCours,
+        ),
+      ),
+    );
+    if (ajoutee != true || !mounted) return;
+    setState(() => _filtre = FiltreCartes.toutes);
+    await _charger();
+    if (mounted) signaler(context, 'Carte ajoutée au module', nature: NatureNotification.confirmation);
+  }
+
   /// « Vérifier » reprend la vérification à la première carte à vérifier (CA-3).
   Future<void> _verifier() async {
     await Navigator.of(context).push(
@@ -117,6 +137,13 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
         actions: const [BoutonSignaler()],
       ),
       backgroundColor: CouleursStrata.grisClair,
+      // L'écran 9 ne s'ouvre que pour un module généré ou validé : le « + » y est toujours (US-46 CA-1).
+      floatingActionButton: FloatingActionButton(
+        key: const ValueKey('ajouter-carte'),
+        tooltip: 'Ajouter une carte',
+        onPressed: _ajouter,
+        child: const Icon(Icons.add),
+      ),
       body: cartes == null
           ? const Center(child: CircularProgressIndicator())
           : Stack(
@@ -163,7 +190,8 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
                           : ListView.separated(
                               key: const ValueKey('liste-cartes'),
                               // La dernière carte s'arrête au-dessus de la barre de navigation d'Android (essai du 1/12).
-                              padding: EdgeInsets.fromLTRB(12, 4, 12, 24 + MediaQuery.viewPaddingOf(context).bottom),
+                              // Et sous le « + » flottant (US-46 CA-1).
+                              padding: EdgeInsets.fromLTRB(12, 4, 12, 88 + MediaQuery.viewPaddingOf(context).bottom),
                               itemCount: visibles.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
                               itemBuilder: (_, i) => LigneCarte(carte: visibles[i], ouvrir: () => _ouvrir(visibles[i])),
@@ -310,8 +338,22 @@ class LigneCarte extends StatelessWidget {
       palier: carte.palierAffiche,
       question: carte.question,
       droite: _EtiquetteDecision(carte: carte),
-      lecture: '$type, ${palier.toLowerCase()}, $decision : ${carte.question}',
+      lecture:
+          '$type, ${palier.toLowerCase()}, $decision${carte.aLaMain ? ', ajoutée à la main' : ''} : '
+          '${carte.question}',
       ouvrir: ouvrir,
+      // US-46 CA-4 : une carte écrite par l'apprenant le dit, sous sa question.
+      dessous: carte.aLaMain
+          ? const Align(
+              alignment: Alignment.centerLeft,
+              child: EtiquetteCarte(
+                key: ValueKey('ajoutee-a-la-main'),
+                icone: Icons.edit_note,
+                libelle: 'Ajoutée à la main',
+                fond: CouleursStrata.etatGris,
+              ),
+            )
+          : null,
     );
   }
 }

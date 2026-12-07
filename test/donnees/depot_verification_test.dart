@@ -34,10 +34,10 @@ void main() {
     expect(carte.palier, 'intermediaire');
     expect(carte.palierCorrige, isNull);
     expect(carte.eclaircissement, contains('les suppressions'));
-    expect(carte.section.titre, 'Train-test splitting');
-    expect(carte.section.contenu, 'Before doing any preprocessing…');
-    expect(carte.section.fichier, '03-Preprocessing_with_sklearn.ipynb');
-    expect(carte.section.typeRessource, 'notebook');
+    expect(carte.section!.titre, 'Train-test splitting');
+    expect(carte.section!.contenu, 'Before doing any preprocessing…');
+    expect(carte.section!.fichier, '03-Preprocessing_with_sklearn.ipynb');
+    expect(carte.section!.typeRessource, 'notebook');
   });
 
   test('US-07 CA-2 : « Accepter » enregistre la décision aussitôt, puis vient la carte suivante', () async {

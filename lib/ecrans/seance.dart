@@ -699,10 +699,8 @@ class VueCarteSeance extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            if (carte.section case final section?) ...[
-              LigneContexte(module: carte.module, section: section),
-              const SizedBox(height: 6),
-            ],
+            LigneContexte(module: carte.module, section: carte.section),
+            const SizedBox(height: 6),
             QuestionCarte(carte.question),
             const SizedBox(height: 12),
             if (carte.qcm) ...[

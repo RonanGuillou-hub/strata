@@ -258,16 +258,19 @@ class _BlocCode extends StatelessWidget {
 
 /// La section d'origine, repliée sous la carte ; elle se déplie sur place (CA-12, EF-06).
 /// La ligne de contexte d'une carte, entre ses étiquettes et sa question (US-12 CA-9, essai du 29/11/2026) : le
-/// module, puis le titre de la section d'origine, ou le nom du fichier si la section n'a pas de titre. Une seule
-/// ligne ; la même à la vérification et dans la séance.
+/// module, puis le titre de la section d'origine, ou le nom du fichier si la section n'a pas de titre ; le module
+/// seul pour une carte écrite à la main (US-46 CA-5). Une seule ligne ; la même à la vérification et dans la séance.
 class LigneContexte extends StatelessWidget {
   const LigneContexte({super.key, required this.module, required this.section});
   final String module;
-  final SectionOrigine section;
+  final SectionOrigine? section;
 
   @override
   Widget build(BuildContext context) {
-    final texte = '$module · ${section.titre ?? section.fichier}';
+    final texte = switch (section) {
+      final s? => '$module · ${s.titre ?? s.fichier}',
+      null => module,
+    };
     return Semantics(
       label: 'Contexte : $texte',
       excludeSemantics: true,

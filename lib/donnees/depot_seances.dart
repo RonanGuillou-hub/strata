@@ -515,8 +515,8 @@ class DepotSeances {
       FROM carte c
         JOIN module m ON m.module_id = c.module_id
         JOIN type_carte t ON t.type_carte_id = c.type_carte_id
-        JOIN ressource r ON r.ressource_id = c.ressource_id
-        JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
+        LEFT JOIN ressource r ON r.ressource_id = c.ressource_id
+        LEFT JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
         LEFT JOIN section s ON s.section_id = c.section_id
       WHERE c.carte_id IN (${ids.join(', ')})''');
     final parId = {
@@ -532,12 +532,15 @@ class DepotSeances {
               : List<String>.from(jsonDecode(l['propositions']! as String) as List),
           palier: (l['palier_corrige'] ?? l['palier'])! as String,
           eclaircissement: l['eclaircissement']! as String,
-          section: SectionOrigine(
-            titre: l['section_titre'] as String?,
-            contenu: l['section_contenu'] as String? ?? '',
-            fichier: l['fichier']! as String,
-            typeRessource: l['type_ressource']! as String,
-          ),
+          // Une carte écrite à la main n'a pas de section d'origine (US-46 CA-5).
+          section: l['fichier'] == null
+              ? null
+              : SectionOrigine(
+                  titre: l['section_titre'] as String?,
+                  contenu: l['section_contenu'] as String? ?? '',
+                  fichier: l['fichier']! as String,
+                  typeRessource: l['type_ressource']! as String,
+                ),
         ),
     };
     return [for (final id in ids) parId[id]!];

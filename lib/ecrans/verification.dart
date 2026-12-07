@@ -165,7 +165,7 @@ class _EtatVerification extends State<EcranVerification> {
       showDragHandle: true,
       isScrollControlled: true,
       backgroundColor: CouleursStrata.blanc,
-      builder: (_) => _VoletPaliers(carte: carte),
+      builder: (_) => VoletPaliers(actuel: carte.palierAffiche, propose: carte.palier),
     );
     if (palier == null || palier == carte.palierAffiche) return;
     try {
@@ -336,13 +336,15 @@ class _EtatVerification extends State<EcranVerification> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          VueSection(
-                            key: _cleSection,
-                            section: c.section,
-                            ouverte: _sectionOuverte,
-                            basculer: _basculerSection,
-                          ),
+                          if (c.section case final section?) ...[
+                            const SizedBox(height: 12),
+                            VueSection(
+                              key: _cleSection,
+                              section: section,
+                              ouverte: _sectionOuverte,
+                              basculer: _basculerSection,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -524,7 +526,7 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
       showDragHandle: true,
       isScrollControlled: true,
       backgroundColor: CouleursStrata.blanc,
-      builder: (_) => _VoletPaliers(carte: carte),
+      builder: (_) => VoletPaliers(actuel: carte.palierAffiche, propose: carte.palier),
     );
     if (palier == null || palier == carte.palierAffiche) return;
     try {
@@ -563,12 +565,15 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
                     corriger: _occupe ? null : _corrigerPalier,
                     palierModifiable: !widget.lecture,
                   ),
-                  const SizedBox(height: 12),
-                  VueSection(
-                    section: carte.section,
-                    ouverte: _sectionOuverte,
-                    basculer: () => setState(() => _sectionOuverte = !_sectionOuverte),
-                  ),
+                  // Une carte écrite à la main n'a pas de section d'origine (US-46 CA-5).
+                  if (carte.section case final section?) ...[
+                    const SizedBox(height: 12),
+                    VueSection(
+                      section: section,
+                      ouverte: _sectionOuverte,
+                      basculer: () => setState(() => _sectionOuverte = !_sectionOuverte),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -884,9 +889,14 @@ class _VoletMotifs extends StatelessWidget {
 }
 
 /// « Corriger » : les trois paliers ; le proposé est marqué, l'actuel est coché (CA-8).
-class _VoletPaliers extends StatelessWidget {
-  const _VoletPaliers({required this.carte});
-  final CarteAVerifier carte;
+/// Le volet des paliers (CA-8) : un appui rend le code du palier choisi. À la vérification, le palier [propose] par
+/// la génération est marqué et la note dit qu'il est gardé ; pour une carte écrite à la main (US-46 CA-2), il n'y en
+/// a pas.
+class VoletPaliers extends StatelessWidget {
+  const VoletPaliers({super.key, required this.actuel, this.propose, this.titre = 'Corriger le palier'});
+  final String actuel;
+  final String? propose;
+  final String titre;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -896,7 +906,7 @@ class _VoletPaliers extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const TeteVolet('Corriger le palier'),
+          TeteVolet(titre),
           for (final MapEntry(key: code, value: (icone, libelle, explication)) in paliersCarte.entries)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -904,12 +914,12 @@ class _VoletPaliers extends StatelessWidget {
                 icone: icone,
                 libelle: libelle,
                 explication: explication,
-                actuel: code == carte.palierAffiche,
+                actuel: code == actuel,
                 choisir: () => Navigator.of(context).pop(code),
                 fin: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (code == carte.palier)
+                    if (code == propose)
                       Container(
                         margin: const EdgeInsets.only(left: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -922,7 +932,7 @@ class _VoletPaliers extends StatelessWidget {
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
                         ),
                       ),
-                    if (code == carte.palierAffiche)
+                    if (code == actuel)
                       const Padding(
                         padding: EdgeInsets.only(left: 8),
                         child: Icon(Icons.check, color: CouleursStrata.marine, semanticLabel: 'palier actuel'),
@@ -931,14 +941,15 @@ class _VoletPaliers extends StatelessWidget {
                 ),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: Text(
-              'Le palier proposé par la génération est gardé à part ; on peut encore le changer tant que le module '
-              'n’est pas validé.',
-              style: Theme.of(context).textTheme.bodyMedium,
+          if (propose != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Text(
+                'Le palier proposé par la génération est gardé à part ; on peut encore le changer tant que le module '
+                'n’est pas validé.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ),
-          ),
         ],
       ),
     ),

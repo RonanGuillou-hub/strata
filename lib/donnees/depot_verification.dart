@@ -9,7 +9,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import 'depot_generations.dart' show MotifRejet;
-import 'depot_modules.dart' show ajusterDeblocage;
+import 'depot_modules.dart' show ajusterDeblocage, rouvrirApresApport;
 import 'schema.dart' show maintenant, paliers;
 
 export 'depot_generations.dart' show MotifRejet;
@@ -67,6 +67,7 @@ class CarteAVerifier {
     required this.section,
     this.decision = Decision.aVerifier,
     this.motif,
+    this.aLaMain = false,
   });
 
   final int id;
@@ -90,7 +91,12 @@ class CarteAVerifier {
   /// Le palier que montre la carte : le corrigé s'il existe.
   String get palierAffiche => palierCorrige ?? palier;
   final String eclaircissement;
-  final SectionOrigine section;
+
+  /// La section d'origine ; null pour une carte écrite à la main (US-46 CA-5).
+  final SectionOrigine? section;
+
+  /// Carte écrite à la main par l'apprenant, sans génération (US-46, `carte.origine`).
+  final bool aLaMain;
 }
 
 /// Où en est la vérification d'un module (CA-4).
@@ -137,16 +143,17 @@ class DepotVerification {
   Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite}) async {
     final lignes = await _base.rawQuery('''
       SELECT c.carte_id, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
-             c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu,
+             c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
       FROM carte c
         JOIN type_carte t USING (type_carte_id)
-        JOIN ressource r USING (ressource_id)
-        JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
+        LEFT JOIN ressource r ON r.ressource_id = c.ressource_id
+        LEFT JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
         LEFT JOIN section s ON s.section_id = c.section_id
         LEFT JOIN motif_rejet mr ON mr.motif_rejet_id = c.motif_rejet_id
       WHERE $condition
-      ORDER BY c.carte_id${limite == null ? '' : ' LIMIT $limite'}''', arguments);
+      ORDER BY c.origine = 'main' DESC, CASE WHEN c.origine = 'main' THEN -c.carte_id ELSE c.carte_id END
+      ${limite == null ? '' : 'LIMIT $limite'}''', arguments);
     return [
       for (final c in lignes)
         CarteAVerifier(
@@ -160,14 +167,17 @@ class DepotVerification {
           palier: c['palier']! as String,
           palierCorrige: c['palier_corrige'] as String?,
           eclaircissement: c['eclaircissement']! as String,
-          section: SectionOrigine(
-            titre: c['section_titre'] as String?,
-            contenu: c['section_contenu'] as String? ?? '',
-            fichier: c['fichier']! as String,
-            typeRessource: c['type_ressource']! as String,
-          ),
+          section: c['fichier'] == null
+              ? null
+              : SectionOrigine(
+                  titre: c['section_titre'] as String?,
+                  contenu: c['section_contenu'] as String? ?? '',
+                  fichier: c['fichier']! as String,
+                  typeRessource: c['type_ressource']! as String,
+                ),
           decision: Decision.deCode(c['decision']! as String),
           motif: c['motif'] as String?,
+          aLaMain: c['origine'] == 'main',
         ),
     ];
   }
@@ -196,6 +206,62 @@ class DepotVerification {
     for (final l in await _base.query('motif_rejet', where: 'archive = 0', orderBy: 'motif_rejet_id'))
       MotifRejet(code: l['code']! as String, libelle: l['libelle']! as String, definition: l['definition']! as String),
   ];
+
+  /// Enregistre une carte écrite à la main (US-46 CA-4) : acceptée d'office, nouvelle, sans ressource, génération
+  /// ni section (T-17). Un module maîtrisé redevient débloqué (T-17 CA-5). Refusée pour un module en préparation
+  /// (CA-1) et pour une carte incomplète (CA-3) : question ou réponse vide ; pour un QCM, quatre propositions
+  /// différentes dont la réponse. Rend l'identifiant de la carte.
+  Future<int> ajouterALaMain(
+    int moduleId, {
+    required bool qcm,
+    required String question,
+    required String reponse,
+    List<String> propositions = const [],
+    String palier = 'intermediaire',
+    String eclaircissement = '',
+  }) => _base.transaction((txn) async {
+    final etat = (await txn.query(
+      'module',
+      columns: ['etat_preparation'],
+      where: 'module_id = ?',
+      whereArgs: [moduleId],
+    )).single['etat_preparation'];
+    if (etat == 'en_preparation') {
+      throw const DecisionImpossible('Un module en préparation n’a pas encore de cartes : générez-les d’abord.');
+    }
+    final (q, r) = (question.trim(), reponse.trim());
+    final props = [for (final p in propositions) p.trim()];
+    final complet =
+        q.isNotEmpty &&
+        r.isNotEmpty &&
+        paliers.contains(palier) &&
+        (!qcm ||
+            (props.length == 4 &&
+                props.every((p) => p.isNotEmpty) &&
+                props.map((p) => p.toLowerCase()).toSet().length == 4 &&
+                props.contains(r)));
+    if (!complet) throw const DecisionImpossible('La carte est incomplète.');
+    final type = (await txn.query(
+      'type_carte',
+      columns: ['type_carte_id'],
+      where: 'code = ?',
+      whereArgs: [qcm ? 'qcm' : 'question_ouverte'],
+    )).single['type_carte_id'];
+    final id = await txn.insert('carte', {
+      'module_id': moduleId,
+      'origine': 'main',
+      'type_carte_id': type,
+      'question': q,
+      'reponse': r,
+      'propositions': qcm ? jsonEncode(props) : null,
+      'palier': palier,
+      'eclaircissement': eclaircissement.trim(),
+      'decision': 'acceptee',
+    });
+    await txn.rawUpdate('UPDATE carte SET date_decision = $maintenant WHERE carte_id = ?', [id]);
+    await rouvrirApresApport(txn, moduleId);
+    return id;
+  });
 
   /// « Accepter » (CA-2) ; avec [changer], une carte déjà décidée change d'avis, son motif de rejet effacé (US-09
   /// CA-2, RG-20).
