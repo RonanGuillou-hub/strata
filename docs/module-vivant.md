@@ -1,6 +1,6 @@
 # Module vivant : recevoir des cartes au fil de l'eau (spike T-16)
 
-**Relue et acceptée le 7 décembre 2026.** Ses stories sont au backlog : T-17 et US-46 réécrite (version 3.46), puis le lot « langue » US-49 à US-57 après une seconde relecture (version 3.47, section 7).
+**Relue et acceptée le 7 décembre 2026.** Ses stories sont au backlog : T-17 et US-46 réécrite (version 3.46), puis le lot « langue » US-49 à US-58 après deux autres relectures (versions 3.47 et 3.48, section 7).
 
 ## 1. La question
 
@@ -97,11 +97,12 @@ Un mot devient une ressource : titre = le mot, contenu = le mot et, s'il y en a,
 
 | Story | Contenu | Taille | Sprint |
 |---|---|---|---|
-| **T-17** Ouvrir un module validé aux apports | Schéma 12 (`origine`, colonnes facultatives, `type_ressource.apport`, ressource `mot`), RG-06 assouplie, rétention d'un module qui grandit | M | 7 |
+| **T-17** Ouvrir un module validé aux apports | Schéma 12 (`origine`, colonnes facultatives, `type_ressource.apport`, ressource `mot`, jetons de chaque génération), RG-06 assouplie, rétention d'un module qui grandit | M | 7 |
 | **US-46** (réécrite) Écrire une carte à la main | Formulaire plein écran, sur T-17 | M | 7 |
-| **US-49** Régler un cours de langue | Fiche du cours : langue apprise, votre langue, niveau | M | 8 |
+| **US-49** Régler un cours de langue | Fiche du cours : langue apprise, votre langue, niveau, modèle du service d'IA | M | 8 |
 | **US-50** Ajouter des mots à un module | Saisie d'un mot et d'une précision ; mots en attente ; refus d'un doublon ou au-delà du plafond | M | 8 |
-| **US-51** Générer les cartes des mots | Consigne « mot » adaptée au niveau ; reconnaissance, sens en QCM, réponse floutée, formes d'un verbe irrégulier, faux amis ; cartes sœurs | L | 8 |
+| **US-51** Générer les cartes des mots | Consigne « mot » adaptée au niveau ; reconnaissance, sens en QCM, définition, formes d'un verbe irrégulier, faux amis ; échelle du mot | L | 8 |
+| **US-58** Régler le rythme d'un cours de langue | Mots nouveaux par jour, taille de la série, charge prévue | M | 8 |
 | **US-52** Écouter un mot | Synthèse vocale d'Android, dans la langue apprise | S | 8 |
 | **US-53** Carte « réponse à saisir » | Phrase à trous à taper, puis dictée ; jugée par l'application, avec « Compter juste » | M | 8 |
 | **US-57** Choisir les types de cartes d'un cours | Fiche du cours : cases à cocher, pour les générations suivantes | S | 8 |
@@ -109,7 +110,7 @@ Un mot devient une ressource : titre = le mot, contenu = le mot et, s'il y en a,
 | **US-55** Partager vers Strata | Menu « Partager » d'Android : mot et phrase d'où il vient | M | 9 |
 | **US-56** Ajouter un sujet de grammaire | Un sujet (« le past simple ») donne une carte « règle » et des exercices | M | 9 |
 
-Ordre conseillé : T-17 et US-46 finissent le sprint 7. Le sprint 8 (13 points avec US-45) donne un cours de langue utilisable : régler, saisir, générer, écouter, taper la réponse, choisir ses cartes. Le sprint 9 ajoute ce qui demande le plus d'interface : les étiquettes, le partage et les sujets.
+Ordre conseillé : T-17 et US-46 finissent le sprint 7. Le sprint 8 (15 points avec US-45) donne un cours de langue utilisable : régler, saisir, générer, écouter, taper la réponse, choisir ses cartes et son rythme. Le sprint 9 ajoute ce qui demande le plus d'interface : les étiquettes, le partage et les sujets.
 
 ## 6. Décisions de la relecture (7 décembre 2026)
 
@@ -160,9 +161,33 @@ Les faux amis (*actually* n'est pas « actuellement ») sont signalés dans l'é
 - **Réponse à saisir.** La réponse tapée est comparée à la bonne, sans tenir compte des majuscules, des espaces en trop ni de la ponctuation finale ; le service d'IA donne aussi les variantes admises (*don't*, *do not*). Une réponse refusée propose « Compter juste », car une langue admet plus de variantes qu'une liste.
 - **Phrase à reconstruire.** Le service d'IA donne la phrase et les autres ordres admis (un adverbe change souvent de place). Une ou deux étiquettes pièges sont possibles, en option.
 
-**Cartes sœurs.** Les cartes d'un même mot se trahissent l'une l'autre : le QCM du sens donne la réponse de la phrase à trous. Deux règles, dans US-51 :
+**L'échelle du mot** (troisième relecture, 7 décembre 2026 ; remplace la règle des cartes sœurs). Les cartes d'un mot se trahissent l'une l'autre, et les apprendre toutes en même temps coûte trop de révisions. Un mot n'a donc **qu'une carte active à la fois** et monte des échelons, dans cet ordre : reconnaissance, sens, définition, formes (verbe irrégulier), phrase à trous, dictée, phrase à reconstruire. Seuls les types cochés pour le cours sont des échelons.
 
-1. Jamais deux cartes sœurs dans la même séance.
-2. La reconnaissance d'abord : une carte de production (sens, définition, phrase à trous, phrase à reconstruire, dictée) n'entre dans la série qu'après une bonne réponse à la reconnaissance du mot.
+- **Monter d'un échelon.** Quand la carte active est solide (FSRS ne la reprogramme pas avant 21 jours), la carte de l'échelon suivant devient active, et celle d'avant est **acquise** : elle n'est plus proposée.
+- **Rétention.** Une carte acquise compte comme retenue : la rétention d'un mot bien su ne chute pas à chaque échelon.
+- **Quota.** Seul le premier échelon d'un mot compte dans « Mots nouveaux par jour ». Les échelons suivants arrivent d'eux-mêmes, des semaines plus tard, sur un mot déjà connu.
+- **Génération.** Toutes les cartes d'un mot sont écrites et vérifiées en une fois ; elles attendent ensuite leur échelon. Le coût est le même que si on les générait au fur et à mesure, avec moins de demandes.
 
-**Le rythme.** Avec 10 cartes nouvelles par jour et cinq ou six cartes par mot, on apprend environ deux mots par jour. Les cartes sœurs étalent un mot sur plusieurs jours, ce qui est voulu. Si c'est trop lent à l'usage, un quota propre aux cours de langue sera à décider : on en jugera à l'essai, sans le prévoir maintenant.
+**Le rythme** (US-58). L'apprenant travaille aujourd'hui 10 mots par jour, en 15 minutes. En répétition espacée, on révise chaque jour environ 10 fois plus de cartes qu'on n'en ajoute (ordre de grandeur). 15 minutes, soit environ 110 cartes à 8 secondes, soutiennent donc environ 10 cartes nouvelles par jour. L'échelle tient ce rythme avec 10 mots par jour, à vérifier à l'essai. Le cours de langue règle :
+
+- **Mots nouveaux par jour** : 10 par défaut ;
+- **Taille de la série** : de 20 à 100 cartes ;
+- la **charge prévue**, affichée sous ces réglages (« ≈ 15 min par jour d'ici 2 mois »).
+
+Baisser la rétention visée par FSRS (90 % → 85 %) réduirait les révisions d'environ un quart, mais on oublierait davantage. Ce levier est écarté pour l'instant.
+
+**Le coût** (estimation du 7 décembre 2026). Environ 1 500 jetons écrits par mot, avec six cartes et la réflexion du modèle ; la consigne pèse peu. Pour 10 mots par jour :
+
+| Modèle | Par mois |
+|---|---|
+| Opus 5.5 | ≈ 9 $ |
+| Sonnet 5.5 | ≈ 4,5 $ |
+| Haiku 5.5 | ≈ 0,25 $ |
+
+Trois leviers :
+
+1. **Un modèle par cours** (US-49) : Sonnet ou Haiku suffisent pour un mot.
+2. **Les types cochés** (US-57) : on ne génère que ce qu'on apprendra.
+3. **La génération en différé**, par lots, à moitié prix avec une réponse sous 24 h : gardée pour plus tard, si la facture le justifie.
+
+Pour mesurer au lieu d'estimer, chaque génération enregistre ses jetons envoyés et reçus (T-17).
