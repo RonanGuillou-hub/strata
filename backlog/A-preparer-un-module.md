@@ -250,19 +250,22 @@ En tant que nouvel utilisateur, je veux voir le chemin jusqu'à ma première sé
 
 Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Réduite le 4 décembre 2026, à la demande de l'utilisateur, de L à M : la maquette d'un guide en six étapes, qui suivait l'état de l'application à la place de la carte du jour, est abandonnée, car la fiche du cours (US-38), l'assistant (US-24) et la carte du jour en attente (US-11) guident déjà jusqu'à la première séance ; seule la clé d'accès manquait sur ce chemin (une génération sans clé échouait). « Saisir » ouvre Paramètres plutôt que d'en recopier le cadre : vérification, refus et aide de la clé restent à un seul endroit. Petite adaptation : pas de maquette, jugée à l'essai.
 
-## US-49 Indiquer la langue apprise d'un cours
-Épic A · Version 2 · Taille S
+## US-49 Régler un cours de langue
+Épic A · Version 2 · Taille M
 Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du cours · Dépend de : US-25, T-17
 
-En tant qu'apprenant, je veux dire qu'un cours sert à apprendre une langue, afin que Strata me propose d'y ajouter des mots plutôt que des fichiers.
+En tant qu'apprenant d'une langue, je veux dire sur la fiche du cours quelle langue j'apprends, depuis quelle langue et à quel niveau, afin que Strata me propose d'y ajouter des mots et écrive des cartes à ma mesure.
 
 **Critères d'acceptation**
-1. Étant donné la fiche du cours, alors « Informations » montre la ligne « Langue apprise », « Aucune » par défaut ; un appui ouvre la liste des langues (anglais, espagnol, allemand, italien), plus « Aucune ».
-2. Étant donné une langue apprise, alors l'assistant d'ajout de module (US-24) propose « Ajouter des mots » à l'étape 2, à la place de « Ajouter » (fichiers), et le plafond le plus haut (100 cartes).
-3. Étant donné un cours sans langue apprise, alors rien ne change.
-4. Étant donné le lecteur d'écran, alors la ligne se lit « Langue apprise, anglais ».
+1. Étant donné la fiche du cours, alors « Informations » montre la ligne « Langue apprise », « Aucune » par défaut ; un appui ouvre la liste : anglais, espagnol, allemand, italien, « Aucune ».
+2. Étant donné une langue apprise, alors deux lignes apparaissent sous elle : « Votre langue » (français par défaut, mêmes choix sauf la langue apprise) et « Niveau » (A1 à C2, B1 par défaut), chacune avec sa liste ; « Aucune » les fait disparaître.
+3. Étant donné un niveau choisi, alors la liste dit en quelques mots ce qu'il veut dire (« B1 : se débrouiller dans la vie courante »).
+4. Étant donné une langue apprise, alors l'assistant d'ajout de module (US-24) propose « Ajouter des mots » à l'étape 2, à la place des fichiers, et le plafond le plus haut (100 cartes).
+5. Étant donné un réglage changé, alors il vaut pour les générations suivantes ; les cartes déjà écrites restent telles quelles, et la notification le dit.
+6. Étant donné un cours sans langue apprise, alors rien ne change.
+7. Étant donné le lecteur d'écran, alors chaque ligne se lit avec sa valeur (« Langue apprise, anglais »).
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Ce n'est pas un type de cours : seul ce réglage change, et le cours reste un cours ordinaire. La langue de l'apprenant est celle des cartes (le français). Petite adaptation de la fiche : pas de maquette, jugée à l'essai. Lexique : langue apprise.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026, `docs/module-vivant.md` section 7). Ce n'est pas un type de cours : seuls ces réglages changent. L'application reste en français ; « Votre langue » est celle des traductions, définitions et éclaircissements. Données : `cours.langue_apprise`, `cours.langue_apprenant`, `cours.niveau`, mise à jour du schéma ; `cours.langue` reste la langue du contenu repérée à la génération. Petite adaptation de la fiche : pas de maquette, jugée à l'essai. Lexique : langue apprise, votre langue, niveau (CECRL).
 
 ## US-50 Ajouter des mots à un module
 Épic A · Version 2 · Taille M
@@ -272,28 +275,74 @@ En tant qu'apprenant d'une langue, je veux saisir un mot au fil des jours dans u
 
 **Critères d'acceptation**
 1. Étant donné un module d'un cours qui a une langue apprise, en préparation ou validé, alors la fiche du module et l'assistant proposent « Ajouter des mots ».
-2. Étant donné la saisie, alors j'écris un mot (ou une courte expression) et, si je veux, une précision (« bank : la rive ») ; « Ajouter » l'enregistre et vide les champs pour le mot suivant.
+2. Étant donné la saisie, alors j'écris un mot ou une courte expression dans la langue apprise et, si je veux, une précision (« bank : la rive ») ; « Ajouter » l'enregistre et vide les champs pour le mot suivant.
 3. Étant donné un mot déjà présent dans le cours, alors il est refusé et le champ le dit (comme RG-52 pour un fichier).
-4. Étant donné un module dont le plafond ne laisse plus la place de quatre cartes, alors le mot est refusé et la saisie propose « Créer le module suivant ».
+4. Étant donné un module dont le plafond ne laisse plus la place des cartes d'un mot (selon les types choisis, US-57), alors le mot est refusé et la saisie propose « Créer le module suivant ».
 5. Étant donné les mots saisis, alors ils sont des ressources du module (type « mot ») ; la liste des ressources les montre, et ceux qui n'ont pas encore de cartes portent « En attente ».
 6. Étant donné un mot en attente, alors je peux le retirer, comme une ressource (US-04).
 7. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom et, s'il est refusé, pourquoi.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Un mot est une ressource : titre = le mot, contenu = le mot et sa précision. Il entre dans un module validé grâce à T-17 CA-3. Pas de génération ici (US-51). Saisie nouvelle : maquette d'abord, en un seul tour. Pour essayer CA-4 : un module au plafond de 5.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Un mot est une ressource : titre = le mot, contenu = le mot et sa précision. Il entre dans un module validé grâce à T-17 CA-3. Pas de génération ici (US-51). Saisie nouvelle : maquette d'abord, en un seul tour, avec celle d'US-53. Pour essayer CA-4 : un module au plafond de 5.
 
 ## US-51 Générer les cartes des mots en attente
-Épic A · Version 2 · Taille M
+Épic A · Version 2 · Taille L
 Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Module · Dépend de : US-50, US-05, US-07
 
-En tant qu'apprenant d'une langue, je veux que Strata écrive les cartes de mes mots en attente, afin de les réviser sans les écrire moi-même.
+En tant qu'apprenant d'une langue, je veux que Strata écrive les cartes de mes mots en attente, à mon niveau, afin de les réviser sans les écrire moi-même.
 
 **Critères d'acceptation**
-1. Étant donné des mots en attente, alors « Générer » (fiche du module, assistant) les envoie au service d'IA en une seule demande, avec la consigne « mot » ; la confirmation dit le nombre de mots et de cartes attendues.
-2. Étant donné un mot, alors il donne quatre cartes : la traduction dans chaque sens (questions ouvertes), un QCM du sens et une phrase à trous, chacune avec un palier et un éclaircissement (une phrase d'usage).
-3. Étant donné la génération terminée, alors les cartes arrivent « à vérifier », même dans un module validé ; la ligne du module montre la pastille « N à vérifier » (US-07 CA-13), et aucune n'entre dans la série du jour avant d'être acceptée.
-4. Étant donné la vérification, alors elle est celle d'aujourd'hui (US-07) ; un module validé le reste, sans repasser par « Valider ».
-5. Étant donné une génération qui échoue, alors les mots restent en attente et le message rouge le dit, avec « Réessayer ».
-6. Étant donné un essai réel avec le service d'IA, alors vingt mots anglais donnent des traductions justes, relues avec l'utilisateur.
+1. Étant donné des mots en attente, alors « Générer » (fiche du module, assistant) les envoie au service d'IA en une seule demande, avec la consigne « mot », la langue apprise, votre langue et le niveau ; la confirmation dit le nombre de mots et de cartes attendues.
+2. Étant donné un mot, alors il donne, parmi les types choisis pour le cours (US-57) : une reconnaissance (le mot, son sens en réponse floutée), un sens (le mot dans votre langue, QCM de quatre mots plausibles du même domaine) et une définition (le mot dans votre langue, puis définition et phrase exemple floutées) ; un verbe irrégulier donne en plus ses formes (*go* : *went, gone*), en réponse floutée.
+3. Étant donné un faux ami (*actually*), alors l'éclaircissement le signale.
+4. Étant donné la génération terminée, alors les cartes arrivent « à vérifier », même dans un module validé ; la ligne du module montre la pastille « N à vérifier » (US-07 CA-13), et aucune n'entre dans la série du jour avant d'être acceptée ; un module validé le reste, sans repasser par « Valider ».
+5. Étant donné les cartes d'un même mot (cartes sœurs), alors jamais deux d'entre elles n'entrent dans la même séance.
+6. Étant donné un mot dont la reconnaissance n'a pas encore reçu de bonne réponse, alors ses autres cartes n'entrent pas dans la série du jour ; elles y entrent ensuite à tour de rôle, une par séance.
+7. Étant donné une génération qui échoue, alors les mots restent en attente et le message rouge le dit, avec « Réessayer ».
+8. Étant donné un essai réel avec le service d'IA, alors vingt mots anglais, dont trois verbes irréguliers et un faux ami, donnent des cartes justes à deux niveaux (A2 et B2), relues avec l'utilisateur.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 : génération à la demande, cartes vérifiées, quatre cartes par mot). Coût : une demande par lot de mots, avec le modèle choisi (US-39). Consigne « mot » versionnée dans la table `consigne`. Pas de maquette : les écrans de génération et de vérification existent.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 : génération à la demande, cartes vérifiées, types et cartes sœurs de la section 7 de `docs/module-vivant.md`). Coût : une demande par lot de mots, avec le modèle choisi (US-39). Consigne « mot » versionnée dans la table `consigne`. Cartes sœurs : celles d'une même ressource « mot » ; la règle ne touche pas les autres cours. Pas de maquette : les écrans de génération et de vérification existent. Pour essayer CA-6 : un mot généré, une séance où sa reconnaissance est ratée, puis réussie. Lexique : carte sœur, reconnaissance.
 
+## US-55 Partager un mot vers Strata
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : une feuille nouvelle · Dépend de : US-50
+
+En tant qu'apprenant d'une langue, je veux envoyer à Strata un mot lu dans une autre application, avec sa phrase, afin de l'apprendre dans le contexte où je l'ai rencontré.
+
+**Critères d'acceptation**
+1. Étant donné un texte sélectionné dans une autre application (navigateur, liseuse, messagerie), alors « Partager » propose Strata.
+2. Étant donné un texte partagé, alors Strata ouvre une feuille « Ajouter un mot » : le mot à apprendre (le texte s'il est court ; sinon je le touche dans la phrase), la phrase d'où il vient, le cours de langue et le module (les derniers utilisés, à changer).
+3. Étant donné « Ajouter », alors le mot entre en attente dans le module, comme une saisie (US-50), avec sa phrase ; la génération reprend cette phrase pour la phrase à trous (US-53) et l'exemple.
+4. Étant donné aucun cours de langue, alors la feuille le dit et propose d'en régler un (US-49).
+5. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom.
+
+Remarque : version 2, hors cahier des charges (idée « Partager vers Strata », T-16, 7 décembre 2026). Android : filtre d'intention `ACTION_SEND` de type texte. La phrase est gardée dans le contenu de la ressource « mot ». Feuille nouvelle : maquette d'abord.
+
+## US-56 Ajouter un sujet de grammaire
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Module · Dépend de : US-51, US-53
+
+En tant qu'apprenant d'une langue, je veux donner un sujet (« le past simple »), afin que Strata m'écrive la règle et des exercices.
+
+**Critères d'acceptation**
+1. Étant donné un module d'un cours de langue, alors « Ajouter un sujet » s'ajoute à « Ajouter des mots » ; j'écris le sujet en une ligne.
+2. Étant donné « Générer », alors un sujet donne une carte « règle » (question ouverte : la règle et deux exemples floutés) et quatre exercices parmi les types choisis (phrase à trous, phrase à reconstruire), au niveau du cours.
+3. Étant donné les cartes d'un sujet, alors elles sont des cartes sœurs : la règle d'abord, puis un exercice par séance (US-51 CA-5 et CA-6).
+4. Étant donné un sujet trop vague (« la grammaire »), alors le service d'IA le dit et la génération propose de le préciser, sans carte.
+5. Étant donné un essai réel, alors cinq sujets donnent des règles justes, relues avec l'utilisateur.
+
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Un sujet est une ressource de type « sujet » (`apport` vrai), sans texte source : le service d'IA écrit tout, la vérification compte d'autant plus. Consigne « sujet » versionnée.
+
+## US-57 Choisir les types de cartes d'un cours de langue
+Épic A · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du cours · Dépend de : US-49
+
+En tant qu'apprenant d'une langue, je veux choisir les cartes que Strata écrit pour chaque mot, afin de régler ma charge et de travailler ce qui me manque.
+
+**Critères d'acceptation**
+1. Étant donné un cours de langue, alors la fiche montre la ligne « Types de cartes » (« 5 sur 7 ») ; un appui ouvre la liste à cocher : reconnaissance, sens, définition, formes des verbes irréguliers, phrase à trous, dictée, phrase à reconstruire, chacune avec un exemple d'une ligne.
+2. Étant donné la liste, alors la reconnaissance reste cochée et grisée : les autres cartes en dépendent (US-51 CA-6).
+3. Étant donné un type pas encore livré, alors il n'apparaît pas dans la liste.
+4. Étant donné un choix changé, alors il vaut pour les générations suivantes, et la liste dit combien de cartes un mot donnera.
+5. Étant donné le lecteur d'écran, alors chaque case se lit avec son nom et son état.
+
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Par défaut : tous les types livrés. Données : table de liaison `cours_type_carte`, mise à jour du schéma. Petite adaptation : pas de maquette.
