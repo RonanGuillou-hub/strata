@@ -254,4 +254,20 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-05, U
 2. Étant donné la note, alors elle recommande une façon, dit ce qu'elle change dans le schéma de la base, et propose les stories du lot « langue » avec leur taille.
 3. Étant donné la note, alors elle est relue avec l'utilisateur et rangée dans `docs/` du dépôt (`docs/module-vivant.md`) ; les stories proposées entrent au backlog seulement après son accord.
 
-Remarque : version 2, hors cahier des charges. Idées retenues après le sprint 6 (4 décembre 2026) : le lot « langue » demande un module ouvert et un flux limité par le quota de cartes nouvelles. Durée bornée : une demi-journée. Aucun code livré, sauf un essai jetable si une question technique le demande.
+Remarque : version 2, hors cahier des charges. Idées retenues après le sprint 6 (4 décembre 2026) : le lot « langue » demande un module ouvert et un flux limité par le quota de cartes nouvelles. Durée bornée : une demi-journée. Aucun code livré, sauf un essai jetable si une question technique le demande. Note relue et acceptée le 7 décembre 2026 (`docs/module-vivant.md`) : pas de type de cours « langue » ; un module validé reçoit des apports (carte écrite à la main, mots), et le cours porte une langue apprise ; stories T-17, US-46 réécrite, US-49 à US-52.
+
+## T-17 Ouvrir un module validé aux apports
+Épic 0 · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-16, US-10, US-17
+
+**Objectif.** Poser la base commune décidée par T-16 (`docs/module-vivant.md`) : un module validé reçoit des cartes sans repasser en préparation, sans fausser sa rétention ni son état. US-46 (carte écrite à la main) et le lot « langue » (US-50, US-51) s'appuient dessus.
+
+**Critères d'acceptation**
+1. Étant donné la mise à jour du schéma (version 12), alors `carte.ressource_id` et `carte.generation_id` deviennent facultatifs, et la nouvelle colonne `carte.origine` (`generation` ou `main`, `generation` par défaut) est obligatoire ; les cartes existantes gardent tout ce qu'elles avaient, recopiées à l'identique.
+2. Étant donné la mise à jour, alors `type_ressource` reçoit la colonne `apport` (booléen) et la ligne `mot` (sans sections, `apport` vrai) ; `cours` reçoit `langue_apprise` (code de langue, facultatif) ; `docs/donnees.json` les décrit.
+3. Étant donné un module validé, alors une ressource d'un type `apport` y est acceptée ; un fichier (PDF, notebook, Markdown) est toujours refusé (RG-06, `ModuleFige`).
+4. Étant donné un module dont des cartes n'ont jamais été vues, alors « à consolider » se juge sur ses seules cartes vues : une carte nouvelle n'est pas un oubli. La jauge de rétention reste calculée sur toutes les cartes (US-28).
+5. Étant donné un module maîtrisé qui reçoit au moins une carte acceptée, alors il redevient débloqué : une ligne au journal des changements d'état, sans feu d'artifice ni médaillon ; le module suivant reste débloqué.
+6. Étant donné une sauvegarde faite avant la version 12, alors sa restauration passe par la mise à jour et rend les mêmes cartes (US-34).
+
+Remarque : version 2, hors cahier des charges (décision du 7 décembre 2026, T-16). Aucun écran : les écrans viennent avec US-46, US-49 à US-51. SQLite ne rend pas une colonne facultative : la table `carte` est recréée et recopiée dans la transaction de la mise à jour. Pour essayer CA-5 sur le téléphone : un module maîtrisé de « Strata dev », puis une carte ajoutée à la main (US-46). Lexique : apport.

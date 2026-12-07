@@ -223,3 +223,18 @@ En tant qu'apprenant, je veux demander une explication plus poussée d'une carte
 7. Étant donné le lecteur d'écran, alors le bouton se lit « Approfondir la carte avec l'IA », puis l'approfondissement est annoncé à son arrivée.
 
 Remarque : version 2, hors cahier des charges (idée V2-28, retenue après le sprint 6, 4 décembre 2026 : à partir des sections du cours, sans recherche web). Coût : une demande par carte au plus, avec le modèle choisi (US-39) ; la consigne d'approfondissement est courte et fixée dans le code. Données : un champ de la carte, mise à jour du schéma. US-42 : la phrase de ce qui est envoyé couvre déjà les sections. Petite adaptation de la carte : pas de maquette, jugée à l'essai. Lexique : approfondissement.
+
+## US-52 Écouter un mot pendant la révision
+Épic C · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51
+
+En tant qu'apprenant d'une langue, je veux entendre le mot d'une carte, afin d'apprendre sa prononciation.
+
+**Critères d'acceptation**
+1. Étant donné une carte d'un mot, en séance, alors un bouton « Écouter » (icône de haut-parleur, contour) lit le mot dans la langue apprise, par la synthèse vocale d'Android, sans connexion.
+2. Étant donné une carte de traduction vers le français, alors « Écouter » n'apparaît qu'après « Révéler », pour ne pas donner la réponse.
+3. Étant donné un téléphone sans voix pour cette langue, alors le bouton n'apparaît pas.
+4. Étant donné le lecteur d'écran, alors le bouton se lit « Écouter le mot ».
+
+Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). Si le temps le permet. Prononciation et répétition à voix haute viendront plus tard.
+

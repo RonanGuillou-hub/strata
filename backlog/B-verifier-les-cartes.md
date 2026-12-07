@@ -100,7 +100,7 @@ Remarque : demandée par l'utilisateur le 29 novembre 2026, à la maquette de la
 
 ## US-46 Ajouter une carte à la main dans un module
 Épic B · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 9. Cartes du module (et un formulaire nouveau) · Dépend de : US-09, US-07
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 9. Cartes du module (et un formulaire nouveau) · Dépend de : US-09, US-07, T-17
 
 En tant qu'apprenant, je veux écrire moi-même une carte dans un module, afin de garder une notion que la génération a manquée sans relancer une génération.
 
@@ -108,9 +108,9 @@ En tant qu'apprenant, je veux écrire moi-même une carte dans un module, afin d
 1. Étant donné la liste des cartes d'un module généré ou validé (écran 9), alors un « + » flottant ouvre le formulaire d'une carte nouvelle ; pour un module en préparation, il n'apparaît pas.
 2. Étant donné le formulaire, alors je choisis le type (« Question ouverte » ou « QCM »), puis j'écris la question et la réponse ; pour un QCM, quatre propositions dont je coche la bonne. Le palier est proposé à « moyen » et se change comme à la vérification ; l'éclaircissement est facultatif.
 3. Étant donné un champ obligatoire vide, ou un QCM sans bonne réponse cochée ou avec deux propositions identiques, alors « Enregistrer » reste inactif et le champ en cause dit pourquoi.
-4. Étant donné « Enregistrer », alors la carte entre dans le module comme une carte acceptée (vérifiée d'office, puisque je l'ai écrite), en carte nouvelle ; la notification verte le dit, et la liste la montre en tête avec l'étiquette « Ajoutée à la main ».
+4. Étant donné « Enregistrer », alors la carte entre dans le module comme une carte acceptée (vérifiée d'office, puisque je l'ai écrite), en carte nouvelle, d'origine « main », sans ressource ni génération (T-17) ; la notification verte le dit, et la liste la montre en tête avec l'étiquette « Ajoutée à la main ». Un module maîtrisé redevient débloqué (T-17 CA-5).
 5. Étant donné une carte ajoutée à la main, alors elle n'a pas de section d'origine : la ligne de contexte montre le module seul, et la rubrique de la section d'origine n'apparaît pas.
 6. Étant donné un formulaire commencé, quand je quitte l'écran, alors « Abandonner la carte ? » le confirme, comme la fiche du module.
 7. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom et, s'il manque, ce qui manque.
 
-Remarque : version 2, hors cahier des charges (idée V2-36, demande de l'utilisateur du 2 décembre 2026, retenue après le sprint 6). Écart assumé avec la v1 : une carte n'est jamais modifiée à la vérification (RG-02, RG-03) ; ici, c'est l'apprenant qui l'écrit. Une carte ajoutée à la main ne se modifie pas non plus après coup : elle se rejette (US-45). Données : `carte.section_id` devient facultatif, mise à jour du schéma. Pas de maquette (décision de l'utilisateur, 5 décembre 2026) : formulaire plein écran sur le modèle de la fiche du module (champs, barre « Enregistrer » en bas, confirmation d'abandon), question ouverte et QCM, enregistrement sans aperçu ; jugé à l'essai. Lexique : carte ajoutée à la main.
+Remarque : version 2, hors cahier des charges (idée V2-36, demande de l'utilisateur du 2 décembre 2026, retenue après le sprint 6). Écart assumé avec la v1 : une carte n'est jamais modifiée à la vérification (RG-02, RG-03) ; ici, c'est l'apprenant qui l'écrit. Une carte ajoutée à la main ne se modifie pas non plus après coup : elle se rejette (US-45). Données : la base des apports de T-17 (`carte.origine`, ressource et génération facultatives) ; `carte.section_id` est déjà facultatif. Réécrite le 7 décembre 2026 après T-16 : le formulaire ne sert qu'aux cartes écrites ; un mot a sa propre saisie (US-50). Pas de maquette (décision de l'utilisateur, 5 décembre 2026) : formulaire plein écran sur le modèle de la fiche du module (champs, barre « Enregistrer » en bas, confirmation d'abandon), question ouverte et QCM, enregistrement sans aperçu ; jugé à l'essai. Lexique : carte ajoutée à la main.
