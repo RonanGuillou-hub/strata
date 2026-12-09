@@ -122,3 +122,18 @@ En tant que testeur, je veux que Strata me dise à l'ouverture qu'une version pl
 8. Étant donné la phrase de ce qui est envoyé (US-42 CA-2, cadre de la clé, notice des testeurs), alors elle cite aussi la vérification des mises à jour : « … sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. »
 
 Remarque : version 2, hors cahier des charges. Demande de l'utilisateur du 4 décembre 2026, après l'envoi de la 1.0.0 (4) : l'e-mail de Firebase suffit pour l'annonce (T-12 CA-2), et Strata la rappelle à l'ouverture. Remote Config préféré aux alertes du SDK App Distribution (en bêta, et chaque testeur devrait se connecter à Google dans Strata). La notification habituelle et « À propos » existent déjà : pas de maquette. Sur le Galaxy de l'utilisateur, installé par `adb`, App Tester est pourtant présent (essai du 6 décembre 2026) : la variante « Ouvrez l'e-mail… » n'est essayée qu'en test (corrigé à la revue du sprint 7). À vérifier en début de story : publier le numéro depuis le script (API REST de Remote Config, avec le compte déjà connecté à l'outil `firebase`) ; si c'est plus long que prévu, taille L, et CA-6 passe en « si le temps le permet ». Comment essayer : publier un numéro supérieur à la version installée sur le Galaxy, ouvrir Strata, puis remettre le bon numéro.
+
+## US-60 Appliquer la règle des champs à Paramètres
+Épic E · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètres · Dépend de : US-22, US-39, US-07
+
+En tant qu'apprenant, je veux modifier chaque réglage de la même façon partout, afin de ne pas me demander où valider.
+
+**Critères d'acceptation**
+1. Étant donné le plafond de cartes par module, alors il se règle par « − » et « + » sur sa ligne, de 5 à 100 par pas de 5, enregistré à chaque appui ; le cadre avec croix et coche disparaît.
+2. Étant donné une ligne qui ouvre un volet de choix (le modèle), alors elle montre sa valeur en gras et ▾ ; la flèche › ne sert plus qu'à ouvrir un autre écran.
+3. Étant donné un volet de choix de l'application (modèle, palier), alors la valeur actuelle est sur fond bleu pâle avec une coche à droite, sans bouton d'option.
+4. Étant donné la clé d'accès, alors elle garde son cadre au crayon (taper, puis vérifier auprès du service avant d'enregistrer) ; le rappel du matin garde son interrupteur et l'horloge d'Android.
+5. Étant donné le lecteur d'écran, alors le plafond se lit avec sa valeur (« Plafond de cartes par module, 30 »), et ses boutons « Un de moins » et « Un de plus ».
+
+Remarque : version 2, hors cahier des charges. Règle des champs décidée par l'utilisateur le 9 décembre 2026, pendant la maquette d'US-50 (version 4, https://claude.ai/artifact/439xaNJi9NJxvoCCMNTds3, écran R3) : ce qui se tape attend « Enregistrer » ; ce qui se choisit ou se compte est enregistré aussitôt. Petite adaptation de Paramètres : pas d'autre maquette.
