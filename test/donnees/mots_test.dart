@@ -5,7 +5,6 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_mots.dart';
-import 'package:strata/donnees/depot_parametres.dart';
 
 import '../aides/module_genere.dart';
 
@@ -58,7 +57,10 @@ void main() {
   });
 
   test('US-50 CA-6 : la place d’un module se compte en cartes ; un module plein refuse le mot', () async {
-    await DepotParametres(base).reglerPlafond(5); // une place : 3 cartes par mot
+    await DepotCours(base).enregistrerReglages(
+      coursId,
+      (await DepotCours(base).lire(coursId)).copie(plafondChoisi: () => 5),
+    ); // une place : 3 cartes par mot
     expect(await mots.aDeLaPlace(semaine1.id), isTrue);
     await mots.ajouter(semaine1.id, 'thorough');
     expect(await mots.aDeLaPlace(semaine1.id), isFalse);
@@ -66,7 +68,8 @@ void main() {
   });
 
   test('US-50 CA-1 : le module courant est le premier, dans l’ordre, qui a encore la place d’un mot', () async {
-    await DepotParametres(base).reglerPlafond(5);
+    await DepotCours(base)
+        .enregistrerReglages(coursId, (await DepotCours(base).lire(coursId)).copie(plafondChoisi: () => 5));
     final semaine2 = await modules.creer(coursId: coursId, nom: 'Semaine 2');
     expect((await mots.moduleCourant(coursId))?.id, semaine1.id);
     await mots.ajouter(semaine1.id, 'thorough');
@@ -80,7 +83,8 @@ void main() {
   });
 
   test('US-50 CA-6 : le module suivant, s’il a de la place, sinon le nom du module à créer', () async {
-    await DepotParametres(base).reglerPlafond(5);
+    await DepotCours(base)
+        .enregistrerReglages(coursId, (await DepotCours(base).lire(coursId)).copie(plafondChoisi: () => 5));
     expect((await mots.suivant(semaine1.id)).module, isNull);
     expect((await mots.suivant(semaine1.id)).nom, 'Semaine 2');
     final semaine2 = await modules.creer(coursId: coursId, nom: 'Semaine 2');

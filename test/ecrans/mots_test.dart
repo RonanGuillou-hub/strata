@@ -8,7 +8,6 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_mots.dart';
-import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/mots.dart';
 
@@ -87,7 +86,7 @@ void main() {
   });
 
   testWidgets('US-50 CA-1 : sans module qui ait la place, le volet le dit, et le module est créé', (tester) async {
-    await DepotParametres(base).reglerPlafond(5);
+    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
     await mots.ajouter(semaine1.id, 'thorough');
     await lancer(tester);
     await ouvrirVolet(tester, 'Anglais');
@@ -177,7 +176,7 @@ void main() {
   });
 
   testWidgets('US-50 CA-6 : un module plein propose de créer le suivant, où va le mot tapé', (tester) async {
-    await DepotParametres(base).reglerPlafond(5);
+    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
     await ouvrirMots(tester);
     await taper(tester, 'thorough');
     expect(find.text('Semaine 1 est plein'), findsOneWidget);
@@ -192,7 +191,7 @@ void main() {
   });
 
   testWidgets('US-50 CA-6 : « Continuer dans » le module suivant s’il a de la place', (tester) async {
-    await DepotParametres(base).reglerPlafond(5);
+    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
     await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 2');
     await mots.ajouter(semaine1.id, 'thorough');
     await lancer(tester);

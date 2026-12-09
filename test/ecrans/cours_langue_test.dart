@@ -63,15 +63,15 @@ void main() {
   Finder dansVolet(String texte) => find.descendant(of: find.byType(BottomSheet), matching: find.text(texte));
 
   testWidgets(
-    'US-49 CA-1 : la ligne « Type » sous le nom, « Ressources » par défaut, avec ▾ ; pas de section « Langue »',
+    'US-49 CA-1 : la ligne « Type » dans sa section sous les champs, « Ressources » par défaut, avec ▾ ; pas de section « Langue »',
     (tester) async {
       await ouvrirFiche(tester);
       expect(dansLigne('Type', 'Ressources'), findsOneWidget);
       expect(find.descendant(of: ligne('Type'), matching: find.byIcon(Icons.expand_more)), findsOneWidget);
-      final yNom = tester.getTopLeft(find.widgetWithText(TextField, 'Nom du cours')).dy;
-      final yDescription = tester.getTopLeft(find.widgetWithText(TextField, 'Description (facultatif)')).dy;
+      final yOrigine = tester.getTopLeft(find.widgetWithText(TextField, 'Origine (facultatif)')).dy;
       final yType = tester.getTopLeft(ligne('Type')).dy;
-      expect(yType, allOf(greaterThan(yNom), lessThan(yDescription)), reason: 'sous le nom');
+      expect(yType, greaterThan(yOrigine), reason: 'sous les champs à taper, dans sa section');
+      expect(find.text('TYPE DE COURS'), findsOneWidget);
       expect(find.text('LANGUE'), findsNothing);
       expect(ligne('Langue apprise'), findsNothing);
     },

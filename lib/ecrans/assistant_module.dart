@@ -153,7 +153,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
 
   Future<void> _versGeneration() async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    _plafond = await DepotParametres(widget.depotModules.base).plafondCartes();
+    _plafond = await plafondDuModule(widget.depotModules.base, _module!.id); // celui du cours (US-61 CA-6)
     if (mounted) setState(() => _etape = 3);
   }
 

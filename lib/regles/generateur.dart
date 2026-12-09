@@ -155,7 +155,7 @@ class Generateur {
       final sections = await _depot.sections(moduleId);
       final consigne = await _depot.consigneEnVigueur();
       final motifs = await _depot.motifs();
-      final plafond = await DepotParametres(_base).plafondCartes();
+      final plafond = await plafondDuModule(_base, moduleId); // celui du cours (US-61 CA-6)
       // Le modèle du cours, dans la gamme de la clé, passe avant celui des Paramètres (US-49 CA-4).
       final gamme = (await DepotCours(_base).lire(ligneModule['cours_id']! as int)).modele;
       final modele = gamme == null

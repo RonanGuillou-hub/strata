@@ -6,7 +6,7 @@ import 'navigation.dart';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../configuration.dart' show cartesPourFiabilite;
+import '../configuration.dart' show cartesPourFiabilite, plafondCartesMax, plafondCartesMin;
 import '../donnees/cle_acces.dart' show Fournisseur;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
@@ -139,7 +139,13 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       c.addListener(() => setState(() {}));
     }
     _charger();
+    widget.depotCours.plafondParametres().then((p) {
+      if (mounted) setState(() => _plafondParametres = p);
+    });
   }
+
+  /// Le plafond de Paramètres, valeur de départ des cartes par module d'un cours de ressources (US-61 CA-5).
+  int? _plafondParametres;
 
   @override
   void dispose() {
@@ -175,7 +181,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
 
   /// Applique un réglage choisi dans un volet (CA-6, règle des champs) : enregistré aussitôt et dit par la
   /// notification avec « Annuler », qui remet les réglages d'avant ; sur un nouveau cours, gardé pour sa création.
-  Future<void> _regler(Cours suivant, String message) async {
+  Future<void> _regler(Cours suivant, String? message) async {
     final avant = _cours;
     if (avant == null) {
       setState(() => _brouillon = suivant);
@@ -187,6 +193,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       _cours = cours;
       _modifieUneFois = true;
     });
+    // Un nombre (« − N + ») est enregistré à chaque appui, sans notification (règle des champs).
+    if (message == null) return;
     signaler(
       context,
       message,
@@ -283,9 +291,34 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     );
   }
 
+  // ------------------------------------------------------------------------ déblocage et taille (US-61)
+
+  static String _texteSeuil(int seuil) => seuil == 0 ? 'Dès ses cartes' : 'À $seuil %';
+
+  Future<void> _choisirSeuil() async {
+    final r = _reglages;
+    final c = await ouvrirVoletChoix<int>(
+      context,
+      titre: 'Débloquer le module suivant',
+      actuel: r.seuilDeblocageDuCours,
+      choix: const [
+        Choix(0, 'Dès ses cartes acceptées', explication: 'Le module suivant s’ouvre sans attendre.'),
+        Choix(30, 'À 30 % de rétention', explication: 'Pour avancer vite.'),
+        Choix(50, 'À 50 % de rétention', explication: 'Le réglage habituel.'),
+        Choix(70, 'À 70 % de rétention', explication: 'Pour bien retenir avant d’avancer.'),
+      ],
+    );
+    if (c == null || c.valeur == r.seuilDeblocageDuCours) return;
+    await _regler(
+      r.copie(seuilChoisi: () => c.valeur),
+      'Module suivant débloqué ${c.valeur == 0 ? 'dès ses cartes acceptées' : 'à ${c.valeur} % de rétention'}.',
+    );
+  }
+
   String _texteModele(GammeModele? gamme) => gamme == null ? 'Celui des paramètres' : gamme.libelle;
 
-  /// La ligne « Type », sous le nom (CA-1, CA-2).
+  /// La ligne « Type », dans sa section sous les champs à taper, comme « Langue » (CA-1, CA-2) : entre le nom et la
+  /// description, une ligne verrouillée se lisait mal (remarque de l'utilisateur, 9/12).
   Widget _ligneType() => CadreReglages(
     key: const ValueKey('type'),
     lignes: [
@@ -302,6 +335,9 @@ class _EtatFicheCours extends State<EcranFicheCours> {
   List<Widget> _sectionsReglages() {
     final r = _reglages;
     return [
+      const TitreSection('Type de cours'),
+      _ligneType(),
+      const SizedBox(height: 20),
       if (r.deLangue) ...[
         const TitreSection('Langue'),
         CadreReglages(
@@ -314,10 +350,33 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         ),
         const SizedBox(height: 20),
       ],
+      const TitreSection('Progression'),
+      CadreReglages(
+        key: const ValueKey('progression'),
+        lignes: [
+          LigneReglage(
+            libelle: 'Débloquer le module suivant',
+            valeur: _texteSeuil(r.seuilDeblocageDuCours),
+            appui: _choisirSeuil,
+          ),
+        ],
+      ),
+      const SizedBox(height: 20),
       const TitreSection('Génération'),
       CadreReglages(
         key: const ValueKey('generation'),
-        lignes: [LigneReglage(libelle: 'Modèle', valeur: _texteModele(r.modele), appui: _choisirModele)],
+        lignes: [
+          LigneReglage(libelle: 'Modèle', valeur: _texteModele(r.modele), appui: _choisirModele),
+          if (_plafondParametres case final p?)
+            LigneNombre(
+              libelle: 'Cartes par module',
+              valeur: r.plafondCartes(p),
+              min: plafondCartesMin,
+              max: plafondCartesMax,
+              pas: 5,
+              auChangement: (n) => _regler(r.copie(plafondChoisi: () => n), null),
+            ),
+        ],
       ),
       const SizedBox(height: 20),
     ];
@@ -490,8 +549,6 @@ class _EtatFicheCours extends State<EcranFicheCours> {
                   onChanged: (_) => setState(() => _erreurNom = null),
                   decoration: InputDecoration(labelText: 'Nom du cours', errorText: _erreurNom, errorMaxLines: 2),
                 ),
-                const SizedBox(height: 16),
-                _ligneType(),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _description,

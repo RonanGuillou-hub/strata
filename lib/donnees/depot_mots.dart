@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../configuration.dart';
 import 'depot_modules.dart';
-import 'depot_parametres.dart';
+import 'depot_cours.dart' show plafondDuModule;
 import 'depot_ressources.dart';
 
 export 'depot_modules.dart' show ModuleFige;
@@ -126,7 +126,7 @@ class DepotMots {
   /// Le module a-t-il encore la place des cartes d'un mot (CA-6) ? Ses cartes non rejetées, plus celles prévues
   /// pour ses mots en attente et pour un mot de plus, sous le plafond de cartes par module.
   Future<bool> aDeLaPlace(int moduleId) async {
-    final plafond = await DepotParametres(_base).plafondCartes();
+    final plafond = await plafondDuModule(_base, moduleId); // celui du cours (US-61 CA-6)
     final cartes = Sqflite.firstIntValue(
       await _base.rawQuery("SELECT COUNT(*) FROM carte WHERE module_id = ? AND decision != 'rejetee'", [moduleId]),
     )!;

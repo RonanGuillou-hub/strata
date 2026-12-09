@@ -2,8 +2,32 @@
 // le régler comme cours de langue (US-49).
 import 'package:sqflite/sqflite.dart';
 
+import '../configuration.dart' show plafondCartesMax, seuilDeblocage;
+import 'depot_modules.dart' show ajusterDeblocage;
+import 'depot_parametres.dart';
 import 'langues.dart';
 import 'schema.dart' show maintenant;
+
+/// Les seuils de déblocage proposés sur la fiche du cours (US-61 CA-1), en pour cent ; 0 : dès ses cartes acceptées.
+const seuilsDeblocage = [0, 30, 50, 70];
+
+/// Le seuil de déblocage du cours [coursId] : le seuil choisi, sinon 0 pour un cours de langue et 50 pour un cours
+/// de ressources (US-61 CA-2). Lu sur toute la ligne : une base d'avant la version 15 (mise à jour, tests) n'a pas
+/// encore la colonne, et garde 50 %.
+Future<int> seuilDuCours(DatabaseExecutor base, int coursId) async =>
+    DepotCours._versCours((await base.query('cours', where: 'cours_id = ?', whereArgs: [coursId])).single)
+        .seuilDeblocageDuCours;
+
+/// Les cartes par module du cours [coursId] (US-61 CA-5, CA-6) : celles choisies sur sa fiche, sinon 100 pour un
+/// cours de langue et le plafond de Paramètres pour un cours de ressources.
+Future<int> plafondDuCours(Database base, int coursId) async =>
+    (await DepotCours(base).lire(coursId)).plafondCartes(await DepotParametres(base).plafondCartes());
+
+/// Les cartes par module du cours du module [moduleId].
+Future<int> plafondDuModule(Database base, int moduleId) async {
+  final l = await base.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [moduleId]);
+  return plafondDuCours(base, l.single['cours_id']! as int);
+}
 
 /// Un cours, tel que l'affichent les écrans.
 class Cours {
@@ -17,6 +41,8 @@ class Cours {
     this.langueApprenant = langueApprenantDefaut,
     this.niveau = niveauDefaut,
     this.modele,
+    this.seuilChoisi,
+    this.plafondChoisi,
   });
 
   final int id;
@@ -39,6 +65,19 @@ class Cours {
   /// La gamme du modèle de la génération, ou null : celui des Paramètres (US-49 CA-5).
   final GammeModele? modele;
 
+  /// Le seuil de déblocage choisi sur la fiche, ou null : selon le type du cours (US-61 CA-2).
+  final int? seuilChoisi;
+
+  /// Les cartes par module choisies sur la fiche, ou null : selon le type du cours (US-61 CA-5).
+  final int? plafondChoisi;
+
+  /// La rétention qu'un module doit atteindre pour débloquer le suivant (US-61) : 0 (dès ses cartes acceptées) pour
+  /// un cours de langue, 50 % pour un cours de ressources, sauf choix sur la fiche.
+  int get seuilDeblocageDuCours => seuilChoisi ?? (deLangue ? 0 : seuilDeblocage);
+
+  /// Les cartes par module : le choix de la fiche, sinon 100 pour un cours de langue, sinon [plafondParametres].
+  int plafondCartes(int plafondParametres) => plafondChoisi ?? (deLangue ? plafondCartesMax : plafondParametres);
+
   /// Le type de cours (US-49 CA-1) : « Langue » s'il a une langue apprise, sans colonne de plus.
   bool get deLangue => langueApprise != null;
 
@@ -56,6 +95,8 @@ class Cours {
     String? langueApprenant,
     String? niveau,
     GammeModele? Function()? modele,
+    int? Function()? seuilChoisi,
+    int? Function()? plafondChoisi,
   }) => Cours(
     id: id,
     nom: nom,
@@ -66,6 +107,8 @@ class Cours {
     langueApprenant: langueApprenant ?? this.langueApprenant,
     niveau: niveau ?? this.niveau,
     modele: modele == null ? this.modele : modele(),
+    seuilChoisi: seuilChoisi == null ? this.seuilChoisi : seuilChoisi(),
+    plafondChoisi: plafondChoisi == null ? this.plafondChoisi : plafondChoisi(),
   );
 }
 
@@ -144,20 +187,31 @@ class DepotCours {
   /// Règle la gamme du modèle ; null : celui des Paramètres (US-49 CA-4).
   Future<Cours> reglerModele(int id, GammeModele? gamme) => _regler(id, {'modele': gamme?.name});
 
-  /// Enregistre d'un coup les réglages de langue et de modèle de [reglages] sur le cours [id] : un choix de la fiche,
-  /// « Annuler » de la notification, ou les choix d'un nouveau cours à sa création (US-49 CA-6).
+  /// Enregistre d'un coup les réglages de [reglages] sur le cours [id] (langue, modèle, seuil de déblocage, cartes
+  /// par module) : un choix de la fiche, « Annuler » de la notification, ou les choix d'un nouveau cours à sa
+  /// création (US-49 CA-6). Le déblocage est ajusté aussitôt : un seuil baissé débloque les modules qui y ont droit
+  /// (US-61 CA-3).
   Future<Cours> enregistrerReglages(int id, Cours reglages) => _regler(id, {
     'langue_apprise': reglages.langueApprise,
     'langue_apprenant': reglages.langueApprenant,
     'niveau': reglages.niveau,
     'modele': reglages.modele?.name,
+    'seuil_deblocage': reglages.seuilChoisi,
+    'plafond_cartes': reglages.plafondChoisi,
   });
 
   Future<Cours> _regler(int id, Map<String, Object?> valeurs) async {
-    await _base.update('cours', valeurs, where: 'cours_id = ?', whereArgs: [id]);
-    await _base.rawUpdate('UPDATE cours SET date_modification = $maintenant WHERE cours_id = ?', [id]);
+    await _base.transaction((txn) async {
+      await txn.update('cours', valeurs, where: 'cours_id = ?', whereArgs: [id]);
+      await txn.rawUpdate('UPDATE cours SET date_modification = $maintenant WHERE cours_id = ?', [id]);
+      await ajusterDeblocage(txn, id);
+    });
     return lire(id);
   }
+
+  /// Le plafond de cartes par module de Paramètres : les cartes par module d'un cours de ressources qui n'en a pas
+  /// choisi (US-61 CA-5).
+  Future<int> plafondParametres() => DepotParametres(_base).plafondCartes();
 
   /// Les cours archivés (US-36 CA-3), par ordre alphabétique.
   Future<List<Cours>> listerArchives() async {
@@ -202,5 +256,7 @@ class DepotCours {
     langueApprenant: l['langue_apprenant'] as String? ?? langueApprenantDefaut,
     niveau: l['niveau'] as String? ?? niveauDefaut,
     modele: GammeModele.values.where((g) => g.name == l['modele']).firstOrNull,
+    seuilChoisi: l['seuil_deblocage'] as int?,
+    plafondChoisi: l['plafond_cartes'] as int?,
   );
 }

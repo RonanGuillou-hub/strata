@@ -34,10 +34,11 @@ class DonneesBandeau {
   String get libelleCartes => cartes > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui';
   String get libelleSeances => seances > 1 ? 'séances ces 7 derniers jours' : 'séance ces 7 derniers jours';
 
-  /// « Linear regressions, maîtrisé à 80 % », « Preprocessing, débloque le suivant à 50 % ».
+  /// « Linear regressions, maîtrisé à 80 % », « Preprocessing, débloque le suivant à 50 % » (au seuil du cours,
+  /// US-61 CA-4).
   String get libelleCap => cap == null
       ? 'Aucun cap pour l’instant'
-      : '${cap!.module.nom}, ${cap!.deblocage ? 'débloque le suivant à 50 %' : 'maîtrisé à 80 %'}';
+      : '${cap!.module.nom}, ${cap!.deblocage ? 'débloque le suivant à ${cap!.seuil} %' : 'maîtrisé à 80 %'}';
 
   /// L'icône de l'état visé, celle de son étiquette (US-20 CA-6) : la coupe pour un cap à 80 % (« maîtrisé »), le
   /// cadenas ouvert pour un cap à 50 % (« débloque le suivant ») ; le drapeau sans cap.

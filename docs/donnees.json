@@ -60,6 +60,18 @@
           "description": "Gamme du modèle du service d'IA pour les générations du cours (qualite, equilibre, economique) ; vide : celui des Paramètres (US-49, version 2, hors cahier des charges)."
         },
         {
+          "nom": "seuil_deblocage",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Rétention, en pour cent, qu'un module doit atteindre pour débloquer le suivant (0, 30, 50 ou 70 ; 0 : dès ses cartes acceptées) ; vide : 0 pour un cours de langue, 50 sinon (US-61, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "plafond_cartes",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Cartes par module du cours, de 5 à 100 ; vide : 100 pour un cours de langue, le plafond des Paramètres sinon (US-61, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "archive",
           "nature": "Booléen",
           "obligatoire": true,

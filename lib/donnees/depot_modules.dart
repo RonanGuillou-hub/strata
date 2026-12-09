@@ -4,7 +4,8 @@ import 'package:sqflite/sqflite.dart';
 
 import 'depot_seances.dart' show serieDuJourDe;
 
-import 'depot_cours.dart' show NomDejaPris, NomVide;
+import '../configuration.dart' as configuration;
+import 'depot_cours.dart' show NomDejaPris, NomVide, seuilDuCours;
 import '../regles/progression.dart' show CarteSuivie, Retention, etatApres;
 
 export '../regles/progression.dart' show Retention;
@@ -54,6 +55,7 @@ class Module {
     this.generationEchouee = false,
     this.retention = const Retention(),
     this.bloqueALaMain = false,
+    this.seuilDeblocage = configuration.seuilDeblocage,
   });
 
   final int id;
@@ -90,6 +92,12 @@ class Module {
 
   /// Rétention du module, sur ses cartes actives (US-17, RG-35) ; non mesurable sans carte active.
   final Retention retention;
+
+  /// Le seuil de déblocage de son cours, en pour cent ; 0 : dès ses cartes acceptées (US-61).
+  final int seuilDeblocage;
+
+  /// Le module a atteint le seuil de son cours : le suivant se débloque (RG-39, US-61 CA-4).
+  bool get debloqueLeSuivant => retention.atteint(seuilDeblocage);
 
   /// Bloqué par l'apprenant (US-47) : la règle ne le débloque plus ; ses cartes à revoir restent dans la série.
   final bool bloqueALaMain;
@@ -247,6 +255,7 @@ class DepotModules {
     );
     final duJour = (await serieDuJourDe(executeur ?? _base, coursId, _horloge())).parModule;
     final retentions = await retentionsDe(executeur ?? _base, coursId);
+    final seuil = await seuilDuCours(executeur ?? _base, coursId);
     return [
       for (final l in lignes)
         Module(
@@ -265,6 +274,7 @@ class DepotModules {
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
           retention: retentions[l['module_id']] ?? const Retention(),
           bloqueALaMain: l['choix_manuel'] == 'bloque',
+          seuilDeblocage: seuil,
         ),
     ];
   }
@@ -476,16 +486,24 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId,
     FROM module m WHERE cours_id = ? AND archive = 0 ORDER BY rang''',
     [coursId],
   );
+  final seuil = await seuilDuCours(txn, coursId);
   final seances = await txn.rawQuery('SELECT 1 FROM seance WHERE cours_id = ? LIMIT 1', [coursId]);
-  if (seances.isNotEmpty) return _progresser(txn, coursId, liste, seanceId, quand);
+  if (seances.isNotEmpty) return _progresser(txn, coursId, liste, seuil, seanceId, quand);
   final premier = liste.indexWhere((m) => m['sans_carte'] == 0);
+  // « Dès ses cartes acceptées » (US-61) : avant toute séance, un module suit le précédent s'il est débloqué et a des
+  // cartes acceptées ; sinon, seul le premier est débloqué (US-02 CA-2).
+  final retentions = seuil == 0 ? await retentionsDe(txn, coursId) : const <int, Retention>{};
+  EtatProgression? precedent;
+  int? idPrecedent;
   for (final (i, m) in liste.indexed) {
+    final suit = seuil == 0 && precedent == EtatProgression.debloque && (retentions[idPrecedent]?.atteint(0) ?? false);
     // Le choix de l'apprenant passe avant la règle (US-47 CA-5).
     final voulu = switch (m['choix_manuel']) {
       'bloque' => EtatProgression.bloque,
       'debloque' => EtatProgression.debloque,
-      _ => i == premier ? EtatProgression.debloque : EtatProgression.bloque,
+      _ => i == premier || suit ? EtatProgression.debloque : EtatProgression.bloque,
     };
+    if (m['sans_carte'] == 0) (precedent, idPrecedent) = (voulu, m['module_id'] as int?);
     if (m['etat_progression'] == voulu.code) continue;
     await txn.rawUpdate(
       'UPDATE module SET etat_progression = ?, date_deblocage = ${voulu == EtatProgression.debloque ? maintenant : 'NULL'}, '
@@ -504,6 +522,7 @@ Future<void> _progresser(
   DatabaseExecutor txn,
   int coursId,
   List<Map<String, Object?>> liste,
+  int seuil,
   int? seanceId,
   DateTime? quand,
 ) async {
@@ -536,7 +555,7 @@ Future<void> _progresser(
         m['choix_manuel'] != 'bloque' &&
         precedent != null &&
         precedent != EtatProgression.bloque &&
-        de(idPrecedent).debloqueLeSuivant) {
+        de(idPrecedent).atteint(seuil)) {
       await changer(id, etat, EtatProgression.debloque);
       etat = EtatProgression.debloque;
     }

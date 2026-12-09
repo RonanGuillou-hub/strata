@@ -220,6 +220,83 @@ class LigneReglage extends StatelessWidget {
   );
 }
 
+/// Une ligne de réglage d'un nombre (règle des champs) : le libellé à gauche, « − N + » à droite, enregistré à chaque
+/// appui par [auChangement] ; un bouton est grisé à la borne. Le lecteur d'écran lit le libellé et la valeur, puis
+/// les boutons (US-61 CA-7).
+class LigneNombre extends StatelessWidget {
+  const LigneNombre({
+    super.key,
+    required this.libelle,
+    required this.valeur,
+    required this.min,
+    required this.max,
+    required this.auChangement,
+    this.pas = 1,
+    this.aide,
+  });
+  final String libelle;
+  final int valeur;
+  final int min;
+  final int max;
+  final int pas;
+  final ValueChanged<int> auChangement;
+  final String? aide;
+
+  String _quantite(String sens) => pas == 1 ? 'Un de $sens' : '$pas de $sens';
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    key: ValueKey('nombre-$libelle'),
+    constraints: const BoxConstraints(minHeight: 52),
+    child: Padding(
+      padding: const EdgeInsets.only(left: 16, right: 4, top: 2, bottom: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              label: [libelle, '$valeur', ?aide].join(', '),
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(libelle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                  if (aide case final a?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(a, style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: _quantite('moins'),
+            onPressed: valeur - pas >= min ? () => auChangement(valeur - pas) : null,
+            icon: const Icon(Icons.remove),
+            color: CouleursStrata.marine,
+          ),
+          ExcludeSemantics(
+            child: SizedBox(
+              width: 36,
+              child: Text(
+                '$valeur',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: _quantite('plus'),
+            onPressed: valeur + pas <= max ? () => auChangement(valeur + pas) : null,
+            icon: const Icon(Icons.add),
+            color: CouleursStrata.marine,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Un cadre de lignes de réglage, séparées par un filet.
 class CadreReglages extends StatelessWidget {
   const CadreReglages({super.key, required this.lignes});

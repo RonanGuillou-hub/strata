@@ -6,6 +6,7 @@ import 'navigation.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../configuration.dart' show seuilDeblocage;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
@@ -773,7 +774,11 @@ class LigneCours extends StatelessWidget {
                 left: 8,
                 right: 0,
                 bottom: 0,
-                child: JaugeRetention(key: const ValueKey('jauge-retention'), retention: retention),
+                child: JaugeRetention(
+                  key: const ValueKey('jauge-retention'),
+                  retention: retention,
+                  seuil: modules.firstOrNull?.seuilDeblocage ?? seuilDeblocage,
+                ),
               ),
           ],
         ),
@@ -1018,7 +1023,11 @@ class LigneModule extends StatelessWidget {
                 left: 8,
                 right: 0,
                 bottom: 0,
-                child: JaugeRetention(key: const ValueKey('jauge-retention'), retention: module.retention),
+                child: JaugeRetention(
+                  key: const ValueKey('jauge-retention'),
+                  retention: module.retention,
+                  seuil: module.seuilDeblocage,
+                ),
               ),
           ],
         ),
@@ -1275,15 +1284,17 @@ class _TexteGris extends StatelessWidget {
   );
 }
 
-/// Jauge de rétention d'un module validé, avec les repères des seuils de 50 % (déblocage) et 80 % (maîtrise)
+/// Jauge de rétention d'un module validé, avec les repères des seuils de déblocage (celui du cours, 50 % par défaut,
+/// aucun pour « dès ses cartes acceptées », US-61 CA-4) et 80 % (maîtrise)
 /// (US-17 CA-9). Remplie en vert foncé : la teinte de la bande d'un module validé, plus foncée pour le contraste
 /// (4,4:1 ; maquette de la ligne de module, version 18). Derrière, en vert pâle, la part pondérée des cartes déjà
 /// vues (US-28 CA-1). Le lecteur d'écran lit les deux (CA-4).
 /// La jauge de rétention en deux verts (US-17, US-28) : ligne de module, ligne de cours, carte de l'onglet
 /// Progression (US-19 CA-8).
 class JaugeRetention extends StatelessWidget {
-  const JaugeRetention({super.key, required this.retention});
+  const JaugeRetention({super.key, required this.retention, this.seuil = seuilDeblocage});
   final Retention retention;
+  final int seuil;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -1317,9 +1328,9 @@ class JaugeRetention extends StatelessWidget {
               width: contraintes.maxWidth * retention.valeur,
               child: const ColoredBox(key: ValueKey('jauge-remplie'), color: CouleursStrata.vertFonce),
             ),
-            for (final seuil in const [.5, .8])
+            for (final repere in [if (seuil > 0) seuil / 100, .8])
               Positioned(
-                left: contraintes.maxWidth * seuil,
+                left: contraintes.maxWidth * repere,
                 bottom: 0,
                 width: 2,
                 height: 7,

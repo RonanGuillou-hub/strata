@@ -68,6 +68,6 @@ void main() {
   test('US-49 CA-1 : schéma 14, les colonnes du cours de langue', () async {
     final colonnes = (await base.rawQuery('PRAGMA table_info(cours)')).map((c) => c['name']);
     expect(colonnes, containsAll(['langue_apprise', 'langue_apprenant', 'niveau', 'modele']));
-    expect(versionSchema, 14);
+    expect(versionSchema, greaterThanOrEqualTo(14));
   });
 }

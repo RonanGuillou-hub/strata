@@ -1,0 +1,125 @@
+// US-61 : régler le déblocage et la taille des modules d'un cours, côté écrans (section « Progression », ligne
+// « Cartes par module » de la section « Génération » de la fiche du cours). Règle des champs ; pas de maquette.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/app.dart';
+import 'package:strata/donnees/base_strata.dart';
+import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/depot_parametres.dart';
+
+import '../aides/cle.dart';
+import '../aides/ecrans.dart';
+
+void main() {
+  sqfliteFfiInit();
+  late Database base;
+  late DepotCours depot;
+  late Cours anglais;
+
+  setUp(() async {
+    base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
+    depot = DepotCours(base);
+    anglais = await depot.creer(nom: 'Anglais');
+  });
+  tearDown(() => base.close());
+
+  late CoffreMemoire coffre;
+  setUp(() => coffre = CoffreMemoire());
+
+  Future<void> ouvrirFiche(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(StrataApp(base: base, coffre: coffre));
+    await attendreBase(tester);
+    await ongletCours(tester);
+    await tester.tap(find.byTooltip('Plus d’actions pour Anglais'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modifier'));
+    await attendreBase(tester);
+  }
+
+  Finder ligne(String libelle) => find.byKey(ValueKey('reglage-$libelle'));
+  Finder dansLigne(String libelle, String texte) => find.descendant(of: ligne(libelle), matching: find.text(texte));
+
+  Future<void> ouvrirVoletDe(WidgetTester tester, String libelle) async {
+    await tester.ensureVisible(ligne(libelle));
+    await tester.tap(ligne(libelle));
+    await tester.pumpAndSettle();
+  }
+
+  Finder dansVolet(String texte) => find.descendant(of: find.byType(BottomSheet), matching: find.text(texte));
+
+  Finder nombre(String libelle) => find.byKey(ValueKey('nombre-$libelle'));
+
+  testWidgets(
+    'US-61 CA-1 : section « Progression », « Débloquer le module suivant » à 50 %, choix enregistré aussitôt',
+    (tester) async {
+      await ouvrirFiche(tester);
+      expect(find.text('PROGRESSION'), findsOneWidget);
+      expect(dansLigne('Débloquer le module suivant', 'À 50 %'), findsOneWidget);
+      await ouvrirVoletDe(tester, 'Débloquer le module suivant');
+      for (final t in [
+        'Dès ses cartes acceptées',
+        'À 30 % de rétention',
+        'À 50 % de rétention',
+        'À 70 % de rétention',
+      ]) {
+        expect(dansVolet(t), findsOneWidget);
+      }
+      expect(dansVolet('Pour avancer vite.'), findsOneWidget);
+      await tester.tap(dansVolet('À 30 % de rétention'));
+      await attendreBase(tester);
+      expect(dansLigne('Débloquer le module suivant', 'À 30 %'), findsOneWidget);
+      expect((await depot.lire(anglais.id)).seuilChoisi, 30);
+      expect(find.text('Module suivant débloqué à 30 % de rétention.'), findsOneWidget);
+      await tester.tap(find.text('Annuler'));
+      await attendreBase(tester);
+      expect((await depot.lire(anglais.id)).seuilChoisi, isNull);
+      expect(dansLigne('Débloquer le module suivant', 'À 50 %'), findsOneWidget);
+    },
+  );
+
+  testWidgets('US-61 CA-2 : un cours de langue débloque dès ses cartes acceptées et prend 100 cartes par module', (
+    tester,
+  ) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    expect(dansLigne('Débloquer le module suivant', 'Dès ses cartes'), findsOneWidget);
+    expect(find.descendant(of: nombre('Cartes par module'), matching: find.text('100')), findsOneWidget);
+    expect(find.byTooltip('5 de plus'), findsOneWidget);
+    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add)).onPressed, isNull, reason: 'borne');
+  });
+
+  testWidgets('US-61 CA-5 : « Cartes par module » part de Paramètres, « − » et « + » enregistrent à chaque appui', (
+    tester,
+  ) async {
+    await DepotParametres(base).reglerPlafond(30);
+    await ouvrirFiche(tester);
+    final ligneNombre = nombre('Cartes par module');
+    await tester.ensureVisible(ligneNombre);
+    expect(find.descendant(of: ligneNombre, matching: find.text('30')), findsOneWidget);
+    await tester.tap(find.byTooltip('5 de plus'));
+    await attendreBase(tester);
+    await tester.tap(find.byTooltip('5 de plus'));
+    await attendreBase(tester);
+    expect(find.descendant(of: ligneNombre, matching: find.text('40')), findsOneWidget);
+    expect((await depot.lire(anglais.id)).plafondChoisi, 40);
+    expect(find.byType(SnackBar), findsNothing, reason: 'un nombre ne fait pas de notification');
+    await tester.tap(find.byTooltip('5 de moins'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).plafondChoisi, 35);
+  });
+
+  testWidgets('US-61 CA-7 : le lecteur d’écran lit les lignes avec leur valeur, et les boutons du nombre', (
+    tester,
+  ) async {
+    final semantique = tester.ensureSemantics();
+    await ouvrirFiche(tester);
+    expect(find.bySemanticsLabel('Débloquer le module suivant, À 50 %'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Cartes par module, \d+$')), findsOneWidget);
+    expect(find.byTooltip('5 de moins'), findsOneWidget);
+    semantique.dispose();
+  });
+}

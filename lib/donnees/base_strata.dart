@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 14;
+const versionSchema = 15;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -54,6 +54,8 @@ final migrationsStrata = <int, List<String>>{
     'ALTER TABLE cours ADD COLUMN niveau TEXT',
     'ALTER TABLE cours ADD COLUMN modele TEXT',
   ],
+  // US-61 : le seuil de déblocage et les cartes par module de chaque cours ; vides : selon le type du cours.
+  15: ['ALTER TABLE cours ADD COLUMN seuil_deblocage INTEGER', 'ALTER TABLE cours ADD COLUMN plafond_cartes INTEGER'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

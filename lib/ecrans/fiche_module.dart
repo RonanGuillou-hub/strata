@@ -9,7 +9,6 @@ import '../donnees/depot_cours.dart';
 import '../donnees/depot_mots.dart';
 import '../donnees/langues.dart';
 import '../donnees/depot_modules.dart';
-import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/depot_verification.dart';
 import '../donnees/lecture_ressources.dart';
@@ -356,7 +355,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   Future<void> _generer() async {
     final ressources = _ressources ?? const <Ressource>[];
     final sections = ressources.fold<int>(0, (n, r) => n + r.nbSections);
-    final plafond = await DepotParametres(widget.depotModules.base).plafondCartes();
+    final plafond = await plafondDuModule(widget.depotModules.base, _idModule); // du cours (US-61 CA-6)
     if (!mounted) return;
     final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
     final confirme = await showDialog<bool>(
@@ -864,7 +863,7 @@ class _Progression extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            _Reglette(retention: r),
+            _Reglette(retention: r, seuil: module.seuilDeblocage),
             const SizedBox(height: 4),
             // La légende des deux verts (US-28 CA-2, CA-5) : la couleur ne porte pas seule le sens.
             ExcludeSemantics(
@@ -888,15 +887,19 @@ class _Progression extends StatelessWidget {
 }
 
 /// Réglette de la rétention : remplie en vert foncé (comme la jauge de la ligne de module), avec les repères marine
-/// des seuils de 50 % et 80 % et leur légende dessous.
+/// des seuils de déblocage (celui du cours, 50 % par défaut, US-61 CA-4) et 80 % et leur légende dessous ; sans
+/// repère de déblocage pour « dès ses cartes acceptées ».
 class _Reglette extends StatelessWidget {
-  const _Reglette({required this.retention});
+  const _Reglette({required this.retention, required this.seuil});
   final Retention retention;
+  final int seuil;
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: 'Rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %, seuils 50 % et 80 %',
+    label:
+        'Rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %, '
+        '${seuil > 0 ? 'seuils $seuil % et 80 %' : 'seuil 80 %'}',
     child: ExcludeSemantics(
       child: LayoutBuilder(
         builder: (_, c) {
@@ -942,7 +945,7 @@ class _Reglette extends StatelessWidget {
                     decoration: BoxDecoration(color: CouleursStrata.vertFonce, borderRadius: BorderRadius.circular(5)),
                   ),
                 ),
-                for (final s in const [.5, .8])
+                for (final s in [if (seuil > 0) seuil / 100, .8])
                   Positioned(
                     left: l * s - 1,
                     top: 0,
@@ -950,18 +953,30 @@ class _Reglette extends StatelessWidget {
                     height: 18,
                     child: const ColoredBox(color: CouleursStrata.marine),
                   ),
-                Positioned(
-                  top: 20,
-                  left: l * .5 - 80,
-                  width: 160,
-                  child: const Text('50 % déblocage', textAlign: TextAlign.center, style: style),
-                ),
-                Positioned(
-                  top: 20,
-                  left: l * .8 - 80,
-                  width: 160,
-                  child: const Text('80 % maîtrise', textAlign: TextAlign.center, style: style),
-                ),
+                // Un seuil proche de 80 % (70 %) : une seule légende entre les deux repères, pour ne pas les
+                // superposer.
+                if (seuil >= 60)
+                  Positioned(
+                    top: 20,
+                    left: (l * (seuil / 100 + .8) / 2 - 130).clamp(0, l - 260 < 0 ? 0 : l - 260),
+                    width: 260,
+                    child: Text('$seuil % déblocage · 80 % maîtrise', textAlign: TextAlign.center, style: style),
+                  )
+                else ...[
+                  if (seuil > 0)
+                    Positioned(
+                      top: 20,
+                      left: l * seuil / 100 - 80,
+                      width: 160,
+                      child: Text('$seuil % déblocage', textAlign: TextAlign.center, style: style),
+                    ),
+                  Positioned(
+                    top: 20,
+                    left: l * .8 - 80,
+                    width: 160,
+                    child: const Text('80 % maîtrise', textAlign: TextAlign.center, style: style),
+                  ),
+                ],
               ],
             ),
           );
