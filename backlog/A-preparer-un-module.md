@@ -296,13 +296,11 @@ En tant qu'apprenant d'une langue, je veux que Strata écrive les cartes de mes 
 2. Étant donné un mot, alors il donne, parmi les types choisis pour le cours (US-57) : une reconnaissance (le mot, son sens en réponse floutée), un sens (le mot dans votre langue, QCM de quatre mots plausibles du même domaine) et une définition (le mot dans votre langue, puis définition et phrase exemple floutées) ; un verbe irrégulier donne en plus ses formes (*go* : *went, gone*), en réponse floutée.
 3. Étant donné un faux ami (*actually*), alors l'éclaircissement le signale.
 4. Étant donné la génération terminée, alors les cartes arrivent « à vérifier », même dans un module validé ; la ligne du module montre la pastille « N à vérifier » (US-07 CA-13), et aucune n'entre dans la série du jour avant d'être acceptée ; un module validé le reste, sans repasser par « Valider ».
-5. Étant donné les cartes acceptées d'un mot, alors une seule est active à la fois (échelle du mot), dans l'ordre : reconnaissance, sens, définition, formes, phrase à trous, dictée, phrase à reconstruire, parmi les types cochés (US-57) ; les autres attendent leur échelon, hors de la série du jour.
-6. Étant donné la carte active d'un mot devenue solide (FSRS ne la reprogramme pas avant 21 jours), alors la carte de l'échelon suivant devient active, en carte nouvelle hors du quota (US-58), et la précédente est acquise : elle n'est plus proposée et compte comme retenue dans la rétention du module.
-7. Étant donné une génération qui échoue, alors les mots restent en attente et le message rouge le dit, avec « Réessayer ».
-8. Étant donné un essai réel avec le service d'IA, alors vingt mots anglais, dont trois verbes irréguliers et un faux ami, donnent des cartes justes à deux niveaux (A2 et B2), relues avec l'utilisateur ; l'essai se fait avec Sonnet 5.5 ; le coût d'un mot est relevé (T-17 CA-7) et comparé à l'estimation ; un lot de trois mots avec Opus 5.5 vérifie seulement que sa réponse se lit et relève son coût.
-9. Étant donné la liste des cartes du module (écran 9), alors chaque carte d'un mot montre son échelon (« 2 sur 5 ») et, si elle est acquise, l'étiquette « Acquise ».
+5. Étant donné une génération qui échoue, alors les mots restent en attente et le message rouge le dit, avec « Réessayer ».
+6. Étant donné un essai réel avec le service d'IA, alors vingt mots anglais, dont trois verbes irréguliers et un faux ami, donnent des cartes justes à deux niveaux (A2 et B2), relues avec l'utilisateur ; l'essai se fait avec Sonnet 5.5 ; le coût d'un mot est relevé (T-17 CA-7) et comparé à l'estimation ; un lot de trois mots avec Opus 5.5 vérifie seulement que sa réponse se lit et relève son coût.
+7. Étant donné la liste des cartes du module (écran 9), alors les cartes d'un même mot se suivent, la reconnaissance d'abord.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 : génération à la demande, cartes vérifiées, types et échelle du mot de la section 7 de `docs/module-vivant.md`). Coût : une demande par lot de mots, avec le modèle choisi (US-39). Consigne « mot » versionnée dans la table `consigne`. Échelle du mot : les cartes d'une même ressource « mot » ; la règle ne touche pas les autres cours. Toutes les cartes d'un mot sont générées et vérifiées en une fois, puis attendent leur échelon : même coût, moins de demandes. Seuil de 21 jours dans `configuration.dart`. Données : `carte.echelon`, `carte.date_acquisition`. Pas de maquette : les écrans de génération et de vérification existent. Pour essayer CA-6 : dans « Strata dev », avancer l'échéance de la reconnaissance d'un mot à plus de 21 jours. Lexique : échelle du mot, échelon, carte acquise, reconnaissance.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 : génération à la demande, cartes vérifiées, types et échelle du mot de la section 7 de `docs/module-vivant.md`). Coût : une demande par lot de mots, avec le modèle choisi (US-39). Consigne « mot » versionnée dans la table `consigne`. Toutes les cartes d'un mot sont générées et vérifiées en une fois : même coût, moins de demandes ; l'ordre dans lequel elles se révisent (échelle du mot) est l'affaire d'US-59, découpée de cette story le 9 décembre 2026 (préparation du sprint 8). La phrase à trous, la dictée et la phrase à reconstruire s'ajoutent à cette génération avec US-53 et US-54. Pas de maquette : les écrans de génération et de vérification existent. Lexique : reconnaissance.
 
 ## US-55 Partager un mot vers Strata
 Épic A · Version 2 · Taille M
@@ -321,14 +319,14 @@ Remarque : version 2, hors cahier des charges (idée « Partager vers Strata »,
 
 ## US-56 Ajouter un sujet de grammaire
 Épic A · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Module · Dépend de : US-51, US-53
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Module · Dépend de : US-59, US-53
 
 En tant qu'apprenant d'une langue, je veux donner un sujet (« le past simple »), afin que Strata m'écrive la règle et des exercices.
 
 **Critères d'acceptation**
 1. Étant donné un module d'un cours de langue, alors « Ajouter un sujet » s'ajoute à « Ajouter des mots » ; j'écris le sujet en une ligne.
 2. Étant donné « Générer », alors un sujet donne une carte « règle » (question ouverte : la règle et deux exemples floutés) et quatre exercices parmi les types choisis (phrase à trous, phrase à reconstruire), au niveau du cours.
-3. Étant donné les cartes d'un sujet, alors elles forment une échelle, comme un mot : la règle d'abord, puis les exercices un à un (US-51 CA-5 et CA-6).
+3. Étant donné les cartes d'un sujet, alors elles forment une échelle, comme un mot : la règle d'abord, puis les exercices un à un (US-59 CA-1 et CA-2).
 4. Étant donné un sujet trop vague (« la grammaire »), alors le service d'IA le dit et la génération propose de le préciser, sans carte.
 5. Étant donné un essai réel avec Sonnet 5.5, alors cinq sujets donnent des règles justes, relues avec l'utilisateur.
 
@@ -342,7 +340,7 @@ En tant qu'apprenant d'une langue, je veux choisir les cartes que Strata écrit 
 
 **Critères d'acceptation**
 1. Étant donné un cours de langue, alors la fiche montre la ligne « Types de cartes » (« 5 sur 7 ») ; un appui ouvre la liste à cocher : reconnaissance, sens, définition, formes des verbes irréguliers, phrase à trous, dictée, phrase à reconstruire, chacune avec un exemple d'une ligne.
-2. Étant donné la liste, alors elle suit l'ordre de l'échelle du mot (US-51 CA-5), et la reconnaissance reste cochée et grisée : c'est le premier échelon.
+2. Étant donné la liste, alors elle suit l'ordre de l'échelle du mot (US-59 CA-1), et la reconnaissance reste cochée et grisée : c'est le premier échelon.
 3. Étant donné un type pas encore livré, alors il n'apparaît pas dans la liste.
 4. Étant donné un choix changé, alors il vaut pour les générations suivantes, et la liste dit combien d'échelons un mot aura.
 5. Étant donné le lecteur d'écran, alors chaque case se lit avec son nom et son état.
@@ -351,13 +349,13 @@ Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Par déf
 
 ## US-58 Régler le rythme d'un cours de langue
 Épic A · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du cours · Dépend de : US-49, US-51
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du cours · Dépend de : US-49, US-59
 
 En tant qu'apprenant d'une langue, je veux régler combien de mots j'apprends par jour et voir le temps que cela me demandera, afin de tenir mon rythme sans me laisser déborder.
 
 **Critères d'acceptation**
 1. Étant donné un cours de langue, alors la fiche montre la ligne « Mots nouveaux par jour », 10 par défaut, réglable de 1 à 30.
-2. Étant donné la série du jour d'un cours de langue, alors ses cartes nouvelles sont les premiers échelons d'au plus ce nombre de mots ; les échelons suivants (US-51 CA-6) n'y comptent pas.
+2. Étant donné la série du jour d'un cours de langue, alors ses cartes nouvelles sont les premiers échelons d'au plus ce nombre de mots ; les échelons suivants (US-59 CA-2) n'y comptent pas.
 3. Étant donné un cours de langue, alors la fiche montre la ligne « Taille de la série », 20 cartes par défaut, réglable de 20 à 100 ; la série du jour du cours la suit, au lieu des 20 cartes fixes.
 4. Étant donné ces deux réglages, alors une ligne dessous dit la charge prévue (« ≈ 15 min par jour d'ici 2 mois »), recalculée à chaque changement.
 5. Étant donné une charge prévue au-delà de la taille de la série, alors la ligne le dit en ambre (« Plus de cartes que la série : prévoyez une séance de plus », US-43).

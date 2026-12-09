@@ -190,7 +190,7 @@ En tant qu'apprenant, je veux enchaîner une autre séance le jour même, une fo
 Remarque : demande de l'utilisateur (4 décembre 2026) : avec 10 cartes nouvelles par jour, un cours de 250 cartes demande 25 jours. Idée V2-34, retenue après le sprint 6 puis avancée dans le sprint 6 à la place d'US-39 (décision de l'utilisateur) ; 10 cartes nouvelles par séance de plus, et autant de séances qu'on veut (au lieu des 5 prévues pour V2-34) ; puis, le même jour, la règle devient « 20 cartes par séance » : une séance de plus peut compter 20 cartes nouvelles, la première séance du jour garde 10 nouvelles au plus, puisque le rappel du matin la propose sans qu'on l'ait demandée (décision de l'utilisateur). Rappel de la charge : chaque carte nouvelle revient dans 2 à 3 jours (T-08 CA-6), donc les jours suivants comptent plus de cartes à revoir. Lève la règle « rien d'autre à réviser une fois la série faite » (`revueAujourdhui`, décision du 29 novembre 2026) seulement sur demande ; la série du jour elle-même ne change pas. Bloc compact sous la carte du jour, plutôt qu'un bouton sur la carte verte (proposition de l'utilisateur, 4 décembre 2026) : la carte verte garde son message, ce qui vient ensuite se lit en dessous dans le fil, et le fond translucide dit que c'est facultatif (l'ambre reste à ce qui est à faire) ; forme simplifiée à sa demande (ni pastille, ni nombre en grand, ni barre). Pas de maquette, jugé à l'essai ; à l'essai du 4 décembre 2026, trait du fil entre la carte terminée et le bloc, et une question au lieu de « Encore 14 cartes » (remarques de l'utilisateur). Essai : sur le Galaxy, terminer la séance du jour d'un cours qui a encore des cartes nouvelles débloquées, puis « Réviser » dans le bloc de la séance de plus. Prête.
 
 ## US-45 Rejeter une carte pendant la révision
-Épic C · Version 2 · Taille M
+Épic C · Version 2 · Taille L
 Exigences : aucune (version 2, hors cahier des charges) · Écrans : 5. Séance, 4. Vérification · Dépend de : US-07, US-12, US-13
 
 En tant qu'apprenant, je veux rejeter en séance une carte que je découvre fausse ou mal formulée, en disant pourquoi, afin qu'elle ne revienne plus et que les générations suivantes en tiennent compte.
@@ -205,7 +205,7 @@ En tant qu'apprenant, je veux rejeter en séance une carte que je découvre faus
 7. Étant donné la génération suivante d'un module du même cours, alors les rejets faits en séance et leurs commentaires servent à la consigne comme ceux de la vérification (US-06).
 8. Étant donné le lecteur d'écran, alors le bouton se lit « Rejeter la carte », et le champ « Commentaire, facultatif ».
 
-Remarque : version 2, hors cahier des charges (idées V2-03 et V2-19, retenues après le sprint 6, 4 décembre 2026). Réutilise le volet des motifs de la vérification (US-07 CA-9) : le commentaire s'y ajoute aux deux endroits (même composant partout) ; petite adaptation, pas de maquette, jugée à l'essai. À trancher au codage : la place exacte du bouton quand l'éclaircissement fait défiler la carte (US-23 CA-4). Comment essayer : réviser une séance de quelques cartes, rejeter la dernière, puis annuler. Retirée du sprint 7 le 6 décembre 2026 (évolution mineure, demande de l'utilisateur) ; à faire : un QCM est déjà noté quand « Rejeter » apparaît, le rejet doit défaire sa révision (mémoire d'avant, décompte de la séance) : taille L plutôt que M.
+Remarque : version 2, hors cahier des charges (idées V2-03 et V2-19, retenues après le sprint 6, 4 décembre 2026). Réutilise le volet des motifs de la vérification (US-07 CA-9) : le commentaire s'y ajoute aux deux endroits (même composant partout) ; petite adaptation, pas de maquette, jugée à l'essai. À trancher au codage : la place exacte du bouton quand l'éclaircissement fait défiler la carte (US-23 CA-4). Comment essayer : réviser une séance de quelques cartes, rejeter la dernière, puis annuler. Retirée du sprint 7 le 6 décembre 2026 (évolution mineure, demande de l'utilisateur) ; à faire : un QCM est déjà noté quand « Rejeter » apparaît, le rejet doit défaire sa révision (mémoire d'avant, décompte de la séance) : taille L (fixée le 9 décembre 2026). Retirée du sprint 8 le 9 décembre 2026 : inutile pour le moment (décision de l'utilisateur), rangée « plus tard ».
 
 ## US-48 Approfondir une carte avec le service d'IA pendant la révision
 Épic C · Version 2 · Taille M
@@ -239,8 +239,8 @@ En tant qu'apprenant d'une langue, je veux entendre le mot ou la phrase d'une ca
 Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). La dictée (US-53) s'en sert. Prononciation et répétition à voix haute viendront plus tard.
 
 ## US-53 Répondre en tapant : phrase à trous et dictée
-Épic C · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51, US-52
+Épic C · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51, US-52, US-57, US-59
 
 En tant qu'apprenant d'une langue, je veux taper la réponse, afin de produire le mot à la bonne forme et d'apprendre à l'écrire.
 
@@ -253,12 +253,13 @@ En tant qu'apprenant d'une langue, je veux taper la réponse, afin de produire l
 6. Étant donné les formes d'un verbe irrégulier (US-51 CA-2), alors elles se tapent aussi, chaque forme dans son champ.
 7. Étant donné le clavier ouvert, alors la carte et « Vérifier » restent visibles au-dessus.
 8. Étant donné le lecteur d'écran, alors le champ se lit avec la phrase à compléter.
+9. Étant donné un cours où la phrase à trous ou la dictée est cochée (US-57), alors la génération des mots (US-51) les écrit aussi, avec leurs variantes admises, et elles prennent leur échelon (US-59) ; la consigne « mot » change de version.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Nouveau type de carte « réponse à saisir », jugé par l'application, poids 2 : ligne de `type_carte`, champ des variantes admises sur la carte, mise à jour du schéma. Carte nouvelle : maquette d'abord, avec la saisie d'US-50. Lexique : réponse à saisir, dictée.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Nouveau type de carte « réponse à saisir », jugé par l'application, poids 2 : ligne de `type_carte`, champ des variantes admises sur la carte, mise à jour du schéma. Carte nouvelle : maquette d'abord. Taille L et non M (9 décembre 2026) : CA-9, la génération de ces cartes, n'était écrite nulle part. Passée au sprint 9. Lexique : réponse à saisir, dictée.
 
 ## US-54 Remettre une phrase dans l'ordre
 Épic C · Version 2 · Taille L
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51, US-57, US-59
 
 En tant qu'apprenant d'une langue, je veux reconstruire une phrase à partir de ses mots mélangés, afin d'apprendre l'ordre des mots.
 
@@ -270,5 +271,21 @@ En tant qu'apprenant d'une langue, je veux reconstruire une phrase à partir de 
 5. Étant donné le réglage « Étiquettes pièges » du cours, alors une ou deux étiquettes en trop se mêlent aux autres.
 6. Étant donné le verdict, alors il est noté comme un QCM (poids 2) et annoncé dans la notification habituelle.
 7. Étant donné le lecteur d'écran, alors chaque étiquette se lit avec sa place (« went, à placer »), et la ligne de réponse se relit en entier.
+8. Étant donné un cours où la phrase à reconstruire est cochée (US-57), alors la génération des mots (US-51) l'écrit aussi, avec ses ordres admis, et elle prend son échelon (US-59).
 
 Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Nouveau type de carte « phrase à reconstruire », jugé par l'application, poids 2 : ligne de `type_carte`, champ des ordres admis, mise à jour du schéma. Carte nouvelle : maquette d'abord (deux variantes). Lexique : phrase à reconstruire, étiquette.
+
+## US-59 Réviser un mot échelon par échelon
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 9. Cartes du module · Dépend de : US-51, T-08
+
+En tant qu'apprenant d'une langue, je veux ne voir qu'une carte d'un mot à la fois, de la plus facile à la plus difficile, afin de ne pas réviser le même mot sous quatre formes le même jour.
+
+**Critères d'acceptation**
+1. Étant donné les cartes acceptées d'un mot, alors une seule est active à la fois (échelle du mot), dans l'ordre : reconnaissance, sens, définition, formes, phrase à trous, dictée, phrase à reconstruire, parmi les types cochés (US-57) ; les autres attendent leur échelon, hors de la série du jour.
+2. Étant donné la carte active d'un mot devenue solide (FSRS ne la reprogramme pas avant 21 jours), alors la carte de l'échelon suivant devient active, en carte nouvelle hors du quota (US-58), et la précédente est acquise : elle n'est plus proposée et compte comme retenue dans la rétention du module.
+3. Étant donné la liste des cartes du module (écran 9), alors chaque carte d'un mot montre son échelon (« 2 sur 5 ») et, si elle est acquise, l'étiquette « Acquise ».
+4. Étant donné un mot dont une carte est rejetée à la vérification, alors l'échelle saute cet échelon.
+5. Étant donné un cours qui n'est pas de langue, alors rien ne change.
+
+Remarque : version 2, hors cahier des charges ; découpée d'US-51 (ses anciens CA-5, CA-6 et CA-9) le 9 décembre 2026, à la préparation du sprint 8 : la règle touche la série du jour et la rétention. Échelle du mot : les cartes d'une même ressource « mot ». Seuil de 21 jours dans `configuration.dart`. Données : `carte.echelon`, `carte.date_acquisition`, mise à jour du schéma. Pas de maquette : une étiquette de plus dans la liste. Pour essayer CA-2 : dans « Strata dev », avancer l'échéance de la reconnaissance d'un mot à plus de 21 jours. Lexique : échelle du mot, échelon, carte acquise.
