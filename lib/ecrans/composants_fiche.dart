@@ -155,3 +155,85 @@ Future<bool> demanderAbandon(
       ),
     ) ??
     false;
+
+/// Une ligne de réglage à choisir (règle des champs, US-49 CA-1) : le libellé, la valeur en gras et ▾ ; un appui
+/// ouvre le volet de choix. Sans [appui], la valeur seule, sans ▾ (un réglage fixé, CA-2), et l'[aide] dessous.
+/// Lue « libellé, valeur » (CA-8).
+class LigneReglage extends StatelessWidget {
+  const LigneReglage({super.key, required this.libelle, required this.valeur, required this.appui, this.aide});
+  final String libelle;
+  final String valeur;
+  final VoidCallback? appui;
+  final String? aide;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    key: ValueKey('reglage-$libelle'),
+    button: appui != null,
+    label: [libelle, valeur, ?aide].join(', '),
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: appui,
+      // La touche « suivant » du clavier passe d'un champ à taper au suivant, sans s'arrêter ici (US-38 CA-1).
+      canRequestFocus: false,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: EdgeInsets.only(left: 16, right: appui == null ? 16 : 8, top: 6, bottom: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(libelle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                  ),
+                  const SizedBox(width: 8),
+                  // La valeur collée à ▾, à droite (remarque de l'utilisateur, 9/12) : un Flexible la laissait au
+                  // milieu de la moitié droite ; une largeur bornée, coupée par des points de suspension.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 190),
+                    child: Text(
+                      valeur,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                    ),
+                  ),
+                  if (appui != null) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.expand_more, color: CouleursStrata.marine),
+                  ],
+                ],
+              ),
+              if (aide case final a?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(a, style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Un cadre de lignes de réglage, séparées par un filet.
+class CadreReglages extends StatelessWidget {
+  const CadreReglages({super.key, required this.lignes});
+  final List<Widget> lignes;
+
+  @override
+  Widget build(BuildContext context) => CadreFiche(
+    child: Column(
+      children: [
+        for (final (i, l) in lignes.indexed) ...[
+          if (i > 0) const Divider(height: 1, indent: 16, color: CouleursStrata.filet),
+          l,
+        ],
+      ],
+    ),
+  );
+}

@@ -7,8 +7,10 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../donnees/cle_acces.dart';
+import '../donnees/depot_cours.dart';
 import '../donnees/depot_generations.dart';
 import '../donnees/depot_parametres.dart';
+import '../donnees/modeles_ia.dart';
 import '../donnees/service_ia.dart';
 import 'generation.dart';
 
@@ -148,12 +150,17 @@ class Generateur {
     final annulation = _annulations[moduleId] = Annulation();
     int? generationId;
     try {
-      final nom = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single['nom']! as String;
+      final ligneModule = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+      final nom = ligneModule['nom']! as String;
       final sections = await _depot.sections(moduleId);
       final consigne = await _depot.consigneEnVigueur();
       final motifs = await _depot.motifs();
       final plafond = await DepotParametres(_base).plafondCartes();
-      final modele = await DepotParametres(_base).modele(cle.fournisseur);
+      // Le modèle du cours, dans la gamme de la clé, passe avant celui des Paramètres (US-49 CA-4).
+      final gamme = (await DepotCours(_base).lire(ligneModule['cours_id']! as int)).modele;
+      final modele = gamme == null
+          ? await DepotParametres(_base).modele(cle.fournisseur)
+          : modelesProposes[cle.fournisseur]![gamme.index].id;
       final lecons = texteLecons(await _depot.lecons(moduleId));
       final questionsDuCours = await _depot.questionsDuCours(moduleId);
       generationId = await _depot.commencer(

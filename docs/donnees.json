@@ -36,6 +36,30 @@
           "description": "Langue du contenu, repérée à la première génération."
         },
         {
+          "nom": "langue_apprise",
+          "nature": "Code de langue",
+          "obligatoire": false,
+          "description": "Langue que le cours sert à apprendre, réglée sur sa fiche ; vide : ce n'est pas un cours de langue (US-49, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "langue_apprenant",
+          "nature": "Code de langue",
+          "obligatoire": false,
+          "description": "Votre langue, celle des traductions, définitions et éclaircissements ; vide : le français (US-49, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "niveau",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Niveau du CECRL, de A1 à C2, qui règle la difficulté des phrases générées ; vide : B1 (US-49, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "modele",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Gamme du modèle du service d'IA pour les générations du cours (qualite, equilibre, economique) ; vide : celui des Paramètres (US-49, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "archive",
           "nature": "Booléen",
           "obligatoire": true,

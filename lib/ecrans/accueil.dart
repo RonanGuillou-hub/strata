@@ -277,10 +277,21 @@ class _EtatAccueil extends State<EcranAccueil> {
           depotModules: widget.depotModules,
           ouvrirModules: _ouvrirCours,
           ajouterModule: _ajouterModule,
+          fournisseur: _fournisseur,
         ),
       ),
     );
     await _charger();
+  }
+
+  /// Le fournisseur de la clé, pour nommer les modèles sur la fiche du cours (US-49 CA-4).
+  /// Un coffre illisible ne doit pas empêcher d'ouvrir la fiche : le volet ne dit alors que les gammes.
+  Future<Fournisseur?> _fournisseur() async {
+    try {
+      return (await widget.depotCle.lire())?.fournisseur;
+    } on Exception {
+      return null;
+    }
   }
 
   /// « Ajouter module » de la fiche d'un cours sans module : l'assistant (US-38 CA-4, CA-5).
@@ -317,6 +328,7 @@ class _EtatAccueil extends State<EcranAccueil> {
           depotModules: widget.depotModules,
           ouvrirModules: _ouvrirCours,
           ajouterModule: _ajouterModule,
+          fournisseur: _fournisseur,
         ),
       ),
     );

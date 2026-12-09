@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 13;
+const versionSchema = 14;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -46,6 +46,14 @@ final migrationsStrata = <int, List<String>>{
   12: migrationApportsV12,
   // US-48 : l'approfondissement d'une carte, demandé en séance au service d'IA ; vide tant qu'il n'y en a pas.
   13: ['ALTER TABLE carte ADD COLUMN approfondissement TEXT'],
+  // US-49 : un cours de langue (langue apprise, votre langue, niveau) et la gamme du modèle de chaque cours ; vides
+  // tant qu'on garde les valeurs par défaut. `cours.langue` reste la langue du contenu, repérée à la génération.
+  14: [
+    'ALTER TABLE cours ADD COLUMN langue_apprise TEXT',
+    'ALTER TABLE cours ADD COLUMN langue_apprenant TEXT',
+    'ALTER TABLE cours ADD COLUMN niveau TEXT',
+    'ALTER TABLE cours ADD COLUMN modele TEXT',
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

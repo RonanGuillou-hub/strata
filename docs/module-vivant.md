@@ -2,6 +2,8 @@
 
 **Relue et acceptée le 7 décembre 2026.** Ses stories sont au backlog : T-17 et US-46 réécrite (version 3.46), puis le lot « langue » US-49 à US-58 après deux autres relectures (versions 3.47 et 3.48, section 7).
 
+**Revue le 9 décembre 2026** (essai d'US-49, décision de l'utilisateur, backlog 3.53) : un **type de cours** « Ressources » ou « Langue » est finalement ajouté, choisi sur la fiche du cours et fixé dès le premier module. La base commune reste celle de cette note (un module validé reçoit des apports) ; le type ne change que l'interface, et se déduit de la langue apprise, sans colonne de plus.
+
 ## 1. La question
 
 Deux besoins se rejoignent :

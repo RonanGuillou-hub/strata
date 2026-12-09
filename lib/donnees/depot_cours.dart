@@ -1,11 +1,23 @@
-// Accès aux cours (table cours) pour les écrans : les lister, en créer un (US-01, EF-01), en modifier un (US-25).
+// Accès aux cours (table cours) pour les écrans : les lister, en créer un (US-01, EF-01), en modifier un (US-25),
+// le régler comme cours de langue (US-49).
 import 'package:sqflite/sqflite.dart';
 
+import 'langues.dart';
 import 'schema.dart' show maintenant;
 
 /// Un cours, tel que l'affichent les écrans.
 class Cours {
-  const Cours({required this.id, required this.nom, this.description, this.origine, this.creation});
+  const Cours({
+    required this.id,
+    required this.nom,
+    this.description,
+    this.origine,
+    this.creation,
+    this.langueApprise,
+    this.langueApprenant = langueApprenantDefaut,
+    this.niveau = niveauDefaut,
+    this.modele,
+  });
 
   final int id;
   final String nom;
@@ -14,6 +26,47 @@ class Cours {
 
   /// Date de création (bloc « Informations » de la fiche du cours, US-25 CA-2).
   final DateTime? creation;
+
+  /// La langue que le cours sert à apprendre (code ISO 639-1), ou null : pas un cours de langue (US-49 CA-1).
+  final String? langueApprise;
+
+  /// Votre langue, celle des traductions et des éclaircissements (US-49 CA-2).
+  final String langueApprenant;
+
+  /// Le niveau du CECRL, de A1 à C2 (US-49 CA-2).
+  final String niveau;
+
+  /// La gamme du modèle de la génération, ou null : celui des Paramètres (US-49 CA-5).
+  final GammeModele? modele;
+
+  /// Le type de cours (US-49 CA-1) : « Langue » s'il a une langue apprise, sans colonne de plus.
+  bool get deLangue => langueApprise != null;
+
+  /// Les mêmes réglages, avec une autre langue apprise ; apprendre la langue qui était la vôtre remet votre langue
+  /// au français (US-49 CA-3).
+  Cours avecLangueApprise(String? code) => copie(
+    langueApprise: () => code,
+    langueApprenant: code != null && langueApprenant == code ? langueApprenantDefaut : langueApprenant,
+  );
+
+  /// Une copie dont seuls les réglages donnés changent ; [langueApprise] et [modele] sont passés par une fonction,
+  /// pour pouvoir les remettre à null.
+  Cours copie({
+    String? Function()? langueApprise,
+    String? langueApprenant,
+    String? niveau,
+    GammeModele? Function()? modele,
+  }) => Cours(
+    id: id,
+    nom: nom,
+    description: description,
+    origine: origine,
+    creation: creation,
+    langueApprise: langueApprise == null ? this.langueApprise : langueApprise(),
+    langueApprenant: langueApprenant ?? this.langueApprenant,
+    niveau: niveau ?? this.niveau,
+    modele: modele == null ? this.modele : modele(),
+  );
 }
 
 /// Refus : un autre cours porte déjà ce nom, aux majuscules et aux espaces près (US-01 CA-4).
@@ -77,6 +130,35 @@ class DepotCours {
     return lire(id);
   }
 
+  /// Règle la langue apprise (US-49 CA-1) ; null : plus un cours de langue, votre langue et le niveau gardés
+  /// (CA-2). Apprendre la langue qui était la vôtre remet votre langue au français.
+  Future<Cours> reglerLangueApprise(int id, String? code) async =>
+      enregistrerReglages(id, (await lire(id)).avecLangueApprise(code));
+
+  /// Règle votre langue (US-49 CA-2).
+  Future<Cours> reglerLangueApprenant(int id, String code) => _regler(id, {'langue_apprenant': code});
+
+  /// Règle le niveau du CECRL (US-49 CA-2) ; il vaut pour les prochaines cartes (CA-5).
+  Future<Cours> reglerNiveau(int id, String code) => _regler(id, {'niveau': code});
+
+  /// Règle la gamme du modèle ; null : celui des Paramètres (US-49 CA-4).
+  Future<Cours> reglerModele(int id, GammeModele? gamme) => _regler(id, {'modele': gamme?.name});
+
+  /// Enregistre d'un coup les réglages de langue et de modèle de [reglages] sur le cours [id] : un choix de la fiche,
+  /// « Annuler » de la notification, ou les choix d'un nouveau cours à sa création (US-49 CA-6).
+  Future<Cours> enregistrerReglages(int id, Cours reglages) => _regler(id, {
+    'langue_apprise': reglages.langueApprise,
+    'langue_apprenant': reglages.langueApprenant,
+    'niveau': reglages.niveau,
+    'modele': reglages.modele?.name,
+  });
+
+  Future<Cours> _regler(int id, Map<String, Object?> valeurs) async {
+    await _base.update('cours', valeurs, where: 'cours_id = ?', whereArgs: [id]);
+    await _base.rawUpdate('UPDATE cours SET date_modification = $maintenant WHERE cours_id = ?', [id]);
+    return lire(id);
+  }
+
   /// Les cours archivés (US-36 CA-3), par ordre alphabétique.
   Future<List<Cours>> listerArchives() async {
     final lignes = await _base.query('cours', where: 'archive = 1');
@@ -116,5 +198,9 @@ class DepotCours {
     description: l['description'] as String?,
     origine: l['origine'] as String?,
     creation: l['date_creation'] == null ? null : DateTime.parse(l['date_creation']! as String),
+    langueApprise: l['langue_apprise'] as String?,
+    langueApprenant: l['langue_apprenant'] as String? ?? langueApprenantDefaut,
+    niveau: l['niveau'] as String? ?? niveauDefaut,
+    modele: GammeModele.values.where((g) => g.name == l['modele']).firstOrNull,
   );
 }
