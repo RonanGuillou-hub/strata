@@ -1,0 +1,284 @@
+// US-50 : ajouter des mots à un module, côté écrans (volet du cours, écran « Mots », encart de la fiche du module,
+// assistant). Maquette d'US-50, version 4 validée le 9/12/2026 (E1, E4, M1 à M6).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/app.dart';
+import 'package:strata/donnees/base_strata.dart';
+import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/depot_modules.dart';
+import 'package:strata/donnees/depot_mots.dart';
+import 'package:strata/donnees/depot_parametres.dart';
+import 'package:strata/ecrans/fiche_module.dart';
+import 'package:strata/ecrans/mots.dart';
+
+import '../aides/cle.dart';
+import '../aides/ecrans.dart';
+
+void main() {
+  sqfliteFfiInit();
+  late Database base;
+  late DepotMots mots;
+  late Cours anglais;
+  late Module semaine1;
+
+  setUp(() async {
+    base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
+    final depot = DepotCours(base);
+    anglais = await depot.reglerLangueApprise((await depot.creer(nom: 'Anglais')).id, 'en');
+    await depot.creer(nom: 'Python');
+    semaine1 = await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 1');
+    mots = DepotMots(base);
+  });
+  tearDown(() => base.close());
+
+  Future<void> lancer(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(StrataApp(base: base, coffre: CoffreMemoire()));
+    await attendreBase(tester);
+    await ongletCours(tester);
+  }
+
+  Future<void> ouvrirVolet(WidgetTester tester, String nom) async {
+    await tester.tap(find.byTooltip('Plus d’actions pour $nom'));
+    await attendreBase(tester);
+  }
+
+  /// Onglet Cours, « ⋮ » d'Anglais, « Ajouter des mots » : l'écran « Mots ».
+  Future<void> ouvrirMots(WidgetTester tester) async {
+    await lancer(tester);
+    await ouvrirVolet(tester, 'Anglais');
+    await tester.tap(find.text('Ajouter des mots'));
+    await attendreBase(tester);
+    expect(find.byType(EcranMots), findsOneWidget);
+  }
+
+  Finder champMot() => find.byKey(const ValueKey('champ-mot'));
+  Finder champSens() => find.byKey(const ValueKey('champ-sens'));
+  bool aLeFocus(WidgetTester tester, Finder champ) => tester.widget<TextField>(champ).focusNode?.hasFocus ?? false;
+
+  Future<void> taper(WidgetTester tester, String mot, {String? sens}) async {
+    await tester.enterText(champMot(), mot);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    if (sens != null) await tester.enterText(champSens(), sens);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+  }
+
+  testWidgets('US-50 CA-1 : le volet d’un cours de langue commence par « Ajouter des mots », qui dit le module', (
+    tester,
+  ) async {
+    await lancer(tester);
+    await ouvrirVolet(tester, 'Anglais');
+    final volet = find.byType(BottomSheet);
+    expect(find.descendant(of: volet, matching: find.text('Ajouter des mots')), findsOneWidget);
+    expect(find.descendant(of: volet, matching: find.text('Dans Semaine 1, le module en cours.')), findsOneWidget);
+    final yMots = tester.getTopLeft(find.text('Ajouter des mots')).dy;
+    expect(yMots, lessThan(tester.getTopLeft(find.text('Modifier')).dy), reason: 'en premier');
+  });
+
+  testWidgets('US-50 CA-1 : un cours « Ressources » n’a pas « Ajouter des mots »', (tester) async {
+    await lancer(tester);
+    await ouvrirVolet(tester, 'Python');
+    expect(find.text('Ajouter des mots'), findsNothing);
+  });
+
+  testWidgets('US-50 CA-1 : sans module qui ait la place, le volet le dit, et le module est créé', (tester) async {
+    await DepotParametres(base).reglerPlafond(5);
+    await mots.ajouter(semaine1.id, 'thorough');
+    await lancer(tester);
+    await ouvrirVolet(tester, 'Anglais');
+    expect(find.text('Dans un nouveau module, Semaine 2.'), findsOneWidget);
+    await tester.tap(find.text('Ajouter des mots'));
+    await attendreBase(tester);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Semaine 2')), findsOneWidget);
+    expect((await DepotModules(base).lister(anglais.id)).map((m) => m.nom), ['Semaine 1', 'Semaine 2']);
+  });
+
+  testWidgets('US-50 CA-3 : l’écran « Mots » s’ouvre curseur dans le mot, avec le sens voulu dessous', (tester) async {
+    await ouvrirMots(tester);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Semaine 1')), findsOneWidget);
+    expect(find.text('Mots · Anglais'), findsOneWidget);
+    expect(find.text('Mot ou expression en anglais'), findsOneWidget);
+    expect(find.text('Sens voulu (facultatif)'), findsOneWidget);
+    expect(aLeFocus(tester, champMot()), isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(tester.widget<TextField>(champMot()).autocorrect, isFalse, reason: 'correction coupée sur le mot');
+  });
+
+  testWidgets('US-50 CA-3 : la touche passe au sens voulu, puis ajoute ; le mot monte en tête, « Ajouté » 3 s', (
+    tester,
+  ) async {
+    await ouvrirMots(tester);
+    await tester.enterText(champMot(), 'bank');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(aLeFocus(tester, champSens()), isTrue);
+    await tester.enterText(champSens(), 'la rive');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+    expect(find.text('bank'), findsOneWidget);
+    expect(find.text('la rive'), findsOneWidget);
+    expect(find.text('Ajouté'), findsOneWidget);
+    expect(tester.widget<TextField>(champMot()).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(champSens()).controller!.text, isEmpty);
+    expect(aLeFocus(tester, champMot()), isTrue, reason: 'curseur revenu au mot');
+    expect((await mots.lister(semaine1.id)).single.sens, 'la rive');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajouté'), findsNothing);
+  });
+
+  testWidgets('US-50 CA-3 : « Ajouter » ajoute aussi ; grisé tant que le mot est vide', (tester) async {
+    await ouvrirMots(tester);
+    expect(tester.widget<ButtonStyleButton>(bouton('Ajouter')).onPressed, isNull);
+    await tester.enterText(champMot(), 'thorough');
+    await tester.pump();
+    await tester.tap(bouton('Ajouter'));
+    await attendreBase(tester);
+    expect((await mots.lister(semaine1.id)).single.mot, 'thorough');
+  });
+
+  testWidgets('US-50 CA-4 : les mots groupés par jour ; aujourd’hui vide, une ligne le dit', (tester) async {
+    await mots.ajouter(semaine1.id, 'reliable');
+    await base.rawUpdate("UPDATE ressource SET date_creation = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')");
+    await ouvrirMots(tester);
+    expect(find.text('AUJOURD’HUI'), findsOneWidget);
+    expect(find.text('Aucun mot aujourd’hui.'), findsOneWidget);
+    expect(find.text('HIER'), findsOneWidget);
+    expect(find.text('En attente'), findsOneWidget, reason: 'un mot d’un autre jour sans cartes');
+  });
+
+  testWidgets('US-50 CA-4 : l’en-tête du jour compte les mots en attente ; la poubelle retire après confirmation', (
+    tester,
+  ) async {
+    await mots.ajouter(semaine1.id, 'thorough');
+    await mots.ajouter(semaine1.id, 'bank');
+    await ouvrirMots(tester);
+    expect(find.text('2 mots en attente'), findsOneWidget);
+    await tester.tap(find.byTooltip('Retirer bank'));
+    await tester.pumpAndSettle();
+    expect(find.text('Retirer « bank » ?'), findsOneWidget);
+    await tester.tap(bouton('Retirer'));
+    await attendreBase(tester);
+    expect(find.text('bank'), findsNothing);
+    expect(find.text('1 mot en attente'), findsOneWidget);
+  });
+
+  testWidgets('US-50 CA-5 : un mot déjà dans le cours est refusé sous le champ, avec son module', (tester) async {
+    await mots.ajouter(semaine1.id, 'thorough');
+    await ouvrirMots(tester);
+    await taper(tester, 'Thorough');
+    expect(find.text('Déjà dans le cours, module Semaine 1.'), findsOneWidget);
+    expect((await mots.lister(semaine1.id)), hasLength(1));
+  });
+
+  testWidgets('US-50 CA-6 : un module plein propose de créer le suivant, où va le mot tapé', (tester) async {
+    await DepotParametres(base).reglerPlafond(5);
+    await ouvrirMots(tester);
+    await taper(tester, 'thorough');
+    expect(find.text('Semaine 1 est plein'), findsOneWidget);
+    expect(bouton('Ajouter'), findsNothing);
+    await tester.enterText(champMot(), 'bank');
+    await tester.pump();
+    await tester.tap(bouton('Créer Semaine 2'));
+    await attendreBase(tester);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Semaine 2')), findsOneWidget);
+    final semaine2 = (await DepotModules(base).lister(anglais.id)).last;
+    expect((await mots.lister(semaine2.id)).single.mot, 'bank');
+  });
+
+  testWidgets('US-50 CA-6 : « Continuer dans » le module suivant s’il a de la place', (tester) async {
+    await DepotParametres(base).reglerPlafond(5);
+    await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 2');
+    await mots.ajouter(semaine1.id, 'thorough');
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await tester.tap(find.text('Semaine 1'));
+    await attendreBase(tester);
+    await tester.tap(bouton('Ajouter'));
+    await attendreBase(tester);
+    expect(bouton('Continuer dans Semaine 2'), findsOneWidget);
+  });
+
+  testWidgets('US-50 CA-8 : un mot tapé et pas ajouté fait demander « Abandonner ce mot ? »', (tester) async {
+    await ouvrirMots(tester);
+    await tester.enterText(champMot(), 'wealth');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Abandonner ce mot ?'), findsOneWidget);
+    await tester.tap(bouton('Abandonner'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranMots), findsNothing);
+  });
+
+  testWidgets('US-50 CA-8 : sans mot tapé, le retour ferme l’écran', (tester) async {
+    await ouvrirMots(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranMots), findsNothing);
+  });
+
+  testWidgets('US-50 CA-2 : la fiche du module montre l’encart « Mots », en attente d’abord, et « et N autres »', (
+    tester,
+  ) async {
+    for (final m in ['to bake', 'lawyer', 'bank', 'thorough']) {
+      await mots.ajouter(semaine1.id, m);
+    }
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await tester.tap(find.text('Semaine 1'));
+    await attendreBase(tester);
+    expect(find.byType(EcranFicheModule), findsOneWidget);
+    final encart = find.byKey(const ValueKey('encart-mots'));
+    expect(find.descendant(of: encart, matching: find.text('thorough')), findsOneWidget);
+    expect(
+      find.descendant(of: encart, matching: find.text('to bake')),
+      findsNothing,
+      reason: 'trois au plus',
+    );
+    expect(find.descendant(of: encart, matching: find.text('et 1 autre')), findsOneWidget);
+    expect(find.descendant(of: encart, matching: find.text('En attente')), findsNWidgets(3));
+    expect(find.text('RESSOURCES'), findsNothing);
+    final infos = find.byKey(const ValueKey('informations-module'));
+    expect(find.descendant(of: infos, matching: find.text('Mots')), findsOneWidget);
+    expect(find.descendant(of: infos, matching: find.text('4 en attente')), findsOneWidget);
+    expect(bouton('Générer'), findsNothing, reason: 'pas de génération par sections pour des mots');
+    await tester.tap(find.descendant(of: encart, matching: bouton('Ajouter')));
+    await attendreBase(tester);
+    expect(find.byType(EcranMots), findsOneWidget);
+  });
+
+  testWidgets('US-50 CA-2 : l’étape 2 de l’assistant d’un cours de langue est l’écran « Mots »', (tester) async {
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await tester.tap(find.byTooltip('Ajouter un module'));
+    await attendreBase(tester);
+    await tester.enterText(find.byType(TextField).first, 'Semaine 2');
+    await tester.tap(bouton('Suivant'));
+    await attendreBase(tester);
+    expect(find.byType(EcranMots), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Semaine 2')), findsOneWidget);
+  });
+
+  testWidgets('US-50 CA-2 : la fiche d’un module « Ressources » n’a ni ligne ni encart « Mots »', (tester) async {
+    final python = (await DepotCours(base).lister()).firstWhere((c) => c.nom == 'Python');
+    await DepotModules(base).creer(coursId: python.id, nom: 'Bases');
+    await lancer(tester);
+    await tester.tap(find.text('Python'));
+    await attendreBase(tester);
+    await tester.tap(find.text('Bases'));
+    await attendreBase(tester);
+    final infos = find.byKey(const ValueKey('informations-module'));
+    expect(find.descendant(of: infos, matching: find.text('Mots')), findsNothing);
+    expect(find.byKey(const ValueKey('encart-mots')), findsNothing);
+    expect(find.text('RESSOURCES'), findsOneWidget);
+  });
+}

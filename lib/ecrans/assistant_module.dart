@@ -120,6 +120,23 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
         await widget.depotModules.renommer(module.id, nom);
       }
       await _charger();
+      // Un cours de langue : l'étape 2 est l'écran « Mots » (US-50 CA-2, US-49 CA-7), qui remplace l'assistant ;
+      // « Générer » y viendra avec US-51.
+      final cours = await DepotCours(widget.depotModules.base).lire(widget.coursId);
+      if (cours.deLangue && mounted) {
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => EcranMots(
+              moduleId: _module!.id,
+              nomModule: _module!.nom,
+              nomCours: cours.nom,
+              langue: nomLangue(cours.langueApprise!),
+              depot: DepotMots(widget.depotModules.base),
+            ),
+          ),
+        );
+        return;
+      }
       if (mounted) setState(() => _etape = 2);
     } on NomDejaPris catch (refus) {
       if (mounted) {

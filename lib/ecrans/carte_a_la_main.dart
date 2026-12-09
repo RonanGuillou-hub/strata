@@ -137,14 +137,7 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
     maxLines: null,
     textCapitalization: TextCapitalization.sentences,
     onChanged: (_) => setState(() => _touches.add(c)),
-    decoration: InputDecoration(
-      labelText: libelle,
-      helperText: aide,
-      errorText: erreur,
-      filled: true,
-      fillColor: CouleursStrata.blanc,
-      border: const OutlineInputBorder(),
-    ),
+    decoration: InputDecoration(labelText: libelle, helperText: aide, errorText: erreur),
   );
 
   @override
@@ -162,7 +155,6 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
           title: TitreModule('Nouvelle carte · ${widget.nomModule}', nomCours: widget.nomCours),
           actions: const [BoutonSignaler()],
         ),
-        backgroundColor: CouleursStrata.grisClair,
         body: SafeArea(
           bottom: false,
           child: ListView(

@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
+import '../donnees/depot_mots.dart';
+import '../donnees/langues.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
@@ -17,6 +19,7 @@ import 'cartes_du_module.dart';
 import 'composants_fiche.dart';
 import 'etiquette_etat.dart';
 import 'fiche_cours.dart';
+import 'mots.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
@@ -229,6 +232,11 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   /// Le cours du module : sous-titre de la barre et ligne « Cours » (US-25 CA-7).
   Cours? _cours;
 
+  /// Les mots du module d'un cours de langue (US-50 CA-2) ; null pour un cours « Ressources ».
+  List<Mot>? _mots;
+
+  bool get _deLangue => _cours?.deLangue ?? false;
+
   @override
   int get _idModule => widget.module.id;
   @override
@@ -388,11 +396,13 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   Future<void> _charger() async {
     final infos = await widget.depotModules.informations(widget.module.id);
     final cours = await DepotCours(widget.depotModules.base).lire(widget.module.coursId);
+    final mots = cours.deLangue ? await DepotMots(widget.depotModules.base).lister(widget.module.id) : null;
     await _chargerRessources();
     if (mounted) {
       setState(() {
         _infos = infos;
         _cours = cours;
+        _mots = mots;
       });
     }
   }
@@ -527,11 +537,16 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                       enGeneration: _enGeneration,
                       cours: _cours,
                       modifierCours: _modifierCours,
+                      mots: _mots,
                     ),
                     const SizedBox(height: 20),
-                    const TitreSection('Ressources'),
-                    _listeRessources(),
-                    if (!module.modifiable)
+                    if (_mots case final mots?)
+                      ..._encartMots(mots, module)
+                    else ...[
+                      const TitreSection('Ressources'),
+                      _listeRessources(),
+                    ],
+                    if (!module.modifiable && !_deLangue)
                       const Padding(
                         padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
                         child: Row(
@@ -553,6 +568,76 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         bottomNavigationBar: _barre(),
       ),
     );
+  }
+
+  /// L'encart « Mots » d'un module d'un cours de langue (US-50 CA-2, maquette E4) : les trois derniers mots, ceux en
+  /// attente d'abord, « et N autres », et « Ajouter », qui ouvre l'écran « Mots ».
+  List<Widget> _encartMots(List<Mot> mots, Module module) {
+    final premiers = [...mots.where((m) => m.enAttente), ...mots.where((m) => !m.enAttente)].take(3).toList();
+    final autres = mots.length - premiers.length;
+    final recoit = module.etatPreparation != EtatPreparation.genere;
+    return [
+      // Le nombre de mots est dans « Informations », sous « Cartes » (remarque de l'utilisateur, 9/12).
+      const TitreSection('Mots'),
+      CadreFiche(
+        key: const ValueKey('encart-mots'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (mots.isEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: Text('Aucun mot pour l’instant.', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+              ),
+            for (final (i, m) in premiers.indexed) ...[
+              if (i > 0) const Divider(height: 1, color: CouleursStrata.filet),
+              LigneMot(mot: m),
+            ],
+            // « Ajouter » en dernière ligne, à droite et plein, comme l'encart des ressources (remarque de
+            // l'utilisateur, 9/12) ; « et N autres » à gauche, ouvert par le même écran.
+            if (recoit || autres > 0) ...[
+              if (mots.isNotEmpty) const Divider(height: 1, color: CouleursStrata.filet),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        autres > 0 ? 'et $autres ${autres > 1 ? 'autres' : 'autre'}' : '',
+                        style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                      ),
+                    ),
+                    FilledButton.icon(
+                      onPressed: recoit ? () => _ouvrirMots(module) : null,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Ajouter'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
+  }
+
+  /// « Ajouter » de l'encart : l'écran « Mots » du module ; au retour, la fiche à jour (US-50 CA-2).
+  Future<void> _ouvrirMots(Module module) async {
+    final cours = _cours;
+    if (cours == null || !cours.deLangue) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranMots(
+          moduleId: module.id,
+          nomModule: module.nom,
+          nomCours: cours.nom,
+          langue: nomLangue(cours.langueApprise!),
+          depot: DepotMots(widget.depotModules.base),
+        ),
+      ),
+    );
+    await _charger();
   }
 
   /// Le nom : champ directement modifiable tant que le module est en préparation (CA-15), comme dans « Nouveau
@@ -631,7 +716,8 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           ),
         );
       }
-      if (_module.modifiable && (_ressources?.isNotEmpty ?? false) && _enLecture == null) {
+      // Un cours de langue génère depuis l'écran « Mots » (US-51), pas depuis des sections (US-50).
+      if (_module.modifiable && !_deLangue && (_ressources?.isNotEmpty ?? false) && _enLecture == null) {
         return BarreUneAction(
           bouton: FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -645,6 +731,15 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     }
     return BarreAnnulerEnregistrer(annuler: _annuler, enregistrer: _enregistrer, occupe: _enregistrement);
   }
+}
+
+/// « 12, dont 3 en attente », « 2 en attente », « 5 », « Aucun ».
+String _texteMots(List<Mot> mots) {
+  if (mots.isEmpty) return 'Aucun';
+  final enAttente = mots.where((m) => m.enAttente).length;
+  if (enAttente == 0) return '${mots.length}';
+  if (enAttente == mots.length) return '$enAttente en attente';
+  return '${mots.length}, dont $enAttente en attente';
 }
 
 String _sections(int n) => n == 1 ? '1 section' : '$n sections';
@@ -899,12 +994,15 @@ class _Legende extends StatelessWidget {
 
 /// Bloc « Informations », en lecture seule : états en étiquettes, dates qui existent, cartes (US-03 CA-10).
 class _Informations extends StatelessWidget {
-  const _Informations({required this.infos, this.enGeneration = false, this.cours, this.modifierCours});
+  const _Informations({required this.infos, this.enGeneration = false, this.cours, this.modifierCours, this.mots});
   final InformationsModule infos;
 
   /// Première ligne : le cours, et son crayon qui ouvre la fiche du cours (US-25 CA-7).
   final Cours? cours;
   final VoidCallback? modifierCours;
+
+  /// Les mots d'un module d'un cours de langue : leur nombre sous « Cartes » (remarque de l'utilisateur, 9/12).
+  final List<Mot>? mots;
 
   /// Les cartes ne sont enregistrées qu'à la fin : pendant la génération, « Cartes » le dit plutôt que « Aucune ».
   final bool enGeneration;
@@ -949,8 +1047,9 @@ class _Informations extends StatelessWidget {
       if (infos.validation != null) ('Validé le', valeurInfo(dateEnClair(infos.validation!))),
       if (infos.premiereMaitrise != null) ('Maîtrisé le', valeurInfo(dateEnClair(infos.premiereMaitrise!))),
       ('Cartes', valeurInfo(cartes)),
+      if (mots case final liste?) ('Mots', valeurInfo(_texteMots(liste))),
     ];
-    return CadreInfos(lignes: lignes);
+    return CadreInfos(key: const ValueKey('informations-module'), lignes: lignes);
   }
 }
 

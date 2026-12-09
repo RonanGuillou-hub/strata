@@ -191,7 +191,7 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
         await _choisirALaMain(widget.depotModules.bloquerALaMain(module.id), 'Module bloqué', Icons.lock_outline);
       case ActionVolet.archiver:
         await _archiver(module);
-      case ActionVolet.reactiver || null:
+      case ActionVolet.reactiver || ActionVolet.ajouterMots || null:
         break;
     }
   }

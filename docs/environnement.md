@@ -2,7 +2,23 @@
 
 Procédure de T-01 (critère 4) : rétablir la liaison entre le PC et le téléphone de test en moins de 5 minutes, après un redémarrage du téléphone ou du PC. Les versions des outils et leur installation sont dans le [README](../README.md#environnement-technique).
 
-## Principe
+## Depuis le 9 décembre 2026 : installer par l'adb de Windows
+
+usbipd lâchait sur les gros fichiers (installation de 64 Mo de plus de 5 minutes, puis échouée, téléphone détaché tout seul). Le téléphone est désormais **laissé à Windows** et la version s'installe avec l'`adb` de Windows, en une dizaine de secondes :
+
+```bash
+scripts/installer-telephone.sh
+```
+
+Mis en place une fois :
+
+1. Outils Android pour Windows (« platform-tools » de Google) décompressés dans `C:\Users\ronan.guillou\Android\platform-tools`, sans droits d'administrateur.
+2. PowerShell administrateur : `usbipd unbind --hardware-id 04e8:6860` (le téléphone n'est plus prêté à Ubuntu).
+3. Pilote USB Samsung pour Android (developer.samsung.com/android-usb-driver) : l'interface s'appelle alors « SAMSUNG Android ADB Interface ». Sans lui, Windows met le pilote générique WinUSB et l'`adb` de Windows ne voit pas le téléphone.
+
+Pour lire le journal du téléphone : `/mnt/c/Users/ronan.guillou/Android/platform-tools/adb.exe logcat`. La procédure usbipd ci-dessous reste pour mémoire ; elle n'est plus utilisée.
+
+## Principe (usbipd, jusqu'au 9 décembre 2026)
 
 Le téléphone est relié **par câble USB**. Le débogage sans fil n'a pas pu être utilisé : le réseau Wi-Fi n'était pas accessible pour relier le PC et le téléphone (23 novembre 2026).
 

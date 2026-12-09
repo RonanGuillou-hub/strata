@@ -1,0 +1,472 @@
+// US-50 : l'écran « Mots » d'un module d'un cours de langue. Maquette d'US-50, version 4 validée le 9/12/2026
+// (écrans M1 à M7) : deux champs en haut (le mot, le sens voulu), les mots groupés par jour d'ajout dessous ;
+// « Générer », seul bouton plein, quand le clavier est fermé.
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../donnees/depot_mots.dart';
+import '../theme/couleurs_strata.dart';
+import 'composants_fiche.dart';
+import 'fiche_module.dart' show dateEnClair;
+import 'navigation.dart';
+import 'signalement.dart';
+import 'titre_barre.dart';
+
+/// L'écran « Mots » du module [moduleId] (CA-3 à CA-9). [langue] : le nom de la langue apprise (« anglais »).
+/// [generer] : « Générer » (US-51) ; sans lui, pas de bouton.
+class EcranMots extends StatefulWidget {
+  const EcranMots({
+    super.key,
+    required this.moduleId,
+    required this.nomModule,
+    required this.nomCours,
+    required this.langue,
+    required this.depot,
+    this.generer,
+  });
+
+  final int moduleId;
+  final String nomModule;
+  final String nomCours;
+  final String langue;
+  final DepotMots depot;
+  final Future<void> Function(int moduleId)? generer;
+
+  @override
+  State<EcranMots> createState() => _EtatMots();
+}
+
+class _EtatMots extends State<EcranMots> {
+  late int _moduleId = widget.moduleId;
+  late String _nomModule = widget.nomModule;
+  List<Mot>? _mots;
+  final _mot = TextEditingController();
+  final _sens = TextEditingController();
+  final _focusMot = FocusNode();
+  final _focusSens = FocusNode();
+  String? _erreur;
+
+  /// Où va le mot quand le module est plein (CA-6) ; null tant qu'il a de la place.
+  Suivant? _plein;
+  var _occupe = false;
+
+  /// Le mot qui vient d'être ajouté, en vert pâle avec « Ajouté » pendant 3 secondes (CA-3).
+  int? _ajoute;
+  Timer? _minuteur;
+
+  @override
+  void initState() {
+    super.initState();
+    _mot.addListener(() => setState(() {}));
+    _charger();
+  }
+
+  @override
+  void dispose() {
+    _minuteur?.cancel();
+    _mot.dispose();
+    _sens.dispose();
+    _focusMot.dispose();
+    _focusSens.dispose();
+    super.dispose();
+  }
+
+  Future<void> _charger() async {
+    final mots = await widget.depot.lister(_moduleId);
+    final plein = await widget.depot.aDeLaPlace(_moduleId) ? null : await widget.depot.suivant(_moduleId);
+    if (mounted) setState(() => (_mots = mots, _plein = plein));
+  }
+
+  int get _enAttente => (_mots ?? const []).where((m) => m.enAttente).length;
+
+  /// « Ajouter », ou la touche du clavier sur le sens voulu (CA-3).
+  Future<void> _ajouter() async {
+    if (_mot.text.trim().isEmpty || _occupe || _plein != null) return;
+    setState(() => _occupe = true);
+    try {
+      final mot = await widget.depot.ajouter(_moduleId, _mot.text, sens: _sens.text);
+      _mot.clear();
+      _sens.clear();
+      _minuteur?.cancel();
+      _minuteur = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _ajoute = null);
+      });
+      await _charger();
+      if (!mounted) return;
+      setState(() => (_ajoute = mot.id, _erreur = null));
+      _focusMot.requestFocus();
+      final n = _enAttente;
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        '${mot.mot}, ajouté, $n ${n > 1 ? 'mots' : 'mot'} en attente',
+        TextDirection.ltr,
+      );
+    } on MotDejaPresent catch (refus) {
+      setState(() => _erreur = 'Déjà dans le cours, module ${refus.module}.');
+      _focusMot.requestFocus();
+    } on ModulePlein {
+      await _charger();
+    } finally {
+      if (mounted) setState(() => _occupe = false);
+    }
+  }
+
+  /// « Continuer dans » ou « Créer » (CA-6) : le mot tapé y va, et la saisie continue dans ce module.
+  Future<void> _continuer() async {
+    final plein = _plein;
+    if (plein == null) return;
+    final module = plein.module ?? await widget.depot.creerSuivant(_moduleId);
+    if (!mounted) return;
+    setState(() {
+      _moduleId = module.id;
+      _nomModule = module.nom;
+      _plein = null;
+      _mots = null;
+    });
+    await _charger();
+    if (_mot.text.trim().isNotEmpty) {
+      await _ajouter();
+    } else {
+      _focusMot.requestFocus();
+    }
+  }
+
+  Future<void> _retirer(Mot mot) async {
+    final oui = await showDialog<bool>(
+      context: context,
+      builder: (contexte) => AlertDialog(
+        title: Text('Retirer « ${mot.mot} » ?'),
+        content: const Text('Le mot sort du module ; il n’a pas encore de cartes.'),
+        actions: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(false),
+            icon: const Icon(Icons.close),
+            label: const Text('Garder'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(true),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Retirer'),
+          ),
+        ],
+      ),
+    );
+    if (oui != true) return;
+    await widget.depot.retirer(mot.id);
+    await _charger();
+  }
+
+  /// Un mot tapé et pas encore ajouté (CA-8).
+  bool get _motCommence => _mot.text.trim().isNotEmpty;
+
+  Future<bool> _abandonner() =>
+      demanderAbandon(context, '« ${_mot.text.trim()} » n’est pas encore ajouté.', titre: 'Abandonner ce mot ?');
+
+  @override
+  Widget build(BuildContext context) {
+    final clavierOuvert = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final generer = widget.generer;
+    return PopScope<void>(
+      canPop: !_motCommence,
+      onPopInvokedWithResult: (sorti, _) async {
+        if (sorti) return;
+        if (await _abandonner() && mounted) {
+          _mot.clear();
+          if (mounted) Navigator.of(this.context).pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: RetourEtAccueil(avantAccueil: () async => !_motCommence || await _abandonner()),
+          leadingWidth: largeurRetourEtAccueil,
+          title: TitreBarre(
+            _nomModule,
+            sousTitre: 'Mots · ${widget.nomCours}',
+            lecture: '$_nomModule, mots du cours ${widget.nomCours}',
+          ),
+          actions: const [BoutonSignaler()],
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: _saisie()),
+              Expanded(
+                child: _mots == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: _jours(_mots!)),
+              ),
+            ],
+          ),
+        ),
+        // « Générer », seul bouton plein, quand le clavier est fermé et qu'un mot attend (CA-7).
+        bottomNavigationBar: !clavierOuvert && _enAttente > 0 && generer != null
+            ? BarreUneAction(
+                bouton: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: () async {
+                    await generer(_moduleId);
+                    await _charger();
+                  },
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('Générer'),
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+
+  Widget _saisie() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        key: const ValueKey('champ-mot'),
+        controller: _mot,
+        focusNode: _focusMot,
+        autofocus: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.next,
+        onChanged: (_) {
+          if (_erreur != null) setState(() => _erreur = null);
+        },
+        onSubmitted: (_) => _focusSens.requestFocus(),
+        decoration: InputDecoration(
+          labelText: 'Mot ou expression en ${widget.langue.toLowerCase()}',
+          errorText: _erreur,
+          errorMaxLines: 2,
+        ),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        key: const ValueKey('champ-sens'),
+        controller: _sens,
+        focusNode: _focusSens,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _ajouter(),
+        decoration: const InputDecoration(labelText: 'Sens voulu (facultatif)', hintText: 'la rive, pas la banque'),
+      ),
+      const SizedBox(height: 10),
+      if (_plein case final plein?)
+        _AlertePlein(nomModule: _nomModule, mot: _mot.text.trim(), suivant: plein, continuer: _continuer)
+      else
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: _motCommence && !_occupe ? _ajouter : null,
+            icon: const Icon(Icons.add),
+            label: const Text('Ajouter'),
+          ),
+        ),
+    ],
+  );
+
+  /// Les mots groupés par jour d'ajout, du plus récent au plus ancien (CA-4) ; « Aujourd'hui » toujours en tête.
+  List<Widget> _jours(List<Mot> mots) {
+    final maintenant = DateTime.now();
+    final aujourdhui = DateTime(maintenant.year, maintenant.month, maintenant.day);
+    final jours = <DateTime, List<Mot>>{aujourdhui: []};
+    for (final m in mots) {
+      (jours[DateTime(m.ajoute.year, m.ajoute.month, m.ajoute.day)] ??= []).add(m);
+    }
+    final ordre = jours.keys.toList()..sort((a, b) => b.compareTo(a));
+    return [
+      for (final jour in ordre) ...[
+        _TeteJour(
+          titre: jour == aujourdhui
+              ? 'Aujourd’hui'
+              : jour == aujourdhui.subtract(const Duration(days: 1))
+              ? 'Hier'
+              : dateEnClair(jour),
+          mots: jours[jour]!,
+        ),
+        CadreFiche(
+          child: jours[jour]!.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(Icons.translate, color: CouleursStrata.texteSecondaire),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Aucun mot aujourd’hui.',
+                          style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final (i, m) in jours[jour]!.indexed) ...[
+                      if (i > 0) const Divider(height: 1, color: CouleursStrata.filet),
+                      LigneMot(
+                        mot: m,
+                        neuf: m.id == _ajoute,
+                        aujourdhui: jour == aujourdhui,
+                        retirer: m.enAttente ? () => _retirer(m) : null,
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    ];
+  }
+}
+
+class _TeteJour extends StatelessWidget {
+  const _TeteJour({required this.titre, required this.mots});
+  final String titre;
+  final List<Mot> mots;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = mots.length;
+    final enAttente = n > 0 && mots.every((m) => m.enAttente);
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, right: 2, bottom: 8),
+      child: Row(
+        children: [
+          Expanded(child: TitreSection(titre)),
+          if (n > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '$n ${n > 1 ? 'mots' : 'mot'}${enAttente ? ' en attente' : ''}',
+                style: const TextStyle(fontSize: 13, color: CouleursStrata.texte),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// La ligne d'un mot (CA-3, CA-4) : le mot et son sens voulu ; « Ajouté » juste après l'ajout, « En attente » pour un
+/// mot d'un autre jour sans cartes, sinon le nombre de ses cartes ; la poubelle d'un mot en attente. Partagée avec
+/// l'encart « Mots » de la fiche du module (CA-2), sans poubelle.
+class LigneMot extends StatelessWidget {
+  const LigneMot({super.key, required this.mot, this.neuf = false, this.aujourdhui = false, this.retirer});
+  final Mot mot;
+  final bool neuf;
+  final bool aujourdhui;
+  final VoidCallback? retirer;
+
+  @override
+  Widget build(BuildContext context) {
+    final (IconData, String, Color, Color)? puce = neuf
+        ? (Icons.check, 'Ajouté', CouleursStrata.etatVert, CouleursStrata.vertTexte)
+        : mot.enAttente
+        ? (aujourdhui ? null : (Icons.hourglass_top, 'En attente', CouleursStrata.etatAmbre, CouleursStrata.marine))
+        : (Icons.style_outlined, '${mot.nbCartes} cartes', CouleursStrata.etatBleu, CouleursStrata.marine);
+    return AnimatedContainer(
+      key: ValueKey('mot-${mot.mot}'),
+      duration: const Duration(milliseconds: 300),
+      color: neuf ? CouleursStrata.vertClair : CouleursStrata.blanc,
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: EdgeInsets.only(left: 12, right: retirer == null ? 12 : 0, top: 6, bottom: 6),
+      child: Row(
+        children: [
+          const ExcludeSemantics(child: Icon(Icons.translate, color: CouleursStrata.marine, size: 22)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mot.mot,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                ),
+                if (mot.sens case final s?)
+                  Text(s, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
+              ],
+            ),
+          ),
+          if (puce case (final icone, final texte, final fond, final encre))
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icone, size: 16, color: encre),
+                  const SizedBox(width: 4),
+                  Text(
+                    texte,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+                  ),
+                ],
+              ),
+            ),
+          if (retirer != null)
+            IconButton(
+              tooltip: 'Retirer ${mot.mot}',
+              onPressed: retirer,
+              icon: const Icon(Icons.delete_outline, color: CouleursStrata.marine),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// L'alerte d'un module plein, à la place d'« Ajouter » (CA-6, maquette M5).
+class _AlertePlein extends StatelessWidget {
+  const _AlertePlein({required this.nomModule, required this.mot, required this.suivant, required this.continuer});
+  final String nomModule;
+  final String mot;
+  final Suivant suivant;
+  final VoidCallback continuer;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('module-plein'),
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+    decoration: BoxDecoration(
+      color: CouleursStrata.dangerClair,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: CouleursStrata.etatRouge),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.block, color: CouleursStrata.dangerFonce),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$nomModule est plein',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.dangerFonce),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                mot.isEmpty
+                    ? 'Il n’a plus la place des cartes d’un mot. Les suivants iront dans le module suivant.'
+                    : 'Il n’a plus la place des cartes d’un mot. « $mot » peut aller dans le module suivant.',
+                style: const TextStyle(fontSize: 14, color: CouleursStrata.dangerFonce),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: continuer,
+                  icon: Icon(suivant.module == null ? Icons.add : Icons.arrow_forward),
+                  label: Text(suivant.module == null ? 'Créer ${suivant.nom}' : 'Continuer dans ${suivant.nom}'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
