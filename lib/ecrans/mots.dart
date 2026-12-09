@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../configuration.dart' show cartesParMot;
+import '../donnees/depot_cours.dart';
 import '../donnees/depot_mots.dart';
 import '../regles/generateur.dart';
 import '../regles/generation_mots.dart' show motsParDemande;
@@ -490,13 +490,15 @@ class _AlertePlein extends StatelessWidget {
 /// la génération des mots est lancée. Rend vrai si elle l'est.
 Future<bool> genererLesMots(BuildContext context, {required Generateur generateur, required int moduleId}) async {
   final n = (await DepotMots(generateur.base).lister(moduleId)).where((m) => m.enAttente).length;
+  final module = (await generateur.base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+  final parMot = (await DepotCours(generateur.base).lire(module['cours_id']! as int)).cartesParMot; // US-57
   if (n == 0 || !context.mounted) return false;
   final confirme = await showDialog<bool>(
     context: context,
     builder: (contexte) => AlertDialog(
       title: const Text('Générer les cartes ?'),
       content: Text(
-        '${n == 1 ? '1 mot' : '$n mots'} · environ ${n * cartesParMot} cartes à vérifier · '
+        '${n == 1 ? '1 mot' : '$n mots'} · environ ${n * parMot} cartes à vérifier · '
         '${n > motsParDemande ? 'quelques minutes' : 'moins d’une minute'}.',
       ),
       actions: [

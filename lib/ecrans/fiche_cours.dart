@@ -12,6 +12,7 @@ import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/langues.dart';
 import '../donnees/modeles_ia.dart';
+import '../donnees/valeurs_depart.dart' show typesCarteMot;
 import 'archivage.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
@@ -195,6 +196,11 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     });
     // Un nombre (« − N + ») est enregistré à chaque appui, sans notification (règle des champs).
     if (message == null) return;
+    _signalerAvecAnnuler(message, avant);
+  }
+
+  /// La notification d'un réglage, avec « Annuler », qui remet les réglages [avant].
+  void _signalerAvecAnnuler(String message, Cours avant) {
     signaler(
       context,
       message,
@@ -315,6 +321,47 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     );
   }
 
+  // ------------------------------------------------------------------------------- types de cartes (US-57)
+
+  static const _explicationsTypes = {
+    'reconnaissance': 'Le mot, puis son sens dans votre langue.',
+    'sens': 'Le sens dans votre langue, quatre mots au choix.',
+    'definition': 'Le mot dans votre langue, puis sa définition.',
+    'formes': 'Les formes d’un verbe irrégulier : went, gone.',
+  };
+
+  static String _piedTypes(List<String> codes) {
+    final n = codes.where((c) => c != 'formes').length;
+    final cartes = n == 1 ? '1 carte' : '$n cartes';
+    return codes.contains('formes')
+        ? 'Un mot aura $cartes, ${n + 1} pour un verbe irrégulier.'
+        : 'Un mot aura $cartes.';
+  }
+
+  String _texteTypes(Cours r) => '${r.typesCarte.length} sur ${typesCarteMot.length}';
+
+  /// « Types de cartes » (US-57 CA-1) : un volet à cases, chaque case enregistrée aussitôt, la notification donnée à
+  /// la fermeture du volet, avec « Annuler » qui remet les types d'avant (règle des champs).
+  Future<void> _choisirTypes() async {
+    final avant = _reglages;
+    await ouvrirVoletCases(
+      context,
+      titre: 'Types de cartes',
+      cases: [
+        for (final t in typesCarteMot)
+          CaseVolet(t.code, t.libelle, explication: _explicationsTypes[t.code], figee: t.code == 'reconnaissance'),
+      ],
+      coches: avant.typesCarte,
+      pied: _piedTypes,
+      auChangement: (codes) =>
+          _regler(_reglages.copie(typesChoisis: () => codes.length == typesCarteMot.length ? null : codes), null),
+    );
+    if (!mounted || _cours == null) return;
+    final apres = _reglages;
+    if (apres.typesCarte.join() == avant.typesCarte.join()) return;
+    _signalerAvecAnnuler('Types de cartes : ${_texteTypes(apres)}, pour les prochaines cartes.', avant);
+  }
+
   String _texteModele(GammeModele? gamme) => gamme == null ? 'Celui des paramètres' : gamme.libelle;
 
   /// La ligne « Type », dans sa section sous les champs à taper, comme « Langue » (CA-1, CA-2) : entre le nom et la
@@ -367,6 +414,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         key: const ValueKey('generation'),
         lignes: [
           LigneReglage(libelle: 'Modèle', valeur: _texteModele(r.modele), appui: _choisirModele),
+          if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: _texteTypes(r), appui: _choisirTypes),
           if (_plafondParametres case final p?)
             LigneNombre(
               libelle: 'Cartes par module',

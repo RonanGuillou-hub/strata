@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 19;
+const versionSchema = 20;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -81,6 +81,8 @@ final migrationsStrata = <int, List<String>>{
   19: [
     "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.3', ${_texteSql(consigneMotV13)}, 'mot')",
   ],
+  // US-57 : les types de carte choisis pour un cours de langue ; vide : tous.
+  20: ['ALTER TABLE cours ADD COLUMN types_carte TEXT'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

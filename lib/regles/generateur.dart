@@ -284,6 +284,7 @@ class Generateur {
             niveau: cours.niveau,
             mots: lot,
             dejaAppris: dejaAppris,
+            types: cours.typesCarte,
           ),
           schema: schemaCartesMots,
           modele: modele,
@@ -298,7 +299,7 @@ class Generateur {
         );
         if (annulation.annulee) throw const GenerationArretee();
         suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigeesAvant + redigees);
-        final lues = lireCartesMots(reponse.texte, mots: lot);
+        final lues = lireCartesMots(reponse.texte, mots: lot, types: cours.typesCarte);
         await _depot.terminer(
           generationId,
           cartes: lues.cartes,

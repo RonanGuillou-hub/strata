@@ -80,9 +80,9 @@ class CartesDesMots {
 }
 
 /// Lit la réponse du service pour les [mots] envoyés : écarte une carte d'un mot inconnu, d'un type hors liste ou mal
-/// formée (une carte « sens » sans quatre propositions distinctes dont la réponse), et une deuxième carte du même type
-/// pour un mot. Les cartes d'un mot se suivent, dans l'ordre de l'échelle (CA-7).
-CartesDesMots lireCartesMots(String texte, {required List<Mot> mots}) {
+/// formée (une carte « sens » sans quatre propositions distinctes dont la réponse), d'un type que le cours n'a pas
+/// coché ([types], US-57), et une deuxième carte du même type pour un mot. Les cartes d'un mot se suivent, dans l'ordre de l'échelle (CA-7).
+CartesDesMots lireCartesMots(String texte, {required List<Mot> mots, List<String>? types}) {
   final List<Object?> brutes;
   try {
     brutes = (jsonDecode(texte) as Map<String, Object?>)['cartes']! as List<Object?>;
@@ -97,7 +97,8 @@ CartesDesMots lireCartesMots(String texte, {required List<Mot> mots}) {
   final bonnes = <CarteGeneree>[];
   for (final brute in brutes) {
     final c = _controler(brute, ids);
-    if (c == null || !vues.add((c.motId!, c.type))) continue;
+    // US-57 : un type que le cours n'a pas coché est écarté.
+    if (c == null || (types != null && !types.contains(c.type)) || !vues.add((c.motId!, c.type))) continue;
     bonnes.add(c);
   }
   if (bonnes.isEmpty) {

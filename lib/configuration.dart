@@ -64,7 +64,3 @@ const leconsPaliersMax = 20;
 const objectifSeances = 30;
 const seuilFiabilite = 80;
 const cartesPourFiabilite = 50;
-
-/// Cartes prévues pour un mot d'un cours de langue, pour savoir s'il tient encore dans un module (US-50 CA-6) :
-/// reconnaissance, sens et définition (US-51). Les types cochés du cours (US-57) le remplaceront.
-const cartesParMot = 3;

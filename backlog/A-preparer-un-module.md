@@ -341,13 +341,13 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du
 En tant qu'apprenant d'une langue, je veux choisir les cartes que Strata écrit pour chaque mot, afin de régler ma charge et de travailler ce qui me manque.
 
 **Critères d'acceptation**
-1. Étant donné un cours de langue, alors la fiche montre la ligne « Types de cartes » (« 5 sur 7 ») et ▾ ; un appui ouvre un volet à cases, chaque case enregistrée aussitôt et la notification donnée à la fermeture du volet (règle des champs) : reconnaissance, sens, définition, formes des verbes irréguliers, phrase à trous, dictée, phrase à reconstruire, chacune avec un exemple d'une ligne.
+1. Étant donné un cours de langue, alors la fiche montre, dans la section « Génération » sous « Modèle », la ligne « Types de cartes » (« 5 sur 7 ») et ▾ ; un appui ouvre un volet à cases, chaque case enregistrée aussitôt et la notification donnée à la fermeture du volet (règle des champs) : reconnaissance, sens, définition, formes des verbes irréguliers, phrase à trous, dictée, phrase à reconstruire, chacune avec un exemple d'une ligne.
 2. Étant donné la liste, alors elle suit l'ordre de l'échelle du mot (US-59 CA-1), et la reconnaissance reste cochée et grisée : c'est le premier échelon.
 3. Étant donné un type pas encore livré, alors il n'apparaît pas dans la liste.
-4. Étant donné un choix changé, alors il vaut pour les générations suivantes, et la liste dit combien d'échelons un mot aura.
+4. Étant donné un choix changé, alors il vaut pour les générations suivantes (types demandés au service d'IA, cartes d'un autre type écartées, place d'un mot dans un module, cartes annoncées par « Générer »), et la liste dit combien de cartes un mot aura (« Un mot aura 2 cartes, 3 pour un verbe irrégulier. »).
 5. Étant donné le lecteur d'écran, alors chaque case se lit avec son nom et son état.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Par défaut : tous les types livrés. Données : table de liaison `cours_type_carte`, mise à jour du schéma. Ligne dessinée dans la maquette d'US-50 (version 4, E2) ; le volet à cases suit la règle des champs, sans autre maquette.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Par défaut : tous les types livrés. Données : colonne `cours.types_carte` (codes cochés ; vide : tous), schéma 20, plutôt qu'une table de liaison : plus simple, et « Annuler » remet les réglages du cours comme les autres (9 décembre 2026). Livrés avec US-51 : reconnaissance, sens, définition, formes du verbe (4 types). Essai bon le 9 décembre 2026. Ligne dessinée dans la maquette d'US-50 (version 4, E2) ; le volet à cases suit la règle des champs, sans autre maquette.
 
 ## US-58 Régler le rythme d'un cours de langue
 Épic A · Version 2 · Taille M

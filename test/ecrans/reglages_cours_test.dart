@@ -122,4 +122,75 @@ void main() {
     expect(find.byTooltip('5 de moins'), findsOneWidget);
     semantique.dispose();
   });
+
+  // --------------------------------------------------------------------------------------------------- US-57
+
+  testWidgets('US-57 CA-1 : « Types de cartes » d’un cours de langue, volet à cases enregistrées aussitôt', (
+    tester,
+  ) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    expect(dansLigne('Types de cartes', '4 sur 4'), findsOneWidget);
+    await ouvrirVoletDe(tester, 'Types de cartes');
+    expect(dansVolet('Types de cartes'), findsOneWidget);
+    for (final t in ['Reconnaissance', 'Sens', 'Définition', 'Formes du verbe']) {
+      expect(dansVolet(t), findsOneWidget, reason: t);
+    }
+    // CA-2 : dans l'ordre de l'échelle.
+    final y = [
+      for (final t in ['Reconnaissance', 'Sens', 'Définition', 'Formes du verbe']) tester.getTopLeft(dansVolet(t)).dy,
+    ];
+    expect(y, [...y]..sort());
+    expect(dansVolet('Un mot aura 3 cartes, 4 pour un verbe irrégulier.'), findsOneWidget);
+    await tester.tap(dansVolet('Définition'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).typesCarte, ['reconnaissance', 'sens', 'formes'], reason: 'aussitôt');
+    expect(dansVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier.'), findsOneWidget, reason: 'CA-4');
+    expect(find.text('Types de cartes : 3 sur 4, pour les prochaines cartes.'), findsNothing, reason: 'à la fermeture');
+    await tester.tapAt(const Offset(20, 40));
+    await attendreBase(tester);
+    expect(dansLigne('Types de cartes', '3 sur 4'), findsOneWidget);
+    expect(find.text('Types de cartes : 3 sur 4, pour les prochaines cartes.'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).typesCarte, ['reconnaissance', 'sens', 'definition', 'formes']);
+    expect(dansLigne('Types de cartes', '4 sur 4'), findsOneWidget);
+  });
+
+  testWidgets('US-57 CA-2 : la reconnaissance reste cochée et grisée', (tester) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    await ouvrirVoletDe(tester, 'Types de cartes');
+    final cases = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Checkbox));
+    expect(cases, findsNWidgets(4));
+    final premiere = tester.widget<Checkbox>(cases.first);
+    expect(premiere.value, isTrue);
+    expect(premiere.onChanged, isNull);
+    await tester.tap(dansVolet('Reconnaissance'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).typesCarte.first, 'reconnaissance');
+  });
+
+  testWidgets('US-57 CA-5 : chaque case se lit avec son nom et son état', (tester) async {
+    final semantique = tester.ensureSemantics();
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    await ouvrirVoletDe(tester, 'Types de cartes');
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('case-sens'))),
+      isSemantics(
+        label: 'Sens\nLe sens dans votre langue, quatre mots au choix.',
+        hasCheckedState: true,
+        isChecked: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+    semantique.dispose();
+  });
+
+  testWidgets('US-57 CA-1 : un cours de ressources n’a pas la ligne « Types de cartes »', (tester) async {
+    await ouvrirFiche(tester);
+    expect(ligne('Types de cartes'), findsNothing);
+  });
 }

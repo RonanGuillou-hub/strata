@@ -2,9 +2,8 @@
 // préparation ou validé. Un mot est en attente tant qu'aucune carte ne vient de lui ; « Générer » (US-51) les envoie.
 import 'package:sqflite/sqflite.dart';
 
-import '../configuration.dart';
 import 'depot_modules.dart';
-import 'depot_cours.dart' show plafondDuModule;
+import 'depot_cours.dart' show DepotCours, plafondDuModule;
 import 'depot_ressources.dart';
 
 export 'depot_modules.dart' show ModuleFige;
@@ -146,7 +145,8 @@ class DepotMots {
       await _base.rawQuery("SELECT COUNT(*) FROM carte WHERE module_id = ? AND decision != 'rejetee'", [moduleId]),
     )!;
     final enAttente = (await lister(moduleId)).where((m) => m.enAttente).length;
-    return cartes + (enAttente + 1) * cartesParMot <= plafond;
+    final parMot = (await DepotCours(_base).lire(await _coursDe(moduleId))).cartesParMot; // types cochés (US-57)
+    return cartes + (enAttente + 1) * parMot <= plafond;
   }
 
   /// Le module courant (CA-1) : le premier module du cours, dans l'ordre, qui peut recevoir un mot et en a la

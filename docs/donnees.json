@@ -72,6 +72,12 @@
           "description": "Cartes par module du cours, de 5 à 100 ; vide : 100 pour un cours de langue, le plafond des Paramètres sinon (US-61, version 2, hors cahier des charges)."
         },
         {
+          "nom": "types_carte",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Types de carte écrits pour chaque mot d'un cours de langue, codes séparés par des virgules (la reconnaissance toujours comprise) ; vide : tous les types livrés (US-57, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "archive",
           "nature": "Booléen",
           "obligatoire": true,

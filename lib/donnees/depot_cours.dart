@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../configuration.dart' show plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
+import 'valeurs_depart.dart' show typesCarteMot;
 import 'langues.dart';
 import 'schema.dart' show maintenant;
 
@@ -43,6 +44,7 @@ class Cours {
     this.modele,
     this.seuilChoisi,
     this.plafondChoisi,
+    this.typesChoisis,
   });
 
   final int id;
@@ -71,6 +73,19 @@ class Cours {
   /// Les cartes par module choisies sur la fiche, ou null : selon le type du cours (US-61 CA-5).
   final int? plafondChoisi;
 
+  /// Les types de carte choisis pour chaque mot, ou null : tous les types livrés (US-57).
+  final List<String>? typesChoisis;
+
+  /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle ; la reconnaissance toujours (US-57 CA-2).
+  List<String> get typesCarte => [
+    for (final t in typesCarteMot)
+      if (t.code == 'reconnaissance' || (typesChoisis?.contains(t.code) ?? true)) t.code,
+  ];
+
+  /// Les cartes prévues pour un mot, pour sa place dans un module (US-50 CA-6) : les types cochés, sans les formes,
+  /// qui ne viennent qu'avec un verbe irrégulier.
+  int get cartesParMot => typesCarte.where((c) => c != 'formes').length;
+
   /// La rétention qu'un module doit atteindre pour débloquer le suivant (US-61) : 0 (dès ses cartes acceptées) pour
   /// un cours de langue, 50 % pour un cours de ressources, sauf choix sur la fiche.
   int get seuilDeblocageDuCours => seuilChoisi ?? (deLangue ? 0 : seuilDeblocage);
@@ -97,6 +112,7 @@ class Cours {
     GammeModele? Function()? modele,
     int? Function()? seuilChoisi,
     int? Function()? plafondChoisi,
+    List<String>? Function()? typesChoisis,
   }) => Cours(
     id: id,
     nom: nom,
@@ -109,6 +125,7 @@ class Cours {
     modele: modele == null ? this.modele : modele(),
     seuilChoisi: seuilChoisi == null ? this.seuilChoisi : seuilChoisi(),
     plafondChoisi: plafondChoisi == null ? this.plafondChoisi : plafondChoisi(),
+    typesChoisis: typesChoisis == null ? this.typesChoisis : typesChoisis(),
   );
 }
 
@@ -198,6 +215,7 @@ class DepotCours {
     'modele': reglages.modele?.name,
     'seuil_deblocage': reglages.seuilChoisi,
     'plafond_cartes': reglages.plafondChoisi,
+    'types_carte': reglages.typesChoisis?.join(','),
   });
 
   Future<Cours> _regler(int id, Map<String, Object?> valeurs) async {
@@ -258,5 +276,6 @@ class DepotCours {
     modele: GammeModele.values.where((g) => g.name == l['modele']).firstOrNull,
     seuilChoisi: l['seuil_deblocage'] as int?,
     plafondChoisi: l['plafond_cartes'] as int?,
+    typesChoisis: (l['types_carte'] as String?)?.split(','),
   );
 }

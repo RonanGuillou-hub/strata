@@ -214,3 +214,90 @@ class _LigneChoix<T> extends StatelessWidget {
     ),
   );
 }
+
+/// Une case d'un volet à cases : son code, son libellé, une explication, et figée si elle reste toujours cochée.
+class CaseVolet {
+  const CaseVolet(this.code, this.libelle, {this.explication, this.figee = false});
+  final String code;
+  final String libelle;
+  final String? explication;
+  final bool figee;
+}
+
+/// Volet à cases de la règle des champs (US-57 CA-1) : chaque case cochée ou décochée est enregistrée aussitôt par
+/// [auChangement], avec les codes cochés dans l'ordre des [cases] ; une case [CaseVolet.figee] reste cochée et grisée
+/// (CA-2) ; [pied] dit, sous les cases, ce que le choix donne (CA-4). Se termine à la fermeture du volet.
+Future<void> ouvrirVoletCases(
+  BuildContext context, {
+  required String titre,
+  required List<CaseVolet> cases,
+  required List<String> coches,
+  required Future<void> Function(List<String> codes) auChangement,
+  String Function(List<String> codes)? pied,
+}) {
+  var choisis = {
+    ...coches,
+    for (final c in cases)
+      if (c.figee) c.code,
+  };
+  List<String> ordonnes() => [
+    for (final c in cases)
+      if (choisis.contains(c.code)) c.code,
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    builder: (contexte) => StatefulBuilder(
+      builder: (contexte, rafraichir) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TeteVolet(titre),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Column(
+                    children: [
+                      for (final c in cases)
+                        CheckboxListTile(
+                          key: ValueKey('case-${c.code}'),
+                          value: choisis.contains(c.code),
+                          onChanged: c.figee
+                              ? null
+                              : (oui) {
+                                  rafraichir(
+                                    () => choisis = oui! ? {...choisis, c.code} : ({...choisis}..remove(c.code)),
+                                  );
+                                  auChangement(ordonnes());
+                                },
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                          title: Text(c.libelle, style: const TextStyle(fontSize: 16, color: CouleursStrata.marine)),
+                          subtitle: c.explication == null
+                              ? null
+                              : Text(
+                                  c.explication!,
+                                  style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                                ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (pied != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Text(pied(ordonnes()), style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
