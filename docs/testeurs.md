@@ -22,7 +22,9 @@ Dans Strata : roue dentée en haut à droite (**Paramètres**), cadre « Clé d'
 2. **Ajouter un module et ses ressources** : un module est une partie du cours (un chapitre) ; ses ressources sont vos fichiers (PDF, notebook, Markdown).
 3. **Générer les cartes** : Strata découpe les ressources en sections et écrit des cartes de questions (quelques minutes).
 4. **Vérifier les cartes** : gardez les bonnes, rejetez les mauvaises (balayez à droite ou à gauche), puis validez le module.
-5. **Réviser** : chaque jour, la carte du jour propose votre série. Une fois la séance du jour terminée, « Nouvelle révision » en propose une de plus si vous voulez avancer plus vite.
+5. **Réviser** : chaque jour, la carte du jour propose votre série. Une fois la séance du jour terminée, « Nouvelle révision » en propose une de plus si vous voulez avancer plus vite. Pendant la séance, « Approfondir », à la fin de « En savoir plus », demande au service d'IA une explication plus poussée de la carte (non vérifiée).
+
+Vous pouvez aussi écrire vos propres cartes (« + » dans la liste des cartes d'un module), choisir le modèle du service d'IA (Paramètres), et débloquer ou rebloquer un module à la main (menu « ⋮ » du module).
 
 ## 4. Signaler un problème
 
@@ -30,6 +32,6 @@ Le **drapeau** en haut à droite de l'écran (ou « Signaler » sur un message d
 
 ## 5. Ce qui quitte votre téléphone
 
-Pour générer les cartes, **les sections de vos ressources sont envoyées au service d'IA** de votre clé (Claude ou Mistral). Le reste (cours, cartes, séances) reste sur le téléphone, sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. Détails dans Paramètres, « À propos ».
+Pour générer les cartes, **les sections de vos ressources sont envoyées au service d'IA** de votre clé (Claude ou Mistral) ; quand vous appuyez sur « Approfondir », la carte, son éclaircissement et le texte de sa section le sont aussi. Le reste (cours, autres cartes, séances) reste sur le téléphone, sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. Détails dans Paramètres, « À propos ».
 
 Pensez à faire une **sauvegarde** de temps en temps : Paramètres, « Sauvegarder ».

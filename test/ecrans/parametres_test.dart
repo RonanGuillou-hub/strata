@@ -88,7 +88,8 @@ void main() {
     expect(
       find.text(
         'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
-        '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
+        '(Claude ou Mistral) ; pour « Approfondir », la carte, son éclaircissement et le texte de sa section. Le reste '
+        '(cours, autres cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
         'les rapports de plantage et la vérification des mises à jour, sans contenu.',
       ),
       findsOneWidget,
@@ -97,7 +98,9 @@ void main() {
 
   testWidgets('US-42 CA-3 : sans clé, une ligne sous le champ dit ce qui part vers le service', (tester) async {
     await ouvrirParametres(tester);
-    final ligne = find.text('Seules les sections de vos ressources sont envoyées à ce service.');
+    final ligne = find.text(
+      'Seules les sections de vos ressources, et les cartes que vous approfondissez, sont envoyées à ce service.',
+    );
     expect(ligne, findsOneWidget);
     expect(tester.getRect(ligne).top, greaterThan(tester.getRect(find.byType(TextField)).bottom));
     await saisirEtEnregistrer(tester, cleClaude);

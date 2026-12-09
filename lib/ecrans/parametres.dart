@@ -692,7 +692,10 @@ class VueParametres extends StatelessWidget {
         // Sans clé, ce qui part vers le service, en une ligne (US-42 CA-3) ; le détail est dans « À propos ».
         if (cleActuelle == null) ...[
           const SizedBox(height: 6),
-          Text('Seules les sections de vos ressources sont envoyées à ce service.', style: textes.bodySmall),
+          Text(
+            'Seules les sections de vos ressources, et les cartes que vous approfondissez, sont envoyées à ce service.',
+            style: textes.bodySmall,
+          ),
         ],
         // Le modèle dépend de la clé : sous elle, une ligne qui ouvre le volet des modèles (US-39 CA-2).
         if (cleActuelle != null && modeleActuel != null) ...[
@@ -829,10 +832,11 @@ class VueParametres extends StatelessWidget {
 }
 
 /// Titre d'une section de réglages, couleur du texte.
-/// Ce qui est envoyé au service d'IA, et ce qui reste sur le téléphone (US-42 CA-2, US-44 CA-8).
+/// Ce qui est envoyé au service d'IA, et ce qui reste sur le téléphone (US-42 CA-2, US-44 CA-8, US-48).
 const ceQuiEstEnvoye =
     'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
-    '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
+    '(Claude ou Mistral) ; pour « Approfondir », la carte, son éclaircissement et le texte de sa section. Le reste '
+    '(cours, autres cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
     'les rapports de plantage et la vérification des mises à jour, sans contenu.';
 
 /// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page
