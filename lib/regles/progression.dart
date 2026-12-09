@@ -85,6 +85,10 @@ class Retention {
   /// La rétention atteint [seuil] pour cent, calcul exact en entiers (64 sur 100 n'atteint pas 65).
   bool atteint(int seuil) => total > 0 && retenu * 100 >= seuil * total;
 
+  /// La rétention des seules cartes vues atteint [seuil] pour cent : une carte jamais vue n'est pas un oubli (T-17
+  /// CA-4, module qui reçoit des cartes). Les cartes retenues sont toutes des cartes vues.
+  bool atteintSurVues(int seuil) => vu > 0 && retenu * 100 >= seuil * vu;
+
   /// Le module suivant se débloque (RG-39).
   bool get debloqueLeSuivant => atteint(seuilDeblocage);
 
@@ -93,10 +97,12 @@ class Retention {
 }
 
 /// L'état de progression d'un module révisable après le calcul de sa [retention] (RG-37, RG-38). Un module bloqué
-/// le reste : seul le module précédent le débloque (RG-39). Un module débloqué ne revient jamais à « bloqué ».
+/// le reste : seul le module précédent le débloque (RG-39). Un module débloqué ne revient jamais à « bloqué ». Un
+/// module maîtrisé qui reçoit des cartes redevient débloqué ([rouvrirApresApport], T-17 CA-5).
 EtatProgression etatApres(EtatProgression actuel, Retention retention) => switch (actuel) {
   EtatProgression.bloque => EtatProgression.bloque,
-  EtatProgression.maitrise when !retention.atteint(seuilConsolidation) => EtatProgression.aConsolider,
+  // Sur les cartes vues seulement (T-17 CA-4) : des cartes arrivées depuis ne font pas croire à un oubli.
+  EtatProgression.maitrise when !retention.atteintSurVues(seuilConsolidation) => EtatProgression.aConsolider,
   EtatProgression.maitrise => EtatProgression.maitrise,
   _ when retention.toutesVues && retention.atteint(seuilMaitrise) => EtatProgression.maitrise,
   _ => actuel,

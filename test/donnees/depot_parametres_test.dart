@@ -1,4 +1,6 @@
 // US-22 : régler le plafond de cartes par module, côté données (DepotParametres). Base en mémoire sur le PC.
+import 'package:strata/donnees/cle_acces.dart';
+import 'package:strata/configuration.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/donnees/base_strata.dart';
@@ -45,5 +47,17 @@ void main() {
     expect(await DepotParametres(base).bandeauReduit(), isTrue);
     await depot.reglerBandeau(reduit: false);
     expect(await depot.bandeauReduit(), isFalse);
+  });
+
+  test('US-39 CA-4 : sans choix, le modèle est celui fixé à la construction', () async {
+    expect(await depot.modele(Fournisseur.claude), modeleClaude);
+    expect(await depot.modele(Fournisseur.mistral), modeleMistral);
+  });
+
+  test('US-39 CA-5 : un modèle par fournisseur, gardé quand on change de clé', () async {
+    await depot.reglerModele(Fournisseur.claude, 'claude-sonnet-5-5');
+    await depot.reglerModele(Fournisseur.mistral, 'mistral-small-latest');
+    expect(await depot.modele(Fournisseur.claude), 'claude-sonnet-5-5');
+    expect(await depot.modele(Fournisseur.mistral), 'mistral-small-latest');
   });
 }

@@ -33,6 +33,7 @@ class CarteDeSeance {
     this.palier = 'simple',
     this.eclaircissement = '',
     this.section,
+    this.approfondissement,
   });
 
   final int id;
@@ -51,6 +52,9 @@ class CarteDeSeance {
   final String eclaircissement;
   final SectionOrigine? section;
 
+  /// L'approfondissement demandé au service d'IA (US-48) ; null tant qu'il n'y en a pas.
+  final String? approfondissement;
+
   /// La même carte, ses propositions dans un ordre tiré au [hasard] (US-12 CA-10) : l'IA met presque toujours la
   /// bonne réponse en premier (17 fois sur 17 aux essais de T-09), et un ordre fixe s'apprendrait à la place de la
   /// réponse. Une question ouverte reste telle quelle.
@@ -66,6 +70,7 @@ class CarteDeSeance {
           palier: palier,
           eclaircissement: eclaircissement,
           section: section,
+          approfondissement: approfondissement,
         );
 }
 
@@ -178,17 +183,21 @@ class ChangementEtat {
   bool get progres => etat == EtatProgression.debloque || etat == EtatProgression.maitrise;
 }
 
-/// Les cartes actives des modules validés et débloqués du cours (RG-25), avec le rang de leur module.
+/// Les cartes actives des modules validés et débloqués du cours (RG-25), avec le rang de leur module. D'un module
+/// bloqué, seules les cartes déjà vues restent : celles d'un module bloqué à la main, qui continuent de revenir
+/// (US-47 CA-4) ; un module bloqué par la règle n'en a pas, le déblocage étant définitif.
 const _cartesActives = '''
   SELECT c.carte_id, c.module_id, c.etat_memorisation, c.date_echeance, c.date_revision, m.rang
   FROM carte c JOIN module m ON m.module_id = c.module_id
-  WHERE m.cours_id = ? AND m.archive = 0 AND m.etat_preparation = 'valide' AND m.etat_progression <> 'bloque'
+  WHERE m.cours_id = ? AND m.archive = 0 AND m.etat_preparation = 'valide'
+    AND (m.etat_progression <> 'bloque' OR c.etat_memorisation <> 'nouvelle')
     AND c.decision = 'acceptee' ''';
 
 DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as String);
 
 /// Compose la série du jour du cours [coursId] à l'instant [maintenant] (RG-25) : les cartes à revoir, de la plus
-/// en retard à la plus récente, puis les cartes nouvelles dans l'ordre des modules et de la génération. Une carte
+/// en retard à la plus récente, puis les cartes nouvelles à tour de rôle entre les modules, dans leur ordre et celui
+/// de la génération (US-47 CA-6). Une carte
 /// déjà révisée aujourd'hui n'y revient pas avant demain (décision du 29/11/2026). [enPlus] : la série d'une séance
 /// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2).
 Future<SerieDuJour> serieDuJourDe(
@@ -216,7 +225,8 @@ Future<SerieDuJour> serieDuJourDe(
     return parDate != 0 ? parDate : a.id.compareTo(b.id);
   });
   nouvelles.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
-  return composerSerie(aRevoir: aRevoir, nouvelles: [for (final c in nouvelles) c.$1], enPlus: enPlus);
+  // À tour de rôle entre les modules débloqués (US-47 CA-6).
+  return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
 }
 
 String _jourLocal(DateTime d) {
@@ -505,13 +515,13 @@ class DepotSeances {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
       SELECT c.carte_id, m.nom AS module, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
-             c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu,
+             c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c
         JOIN module m ON m.module_id = c.module_id
         JOIN type_carte t ON t.type_carte_id = c.type_carte_id
-        JOIN ressource r ON r.ressource_id = c.ressource_id
-        JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
+        LEFT JOIN ressource r ON r.ressource_id = c.ressource_id
+        LEFT JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
         LEFT JOIN section s ON s.section_id = c.section_id
       WHERE c.carte_id IN (${ids.join(', ')})''');
     final parId = {
@@ -527,12 +537,16 @@ class DepotSeances {
               : List<String>.from(jsonDecode(l['propositions']! as String) as List),
           palier: (l['palier_corrige'] ?? l['palier'])! as String,
           eclaircissement: l['eclaircissement']! as String,
-          section: SectionOrigine(
-            titre: l['section_titre'] as String?,
-            contenu: l['section_contenu'] as String? ?? '',
-            fichier: l['fichier']! as String,
-            typeRessource: l['type_ressource']! as String,
-          ),
+          // Une carte écrite à la main n'a pas de section d'origine (US-46 CA-5).
+          section: l['fichier'] == null
+              ? null
+              : SectionOrigine(
+                  titre: l['section_titre'] as String?,
+                  contenu: l['section_contenu'] as String? ?? '',
+                  fichier: l['fichier']! as String,
+                  typeRessource: l['type_ressource']! as String,
+                ),
+          approfondissement: l['approfondissement'] as String?,
         ),
     };
     return [for (final id in ids) parId[id]!];

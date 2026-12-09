@@ -18,6 +18,7 @@ import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
 import '../donnees/signalement.dart';
+import '../regles/approfondisseur.dart';
 import '../regles/generateur.dart';
 import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
@@ -31,6 +32,7 @@ import 'fiche_module.dart';
 import 'lancement.dart';
 import 'menu_pilule.dart';
 import 'modules_du_cours.dart';
+import 'alerte_version.dart';
 import 'notification.dart';
 import 'onglet_progression.dart';
 import 'parametres.dart';
@@ -181,9 +183,13 @@ class _EtatAccueil extends State<EcranAccueil> {
   var _bandeauReduit = false;
 
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
-  late final _generateur = Generateur(
+  late final _service = widget.serviceIa ?? ServiceIaHttp();
+  late final _generateur = Generateur(base: widget.depotModules.base, service: _service, depotCle: widget.depotCle);
+
+  /// L'approfondissement d'une carte en séance (US-48), par le même service et la même clé que la génération.
+  late final _approfondisseur = Approfondisseur(
     base: widget.depotModules.base,
-    service: widget.serviceIa ?? ServiceIaHttp(),
+    service: _service,
     depotCle: widget.depotCle,
   );
 
@@ -193,6 +199,10 @@ class _EtatAccueil extends State<EcranAccueil> {
     // Une génération restée « en cours » a été coupée par la fermeture de l'application (US-05 CA-7).
     DepotGenerations(widget.depotModules.base).nettoyerInterrompues();
     _charger();
+    // Une version plus récente connue à l'ouverture, annoncée une fois (US-44 CA-2, CA-5).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) annoncerMiseAJour(context);
+    });
   }
 
   Future<void> _charger() async {
@@ -348,7 +358,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     if (seance != null && !seance.terminee) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!),
+          builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, approfondisseur: _approfondisseur),
         ),
       );
     }
@@ -400,7 +410,10 @@ class _EtatAccueil extends State<EcranAccueil> {
     super.didChangeDependencies();
     final signalement = PorteSignalement.de(context);
     if (signalement == null) return;
-    signalement.service = () async => serviceDeCle(await widget.depotCle.lire());
+    signalement.service = () async {
+      final cle = await widget.depotCle.lire();
+      return serviceDeCle(cle, modele: cle == null ? null : await widget.depotParametres.modele(cle.fournisseur));
+    };
     signalement.derniereErreur = () => _generateur.derniereCause?.libelle;
   }
 
@@ -869,7 +882,8 @@ class _EtatListeCours extends State<_ListeCours> {
         widget.modifier?.call(cours);
       case ActionVolet.archiver:
         widget.archiver?.call(cours);
-      case ActionVolet.reactiver || null:
+      // Débloquer et bloquer ne concernent que les modules (US-47).
+      case ActionVolet.reactiver || ActionVolet.debloquer || ActionVolet.bloquer || null:
         break;
     }
   }

@@ -238,10 +238,10 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-34
 
 **Critères d'acceptation**
 1. Étant donné le test qui échoue, alors la cause est trouvée et écrite dans la remarque (attente fondée sur un délai, état partagé entre tests, fichier temporaire commun, horloge…), puis corrigée à la source, sans augmenter un délai d'attente ni relancer le test automatiquement.
-2. Étant donné la suite complète (`flutter test`), quand on la lance 20 fois de suite, alors les tests de la sauvegarde passent à chaque fois.
+2. Étant donné la cause trouvée, alors la preuve en est faite : en réduisant l'attente, l'ancien code fait échouer les tests, et l'attente sur un état de l'écran les fait passer ; la suite complète passe. (Réécrit le 5 décembre 2026 : 20 passages de la suite ne prouvaient rien sur un défaut aussi rare, décision de l'utilisateur.)
 3. Étant donné les autres tests d'écran qui suivent la même façon d'attendre, alors ils sont corrigés de la même manière s'ils ont le même défaut.
 
-Remarque : version 2, hors cahier des charges. Relevé pendant T-11 (4 décembre 2026) et reporté à la revue du sprint 6. À faire en premier dans le sprint 7 : un test instable brouille le verdict des stories qui suivent.
+Remarque : version 2, hors cahier des charges. Relevé pendant T-11 (4 décembre 2026) et reporté à la revue du sprint 6. À faire en premier dans le sprint 7 : un test instable brouille le verdict des stories qui suivent. Codage (5 décembre 2026) : cause, une attente de durée fixe (1 s dans `sauvegarde_test.dart`, 0,4 et 0,6 s dans `generation_test.dart` et `assistant_test.dart`, 0,1 s dans `verification_test.dart`) que de vraies lectures et écritures de fichiers dépassaient sur un PC chargé ; remplacée par `attendreQue` (`test/aides/ecrans.dart`), qui attend un état de l'écran et échoue au bout de 15 s en disant ce qu'il attendait. Avec l'attente ramenée à 1 ms, l'ancien code faisait échouer 4 tests de la sauvegarde. Suite complète : un échec non identifié sur le premier passage, lancé pendant l'arrêt d'une autre série de tests, puis deux passages sans échec ; à surveiller. Le 5 décembre, pendant US-39 : `US-34 CA-2 « Sauvegarder »` a de nouveau échoué sur la suite complète, après 15 s d'attente sans que la copie aboutisse : la cause n'est pas une lenteur mais un blocage, encore à trouver (suivi au tableau « À reporter à la prochaine revue »).
 
 ## T-16 Spike : un module vivant, qui reçoit des cartes au fil de l'eau
 Épic 0 · Version 2 · Taille S
@@ -254,4 +254,34 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-05, U
 2. Étant donné la note, alors elle recommande une façon, dit ce qu'elle change dans le schéma de la base, et propose les stories du lot « langue » avec leur taille.
 3. Étant donné la note, alors elle est relue avec l'utilisateur et rangée dans `docs/` du dépôt (`docs/module-vivant.md`) ; les stories proposées entrent au backlog seulement après son accord.
 
-Remarque : version 2, hors cahier des charges. Idées retenues après le sprint 6 (4 décembre 2026) : le lot « langue » demande un module ouvert et un flux limité par le quota de cartes nouvelles. Durée bornée : une demi-journée. Aucun code livré, sauf un essai jetable si une question technique le demande.
+Remarque : version 2, hors cahier des charges. Idées retenues après le sprint 6 (4 décembre 2026) : le lot « langue » demande un module ouvert et un flux limité par le quota de cartes nouvelles. Durée bornée : une demi-journée. Aucun code livré, sauf un essai jetable si une question technique le demande. Note relue et acceptée le 7 décembre 2026 (`docs/module-vivant.md`) : pas de type de cours « langue » ; un module validé reçoit des apports (carte écrite à la main, mots), et le cours porte une langue apprise ; stories T-17, US-46 réécrite, US-49 à US-58 (deux relectures du même jour : types de cartes, réglages du cours, échelle du mot, rythme et coût).
+
+## T-17 Ouvrir un module validé aux apports
+Épic 0 · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-16, US-10, US-17
+
+**Objectif.** Poser la base commune décidée par T-16 (`docs/module-vivant.md`) : un module validé reçoit des cartes sans repasser en préparation, sans fausser sa rétention ni son état. US-46 (carte écrite à la main) et le lot « langue » (US-50, US-51) s'appuient dessus.
+
+**Critères d'acceptation**
+1. Étant donné la mise à jour du schéma (version 12), alors `carte.ressource_id` et `carte.generation_id` deviennent facultatifs, et la nouvelle colonne `carte.origine` (`generation` ou `main`, `generation` par défaut) est obligatoire ; les cartes existantes gardent tout ce qu'elles avaient, recopiées à l'identique.
+2. Étant donné la mise à jour, alors `type_ressource` reçoit la colonne `apport` (booléen) et la ligne `mot` (sans sections, `apport` vrai) ; `docs/donnees.json` les décrit. Les réglages d'un cours de langue viennent avec US-49 et US-57.
+3. Étant donné un module validé, alors une ressource d'un type `apport` y est acceptée ; un fichier (PDF, notebook, Markdown) est toujours refusé (RG-06, `ModuleFige`).
+4. Étant donné un module dont des cartes n'ont jamais été vues, alors « à consolider » se juge sur ses seules cartes vues : une carte nouvelle n'est pas un oubli. La jauge de rétention reste calculée sur toutes les cartes (US-28).
+5. Étant donné un module maîtrisé qui reçoit au moins une carte acceptée, alors il redevient débloqué : une ligne au journal des changements d'état, sans feu d'artifice ni médaillon ; le module suivant reste débloqué.
+6. Étant donné une sauvegarde faite avant la version 12, alors sa restauration passe par la mise à jour et rend les mêmes cartes (US-34).
+7. Étant donné une génération terminée, quel que soit le service d'IA, alors elle enregistre les jetons envoyés et reçus (`generation.jetons_entree`, `generation.jetons_sortie`, lus dans la réponse) ; ils sont vides pour les générations d'avant la version 12.
+
+Remarque : version 2, hors cahier des charges (décision du 7 décembre 2026, T-16). Aucun écran : les écrans viennent avec US-46, US-49 à US-51. CA-7 mesure le coût d'une génération au lieu de l'estimer (`docs/module-vivant.md`, section 7), pour l'essai réel d'US-51. SQLite ne rend pas une colonne facultative : la table `carte` est recréée et recopiée dans la transaction de la mise à jour. Pour essayer CA-5 sur le téléphone : un module maîtrisé de « Strata dev », puis une carte ajoutée à la main (US-46). Lexique : apport.
+
+## T-18 Rendre fiables les tests qui comparent une date à l'heure du système
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-15, T-04
+
+**Objectif.** Ôter le dernier risque d'échec rare relevé par T-15 : des tests comparent une date à l'heure du système (`DateTime.now()`) avec une marge de 1 s à 1 min, qu'un saut de l'horloge de WSL peut dépasser. Et dire clairement à l'apprenant pourquoi Strata ne s'ouvre pas quand sa base vient d'une version plus récente (T-04 CA-4).
+
+**Critères d'acceptation**
+1. Étant donné les tests de `base_test.dart` et `cle_acces_test.dart` qui comparent une date à l'heure du système, alors ils comparent à des bornes lues juste avant et juste après l'action, ou à une heure fixée par le test, sans élargir la marge.
+2. Étant donné les autres fichiers de `test/` qui lisent l'heure du système (`depot_cours_test.dart`, `progression_test.dart`, `onglet_progression_test.dart`), alors chacun est relu : corrigé de même s'il compare à l'heure du système, laissé tel quel sinon, et le verdict est noté dans la remarque.
+3. Étant donné une base venue d'une version plus récente de Strata, quand l'écran de lancement s'ouvre, alors au lieu du message générique d'erreur il dit : « Vos données viennent d'une version plus récente de Strata. Installez la dernière version depuis App Tester. », sans rien changer à la base.
+
+Remarque : version 2, hors cahier des charges. Relevé pendant T-15 et le correctif de T-04 (6 décembre 2026), reporté à la revue du sprint 7 (9 décembre 2026). Pour essayer CA-3 : en test seulement (refaire descendre la version installée sur le Galaxy est justement ce qu'on évite).

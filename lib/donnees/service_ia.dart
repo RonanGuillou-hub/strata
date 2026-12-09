@@ -9,13 +9,19 @@ import 'package:http/http.dart' as http;
 
 import '../configuration.dart';
 import 'cle_acces.dart';
+import 'modeles_ia.dart';
 
 /// Ce qu'a rendu le service : le texte (JSON des cartes) et le modèle qui a vraiment répondu.
 class ReponseIa {
-  const ReponseIa({required this.texte, required this.modele});
+  const ReponseIa({required this.texte, required this.modele, this.jetonsEntree, this.jetonsSortie});
 
   final String texte;
   final String modele;
+
+  /// Jetons envoyés et écrits (réflexion comprise), tels que le service les compte ; vides s'il ne les dit pas
+  /// (T-17 CA-7, pour mesurer le coût d'une génération).
+  final int? jetonsEntree;
+  final int? jetonsSortie;
 }
 
 /// Une génération ne peut pas aboutir à cause du service : le message est montré à l'auteur (US-05 CA-6).
@@ -49,6 +55,14 @@ class ReponseCoupee extends ErreurServiceIa {
   const ReponseCoupee();
   @override
   String get message => 'La réponse du service d’IA a été coupée avant la fin. Relancez la génération.';
+}
+
+/// Le service ne connaît pas (ou plus) le modèle choisi dans Paramètres (US-39 CA-6).
+class ModeleRefuse extends ErreurServiceIa {
+  const ModeleRefuse(this.fournisseur);
+  final Fournisseur fournisseur;
+  @override
+  String get message => '${fournisseur.nomCourt} ne propose plus ce modèle : choisissez-en un autre dans Paramètres.';
 }
 
 class RefusDuService extends ErreurServiceIa {
@@ -91,6 +105,14 @@ abstract interface class ServiceIa {
     required Map<String, Object> schema,
     void Function(String recu)? progression,
     Annulation? annulation,
+
+    /// Le modèle choisi dans Paramètres (US-39) ; null : celui fixé à la construction.
+    String? modele,
+
+    /// L'effort de Claude et le plafond de jetons écrits, pour une demande courte (US-48) ; null : ceux d'une
+    /// génération.
+    String? effort,
+    int? maxJetons,
   });
 }
 
@@ -118,10 +140,22 @@ class ServiceIaHttp implements ServiceIa {
     required Map<String, Object> schema,
     void Function(String recu)? progression,
     Annulation? annulation,
+    String? modele,
+    String? effort,
+    int? maxJetons,
   }) async {
+    final choisi = modele ?? modeleParDefaut(fournisseur);
     final demande = switch (fournisseur) {
-      Fournisseur.claude => _demandeClaude(cle, consigne, message, schema),
-      Fournisseur.mistral => _demandeMistral(cle, consigne, message, schema),
+      Fournisseur.claude => _demandeClaude(
+        cle,
+        consigne,
+        message,
+        schema,
+        choisi,
+        effort: effort ?? effortClaude,
+        maxJetons: maxJetons ?? 64000,
+      ),
+      Fournisseur.mistral => _demandeMistral(cle, consigne, message, schema, choisi, maxJetons: maxJetons ?? 32000),
     };
     for (var essai = 1; ; essai++) {
       if (annulation?.annulee ?? false) throw const GenerationArretee();
@@ -147,29 +181,42 @@ class ServiceIaHttp implements ServiceIa {
         }
         if (statut != 200) {
           final corps = await reponse.stream.bytesToString();
+          // Modèle inconnu ou retiré : 404, ou 400 qui le nomme (US-39 CA-6).
+          if (statut == 404 || (statut == 400 && corps.contains('model'))) {
+            _journal('US-39 service d’IA : modèle $choisi refusé ($statut) : $corps');
+            throw ModeleRefuse(fournisseur);
+          }
           // Demande mal formée : rien que l'auteur puisse corriger ; le détail va au journal.
           _journal('US-05 service d’IA : statut $statut : $corps');
           throw const ServiceIndisponible();
         }
-        return await _lireFlux(reponse.stream, fournisseur, progression, annulation);
+        return await _lireFlux(reponse.stream, fournisseur, choisi, progression, annulation);
       } finally {
         client.close();
       }
     }
   }
 
-  http.Request Function() _demandeClaude(String cle, String consigne, String message, Map<String, Object> schema) =>
+  http.Request Function() _demandeClaude(
+    String cle,
+    String consigne,
+    String message,
+    Map<String, Object> schema,
+    String modele, {
+    required String effort,
+    required int maxJetons,
+  }) =>
       () => http.Request('POST', Uri.parse('https://api.anthropic.com/v1/messages'))
         ..headers.addAll({
           'x-api-key': cle,
           'anthropic-version': '2023-06-01',
-          // Si le modèle refuse la demande, le service la relance lui-même sur un autre modèle.
-          'anthropic-beta': 'server-side-fallback-2026-07-01',
+          // Si le modèle refuse la demande, le service la relance lui-même sur un autre modèle (pas pour Haiku).
+          if (avecRepliDuService(modele)) 'anthropic-beta': 'server-side-fallback-2026-07-01',
           'content-type': 'application/json',
         })
         ..body = jsonEncode({
-          'model': modeleClaude,
-          'max_tokens': 64000,
+          'model': modele,
+          'max_tokens': maxJetons,
           'stream': true,
           'system': consigne,
           'messages': [
@@ -178,18 +225,25 @@ class ServiceIaHttp implements ServiceIa {
           'thinking': {'type': 'adaptive'},
           // Effort élevé, comme dans le prototype T-09 (99 % de cartes acceptées) ; le défaut du modèle est moyen.
           'output_config': {
-            'effort': effortClaude,
+            'effort': effort,
             'format': {'type': 'json_schema', 'schema': schema},
           },
-          'fallbacks': 'default',
+          if (avecRepliDuService(modele)) 'fallbacks': 'default',
         });
 
-  http.Request Function() _demandeMistral(String cle, String consigne, String message, Map<String, Object> schema) =>
+  http.Request Function() _demandeMistral(
+    String cle,
+    String consigne,
+    String message,
+    Map<String, Object> schema,
+    String modele, {
+    required int maxJetons,
+  }) =>
       () => http.Request('POST', Uri.parse('https://api.mistral.ai/v1/chat/completions'))
         ..headers.addAll({'authorization': 'Bearer $cle', 'content-type': 'application/json'})
         ..body = jsonEncode({
-          'model': modeleMistral,
-          'max_tokens': 32000,
+          'model': modele,
+          'max_tokens': maxJetons,
           'stream': true,
           'messages': [
             {'role': 'system', 'content': consigne},
@@ -205,13 +259,16 @@ class ServiceIaHttp implements ServiceIa {
   Future<ReponseIa> _lireFlux(
     Stream<List<int>> octets,
     Fournisseur fournisseur,
+    String demande,
     void Function(String)? progression,
     Annulation? annulation,
   ) {
     final fini = Completer<ReponseIa>();
     final texte = StringBuffer();
-    var modele = fournisseur == Fournisseur.claude ? modeleClaude : modeleMistral;
+    var modele = demande;
     String? fin;
+    int? entree, sortie;
+    int? entier(Object? v) => v is num ? v.toInt() : null;
 
     void echouer(Object erreur) {
       if (!fini.isCompleted) fini.completeError(erreur);
@@ -221,7 +278,16 @@ class ServiceIaHttp implements ServiceIa {
       if (fournisseur == Fournisseur.claude) {
         switch (e['type']) {
           case 'message_start':
-            modele = (e['message'] as Map)['model'] as String? ?? modele;
+            final message = e['message'] as Map;
+            modele = message['model'] as String? ?? modele;
+            // Jetons envoyés : ceux lus normalement, plus ceux écrits ou lus dans le cache.
+            if (message['usage'] case final Map u) {
+              entree = [
+                u['input_tokens'],
+                u['cache_creation_input_tokens'],
+                u['cache_read_input_tokens'],
+              ].map(entier).nonNulls.fold<int>(0, (a, b) => a + b);
+            }
           case 'content_block_start':
             final bloc = e['content_block'] as Map;
             if (bloc['type'] == 'fallback') modele = (bloc['to'] as Map)['model'] as String? ?? modele;
@@ -233,12 +299,17 @@ class ServiceIaHttp implements ServiceIa {
             }
           case 'message_delta':
             fin = (e['delta'] as Map)['stop_reason'] as String? ?? fin;
+            sortie = entier((e['usage'] as Map?)?['output_tokens']) ?? sortie;
           case 'error':
             _journal('US-05 service d’IA : erreur en cours de réponse : $e');
             echouer(const ServiceIndisponible());
         }
       } else {
         modele = e['model'] as String? ?? modele;
+        if (e['usage'] case final Map u) {
+          entree = entier(u['prompt_tokens']) ?? entree;
+          sortie = entier(u['completion_tokens']) ?? sortie;
+        }
         final choix = (e['choices'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
         if (choix.isEmpty) return;
         final contenu = (choix.first['delta'] as Map?)?['content'];
@@ -285,7 +356,11 @@ class ServiceIaHttp implements ServiceIa {
           onDone: () {
             switch (fin) {
               case 'end_turn' || 'stop':
-                if (!fini.isCompleted) fini.complete(ReponseIa(texte: texte.toString(), modele: modele));
+                if (!fini.isCompleted) {
+                  fini.complete(
+                    ReponseIa(texte: texte.toString(), modele: modele, jetonsEntree: entree, jetonsSortie: sortie),
+                  );
+                }
               case 'max_tokens' || 'length':
                 echouer(const ReponseCoupee());
               case 'refusal':

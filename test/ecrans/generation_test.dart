@@ -99,15 +99,6 @@ void main() {
     return navigateur;
   }
 
-  /// Laisse la génération avancer jusqu'à ce que [condition] soit vraie (la base répond hors du temps simulé).
-  Future<void> attendreQue(WidgetTester tester, bool Function() condition) async {
-    for (var i = 0; i < 40 && !condition(); i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-      await tester.pump();
-    }
-    expect(condition(), isTrue);
-  }
-
   Future<void> lancer(WidgetTester tester) async {
     await tester.tap(bouton('Générer'));
     await tester.pumpAndSettle();

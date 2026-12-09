@@ -118,8 +118,17 @@ void main() {
     List<Object?> codes(List<Map<String, Object?>> lignes) => lignes.map((l) => l['code']).toList();
 
     final types = await base.query('type_ressource', orderBy: 'code');
-    expect(codes(types), ['markdown', 'notebook', 'pdf'], reason: 'Markdown depuis la version 8 du schéma (US-37)');
-    expect(types.every((t) => t['structure'] == 1), isTrue);
+    expect(codes(types), [
+      'markdown',
+      'mot',
+      'notebook',
+      'pdf',
+    ], reason: 'Markdown depuis la version 8 du schéma (US-37), mot depuis la version 12 (T-17)');
+    expect(
+      types.every((t) => t['structure'] == (t['code'] == 'mot' ? 0 : 1)),
+      isTrue,
+      reason: 'un mot n’a pas de sections',
+    );
 
     final cartes = await base.query('type_carte', orderBy: 'code');
     expect(cartes.map((c) => [c['code'], c['juge_par'], c['poids']]), [
@@ -177,6 +186,31 @@ void main() {
     expect(await v2.query('motif_rejet'), hasLength(4));
     await v2.close();
   });
+
+  test('T-04 CA-4 : une base redescendue par une version plus ancienne de l’application se remet à jour', () async {
+    // Cas du Galaxy, 6/12 : la 1.0.0 (4), en schéma 9, réinstallée par App Tester, a ouvert une base en version 10 ;
+    // sqflite a noté la version 9 sans retirer les colonnes de la 10, que la mise à jour suivante voulait rajouter.
+    final recente = await ouvrir();
+    await recente.insert('cours', {'nom': 'Certification'});
+    await recente.setVersion(9);
+    await recente.close();
+    final remise = await ouvrir();
+    expect(await remise.getVersion(), versionSchema);
+    expect((await remise.query('cours')).single['nom'], 'Certification');
+    await remise.close();
+  });
+
+  test(
+    'T-04 CA-4 : une version plus ancienne de l’application refuse une base plus récente, sans la toucher',
+    () async {
+      final recente = await ouvrir();
+      await recente.close();
+      await expectLater(ouvrir(version: versionSchema - 1), throwsA(isA<BasePlusRecente>()));
+      final relue = await ouvrir();
+      expect(await relue.getVersion(), versionSchema, reason: 'la version notée ne redescend pas');
+      await relue.close();
+    },
+  );
 
   test('T-04 CA-4 : une base neuve passe par toutes les mises à jour du schéma', () async {
     final base = await ouvrir(

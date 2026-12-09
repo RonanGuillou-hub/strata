@@ -7,7 +7,9 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/cle_acces.dart';
+import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/ecrans/parametres.dart';
+import 'package:strata/ecrans/volet.dart';
 import 'package:strata/theme/couleurs_strata.dart';
 
 import '../aides/cle.dart';
@@ -78,14 +80,16 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
-  testWidgets('US-42 CA-2 : « À propos » dit ce qui est envoyé au service d’IA, et ce qui reste', (tester) async {
+  testWidgets('US-44 CA-8 : « À propos » dit ce qui est envoyé, vérification des mises à jour comprise (US-42 CA-2)', (
+    tester,
+  ) async {
     await ouvrirParametres(tester);
     await enBas(tester);
     expect(
       find.text(
         'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
-        '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes '
-        'et les rapports de plantage, sans contenu.',
+        '(Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
+        'les rapports de plantage et la vérification des mises à jour, sans contenu.',
       ),
       findsOneWidget,
     );
@@ -407,7 +411,7 @@ void main() {
     expect(await plafondEnBase(), 30);
   });
 
-  testWidgets('US-22 CA-4 : seuls la clé et le plafond se règlent ; les autres valeurs ne sont pas réglables', (
+  testWidgets('US-22 CA-4 : seuls la clé (et son modèle, US-39) et le plafond se règlent ; pas les autres valeurs', (
     tester,
   ) async {
     await depot().enregistrer(cleClaude);
@@ -432,6 +436,8 @@ void main() {
     await tester.tap(cadreCle());
     await tester.pump();
     expect(find.text('Remplacer la clé •••• AB12'), findsOneWidget);
+    // Le cadre de la clé ouvert, avec les modèles (US-39), pousse le plafond plus bas.
+    await tester.dragUntilVisible(cadrePlafond(), find.byType(ListView), const Offset(0, -200));
     await tester.tap(cadrePlafond(), warnIfMissed: false);
     await tester.pump();
     expect(champPlafond(), findsNothing, reason: 'le plafond ne s’ouvre pas pendant que la clé est ouverte');
@@ -445,5 +451,76 @@ void main() {
     expect(theme.filledButtonTheme.style?.backgroundColor?.resolve({}), CouleursStrata.marine);
     expect(theme.outlinedButtonTheme.style?.side?.resolve({})?.color, CouleursStrata.marine);
     expect(theme.outlinedButtonTheme.style?.foregroundColor?.resolve({}), CouleursStrata.marine);
+  });
+
+  Finder dansCle(Finder f) => find.descendant(of: cadreCle(), matching: f);
+
+  testWidgets('US-39 CA-1 : le cadre de la clé montre aussi le modèle en cours, sous un seul crayon', (tester) async {
+    await depot().enregistrer(cleClaude);
+    await ouvrirParametres(tester);
+    expect(dansCle(find.text('Modèle')), findsOneWidget);
+    expect(dansCle(find.text('Opus 5.5')), findsOneWidget);
+    expect(dansCle(find.byIcon(Icons.edit_outlined)), findsOneWidget);
+  });
+
+  testWidgets(
+    'US-39 CA-2 : sous la clé, « Modèle » ouvre le volet des modèles ; le choix est gardé et annoncé (CA-3)',
+    (tester) async {
+      await depot().enregistrer(cleClaude);
+      await ouvrirParametres(tester);
+      await tester.tap(cadreCle());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ligne-modele')));
+      await tester.pumpAndSettle();
+      for (final (nom, mot) in [
+        ('Opus 5.5', 'Meilleure qualité'),
+        ('Sonnet 5.5', 'Équilibré'),
+        ('Haiku 5.5', 'Économique'),
+      ]) {
+        final choix = find.widgetWithText(ChoixVolet, nom);
+        expect(
+          find.descendant(of: choix, matching: find.text(mot)),
+          findsOneWidget,
+          reason: nom,
+        );
+      }
+      expect(
+        find.descendant(of: find.widgetWithText(ChoixVolet, 'Opus 5.5'), matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+        reason: 'le modèle en cours est coché',
+      );
+      await tester.tap(find.widgetWithText(ChoixVolet, 'Sonnet 5.5'));
+      await attendreBase(tester);
+      expect(find.text('Modèle : Sonnet 5.5'), findsOneWidget);
+      expect(find.byType(ChoixVolet), findsNothing, reason: 'le volet se referme');
+      expect(dansCle(find.text('Sonnet 5.5')), findsOneWidget);
+      expect(await DepotParametres(base).modele(Fournisseur.claude), 'claude-sonnet-5-5');
+    },
+  );
+
+  testWidgets('US-39 CA-2 : avec une clé Mistral, les modèles de Mistral', (tester) async {
+    await depot().enregistrer(cleMistral);
+    await ouvrirParametres(tester);
+    expect(dansCle(find.text('Large')), findsOneWidget);
+    await tester.tap(cadreCle());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ligne-modele')));
+    await tester.pumpAndSettle();
+    for (final nom in ['Large', 'Medium', 'Small']) {
+      expect(find.widgetWithText(ChoixVolet, nom), findsOneWidget, reason: nom);
+    }
+  });
+
+  testWidgets('US-39 CA-1 : sans clé, pas de modèle', (tester) async {
+    await ouvrirParametres(tester);
+    expect(find.text('Modèle'), findsNothing);
+  });
+
+  testWidgets('US-39 CA-7 : le lecteur d’écran lit « Modèle, Opus 5.5 »', (tester) async {
+    final semantique = tester.ensureSemantics();
+    await depot().enregistrer(cleClaude);
+    await ouvrirParametres(tester);
+    expect(find.bySemanticsLabel('Modèle, Opus 5.5'), findsOneWidget);
+    semantique.dispose();
   });
 }

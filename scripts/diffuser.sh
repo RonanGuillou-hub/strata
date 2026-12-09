@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Construit « Strata » signée par la clé de diffusion (T-11) et l'envoie aux testeurs par Firebase App Distribution
-# (T-12 CA-1) : groupe « proches », notes de version lues dans diffusion/notes.txt.
+# (T-12 CA-1) : groupe « proches », notes de version lues dans diffusion/notes.txt. Puis publie le numéro de la
+# version dans Remote Config, pour l'alerte à l'ouverture (US-44 CA-1).
 # Usage : scripts/diffuser.sh [groupe]   (par défaut : proches)
 # Avant : monter le numéro de version dans pubspec.yaml (le nombre après « + » à chaque envoi) et écrire les notes.
 set -euo pipefail
@@ -41,4 +42,8 @@ flutter build apk --release --dart-define=STRATA_ADRESSE_RETOUR="$adresse"
 firebase appdistribution:distribute build/app/outputs/flutter-apk/app-release.apk \
   --app "$APPLI_FIREBASE" --release-notes-file "$NOTES" --groups "$GROUPE"
 echo "$version" > "$DERNIERE"
+# L'envoi est compté ; publier son numéro pour l'alerte à l'ouverture (US-44 CA-1). Un échec ne l'annule pas.
+numero=${version##*+}
+scripts/publier-version.sh "$numero" \
+  || echo "Attention : numéro $numero non publié dans Remote Config ; le refaire : scripts/publier-version.sh $numero" >&2
 echo "Envoyée. Commiter $DERNIERE et $NOTES (chore(T-12): diffusion $version), puis vérifier l'arrivée sur un téléphone."

@@ -176,18 +176,23 @@ Les messages sont internes à l'application ; il n'y a pas de notification du t�
 
 Remarque : maquette des changements d'état validée le 30 novembre 2026 (version 3, variante A, https://claude.ai/artifact/PEtWTSeVpZLLLBs7orWnwc, cas SA1 à SA3) ; la variante B (annonce à part en haut, avec l'étiquette d'état) est écartée : deux messages en même temps. Feu d'artifice, coupe et cadenas dans l'anneau : demandes de l'utilisateur. Hérite de la notification commune (`ecrans/notification.dart`), du feu d'artifice d'US-07 (`FeuArtifice`, à sortir de l'écran de vérification et à faire s'éteindre tout à fait) et du journal des changements d'état d'US-17 : la taille S est gardée. Prête. Codage (30 novembre 2026) : le verdict porte les changements écrits au journal par la carte notée (`Verdict.changements`) ; `signaler` prend des lignes de complément ; `FeuArtifice` passe dans `ecrans/feu_artifice.dart`, avec un mode éphémère ; essai sur le téléphone à faire à la prochaine séance. CA-7 ajouté à l'essai du 1er décembre 2026 (remarque de l'utilisateur : le feu attire le regard, mais on ne pense pas à lire la notification en bas) ; codé sans maquette, à sa demande.
 
-## US-47 Rebloquer un module débloqué
-Épic D · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écrans : 2. Modules du cours, 3. Module · Dépend de : US-17, US-20
+## US-47 Bloquer ou débloquer un module à la main
+Épic D · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 2. Modules du cours, Cours (ligne de cours) · Dépend de : US-17, US-20, US-32
 
-En tant qu'apprenant, je veux rebloquer un module qui s'est débloqué trop tôt pour moi, afin de ne pas recevoir ses cartes nouvelles avant d'être prêt.
+En tant qu'apprenant, je veux débloquer un module sans attendre la règle, ou rebloquer un module débloqué trop tôt, afin de réviser les modules dans l'ordre qui me convient.
 
 **Critères d'acceptation**
-1. Étant donné un module débloqué, pas encore maîtrisé, alors sa fiche montre, dans « Progression », un bouton « Bloquer » (icône cadenas, contour).
-2. Étant donné « Bloquer », quand j'appuie, alors une confirmation dit ce qui change : « Ses cartes nouvelles ne seront plus proposées ; les cartes déjà vues continuent de revenir. » ; après accord, le module est bloqué, la notification le dit avec « Annuler ».
-3. Étant donné un module bloqué à la main, alors aucune de ses cartes nouvelles n'entre dans la série du jour, mais ses cartes à revoir y restent (la mémoire déjà acquise n'est pas perdue).
-4. Étant donné un module bloqué à la main, alors la règle de déblocage ne le débloque plus d'elle-même ; sa fiche propose « Débloquer », qui le rend aussitôt débloqué.
-5. Étant donné un module bloqué à la main, alors sa ligne montre le cadenas, comme un module bloqué, et le lecteur d'écran dit « bloqué à la main ».
-6. Étant donné un blocage ou un déblocage à la main, alors il est inscrit dans le journal des changements d'état (`changement_etat`) comme fait à la main, et n'est pas annoncé comme un changement d'état en fin de séance (US-20).
+1. Étant donné un module validé et bloqué (par la règle ou à la main), alors son volet (« ⋮ » sur sa ligne) propose, entre « Modifier » et « Archiver », « Débloquer » (cadenas ouvert), expliqué : « Ses cartes nouvelles entrent dans la série du jour, à tour de rôle avec celles des autres modules. »
+2. Étant donné un module débloqué, pas encore maîtrisé, alors son volet propose à la même place « Bloquer » (cadenas), expliqué : « Ses cartes nouvelles ne sont plus proposées ; les cartes déjà vues continuent de revenir. »
+3. Étant donné « Débloquer » ou « Bloquer », quand j'appuie, alors le changement est fait aussitôt, sans fenêtre de confirmation (l'explication du volet le dit avant) ; la notification dit « Module débloqué » ou « Module bloqué », avec « Annuler ».
+4. Étant donné un module bloqué à la main, alors aucune de ses cartes nouvelles n'entre dans la série du jour, mais ses cartes à revoir y restent (la mémoire déjà acquise n'est pas perdue).
+5. Étant donné un module bloqué à la main, alors la règle de déblocage ne le débloque plus d'elle-même ; un module débloqué à la main le reste, comme un module débloqué par la règle ; le module suivant se débloque selon la règle habituelle.
+6. Étant donné la série du jour de n'importe quel cours, alors ses cartes nouvelles sont prises à tour de rôle entre les modules débloqués, dans l'ordre des modules (une du premier, une du deuxième…), et non plus tout le premier module avant le suivant ; leur nombre par série ne change pas.
+7. Étant donné un module bloqué à la main, alors sa ligne montre le cadenas, comme un module bloqué, et le lecteur d'écran dit « bloqué à la main » ; un module débloqué à la main se montre comme un module débloqué.
+8. Étant donné un blocage ou un déblocage à la main, alors il est inscrit dans le journal des changements d'état (`changement_etat`) comme fait à la main, et n'est annoncé ni en fin de séance ni par le feu d'artifice (US-20).
+9. Étant donné « Annuler », alors le module revient à son état d'avant, et la ligne du journal est effacée.
+10. Étant donné une ligne de module ou de cours qui a un menu « ⋮ », alors l'icône d'état (cadenas, coupe, erreur de génération, génération en cours) est à gauche du « ⋮ », centrée sur la même hauteur, et non plus dessous.
 
-Remarque : version 2, hors cahier des charges (idée V2-20, retenue après le sprint 6, 4 décembre 2026). Taille M et non S : un indicateur « bloqué à la main » que la règle de déblocage respecte, la série du jour qui garde les cartes à revoir, le journal. Données : un champ du module, mise à jour du schéma. Petite adaptation de la fiche : pas de maquette. Comment essayer : sur le Galaxy, bloquer un module débloqué, vérifier que la série du lendemain ne propose que ses cartes à revoir.
+Remarque : version 2, hors cahier des charges (idée V2-20, retenue après le sprint 6, 4 décembre 2026 ; élargie le 6 décembre 2026 au déblocage à la main, demande de l'utilisateur, qui l'a placé dans le volet du module avec « Archiver » et a demandé CA-10). Taille L et non M : le déblocage à la main, la répartition à tour de rôle (qui change la série de tous les cours dès qu'un deuxième module est débloqué), l'indicateur « bloqué à la main » que la règle respecte, le journal. Données : un champ du module et une marque « à la main » dans le journal, mise à jour du schéma (version 11). Petite adaptation du volet et des lignes : pas de maquette ; la maquette figée de la ligne de module (version 18) place l'icône d'état sous le « ⋮ » : à reprendre en fin de sprint. Comment essayer : sur le Galaxy, débloquer le module 2 de la certification, vérifier que la série du lendemain mêle ses cartes nouvelles à celles du module 1, puis le rebloquer et vérifier que seules ses cartes à revoir reviennent.
+

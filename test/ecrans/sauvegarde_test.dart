@@ -69,22 +69,34 @@ void main() {
     await attendreBase(tester);
   }
 
-  /// Touche un bouton du cadre, puis laisse la copie, la lecture et l'écriture des fichiers se faire (vraies
-  /// entrées-sorties, hors du temps simulé des tests).
+  Finder cadre() => find.byKey(const ValueKey('cadre-sauvegarde'));
+  Finder dansCadre(Finder f) => find.descendant(of: cadre(), matching: f);
+
+  /// Touche un bouton du cadre, puis attend que la copie, la lecture et l'écriture des fichiers (vraies
+  /// entrées-sorties, hors du temps simulé des tests) aient abouti à ce que l'écran doit montrer (T-15) :
+  /// « Sauvegarder », le fichier remis au partage et le rouet arrêté ; « Restaurer », la fenêtre ou le refus.
   Future<void> toucher(WidgetTester tester, String libelle) async {
     final b = bouton(libelle);
     await tester.ensureVisible(b.first);
     await tester.pumpAndSettle();
     await tester.tap(b.first);
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pump();
+    if (libelle == 'Sauvegarder') {
+      await attendreQue(
+        tester,
+        () => enregistres.isNotEmpty && dansCadre(find.byType(CircularProgressIndicator)).evaluate().isEmpty,
+        quoi: 'la copie remise au partage, rouet arrêté',
+      );
+    } else {
+      await attendreQue(
+        tester,
+        () =>
+            find.text('Remplacer vos données ?').evaluate().isNotEmpty ||
+            find.byKey(const ValueKey('notification-erreur')).evaluate().isNotEmpty,
+        quoi: 'la fenêtre « Remplacer vos données ? » ou le refus',
+      );
     }
     await tester.pumpAndSettle();
   }
-
-  Finder cadre() => find.byKey(const ValueKey('cadre-sauvegarde'));
-  Finder dansCadre(Finder f) => find.descendant(of: cadre(), matching: f);
 
   testWidgets('US-34 CA-1 : une section « Sauvegarde des données », pastille ambre tant que jamais sauvegardé', (
     tester,

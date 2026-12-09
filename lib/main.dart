@@ -4,20 +4,25 @@ import 'package:sqflite/sqflite.dart';
 import 'app.dart';
 import 'configuration.dart';
 import 'donnees/base_strata.dart';
+import 'donnees/mise_a_jour.dart';
 import 'donnees/notifieur_android.dart';
 import 'donnees/plantages.dart';
 
 /// Démarrage : l'écran de lancement s'affiche tout de suite et ouvre la base (créée ou mise à jour si besoin, T-04),
-/// puis passe à l'accueil (T-10). Dans la version signée, les plantages sont rapportés (T-13).
+/// puis passe à l'accueil (T-10). Dans la version signée, les plantages sont rapportés (T-13) et une version plus
+/// récente est annoncée (US-44).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final rapporteur = await brancherRapports();
+  // Une version plus récente (US-44) : demandée sans attendre, pendant l'écran de lancement (CA-4).
+  final miseAJour = verifierMiseAJour();
   runApp(
     StrataApp.auLancement(
       observateurs: [if (rapporteur != null) ObservateurEcrans(rapporteur)],
       ouvrir: lancementLent > 0 ? _ouvrirLentement : ouvrirBase,
       // Le rappel du matin (US-35) : les notifications d'Android.
       notifieur: const NotifieurAndroid(),
+      miseAJour: miseAJour,
     ),
   );
 }

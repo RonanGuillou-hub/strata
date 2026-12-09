@@ -8,13 +8,13 @@ Merci d'essayer **Strata**, une application de révision qui transforme vos cour
 - Ouvrez l'**e-mail d'invitation** de Firebase sur votre téléphone, puis « Accepter l'invitation ». Connectez-vous avec un **compte Google lié à l'adresse invitée** ; si elle n'en a pas (une adresse Hotmail, par exemple), la page propose d'en créer un avec cette adresse, sans Gmail.
 - Suivez les instructions pour installer l'application **App Tester** de Firebase : c'est elle qui installe Strata et ses mises à jour.
 - Dans App Tester, appuyez sur Strata, puis « Télécharger ». Android demande d'**autoriser l'installation d'applications depuis App Tester** : acceptez (Paramètres d'Android, « Installer des applis inconnues », App Tester).
-- Les versions suivantes vous sont annoncées **par un e-mail de Firebase** : ouvrez-le sur votre téléphone, puis installez la version depuis App Tester, par-dessus la précédente. Vos données restent.
+- Les versions suivantes vous sont annoncées **par un e-mail de Firebase**, et par Strata à l'ouverture (« Une nouvelle version de Strata est disponible. », bouton « Installer », qui ouvre App Tester). Installez-la depuis App Tester, par-dessus la précédente. Vos données restent.
 
 ## 2. Saisir votre clé d'accès
 
 Strata utilise un service d'intelligence artificielle pour écrire les cartes. La **clé d'accès** est le code qui l'autorise à le faire ; vous la recevez de la personne qui vous a invité, avec une limite de dépense.
 
-Dans Strata : roue dentée en haut à droite (**Paramètres**), cadre « Clé d'accès au service d'IA », collez la clé, puis validez. Strata la vérifie avant de l'enregistrer. Ne la partagez pas.
+Dans Strata : roue dentée en haut à droite (**Paramètres**), cadre « Clé d'accès au service d'IA », collez la clé, puis validez. Strata la vérifie avant de l'enregistrer. Ne la partagez pas. Si vous ne l'avez pas encore saisie, Strata vous la demande au moment de générer vos premières cartes (étape 3 de l'ajout d'un module, « Saisir »).
 
 ## 3. Le parcours, en cinq étapes
 
@@ -30,6 +30,6 @@ Le **drapeau** en haut à droite de l'écran (ou « Signaler » sur un message d
 
 ## 5. Ce qui quitte votre téléphone
 
-Pour générer les cartes, **les sections de vos ressources sont envoyées au service d'IA** de votre clé (Claude ou Mistral). Le reste (cours, cartes, séances) reste sur le téléphone, sauf vos sauvegardes et les rapports de plantage, sans contenu. Détails dans Paramètres, « À propos ».
+Pour générer les cartes, **les sections de vos ressources sont envoyées au service d'IA** de votre clé (Claude ou Mistral). Le reste (cours, cartes, séances) reste sur le téléphone, sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. Détails dans Paramètres, « À propos ».
 
 Pensez à faire une **sauvegarde** de temps en temps : Paramètres, « Sauvegarder ».

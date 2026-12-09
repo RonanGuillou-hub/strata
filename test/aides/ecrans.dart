@@ -13,6 +13,26 @@ Future<void> attendreBase(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Attend qu'une condition soit vraie, en alternant attente réelle et image suivante : pour les vraies
+/// entrées-sorties (fichiers, base), qui ne suivent pas le temps simulé des tests. On attend un état de l'écran,
+/// jamais une durée fixe, qui échouerait sur un PC chargé (T-15). Au-delà de [limite] de temps réel, le test échoue
+/// en nommant ce qu'il attendait. Pas de `pumpAndSettle` à la fin : un rouet peut encore tourner.
+/// La limite se mesure au chronomètre (horloge monotone), pas à `DateTime.now()` : sous WSL, l'heure du système se
+/// recale par sauts de plusieurs minutes et faisait échouer l'attente au bout de 0,1 s.
+Future<void> attendreQue(
+  WidgetTester tester,
+  bool Function() condition, {
+  String quoi = 'la condition',
+  Duration limite = const Duration(seconds: 15),
+}) async {
+  final chrono = Stopwatch()..start();
+  while (!condition()) {
+    if (chrono.elapsed > limite) fail('Attendu en moins de ${limite.inSeconds} s : $quoi');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+}
+
 /// Le bouton (plein, à contour, texte…) qui porte ce libellé, avec ou sans icône.
 /// `find.widgetWithText(FilledButton, …)` ne trouve pas `FilledButton.icon`, qui est une sous-classe.
 Finder bouton(String libelle) =>

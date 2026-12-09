@@ -264,3 +264,62 @@ const migrationSeanceV5 = <String>[
 /// Mise à jour du schéma version 6 (US-18, 29/11/2026) : le choix de l'apprenant de réduire le bandeau de l'onglet
 /// Révisions, gardé d'une ouverture à l'autre (US-18 CA-6). Déplié au départ.
 final migrationParametresV6 = <String>['ALTER TABLE parametres ADD COLUMN ${_booleen('bandeau_reduit')}'];
+
+/// Mise à jour du schéma version 11 (US-47) : le choix de l'apprenant sur le déblocage d'un module, vide tant que la
+/// règle mène (« bloque » : la règle ne le débloque plus ; « debloque » : il le reste) ; et, au journal des
+/// changements d'état, ceux faits à la main, qui ne s'annoncent pas en fin de séance.
+final migrationChoixManuelV11 = <String>[
+  "ALTER TABLE module ADD COLUMN choix_manuel TEXT CHECK (choix_manuel IN ('bloque', 'debloque'))",
+  'ALTER TABLE changement_etat ADD COLUMN ${_booleen('a_la_main')}',
+];
+
+/// Mise à jour du schéma version 12 (T-17, 7/12/2026) : un module validé reçoit des apports (`docs/module-vivant.md`).
+/// Une carte écrite à la main n'a ni ressource ni génération : la table des cartes est refaite, ces deux colonnes
+/// devenues facultatives, et la colonne `origine` dit d'où vient chaque carte ; les cartes existantes, toutes
+/// générées, sont recopiées à l'identique. Les identifiants externes ne sont pas contrôlés pendant la mise à jour
+/// (procédure de SQLite pour refaire une table) ; ils sont vérifiés à sa fin ([ouvrirBase]). Puis le type de
+/// ressource « mot », accepté en apport, et les jetons de chaque génération, pour en mesurer le coût.
+final migrationApportsV12 = <String>[
+  '''CREATE TABLE carte_v12 (
+  carte_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  ressource_id INTEGER REFERENCES ressource (ressource_id),
+  section_id INTEGER REFERENCES section (section_id),
+  generation_id INTEGER REFERENCES generation (generation_id),
+  ${_liste('origine', ['generation', 'main'], defaut: 'generation')},
+  type_carte_id INTEGER NOT NULL REFERENCES type_carte (type_carte_id),
+  question TEXT NOT NULL,
+  reponse TEXT NOT NULL,
+  propositions TEXT,
+  ${_liste('palier', paliers)},
+  ${_liste('palier_corrige', paliers, obligatoire: false)},
+  eclaircissement TEXT NOT NULL,
+  ${_liste('decision', ['a_verifier', 'acceptee', 'rejetee'], defaut: 'a_verifier')},
+  motif_rejet_id INTEGER REFERENCES motif_rejet (motif_rejet_id),
+  date_decision TEXT,
+  ${_liste('etat_memorisation', ['nouvelle', 'apprentissage', 'revision', 'reapprentissage'], defaut: 'nouvelle')},
+  date_echeance TEXT,
+  date_revision TEXT,
+  stabilite REAL,
+  difficulte REAL,
+  etape INTEGER,
+  $_suivi,
+  CHECK ((decision = 'rejetee') = (motif_rejet_id IS NOT NULL)),
+  CHECK ((origine = 'generation') = (ressource_id IS NOT NULL)),
+  CHECK ((origine = 'generation') = (generation_id IS NOT NULL))
+)''',
+  'INSERT INTO carte_v12 (carte_id, module_id, ressource_id, section_id, generation_id, origine, type_carte_id, '
+      'question, reponse, propositions, palier, palier_corrige, eclaircissement, decision, motif_rejet_id, '
+      'date_decision, etat_memorisation, date_echeance, date_revision, stabilite, difficulte, etape, date_creation, '
+      'date_modification) '
+      "SELECT carte_id, module_id, ressource_id, section_id, generation_id, 'generation', type_carte_id, question, "
+      'reponse, propositions, palier, palier_corrige, eclaircissement, decision, motif_rejet_id, date_decision, '
+      'etat_memorisation, date_echeance, date_revision, stabilite, difficulte, etape, date_creation, '
+      'date_modification FROM carte',
+  'DROP TABLE carte',
+  'ALTER TABLE carte_v12 RENAME TO carte',
+  'ALTER TABLE type_ressource ADD COLUMN ${_booleen('apport')}',
+  "INSERT OR IGNORE INTO type_ressource (code, libelle, structure, apport) VALUES ('mot', 'Mot', 0, 1)",
+  'ALTER TABLE generation ADD COLUMN jetons_entree INTEGER',
+  'ALTER TABLE generation ADD COLUMN jetons_sortie INTEGER',
+];

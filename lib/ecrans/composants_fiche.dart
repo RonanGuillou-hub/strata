@@ -128,12 +128,17 @@ class BarreAnnulerEnregistrer extends StatelessWidget {
   );
 }
 
-/// Quitter une fiche avec un changement non enregistré (US-03 CA-17, US-25 CA-3) : true pour abandonner.
-Future<bool> demanderAbandon(BuildContext context, String explication) async =>
+/// Quitter une fiche avec un changement non enregistré (US-03 CA-17, US-25 CA-3) : true pour abandonner. [titre] :
+/// « Abandonner la carte ? » pour une carte commencée (US-46 CA-6).
+Future<bool> demanderAbandon(
+  BuildContext context,
+  String explication, {
+  String titre = 'Abandonner les modifications ?',
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (contexte) => AlertDialog(
-        title: const Text('Abandonner les modifications ?'),
+        title: Text(titre),
         content: Text(explication),
         actions: [
           OutlinedButton.icon(

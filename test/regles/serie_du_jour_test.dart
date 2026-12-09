@@ -58,4 +58,22 @@ void main() {
       expect(aRevoirAujourdhui(DateTime(2026, 11, 29, 18).toUtc(), matin), isTrue, reason: 'date en temps universel');
     },
   );
+
+  test('US-47 CA-6 : les cartes nouvelles sont prises à tour de rôle entre les modules, dans leur ordre', () {
+    final rangees = [
+      for (final (id, module) in [(1, 7), (2, 7), (3, 7), (4, 3), (5, 3), (6, 9)])
+        CarteCandidate(id: id, moduleId: module),
+    ];
+    expect([for (final c in aTourDeRole(rangees)) c.id], [1, 4, 6, 2, 5, 3]);
+  });
+
+  test('US-47 CA-6 : avec un seul module, l’ordre ne change pas ; le nombre de cartes nouvelles non plus', () {
+    final seul = nouvelles(30);
+    expect([for (final c in aTourDeRole(seul)) c.id], [for (final c in seul) c.id]);
+    final serie = composerSerie(
+      aRevoir: aRevoir(3),
+      nouvelles: aTourDeRole([...nouvelles(8), ...nouvelles(8, module: 3)]),
+    );
+    expect(serie.nouvelles, hasLength(10));
+  });
 }

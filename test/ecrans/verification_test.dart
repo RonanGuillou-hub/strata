@@ -239,10 +239,7 @@ void main() {
       (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('partante'),
     );
     await tester.tap(bouton('Accepter'));
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      await tester.pump();
-    }
+    await attendreQue(tester, () => partante.evaluate().isNotEmpty, quoi: 'la carte décidée qui part');
     expect(partante, findsOneWidget);
     final depart = tester.getCenter(find.descendant(of: partante, matching: find.text(qcm))).dx;
     await tester.pump(const Duration(milliseconds: 150));

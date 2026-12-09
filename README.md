@@ -169,11 +169,12 @@ Les testeurs (groupe « proches ») reçoivent « Strata » par **Firebase App D
 
 **Envoyer une version :**
 
+0. Si la version change le schéma de la base : essayer d'abord la mise à jour sur une copie d'une vraie sauvegarde faite avec la version envoyée précédemment, puis, si la version précédente porte déjà le correctif de T-04 (à partir de la version qui suit l'envoi du sprint 7), vérifier qu'une fois réinstallée par App Tester elle refuse la base mise à jour sans l'abîmer (rétrospective du sprint 7 : la 1.0.0 (4) réinstallée par App Tester avait redescendu la base du Galaxy, correctif de T-04).
 1. Monter le numéro dans `pubspec.yaml` : le nombre après « + » à chaque envoi (`1.0.0+2` → `1.0.0+3`), sinon le script refuse (T-11 CA-3).
 2. Écrire dans `diffusion/notes.txt` ce qui change pour les testeurs, en quelques lignes.
 3. Lancer `scripts/diffuser.sh` : il contrôle clé, numéro, notes et connexion, montre la version et les notes, demande confirmation, construit l'APK signé et l'envoie au groupe.
 4. Commiter `diffusion/` (`chore(T-12): diffusion 1.0.0+3`).
-5. Vérifier l'arrivée sur un téléphone : notification d'App Tester, installation par-dessus, données gardées.
+5. Vérifier l'arrivée sur un téléphone : e-mail de Firebase (T-12 CA-2), alerte de Strata à l'ouverture (US-44), installation par App Tester par-dessus, données gardées.
 
 **Essai de mise à jour de bout en bout (T-14, 4 décembre 2026).** Sur le Galaxy : « Strata » 1.0.0 (2), signée par la clé de diffusion (installée par câble), avec 1 cours, 4 modules, 30 cartes acceptées, 2 séances, la clé d'accès et le rappel ; sauvegarde du jour vérifiée dans OneDrive avant l'envoi. 1.0.0 (3) envoyée par `scripts/diffuser.sh`, App Tester installé depuis l'invitation, mise à jour installée par App Tester par-dessus (sans désinstallation) : **toutes les données retrouvées**. Constats : sans App Tester installé, rien n'annonce la version (seul l'e-mail arrive) ; il faut accepter l'invitation, se connecter avec un compte Google lié à l'adresse invitée, puis autoriser les notifications d'App Tester (notice des testeurs). Mise à jour du schéma de la base non essayée (aucune dans le sprint 6) : à vérifier au premier envoi qui en porte une.
 

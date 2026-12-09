@@ -102,7 +102,7 @@ void main() {
     );
   });
 
-  testWidgets('US-25 CA-1 : avec « ⋮ », la coupe d’un cours maîtrisé descend sous le bouton, sans le chevaucher', (
+  testWidgets('US-47 CA-10 : avec « ⋮ », la coupe d’un cours maîtrisé est à sa gauche, à la même hauteur', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -124,7 +124,8 @@ void main() {
     );
     final points = tester.getRect(find.byIcon(Icons.more_vert));
     final coupe = tester.getRect(find.byKey(const ValueKey('etat')));
-    expect(coupe.top, greaterThanOrEqualTo(points.bottom), reason: 'la coupe sous l’icône « ⋮ »');
+    expect(coupe.right, lessThanOrEqualTo(points.left), reason: 'la coupe à gauche de l’icône « ⋮ »');
+    expect(coupe.center.dy, moreOrLessEquals(points.center.dy, epsilon: 2), reason: 'à la même hauteur');
     expect(find.byTooltip('Plus d’actions pour Machine learning'), findsOneWidget);
   });
 }

@@ -177,18 +177,44 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
     await _charger();
   }
 
-  /// « ⋮ » d'un module : son volet, « Modifier » ou « Archiver » (US-32 CA-1, CA-2).
+  /// « ⋮ » d'un module : son volet, « Modifier », « Débloquer » ou « Bloquer » (US-47), « Archiver » (US-32 CA-1,
+  /// CA-2).
   Future<void> _plusActions(Module module) async {
     final action = await ouvrirVoletModule(context, module);
     if (!mounted) return;
     switch (action) {
       case ActionVolet.modifier:
         await _ouvrir(module);
+      case ActionVolet.debloquer:
+        await _choisirALaMain(widget.depotModules.debloquerALaMain(module.id), 'Module débloqué', Icons.lock_open);
+      case ActionVolet.bloquer:
+        await _choisirALaMain(widget.depotModules.bloquerALaMain(module.id), 'Module bloqué', Icons.lock_outline);
       case ActionVolet.archiver:
         await _archiver(module);
       case ActionVolet.reactiver || null:
         break;
     }
+  }
+
+  /// Débloque ou bloque un module à la main (US-47 CA-3) : aussitôt, sans confirmation, le volet ayant dit ce qui
+  /// change ; la notification propose « Annuler », qui remet l'état d'avant (CA-9).
+  Future<void> _choisirALaMain(Future<ChoixManuel> choix, String annonce, IconData icone) async {
+    final fait = await choix;
+    await _charger();
+    if (!mounted) return;
+    signaler(
+      context,
+      annonce,
+      icone: icone,
+      action: ActionNotification(
+        libelle: 'Annuler',
+        icone: Icons.undo,
+        faire: () async {
+          await widget.depotModules.annulerChoix(fait);
+          await _charger();
+        },
+      ),
+    );
   }
 
   /// Archive un module après confirmation (CA-2, CA-3) ; la notification propose « Annuler », qui le réactive.
@@ -715,28 +741,12 @@ class LigneCours extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (actions != null)
+                  // La coupe d'un cours maîtrisé, centrée ; avec « ⋮ », juste à sa gauche, à la même hauteur (US-47
+                  // CA-10).
+                  if (maitrise)
                     SizedBox(
-                      width: 48,
-                      child: maitrise
-                          ? const Align(
-                              alignment: Alignment.bottomCenter,
-                              child: Padding(
-                                padding: EdgeInsets.only(bottom: 8),
-                                child: Icon(
-                                  Icons.emoji_events_outlined,
-                                  key: ValueKey('etat'),
-                                  size: 24,
-                                  color: CouleursStrata.marine,
-                                ),
-                              ),
-                            )
-                          : null,
-                    )
-                  else if (maitrise)
-                    const SizedBox(
-                      width: 44,
-                      child: Center(
+                      width: actions != null ? 36 : 44,
+                      child: const Center(
                         child: Icon(
                           Icons.emoji_events_outlined,
                           key: ValueKey('etat'),
@@ -745,7 +755,16 @@ class LigneCours extends StatelessWidget {
                         ),
                       ),
                     ),
-                  SizedBox(width: actions != null ? 2 : (maitrise ? 6 : 12)),
+                  if (actions != null)
+                    Center(
+                      child: IconButton(
+                        key: const ValueKey('plus-actions'),
+                        tooltip: 'Plus d’actions pour $nom',
+                        icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
+                        onPressed: actions,
+                      ),
+                    ),
+                  SizedBox(width: actions != null ? 0 : (maitrise ? 6 : 12)),
                 ],
               ),
             ),
@@ -760,26 +779,7 @@ class LigneCours extends StatelessWidget {
         ),
       ),
     );
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          ligne,
-          if (actions != null)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: IconButton(
-                key: const ValueKey('plus-actions'),
-                tooltip: 'Plus d’actions pour $nom',
-                icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
-                onPressed: actions,
-              ),
-            ),
-        ],
-      ),
-    );
+    return Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: ligne);
   }
 }
 
@@ -858,8 +858,8 @@ class LigneModule extends StatelessWidget {
   final Module module;
   final VoidCallback ouvrir;
 
-  /// « ⋮ » en haut à droite de la ligne : le volet du module (US-32 CA-1), comme celui d'un cours ; l'icône d'état
-  /// descend alors en bas de la colonne. Absent, pas de bouton.
+  /// « ⋮ » à droite de la ligne : le volet du module (US-32 CA-1), comme celui d'un cours ; l'icône d'état est à
+  /// sa gauche, à la même hauteur (US-47 CA-10). Absent, pas de bouton.
   final VoidCallback? plusActions;
 
   /// Module archivé, montré par les filtres « Tous » et « Archivés » : en retrait, comme un module bloqué (US-32 CA-6).
@@ -885,16 +885,11 @@ class LigneModule extends StatelessWidget {
             module.etatProgression == EtatProgression.bloque &&
             !module.sansCarte);
     final actions = enVol || enGeneration ? null : plusActions;
-    // Avec « ⋮ », la colonne de droite lui est réservée en haut ; l'icône d'état descend en bas (US-32 CA-1).
-    Widget colonneDroite(Widget icone) => actions == null
-        ? SizedBox(width: 44, child: Center(child: icone))
-        : SizedBox(
-            width: 48,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(padding: const EdgeInsets.only(bottom: 8), child: icone),
-            ),
-          );
+    // L'icône d'état, centrée ; avec « ⋮ », juste à sa gauche, à la même hauteur (US-47 CA-10).
+    Widget colonneDroite(Widget icone) => SizedBox(
+      width: actions == null ? 44 : 36,
+      child: Center(child: icone),
+    );
     final encre = enVol
         ? CouleursStrata.blanc
         : enRetrait
@@ -983,11 +978,19 @@ class LigneModule extends StatelessWidget {
                       const Icon(Icons.error_outline, key: ValueKey('droite'), size: 28, color: CouleursStrata.danger),
                     ),
                   if (_iconeProgression() case final icone?) colonneDroite(icone),
-                  if (actions != null && !_iconeDroite && _iconeProgression() == null) const SizedBox(width: 48),
+                  if (actions != null)
+                    Center(
+                      child: IconButton(
+                        key: const ValueKey('plus-actions'),
+                        tooltip: 'Plus d’actions pour ${module.nom}',
+                        icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
+                        onPressed: actions,
+                      ),
+                    ),
                   // Pas de flèche d'ouverture : toute la ligne s'ouvre (maquette de la ligne de module, version 13).
                   // À droite, seulement ce qui renseigne : la génération en cours ou son échec ; ni « en préparation »
                   // ni « à vérifier », que la ligne dit déjà (essai du 27/11).
-                  SizedBox(width: actions != null ? 2 : (_iconeDroite || _iconeProgression() != null ? 6 : 12)),
+                  SizedBox(width: actions != null ? 0 : (_iconeDroite || _iconeProgression() != null ? 6 : 12)),
                 ],
               ),
             ),
@@ -1021,26 +1024,7 @@ class LigneModule extends StatelessWidget {
         ),
       ),
     );
-    final avecActions = actions == null
-        ? ligne
-        : Stack(
-            children: [
-              ligne,
-              Positioned(
-                top: 0,
-                right: 0,
-                child: IconButton(
-                  key: const ValueKey('plus-actions'),
-                  tooltip: 'Plus d’actions pour ${module.nom}',
-                  icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
-                  onPressed: actions,
-                ),
-              ),
-            ],
-          );
-    return enRetrait
-        ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: avecActions)
-        : avecActions;
+    return enRetrait ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: ligne) : ligne;
   }
 
   /// À droite d'un module validé : le cadenas s'il est bloqué, la coupe s'il est maîtrisé (avec des confettis) ou à
@@ -1049,12 +1033,13 @@ class LigneModule extends StatelessWidget {
     if (module.etatPreparation != EtatPreparation.valide || module.sansCarte) return null;
     const coupe = Icons.emoji_events_outlined;
     return switch (module.etatProgression) {
-      EtatProgression.bloque => const Icon(
+      // Bloqué à la main : le même cadenas, lu autrement (US-47 CA-7).
+      EtatProgression.bloque => Icon(
         Icons.lock_outline,
-        key: ValueKey('etat'),
+        key: const ValueKey('etat'),
         size: 28,
         color: CouleursStrata.marine,
-        semanticLabel: 'bloqué',
+        semanticLabel: module.bloqueALaMain ? 'bloqué à la main' : 'bloqué',
       ),
       EtatProgression.debloque => null,
       EtatProgression.aConsolider => const Icon(

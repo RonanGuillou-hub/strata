@@ -205,7 +205,7 @@ En tant qu'apprenant, je veux rejeter en séance une carte que je découvre faus
 7. Étant donné la génération suivante d'un module du même cours, alors les rejets faits en séance et leurs commentaires servent à la consigne comme ceux de la vérification (US-06).
 8. Étant donné le lecteur d'écran, alors le bouton se lit « Rejeter la carte », et le champ « Commentaire, facultatif ».
 
-Remarque : version 2, hors cahier des charges (idées V2-03 et V2-19, retenues après le sprint 6, 4 décembre 2026). Réutilise le volet des motifs de la vérification (US-07 CA-9) : le commentaire s'y ajoute aux deux endroits (même composant partout) ; petite adaptation, pas de maquette, jugée à l'essai. À trancher au codage : la place exacte du bouton quand l'éclaircissement fait défiler la carte (US-23 CA-4). Comment essayer : réviser une séance de quelques cartes, rejeter la dernière, puis annuler.
+Remarque : version 2, hors cahier des charges (idées V2-03 et V2-19, retenues après le sprint 6, 4 décembre 2026). Réutilise le volet des motifs de la vérification (US-07 CA-9) : le commentaire s'y ajoute aux deux endroits (même composant partout) ; petite adaptation, pas de maquette, jugée à l'essai. À trancher au codage : la place exacte du bouton quand l'éclaircissement fait défiler la carte (US-23 CA-4). Comment essayer : réviser une séance de quelques cartes, rejeter la dernière, puis annuler. Retirée du sprint 7 le 6 décembre 2026 (évolution mineure, demande de l'utilisateur) ; à faire : un QCM est déjà noté quand « Rejeter » apparaît, le rejet doit défaire sa révision (mémoire d'avant, décompte de la séance) : taille L plutôt que M.
 
 ## US-48 Approfondir une carte avec le service d'IA pendant la révision
 Épic C · Version 2 · Taille M
@@ -223,3 +223,52 @@ En tant qu'apprenant, je veux demander une explication plus poussée d'une carte
 7. Étant donné le lecteur d'écran, alors le bouton se lit « Approfondir la carte avec l'IA », puis l'approfondissement est annoncé à son arrivée.
 
 Remarque : version 2, hors cahier des charges (idée V2-28, retenue après le sprint 6, 4 décembre 2026 : à partir des sections du cours, sans recherche web). Coût : une demande par carte au plus, avec le modèle choisi (US-39) ; la consigne d'approfondissement est courte et fixée dans le code. Données : un champ de la carte, mise à jour du schéma. US-42 : la phrase de ce qui est envoyé couvre déjà les sections. Petite adaptation de la carte : pas de maquette, jugée à l'essai. Lexique : approfondissement.
+
+## US-52 Écouter un mot pendant la révision
+Épic C · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51
+
+En tant qu'apprenant d'une langue, je veux entendre le mot ou la phrase d'une carte, afin d'apprendre sa prononciation.
+
+**Critères d'acceptation**
+1. Étant donné une carte d'un cours de langue, en séance, alors un bouton « Écouter » (icône de haut-parleur, contour) lit ce qui est écrit dans la langue apprise, par la synthèse vocale d'Android, sans connexion.
+2. Étant donné une carte dont la réponse est dans la langue apprise, alors « Écouter » ne lit la réponse qu'après « Révéler », pour ne pas la donner.
+3. Étant donné un téléphone sans voix pour cette langue, alors le bouton n'apparaît pas, et la fiche du cours dit comment en installer une.
+4. Étant donné le lecteur d'écran, alors le bouton se lit « Écouter ».
+
+Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). La dictée (US-53) s'en sert. Prononciation et répétition à voix haute viendront plus tard.
+
+## US-53 Répondre en tapant : phrase à trous et dictée
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51, US-52
+
+En tant qu'apprenant d'une langue, je veux taper la réponse, afin de produire le mot à la bonne forme et d'apprendre à l'écrire.
+
+**Critères d'acceptation**
+1. Étant donné une phrase à trous, alors la carte montre le mot dans votre langue et une phrase de la langue apprise dont il manque le mot ; je tape le mot à la bonne forme (temps, accord) et « Vérifier » juge.
+2. Étant donné une dictée, alors Strata prononce le mot ou une courte phrase (« Réécouter » à volonté) ; je tape ce que j'entends et « Vérifier » juge.
+3. Étant donné une réponse tapée, alors elle est juste si elle égale la réponse ou une variante admise donnée par le service d'IA (*don't*, *do not*), sans tenir compte des majuscules, des espaces en trop ni de la ponctuation finale.
+4. Étant donné une réponse refusée, alors la carte montre la bonne réponse, ce qui diffère, et « Compter juste » ; l'appui la compte juste, une fois.
+5. Étant donné le verdict, alors il est noté comme un QCM (poids 2, RG-35) et annoncé dans la notification habituelle (US-13 CA-7).
+6. Étant donné les formes d'un verbe irrégulier (US-51 CA-2), alors elles se tapent aussi, chaque forme dans son champ.
+7. Étant donné le clavier ouvert, alors la carte et « Vérifier » restent visibles au-dessus.
+8. Étant donné le lecteur d'écran, alors le champ se lit avec la phrase à compléter.
+
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Nouveau type de carte « réponse à saisir », jugé par l'application, poids 2 : ligne de `type_carte`, champ des variantes admises sur la carte, mise à jour du schéma. Carte nouvelle : maquette d'abord, avec la saisie d'US-50. Lexique : réponse à saisir, dictée.
+
+## US-54 Remettre une phrase dans l'ordre
+Épic C · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51
+
+En tant qu'apprenant d'une langue, je veux reconstruire une phrase à partir de ses mots mélangés, afin d'apprendre l'ordre des mots.
+
+**Critères d'acceptation**
+1. Étant donné une phrase à reconstruire, alors la carte montre son sens dans votre langue et, dessous, ses mots en étiquettes mélangées.
+2. Étant donné une étiquette touchée, alors elle monte dans la ligne de réponse, à la suite ; touchée dans la ligne, elle redescend.
+3. Étant donné toutes les étiquettes placées, alors « Vérifier » juge : juste si l'ordre est celui de la phrase ou un ordre admis donné par le service d'IA.
+4. Étant donné une réponse fausse, alors la bonne phrase s'affiche sous la mienne, les mots mal placés marqués sans la couleur seule.
+5. Étant donné le réglage « Étiquettes pièges » du cours, alors une ou deux étiquettes en trop se mêlent aux autres.
+6. Étant donné le verdict, alors il est noté comme un QCM (poids 2) et annoncé dans la notification habituelle.
+7. Étant donné le lecteur d'écran, alors chaque étiquette se lit avec sa place (« went, à placer »), et la ligne de réponse se relit en entier.
+
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Nouveau type de carte « phrase à reconstruire », jugé par l'application, poids 2 : ligne de `type_carte`, champ des ordres admis, mise à jour du schéma. Carte nouvelle : maquette d'abord (deux variantes). Lexique : phrase à reconstruire, étiquette.
