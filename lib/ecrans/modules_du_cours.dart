@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../configuration.dart' show seuilDeblocage;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
+import '../donnees/depot_mots.dart';
+import '../donnees/langues.dart';
 import '../donnees/depot_parametres.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
@@ -18,6 +20,7 @@ import 'archivage.dart';
 import 'bandeau.dart';
 import 'carte_du_jour.dart' show FiligraneFond, vertBarre;
 import 'fiche_module.dart';
+import 'mots.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
@@ -181,7 +184,12 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   /// « ⋮ » d'un module : son volet, « Modifier », « Débloquer » ou « Bloquer » (US-47), « Archiver » (US-32 CA-1,
   /// CA-2).
   Future<void> _plusActions(Module module) async {
-    final action = await ouvrirVoletModule(context, module);
+    final cours = widget.cours;
+    final action = await ouvrirVoletModule(
+      context,
+      module,
+      ajouterMots: cours.deLangue && module.etatPreparation != EtatPreparation.genere,
+    );
     if (!mounted) return;
     switch (action) {
       case ActionVolet.modifier:
@@ -192,8 +200,35 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
         await _choisirALaMain(widget.depotModules.bloquerALaMain(module.id), 'Module bloqué', Icons.lock_outline);
       case ActionVolet.archiver:
         await _archiver(module);
-      case ActionVolet.reactiver || ActionVolet.ajouterMots || null:
+      case ActionVolet.ajouterMots:
+        await _ajouterMots(module);
+      case ActionVolet.reactiver || null:
         break;
+    }
+  }
+
+  /// « Ajouter des mots » du volet d'un module (US-50 CA-1) : son écran « Mots » ; une génération lancée de là se suit
+  /// sur la fiche du module, comme depuis le volet du cours.
+  Future<void> _ajouterMots(Module module) async {
+    int? lance;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranMots(
+          moduleId: module.id,
+          nomModule: module.nom,
+          nomCours: widget.cours.nom,
+          langue: nomLangue(widget.cours.langueApprise!),
+          depot: DepotMots(widget.depotModules.base),
+          generateur: widget.generateur,
+          lance: (id) => lance = id,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (lance != null) {
+      await _ouvrir(module);
+    } else {
+      await _charger();
     }
   }
 
@@ -1197,6 +1232,11 @@ class _AFaire extends StatelessWidget {
       EtatPreparation.genere => (
         _TexteGris('À valider', encre: encre),
         'Généré, $sections, $cartes, toutes vérifiées, à valider',
+      ),
+      // Les cartes de nouveaux mots d'un module validé (US-51 CA-4), avant ce qu'il reste à réviser.
+      _ when m.nbAVerifier > 0 => (
+        _Etiquette(texte: '${m.nbAVerifier} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.marine),
+        'Validé, ${_progression(m.etatProgression)}, $sections, $cartes, ${m.nbAVerifier} à vérifier',
       ),
       _ when m.sansCarte => (_TexteGris('Sans carte', encre: encre), 'Validé, $sections, sans carte'),
       _ when m.etatProgression == EtatProgression.bloque => (null, 'Validé, bloqué, $sections, $cartes'),

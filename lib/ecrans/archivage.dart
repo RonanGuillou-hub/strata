@@ -61,63 +61,79 @@ Widget choixArchiver(BuildContext contexte, String explication) => Padding(
 );
 
 /// Le volet d'un module (US-32 CA-1, CA-6), ouvert par « ⋮ » sur sa ligne : « Modifier » (sa fiche), « Débloquer »
-/// ou « Bloquer » selon son état (US-47 CA-1, CA-2), et « Archiver » ; « Réactiver » pour un module archivé.
-Future<ActionVolet?> ouvrirVoletModule(BuildContext context, Module module, {bool archive = false}) =>
-    showModalBottomSheet<ActionVolet>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      builder: (contexte) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TeteVolet(module.nom),
-              if (archive)
-                choixReactiver(contexte, 'Le remettre à sa place dans le cours, avec ses cartes.')
-              else ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: ChoixVolet(
-                    icone: Icons.edit_outlined,
-                    libelle: 'Modifier',
-                    explication: 'La fiche du module : son nom, ses ressources, ses informations.',
-                    choisir: () => Navigator.of(contexte).pop(ActionVolet.modifier),
-                  ),
+/// ou « Bloquer » selon son état (US-47 CA-1, CA-2), et « Archiver » ; « Réactiver » pour un module archivé. Un module
+/// d'un cours de langue qui reçoit des mots commence par « Ajouter des mots » ([ajouterMots]), comme le volet du cours
+/// (US-50 CA-1, essai d'US-51).
+Future<ActionVolet?> ouvrirVoletModule(
+  BuildContext context,
+  Module module, {
+  bool archive = false,
+  bool ajouterMots = false,
+}) => showModalBottomSheet<ActionVolet>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  backgroundColor: Colors.white,
+  builder: (contexte) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TeteVolet(module.nom),
+          if (archive)
+            choixReactiver(contexte, 'Le remettre à sa place dans le cours, avec ses cartes.')
+          else ...[
+            if (ajouterMots)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.translate,
+                  libelle: 'Ajouter des mots',
+                  explication: 'Dans ce module ; « Générer » prépare ensuite leurs cartes.',
+                  choisir: () => Navigator.of(contexte).pop(ActionVolet.ajouterMots),
                 ),
-                if (module.deblocable)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: ChoixVolet(
-                      icone: Icons.lock_open,
-                      libelle: 'Débloquer',
-                      explication:
-                          'Ses cartes nouvelles entrent dans la série du jour, à tour de rôle avec celles des autres '
-                          'modules.',
-                      choisir: () => Navigator.of(contexte).pop(ActionVolet.debloquer),
-                    ),
-                  )
-                else if (module.blocable)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: ChoixVolet(
-                      icone: Icons.lock_outline,
-                      libelle: 'Bloquer',
-                      explication:
-                          'Ses cartes nouvelles ne sont plus proposées ; les cartes déjà vues continuent de revenir.',
-                      choisir: () => Navigator.of(contexte).pop(ActionVolet.bloquer),
-                    ),
-                  ),
-                choixArchiver(contexte, 'Le ranger, sans perdre ses cartes ni leur mémoire.'),
-              ],
-            ],
-          ),
-        ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: ChoixVolet(
+                icone: Icons.edit_outlined,
+                libelle: 'Modifier',
+                explication: 'La fiche du module : son nom, ses ressources, ses informations.',
+                choisir: () => Navigator.of(contexte).pop(ActionVolet.modifier),
+              ),
+            ),
+            if (module.deblocable)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.lock_open,
+                  libelle: 'Débloquer',
+                  explication:
+                      'Ses cartes nouvelles entrent dans la série du jour, à tour de rôle avec celles des autres '
+                      'modules.',
+                  choisir: () => Navigator.of(contexte).pop(ActionVolet.debloquer),
+                ),
+              )
+            else if (module.blocable)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.lock_outline,
+                  libelle: 'Bloquer',
+                  explication:
+                      'Ses cartes nouvelles ne sont plus proposées ; les cartes déjà vues continuent de revenir.',
+                  choisir: () => Navigator.of(contexte).pop(ActionVolet.bloquer),
+                ),
+              ),
+            choixArchiver(contexte, 'Le ranger, sans perdre ses cartes ni leur mémoire.'),
+          ],
+        ],
       ),
-    );
+    ),
+  ),
+);
 
 /// Les filtres en tête de la liste des modules et de l'onglet Cours (US-32 CA-6, US-36 CA-3 ; essai du 2/12/2026,
 /// à la place d'une ligne repliée) : tous, actifs, archivés ; « Actifs » à l'ouverture.

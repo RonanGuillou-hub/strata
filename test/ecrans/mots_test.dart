@@ -248,7 +248,7 @@ void main() {
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsOneWidget);
     expect(find.descendant(of: infos, matching: find.text('4 en attente')), findsOneWidget);
-    expect(bouton('Générer'), findsNothing, reason: 'pas de génération par sections pour des mots');
+    expect(bouton('Générer'), findsOneWidget, reason: 'des mots attendent leurs cartes (US-51 CA-1)');
     await tester.tap(find.descendant(of: encart, matching: bouton('Ajouter')));
     await attendreBase(tester);
     expect(find.byType(EcranMots), findsOneWidget);
@@ -265,6 +265,76 @@ void main() {
     await attendreBase(tester);
     expect(find.byType(EcranMots), findsOneWidget);
     expect(find.descendant(of: find.byType(AppBar), matching: find.text('Semaine 2')), findsOneWidget);
+  });
+
+  testWidgets('US-51 CA-1 : « Générer » de l’écran « Mots » ouvert par l’assistant ouvre la confirmation', (
+    tester,
+  ) async {
+    // Essai du 9/12 : l'assistant, remplacé par l'écran « Mots », n'était plus là pour ouvrir la fenêtre.
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await tester.tap(find.byTooltip('Ajouter un module'));
+    await attendreBase(tester);
+    await tester.enterText(find.byType(TextField).first, 'Semaine 2');
+    await tester.tap(bouton('Suivant'));
+    await attendreBase(tester);
+    await tester.enterText(find.byKey(const ValueKey('champ-mot')), 'whereas');
+    await tester.pump();
+    await tester.tap(bouton('Ajouter'));
+    await attendreBase(tester);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(bouton('Générer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Générer les cartes ?'), findsOneWidget);
+    expect(find.text('1 mot · environ 3 cartes à vérifier · moins d’une minute.'), findsOneWidget);
+  });
+
+  testWidgets('US-50 CA-1 : le volet d’un module d’un cours de langue propose « Ajouter des mots », pour ce module', (
+    tester,
+  ) async {
+    await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 2');
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await ouvrirVolet(tester, 'Semaine 1');
+    await tester.tap(find.text('Ajouter des mots'));
+    await attendreBase(tester);
+    expect(find.byType(EcranMots), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Semaine 1')), findsOneWidget);
+  });
+
+  testWidgets('US-50 CA-1 : pas de « Ajouter des mots » dans le volet d’un module « Ressources »', (tester) async {
+    final python = (await DepotCours(base).lister()).firstWhere((c) => c.nom == 'Python');
+    await DepotModules(base).creer(coursId: python.id, nom: 'Bases');
+    await lancer(tester);
+    await tester.tap(find.text('Python'));
+    await attendreBase(tester);
+    await ouvrirVolet(tester, 'Bases');
+    expect(find.text('Modifier'), findsOneWidget);
+    expect(find.text('Ajouter des mots'), findsNothing);
+  });
+
+  testWidgets('US-50 CA-2 : « Tous » de l’encart montre tous les mots du module, sans la saisie', (tester) async {
+    for (final m in ['to bake', 'lawyer', 'bank', 'thorough', 'seek']) {
+      await mots.ajouter(semaine1.id, m);
+    }
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await tester.tap(find.text('Semaine 1'));
+    await attendreBase(tester);
+    final encart = find.byKey(const ValueKey('encart-mots'));
+    await tester.ensureVisible(encart);
+    expect(find.descendant(of: encart, matching: find.text('et 2 autres')), findsOneWidget);
+    await tester.tap(find.descendant(of: encart, matching: bouton('Tous')));
+    await attendreBase(tester);
+    expect(find.byType(EcranMots), findsOneWidget);
+    expect(find.byKey(const ValueKey('champ-mot')), findsNothing);
+    for (final m in ['to bake', 'lawyer', 'bank', 'thorough', 'seek']) {
+      expect(find.text(m), findsOneWidget, reason: m);
+    }
   });
 
   testWidgets('US-50 CA-2 : la fiche d’un module « Ressources » n’a ni ligne ni encart « Mots »', (tester) async {

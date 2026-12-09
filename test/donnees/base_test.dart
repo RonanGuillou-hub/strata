@@ -132,8 +132,12 @@ void main() {
 
     final cartes = await base.query('type_carte', orderBy: 'code');
     expect(cartes.map((c) => [c['code'], c['juge_par'], c['poids']]), [
+      ['definition', 'apprenant', 1],
+      ['formes', 'apprenant', 1],
       ['qcm', 'application', 2],
       ['question_ouverte', 'apprenant', 1],
+      ['reconnaissance', 'apprenant', 1],
+      ['sens', 'application', 2],
     ]);
 
     final motifs = await base.query('motif_rejet', orderBy: 'code');
@@ -347,7 +351,7 @@ void main() {
 
   test('T-09 CA-4 : une base neuve contient la consigne 1.0, issue du prototype, en vigueur', () async {
     final base = await ouvrir();
-    final consignes = await base.query('consigne');
+    final consignes = await base.query('consigne', where: "sujet = 'module'");
     expect(consignes, hasLength(1));
     expect(consignes.single['numero_version'], '1.0');
     expect(consignes.single['contenu'], consigneV1);
@@ -387,7 +391,7 @@ void main() {
     final base = await ouvrir();
     expect(await base.getVersion(), versionSchema);
     expect((await base.query('cours')).single['nom'], 'Cours existant');
-    expect((await base.query('consigne')).single['contenu'], consigneV1);
+    expect((await base.query('consigne', where: "sujet = 'module'")).single['contenu'], consigneV1);
     final motifs = {for (final m in await base.query('motif_rejet')) m['code']: m};
     expect(motifs.keys, unorderedEquals(reglesMotifs.keys));
     for (final code in reglesMotifs.keys) {

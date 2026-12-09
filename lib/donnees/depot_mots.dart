@@ -89,30 +89,45 @@ class DepotMots {
     ];
   }
 
-  /// Ajoute un mot au module (CA-3) : refusé s'il est vide, déjà dans le cours (CA-5), si le module est plein
+  /// Les mots déjà appris du cours (au moins une carte acceptée), du plus récent au plus ancien, [limite] au plus : la
+  /// génération les envoie pour que les phrases exemples les réemploient (consigne « mot » 1.2).
+  Future<List<String>> motsAppris(int coursId, {int limite = 30}) async {
+    final lignes = await _base.rawQuery(
+      '''
+      SELECT r.titre
+      FROM ressource r
+        JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
+        JOIN module m ON m.module_id = r.module_id
+      WHERE m.cours_id = ? AND t.code = 'mot'
+        AND EXISTS (SELECT 1 FROM carte c WHERE c.ressource_id = r.ressource_id AND c.decision = 'acceptee')
+      ORDER BY r.date_creation DESC, r.ressource_id DESC
+      LIMIT ?''',
+      [coursId, limite],
+    );
+    return [for (final l in lignes) l['titre']! as String];
+  }
+
+  /// Ajoute un mot au module (CA-3) : refusé s'il est vide, déjà dans le cours avec le même sens voulu (CA-5 ; un
+  /// autre sens voulu en fait une entrée à part, essai d'US-51 : « to gather » rassembler / comprendre), si le module est plein
   /// (CA-6), ou si le module attend la vérification de ses cartes ([ModuleFige], T-17).
   Future<Mot> ajouter(int moduleId, String mot, {String? sens}) async {
     final propre = mot.trim();
     if (propre.isEmpty) throw const MotVide();
     final sensPropre = (sens ?? '').trim();
+    final contenu = sensPropre.isEmpty ? propre : '$propre : $sensPropre';
     final coursId = await _coursDe(moduleId);
     final deja = await _base.rawQuery(
       '''
       SELECT m.nom FROM ressource r
       JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       JOIN module m ON m.module_id = r.module_id
-      WHERE m.cours_id = ? AND t.code = 'mot' AND LOWER(TRIM(r.titre)) = ?
+      WHERE m.cours_id = ? AND t.code = 'mot' AND LOWER(TRIM(r.contenu)) = ?
       LIMIT 1''',
-      [coursId, propre.toLowerCase()],
+      [coursId, contenu.toLowerCase()],
     );
     if (deja.isNotEmpty) throw MotDejaPresent(deja.single['nom']! as String);
     if (!await aDeLaPlace(moduleId)) throw const ModulePlein();
-    final r = await DepotRessources(_base).ajouterApport(
-      moduleId,
-      codeType: 'mot',
-      titre: propre,
-      contenu: sensPropre.isEmpty ? propre : '$propre : $sensPropre',
-    );
+    final r = await DepotRessources(_base).ajouterApport(moduleId, codeType: 'mot', titre: propre, contenu: contenu);
     return (await lister(moduleId)).firstWhere((m) => m.id == r.id);
   }
 

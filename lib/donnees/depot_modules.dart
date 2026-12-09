@@ -56,7 +56,12 @@ class Module {
     this.retention = const Retention(),
     this.bloqueALaMain = false,
     this.seuilDeblocage = configuration.seuilDeblocage,
+    this.nbAVerifier = 0,
   });
+
+  /// Cartes encore à vérifier d'un module validé : celles de nouveaux mots (US-51 CA-4) ; « Vérifier » sur la fiche
+  /// et « N à vérifier » sur la ligne.
+  final int nbAVerifier;
 
   final int id;
   final int coursId;
@@ -243,6 +248,8 @@ class DepotModules {
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision =
            CASE m.etat_preparation WHEN 'genere' THEN 'a_verifier' WHEN 'valide' THEN 'acceptee' END) AS nb_cartes,
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id) AS nb_cartes_generees,
+        (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'a_verifier')
+          AS nb_a_verifier,
         (SELECT COUNT(*) FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee'
            AND c.etat_memorisation = 'nouvelle') AS nb_cartes_nouvelles,
         (SELECT COUNT(*) FROM ressource r WHERE r.module_id = m.module_id) AS nb_ressources,
@@ -275,6 +282,7 @@ class DepotModules {
           retention: retentions[l['module_id']] ?? const Retention(),
           bloqueALaMain: l['choix_manuel'] == 'bloque',
           seuilDeblocage: seuil,
+          nbAVerifier: l['etat_preparation'] == 'valide' ? l['nb_a_verifier'] as int : 0,
         ),
     ];
   }

@@ -341,6 +341,7 @@ class _EtatAccueil extends State<EcranAccueil> {
         await mots.moduleCourant(cours.id) ??
         await widget.depotModules.creer(coursId: cours.id, nom: await _nomNouveauModule(cours));
     if (!mounted) return;
+    int? lance;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranMots(
@@ -349,9 +350,16 @@ class _EtatAccueil extends State<EcranAccueil> {
           nomCours: cours.nom,
           langue: nomLangue(cours.langueApprise!),
           depot: mots,
+          generateur: _generateur,
+          lance: (id) => lance = id,
         ),
       ),
     );
+    // « Générer » : la fiche du module, qui montre la génération en cours (US-51 CA-1).
+    if (lance case final id?) {
+      final module = (await widget.depotModules.lister(cours.id)).where((m) => m.id == id).firstOrNull;
+      if (module != null && mounted) return _ouvrirModule(cours, module);
+    }
     await _charger();
   }
 

@@ -92,11 +92,11 @@ void main() {
       );
       expect(r.cartes, hasLength(2));
       expect(r.ecartees, 0);
-      expect(r.cartes[0].section.id, 12);
+      expect(r.cartes[0].section!.id, 12);
       expect(r.cartes[0].type, 'question_ouverte');
       expect(r.cartes[0].propositions, isNull, reason: 'pas de propositions pour une question ouverte');
       expect(r.cartes[0].eclaircissement, 'Sinon, on mesure la mémoire du modèle.');
-      expect(r.cartes[1].section.ressourceId, 6);
+      expect(r.cartes[1].section!.ressourceId, 6);
       expect(r.cartes[1].propositions, ['A', 'B', 'Réponse', 'D']);
       expect(r.cartes[1].palier, 'expert');
     },

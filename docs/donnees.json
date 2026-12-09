@@ -382,7 +382,7 @@
           "nom": "code",
           "nature": "Texte",
           "obligatoire": true,
-          "description": "Code du type : qcm, question_ouverte ; plus tard phrase_a_trous, definition, code…"
+          "description": "Code du type : qcm, question_ouverte ; pour un mot (US-51) : reconnaissance, sens, definition, formes ; plus tard phrase_a_trous, dictée…"
         },
         {
           "nom": "libelle",
@@ -405,6 +405,18 @@
           "nature": "Entier",
           "obligatoire": true,
           "description": "Poids de la carte dans la rétention."
+        },
+        {
+          "nom": "forme_reponse",
+          "nature": "Liste",
+          "obligatoire": true,
+          "description": "Façon de répondre, qui dit comment l'écran présente la carte : qcm ou ouverte (US-51, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "echelon",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Place du type dans l'échelle du mot (1 reconnaissance, 2 sens, 3 définition, 4 formes) ; vide pour qcm et question_ouverte (US-51, US-59, version 2, hors cahier des charges)."
         },
         {
           "nom": "archive",
@@ -793,6 +805,12 @@
           "nature": "Texte",
           "obligatoire": true,
           "description": "Texte de la consigne."
+        },
+        {
+          "nom": "sujet",
+          "nature": "Liste",
+          "obligatoire": true,
+          "description": "Ce que la consigne fait générer : module (les sections d'un module) ou mot (les mots d'un cours de langue, US-51, version 2, hors cahier des charges)."
         },
         {
           "nom": "archive",

@@ -73,11 +73,20 @@ class _EtatVerification extends State<EcranVerification> {
     super.dispose();
   }
 
+  /// Dans un module validé, la première génération de nouveaux mots à vérifier (US-51 CA-4), lue à l'ouverture :
+  /// le compte et l'annulation ne portent que sur ces cartes.
+  int? _depuis;
+  var _depuisLu = false;
+
   Future<void> _charger() async {
     final depot = widget.depot;
+    if (!_depuisLu) {
+      _depuis = await depot.premiereGenerationAVerifier(widget.moduleId);
+      _depuisLu = true;
+    }
     final (carte, avancement, motifs) = await (
       depot.prochaine(widget.moduleId),
-      depot.avancement(widget.moduleId),
+      depot.avancement(widget.moduleId, depuis: _depuis),
       depot.motifs(),
     ).wait;
     if (!mounted) return;
@@ -197,7 +206,7 @@ class _EtatVerification extends State<EcranVerification> {
     if (!mounted || _occupe) return;
     setState(() => _occupe = true);
     try {
-      await widget.depot.annulerDerniere(widget.moduleId);
+      await widget.depot.annulerDerniere(widget.moduleId, depuis: _depuis);
       if (mounted) signaler(context, 'Décision annulée', nature: NatureNotification.information, icone: Icons.undo);
     } on DecisionImpossible catch (refus) {
       if (mounted) signaler(context, refus.raison, nature: NatureNotification.avertissement);
@@ -297,7 +306,10 @@ class _EtatVerification extends State<EcranVerification> {
             key: const ValueKey('annuler-derniere'),
             tooltip: 'Annuler la dernière décision',
             icon: const Icon(Icons.undo),
-            onPressed: (avancement?.verifiees ?? 0) > 0 && !(avancement?.moduleValide ?? true) && !_occupe
+            onPressed:
+                (avancement?.verifiees ?? 0) > 0 &&
+                    (!(avancement?.moduleValide ?? true) || avancement!.apports) &&
+                    !_occupe
                 ? _annuler
                 : null,
           ),
@@ -375,6 +387,10 @@ class _EtatVerification extends State<EcranVerification> {
           ? _barre()
           : (avancement?.terminee ?? false) && !avancement!.moduleValide
           ? _BarreValider(valider: _occupe ? null : _valider)
+          // Les cartes de nouveaux mots d'un module validé : pas de « Valider », elles sont déjà en révision
+          // (US-51 CA-4).
+          : (avancement?.terminee ?? false) && avancement!.apports
+          ? _BarreValider(libelle: 'Terminer', icone: Icons.check, valider: () => Navigator.of(context).pop())
           : null,
     );
   }
@@ -1002,8 +1018,10 @@ class SigneBalayage extends StatelessWidget {
 
 /// « Valider », fixé en bas comme les boutons de décision (maquette de l'écran Vérification, A10 ; US-10 CA-1).
 class _BarreValider extends StatelessWidget {
-  const _BarreValider({required this.valider});
+  const _BarreValider({required this.valider, this.libelle = 'Valider', this.icone});
   final VoidCallback? valider;
+  final String libelle;
+  final IconData? icone;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -1019,8 +1037,8 @@ class _BarreValider extends StatelessWidget {
         child: FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: valider,
-          icon: const Icon(Icons.verified),
-          label: const Text('Valider'),
+          icon: Icon(icone ?? Icons.verified),
+          label: Text(libelle),
         ),
       ),
     ),
@@ -1059,7 +1077,9 @@ class _Fin extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              avancement.acceptees == 0
+              avancement.apports
+                  ? 'Les cartes acceptées entrent en révision dès maintenant.'
+                  : avancement.acceptees == 0
                   ? 'Aucune carte acceptée : validé, le module portera la mention « sans carte » et ne bloquera pas '
                         'le suivant.'
                   : 'Valider le module rend les décisions définitives et fait entrer les cartes acceptées en révision.',

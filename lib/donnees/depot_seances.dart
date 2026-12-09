@@ -514,7 +514,7 @@ class DepotSeances {
   Future<List<CarteDeSeance>> cartes(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, m.nom AS module, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c

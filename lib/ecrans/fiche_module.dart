@@ -228,6 +228,10 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
 class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   InformationsModule? _infos;
 
+  /// Le défilement de la fiche : une génération qui démarre la ramène en haut, où s'affiche son avancement (essai
+  /// d'US-51).
+  final _defilement = ScrollController();
+
   /// Le cours du module : sous-titre de la barre et ligne « Cours » (US-25 CA-7).
   Cours? _cours;
 
@@ -284,6 +288,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   @override
   void dispose() {
     _suivi?.removeListener(_surGeneration);
+    _defilement.dispose();
     _nom.dispose();
     super.dispose();
   }
@@ -291,7 +296,11 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   void _surGeneration() {
     if (!mounted) return;
     final etat = _suivi!.value;
+    final demarre = etat is GenerationEnCours && _generation is! GenerationEnCours;
     setState(() => _generation = etat);
+    if (demarre && _defilement.hasClients && _defilement.offset > 0) {
+      _defilement.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    }
     switch (etat) {
       case GenerationTerminee(:final annonce):
         widget.generateur!.oublier(widget.module.id);
@@ -493,6 +502,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           child: _infos == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(
+                  controller: _defilement,
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
                     if (_generation case final GenerationEnCours etat) ...[
@@ -593,7 +603,8 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
               LigneMot(mot: m),
             ],
             // « Ajouter » en dernière ligne, à droite et plein, comme l'encart des ressources (remarque de
-            // l'utilisateur, 9/12) ; « et N autres » à gauche, ouvert par le même écran.
+            // l'utilisateur, 9/12) ; « et N autres » à gauche, avec « Tous » : l'écran « Mots » sans la saisie, tous
+            // les mots groupés par jour d'ajout (essai d'US-51).
             if (recoit || autres > 0) ...[
               if (mots.isNotEmpty) const Divider(height: 1, color: CouleursStrata.filet),
               Padding(
@@ -606,11 +617,25 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                         style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
                       ),
                     ),
-                    FilledButton.icon(
-                      onPressed: recoit ? () => _ouvrirMots(module) : null,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Ajouter'),
-                    ),
+                    if (autres > 0) ...[
+                      Semantics(
+                        label: 'Voir les ${mots.length} mots',
+                        excludeSemantics: true,
+                        button: true,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _ouvrirMots(module, saisie: false),
+                          icon: const Icon(Icons.format_list_bulleted),
+                          label: const Text('Tous'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    if (recoit)
+                      FilledButton.icon(
+                        onPressed: () => _ouvrirMots(module),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Ajouter'),
+                      ),
                   ],
                 ),
               ),
@@ -622,7 +647,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   }
 
   /// « Ajouter » de l'encart : l'écran « Mots » du module ; au retour, la fiche à jour (US-50 CA-2).
-  Future<void> _ouvrirMots(Module module) async {
+  Future<void> _ouvrirMots(Module module, {bool saisie = true}) async {
     final cours = _cours;
     if (cours == null || !cours.deLangue) return;
     await Navigator.of(context).push(
@@ -633,6 +658,8 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           nomCours: cours.nom,
           langue: nomLangue(cours.langueApprise!),
           depot: DepotMots(widget.depotModules.base),
+          generateur: widget.generateur,
+          saisie: saisie,
         ),
       ),
     );
@@ -682,7 +709,8 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         icon: const Icon(Icons.list),
         label: const Text('Cartes'),
       );
-      if (_module.etatPreparation == EtatPreparation.genere) {
+      // Un module généré, ou validé avec des cartes de nouveaux mots à vérifier (US-51 CA-4).
+      if (_module.etatPreparation == EtatPreparation.genere || _module.nbAVerifier > 0) {
         return BarreUneAction(
           bouton: Row(
             children: [
@@ -716,6 +744,17 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         );
       }
       // Un cours de langue génère depuis l'écran « Mots » (US-51), pas depuis des sections (US-50).
+      // Un cours de langue : « Générer » dès qu'un mot attend ses cartes, même dans un module validé (US-51 CA-1).
+      if (_deLangue && (_mots?.any((m) => m.enAttente) ?? false)) {
+        return BarreUneAction(
+          bouton: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => genererLesMots(context, generateur: generateur, moduleId: _idModule),
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Générer'),
+          ),
+        );
+      }
       if (_module.modifiable && !_deLangue && (_ressources?.isNotEmpty ?? false) && _enLecture == null) {
         return BarreUneAction(
           bouton: FilledButton.icon(

@@ -50,6 +50,18 @@ void main() {
     );
   });
 
+  test(
+    'US-50 CA-5 : le même mot avec un autre sens voulu est une entrée à part ; avec le même, il est refusé',
+    () async {
+      await mots.ajouter(semaine1.id, 'to gather', sens: 'rassembler');
+      await mots.ajouter(semaine1.id, 'to gather', sens: 'comprendre, déduire');
+      await mots.ajouter(semaine1.id, 'to gather');
+      await expectLater(mots.ajouter(semaine1.id, 'To gather ', sens: ' Rassembler'), throwsA(isA<MotDejaPresent>()));
+      await expectLater(mots.ajouter(semaine1.id, 'to gather'), throwsA(isA<MotDejaPresent>()));
+      expect((await mots.lister(semaine1.id)).length, 3);
+    },
+  );
+
   test('US-50 CA-4 : un mot en attente se retire', () async {
     final m = await mots.ajouter(semaine1.id, 'thorough');
     await mots.retirer(m.id);

@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 15;
+const versionSchema = 19;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -56,6 +56,31 @@ final migrationsStrata = <int, List<String>>{
   ],
   // US-61 : le seuil de déblocage et les cartes par module de chaque cours ; vides : selon le type du cours.
   15: ['ALTER TABLE cours ADD COLUMN seuil_deblocage INTEGER', 'ALTER TABLE cours ADD COLUMN plafond_cartes INTEGER'],
+  // US-51 : les types de carte d'un mot, avec leur façon de répondre et leur échelon (échelle du mot, US-59) ; la
+  // consigne « mot », à part de celle des modules.
+  16: [
+    "ALTER TABLE type_carte ADD COLUMN forme_reponse TEXT NOT NULL DEFAULT 'ouverte' "
+        "CHECK (forme_reponse IN ('qcm', 'ouverte'))",
+    'ALTER TABLE type_carte ADD COLUMN echelon INTEGER',
+    "UPDATE type_carte SET forme_reponse = 'qcm' WHERE code = 'qcm'",
+    for (final t in typesCarteMot)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
+    "ALTER TABLE consigne ADD COLUMN sujet TEXT NOT NULL DEFAULT 'module' CHECK (sujet IN ('module', 'mot'))",
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.0', ${_texteSql(consigneMotV1)}, 'mot')",
+  ],
+  // Essai d'US-51 : consigne « mot » 1.1, l'éclaircissement devient une phrase exemple et sa traduction.
+  17: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.1', ${_texteSql(consigneMotV11)}, 'mot')",
+  ],
+  // Consigne « mot » 1.2 : phrases vivantes, réemploi des mots appris, mots qui vont avec, moyen de s'en souvenir.
+  18: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.2', ${_texteSql(consigneMotV12)}, 'mot')",
+  ],
+  // Consigne « mot » 1.3 : la phrase exemple et sa traduction dans la réponse, un « En savoir plus » plus large.
+  19: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.3', ${_texteSql(consigneMotV13)}, 'mot')",
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

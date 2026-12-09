@@ -6,7 +6,10 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../configuration.dart' show cartesParMot;
 import '../donnees/depot_mots.dart';
+import '../regles/generateur.dart';
+import '../regles/generation_mots.dart' show motsParDemande;
 import '../theme/couleurs_strata.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
@@ -15,7 +18,10 @@ import 'signalement.dart';
 import 'titre_barre.dart';
 
 /// L'écran « Mots » du module [moduleId] (CA-3 à CA-9). [langue] : le nom de la langue apprise (« anglais »).
-/// [generer] : « Générer » (US-51) ; sans lui, pas de bouton.
+/// [generateur] : « Générer » (US-51) ; une fois la génération lancée, l'écran se ferme et [lance] est appelé avec
+/// le module, pour la suivre sur sa fiche ; sans générateur, pas de bouton. La fenêtre de confirmation s'ouvre depuis
+/// cet écran : l'assistant, qui l'a ouvert, n'est plus là (essai du 9/12 : « Générer » ne faisait rien). Sans
+/// [saisie], l'écran montre seulement les mots, groupés par jour d'ajout : « Tous » de la fiche du module.
 class EcranMots extends StatefulWidget {
   const EcranMots({
     super.key,
@@ -24,7 +30,9 @@ class EcranMots extends StatefulWidget {
     required this.nomCours,
     required this.langue,
     required this.depot,
-    this.generer,
+    this.generateur,
+    this.lance,
+    this.saisie = true,
   });
 
   final int moduleId;
@@ -32,7 +40,9 @@ class EcranMots extends StatefulWidget {
   final String nomCours;
   final String langue;
   final DepotMots depot;
-  final Future<void> Function(int moduleId)? generer;
+  final Generateur? generateur;
+  final void Function(int moduleId)? lance;
+  final bool saisie;
 
   @override
   State<EcranMots> createState() => _EtatMots();
@@ -167,7 +177,7 @@ class _EtatMots extends State<EcranMots> {
   @override
   Widget build(BuildContext context) {
     final clavierOuvert = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final generer = widget.generer;
+    final generateur = widget.generateur;
     return PopScope<void>(
       canPop: !_motCommence,
       onPopInvokedWithResult: (sorti, _) async {
@@ -193,7 +203,7 @@ class _EtatMots extends State<EcranMots> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: _saisie()),
+              if (widget.saisie) Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: _saisie()),
               Expanded(
                 child: _mots == null
                     ? const Center(child: CircularProgressIndicator())
@@ -203,13 +213,18 @@ class _EtatMots extends State<EcranMots> {
           ),
         ),
         // « Générer », seul bouton plein, quand le clavier est fermé et qu'un mot attend (CA-7).
-        bottomNavigationBar: !clavierOuvert && _enAttente > 0 && generer != null
+        bottomNavigationBar: !clavierOuvert && _enAttente > 0 && generateur != null
             ? BarreUneAction(
                 bouton: FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () async {
-                    await generer(_moduleId);
-                    await _charger();
+                    final id = _moduleId;
+                    if (await genererLesMots(this.context, generateur: generateur, moduleId: id)) {
+                      if (mounted) Navigator.of(this.context).pop();
+                      widget.lance?.call(id);
+                    } else {
+                      await _charger();
+                    }
                   },
                   icon: const Icon(Icons.auto_awesome),
                   label: const Text('Générer'),
@@ -365,7 +380,7 @@ class LigneMot extends StatelessWidget {
         ? (Icons.check, 'Ajouté', CouleursStrata.etatVert, CouleursStrata.vertTexte)
         : mot.enAttente
         ? (aujourdhui ? null : (Icons.hourglass_top, 'En attente', CouleursStrata.etatAmbre, CouleursStrata.marine))
-        : (Icons.style_outlined, '${mot.nbCartes} cartes', CouleursStrata.etatBleu, CouleursStrata.marine);
+        : (Icons.style_outlined, '${mot.nbCartes} cartes', CouleursStrata.etatVert, CouleursStrata.marine);
     return AnimatedContainer(
       key: ValueKey('mot-${mot.mot}'),
       duration: const Duration(milliseconds: 300),
@@ -469,4 +484,36 @@ class _AlertePlein extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// « Générer les cartes ? » (US-51 CA-1) : le nombre de mots en attente du module et de cartes attendues ; confirmé,
+/// la génération des mots est lancée. Rend vrai si elle l'est.
+Future<bool> genererLesMots(BuildContext context, {required Generateur generateur, required int moduleId}) async {
+  final n = (await DepotMots(generateur.base).lister(moduleId)).where((m) => m.enAttente).length;
+  if (n == 0 || !context.mounted) return false;
+  final confirme = await showDialog<bool>(
+    context: context,
+    builder: (contexte) => AlertDialog(
+      title: const Text('Générer les cartes ?'),
+      content: Text(
+        '${n == 1 ? '1 mot' : '$n mots'} · environ ${n * cartesParMot} cartes à vérifier · '
+        '${n > motsParDemande ? 'quelques minutes' : 'moins d’une minute'}.',
+      ),
+      actions: [
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(contexte).pop(false),
+          icon: const Icon(Icons.close),
+          label: const Text('Annuler'),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.of(contexte).pop(true),
+          icon: const Icon(Icons.auto_awesome),
+          label: const Text('Générer'),
+        ),
+      ],
+    ),
+  );
+  if (confirme != true) return false;
+  generateur.lancerMots(moduleId);
+  return true;
 }
