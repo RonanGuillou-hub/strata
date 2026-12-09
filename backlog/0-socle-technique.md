@@ -272,3 +272,16 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-16, US
 7. Étant donné une génération terminée, quel que soit le service d'IA, alors elle enregistre les jetons envoyés et reçus (`generation.jetons_entree`, `generation.jetons_sortie`, lus dans la réponse) ; ils sont vides pour les générations d'avant la version 12.
 
 Remarque : version 2, hors cahier des charges (décision du 7 décembre 2026, T-16). Aucun écran : les écrans viennent avec US-46, US-49 à US-51. CA-7 mesure le coût d'une génération au lieu de l'estimer (`docs/module-vivant.md`, section 7), pour l'essai réel d'US-51. SQLite ne rend pas une colonne facultative : la table `carte` est recréée et recopiée dans la transaction de la mise à jour. Pour essayer CA-5 sur le téléphone : un module maîtrisé de « Strata dev », puis une carte ajoutée à la main (US-46). Lexique : apport.
+
+## T-18 Rendre fiables les tests qui comparent une date à l'heure du système
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-15, T-04
+
+**Objectif.** Ôter le dernier risque d'échec rare relevé par T-15 : des tests comparent une date à l'heure du système (`DateTime.now()`) avec une marge de 1 s à 1 min, qu'un saut de l'horloge de WSL peut dépasser. Et dire clairement à l'apprenant pourquoi Strata ne s'ouvre pas quand sa base vient d'une version plus récente (T-04 CA-4).
+
+**Critères d'acceptation**
+1. Étant donné les tests de `base_test.dart` et `cle_acces_test.dart` qui comparent une date à l'heure du système, alors ils comparent à des bornes lues juste avant et juste après l'action, ou à une heure fixée par le test, sans élargir la marge.
+2. Étant donné les autres fichiers de `test/` qui lisent l'heure du système (`depot_cours_test.dart`, `progression_test.dart`, `onglet_progression_test.dart`), alors chacun est relu : corrigé de même s'il compare à l'heure du système, laissé tel quel sinon, et le verdict est noté dans la remarque.
+3. Étant donné une base venue d'une version plus récente de Strata, quand l'écran de lancement s'ouvre, alors au lieu du message générique d'erreur il dit : « Vos données viennent d'une version plus récente de Strata. Installez la dernière version depuis App Tester. », sans rien changer à la base.
+
+Remarque : version 2, hors cahier des charges. Relevé pendant T-15 et le correctif de T-04 (6 décembre 2026), reporté à la revue du sprint 7 (9 décembre 2026). Pour essayer CA-3 : en test seulement (refaire descendre la version installée sur le Galaxy est justement ce qu'on évite).
