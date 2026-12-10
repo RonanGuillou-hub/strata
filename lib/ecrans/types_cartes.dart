@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/valeurs_depart.dart' show exercicesMot, typesDuMot;
+import '../regles/alternance.dart';
 import 'volet.dart';
 
 /// Ce que l'apprenant fait devant chaque carte, avec un exemple : les noms des types (reconnaissance, définition) ne
@@ -27,14 +28,16 @@ String? _typeFige(List<String> codes) {
   return pourTous.length == 1 ? pourTous.single : null;
 }
 
-String _pied(List<String> codes) {
+/// Ce que le choix donne pour un mot ; [alternes] : un seul type de chaque paire (US-64).
+String _pied(List<String> coches, bool alternes) {
+  final codes = alternes ? typesAlternes(coches, 0) : coches;
   final n = _pourTous(codes).length;
   final exercices = codes.where((c) => exercicesMot.any((e) => e.code == c)).length;
   final cartes = n == 1 ? '1 carte' : '$n cartes';
   final mot = codes.contains('formes')
       ? 'Un mot aura $cartes, ${n + 1} pour un verbe irrégulier.'
       : 'Un mot aura $cartes.';
-  final texte = n == 1 ? '$mot Il en faut au moins une.' : mot;
+  final texte = _pourTous(coches).length == 1 ? '$mot Il en faut au moins une.' : mot;
   return switch (exercices) {
     0 => texte,
     1 => '$texte Et un exercice, sans vérification.',
@@ -46,11 +49,13 @@ String _pied(List<String> codes) {
 String texteTypes(List<String> codes) => '${codes.length} sur ${typesDuMot.length}';
 
 /// Le volet à cases des types de cartes, [coches] au départ ; chaque case est enregistrée par [auChangement] (règle
-/// des champs).
+/// des champs). [auAlterner], sur la fiche du cours, y ajoute l'alternance (US-64) ; un module suit son cours.
 Future<void> ouvrirVoletTypes(
   BuildContext context, {
   required List<String> coches,
   required Future<void> Function(List<String> codes) auChangement,
+  bool alternes = false,
+  Future<void> Function(bool alternes)? auAlterner,
 }) => ouvrirVoletCases(
   context,
   titre: 'Types de cartes',
@@ -59,6 +64,14 @@ Future<void> ouvrirVoletTypes(
   ],
   figee: _typeFige,
   coches: coches,
-  pied: _pied,
+  pied: (codes, option) => _pied(codes, auAlterner == null ? alternes : option),
+  option: auAlterner == null
+      ? null
+      : (
+          libelle: 'Alterner les types d’un mot à l’autre',
+          explication: 'Un mot a Choisir, le suivant Retrouver. De même pour Phrase à trous et Dictée : moins de cartes par mot.',
+          valeur: alternes,
+          auChangement: auAlterner,
+        ),
   auChangement: auChangement,
 );

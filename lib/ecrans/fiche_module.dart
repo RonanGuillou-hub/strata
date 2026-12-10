@@ -735,6 +735,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     await ouvrirVoletTypes(
       context,
       coches: _pourModule!.typesCarte,
+      alternes: _cours!.alternerTypes,
       auChangement: (codes) async {
         apres = codes.join(',') == duCours ? null : codes;
         await depot.reglerTypes(_idModule, apres);

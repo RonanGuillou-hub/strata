@@ -2,6 +2,7 @@
 // sans service d'IA ni vérification.
 import 'package:sqflite/sqflite.dart';
 
+import '../regles/alternance.dart';
 import '../regles/exercices_mot.dart';
 import 'depot_modules.dart' show rouvrirApresApport;
 import 'schema.dart' show maintenant;
@@ -41,7 +42,7 @@ Future<int> fabriquerExercices(DatabaseExecutor base, {int? moduleId, int? cours
     WHERE t.code = 'mot' LIMIT 1''');
   if (unMot.isEmpty) return 0;
   final mots = await base.rawQuery('''
-    SELECT r.ressource_id, r.titre, r.module_id, co.langue_apprise, COALESCE(m.types_carte, co.types_carte) AS types
+    SELECT r.ressource_id, r.titre, r.module_id, co.langue_apprise, co.alterner_types, COALESCE(m.types_carte, co.types_carte) AS types
     FROM ressource r JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       JOIN module m ON m.module_id = r.module_id JOIN cours co ON co.cours_id = m.cours_id
     WHERE t.code = 'mot' AND m.etat_preparation = 'valide' AND co.langue_apprise IS NOT NULL
@@ -69,8 +70,23 @@ Future<int> fabriquerExercices(DatabaseExecutor base, {int? moduleId, int? cours
       ).allMatches((cartes['formes']?['reponse'] as String? ?? '').split('\n').first))
         m[0]!,
     ];
-    for (final e in exercicesMot) {
-      if (cartes.containsKey(e.code) || (coches != null && !coches.contains(e.code))) continue;
+    final choisis = [
+      for (final e in exercicesMot)
+        if (coches?.contains(e.code) ?? true) e,
+    ];
+    // Un seul exercice si les types alternent : l'autre seulement si le premier est impossible (US-64 CA-3).
+    final seul = mot['alterner_types'] == 1;
+    if (seul) {
+      if (exercicesMot.any((e) => cartes.containsKey(e.code))) continue;
+      final prefere = typesAlternes([for (final e in choisis) e.code], mot['ressource_id']! as int);
+      final muet = languesSansVoix.contains(mot['langue_apprise']);
+      int rang(String code) => muet && code == 'dictee' ? 2 : (prefere.contains(code) ? 0 : 1);
+      choisis.sort((a, b) => rang(a.code) - rang(b.code));
+    }
+    var fabriques = 0;
+    for (final e in choisis) {
+      if (seul && fabriques > 0) break;
+      if (cartes.containsKey(e.code)) continue;
       for (final type in _sources[e.code]!) {
         final source = cartes[type];
         final exemple = source == null ? null : phraseExemple(source['reponse']! as String);
@@ -99,6 +115,7 @@ Future<int> fabriquerExercices(DatabaseExecutor base, {int? moduleId, int? cours
         });
         await base.rawUpdate('UPDATE carte SET date_decision = $maintenant WHERE carte_id = ?', [id]);
         n++;
+        fabriques++;
         modules.add(mot['module_id']! as int);
         break;
       }

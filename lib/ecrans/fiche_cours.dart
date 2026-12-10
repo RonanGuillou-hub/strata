@@ -377,12 +377,16 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       coches: avant.typesCarte,
       auChangement: (codes) =>
           _regler(_reglages.copie(typesChoisis: () => codes.length == typesDuMot.length ? null : codes), null),
+      alternes: avant.alternerTypes,
+      auAlterner: (oui) => _regler(_reglages.copie(alternerTypes: oui), null),
     );
     if (!mounted || _cours == null) return;
     final apres = _reglages;
-    if (apres.typesCarte.join() == avant.typesCarte.join()) return;
-    _signalerAvecAnnuler('Types de cartes : ${texteTypes(apres.typesCarte)}, pour les prochaines cartes.', avant);
+    if (apres.typesCarte.join() == avant.typesCarte.join() && apres.alternerTypes == avant.alternerTypes) return;
+    _signalerAvecAnnuler('Types de cartes : ${_texteTypes(apres)}, pour les prochaines cartes.', avant);
   }
+
+  String _texteTypes(Cours r) => '${texteTypes(r.typesCarte)}${r.alternerTypes ? ', alternés' : ''}';
 
   String _texteModele(GammeModele? gamme) => gamme == null ? 'Comme dans Paramètres' : gamme.libelle;
 
@@ -442,7 +446,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
 
   /// La création des cartes par l'IA : types (US-57), modèle (US-39) et nombre de cartes (US-61).
   List<Widget> _lignesCreation(Cours r) => [
-    if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: texteTypes(r.typesCarte), appui: _choisirTypes),
+    if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: _texteTypes(r), appui: _choisirTypes),
     LigneReglage(libelle: 'Intelligence artificielle', valeur: _texteModele(r.modele), appui: _choisirModele),
     if (_plafondParametres case final p?)
       LigneNombre(

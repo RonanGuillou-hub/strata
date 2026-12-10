@@ -78,6 +78,12 @@
           "description": "Types de carte écrits pour chaque mot d'un cours de langue, codes séparés par des virgules (au moins un) ; vide : tous les types livrés (US-57, version 2, hors cahier des charges)."
         },
         {
+          "nom": "alterner_types",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "Les types de cartes alternent-ils d'un mot à l'autre ? (US-64, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "rythme_mots",
           "nature": "Texte",
           "obligatoire": false,

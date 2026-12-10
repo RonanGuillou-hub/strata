@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 24;
+const versionSchema = 25;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -97,6 +97,8 @@ final migrationsStrata = <int, List<String>>{
       'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
           "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
   ],
+  // US-64 : alterner les types de cartes d'un mot à l'autre.
+  25: ['ALTER TABLE cours ADD COLUMN alterner_types INTEGER NOT NULL DEFAULT 0 CHECK (alterner_types IN (0, 1))'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

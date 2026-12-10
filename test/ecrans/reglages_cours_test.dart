@@ -285,6 +285,31 @@ void main() {
     expect(tester.widget<Checkbox>(cases.at(1)).onChanged, isNotNull);
   });
 
+  testWidgets('US-64 CA-1 : « Alterner les types » se règle sous les cases, aussitôt, avec « Annuler »', (
+    tester,
+  ) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    await ouvrirVoletDe(tester, 'Types de cartes');
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isFalse);
+    await tester.ensureVisible(find.byType(SwitchListTile));
+    await tester.tap(find.byType(SwitchListTile));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).alternerTypes, isTrue);
+    expect(
+      dansVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier. Et un exercice, sans vérification.'),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(20, 20));
+    await attendreBase(tester);
+    expect(dansLigne('Types de cartes', '6 sur 6, alternés'), findsOneWidget);
+    expect(find.text('Types de cartes : 6 sur 6, alternés, pour les prochaines cartes.'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).alternerTypes, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('US-57 CA-5 : chaque case se lit avec son nom et son état', (tester) async {
     final semantique = tester.ensureSemantics();
     await depot.reglerLangueApprise(anglais.id, 'en');

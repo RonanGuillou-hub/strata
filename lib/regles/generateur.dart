@@ -253,6 +253,11 @@ class Generateur {
     int? generationId;
     try {
       final cours = await coursPourModule(_base, moduleId); // avec les types de cartes du module (US-62)
+      // Sans les exercices, que l'application fabrique (US-53) ; ceux du mot s'ils alternent (US-64).
+      List<String> typesDe(int? motId) => [
+        for (final c in motId == null ? cours.typesCarte : cours.typesPour(motId))
+          if (codesCarteMot.contains(c)) c,
+      ];
       final enAttente = [
         for (final m in (await DepotMots(_base).lister(moduleId)).reversed)
           if (m.enAttente) m,
@@ -283,10 +288,8 @@ class Generateur {
             niveau: cours.niveau,
             mots: lot,
             dejaAppris: dejaAppris,
-            types: [
-              for (final c in cours.typesCarte)
-                if (codesCarteMot.contains(c)) c,
-            ], // sans les exercices (US-53)
+            types: typesDe(null),
+            typesDe: cours.alternerTypes ? typesDe : null,
           ),
           schema: schemaCartesMots,
           modele: modele,
@@ -301,7 +304,7 @@ class Generateur {
         );
         if (annulation.annulee) throw const GenerationArretee();
         suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigeesAvant + redigees);
-        final lues = lireCartesMots(reponse.texte, mots: lot, types: cours.typesCarte);
+        final lues = lireCartesMots(reponse.texte, mots: lot, types: cours.typesCarte, typesDe: typesDe);
         await _depot.terminer(
           generationId,
           cartes: lues.cartes,

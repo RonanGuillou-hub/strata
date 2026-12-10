@@ -10,6 +10,7 @@ import 'package:strata/donnees/depot_generations.dart';
 import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/donnees/depot_verification.dart';
+import 'package:strata/donnees/voix.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
 
 import '../aides/cours_revisable.dart';
@@ -47,9 +48,10 @@ void main() {
   /// Génère les cartes d'un mot dans le module ; rend leurs identifiants, dans l'ordre des [types].
   Future<List<int>> generer({
     String mot = 'to wear',
+    String? sens,
     List<String> types = const ['reconnaissance', 'definition'],
   }) async {
-    final m = await DepotMots(base).ajouter(module, mot);
+    final m = await DepotMots(base).ajouter(module, mot, sens: sens);
     final depot = DepotGenerations(base);
     await depot.terminer(
       await depot.commencer(moduleId: module, serviceIa: 'claude', mot: true),
@@ -175,6 +177,46 @@ void main() {
     await base.close();
     base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: chemin);
     expect(await exercices(), hasLength(2), reason: 'une seule fois');
+  });
+
+  Future<void> alterner(bool oui) async =>
+      depotCours.enregistrerReglages(cours, (await depotCours.lire(cours)).copie(alternerTypes: oui));
+
+  test('US-64 CA-2 : les types alternés, un mot n’a qu’un exercice, l’autre au mot suivant', () async {
+    await alterner(true);
+    for (final mot in ['to wear', 'to wear 2', 'to wear 3', 'to wear 4']) {
+      await accepter(await generer(sens: mot));
+    }
+    final parMot = <Object?, List<Object?>>{};
+    for (final l in await exercices()) {
+      (parMot[l['ressource_id']] ??= []).add(l['code']);
+    }
+    expect(parMot, hasLength(4));
+    expect(parMot.values.every((l) => l.length == 1), isTrue);
+    expect({for (final l in parMot.values) l.single}, {'phrase_a_trous', 'dictee'});
+    expect((await depotCours.lire(cours)).cartesParMot, 2);
+  });
+
+  test('US-64 CA-3 : l’exercice impossible laisse la place à l’autre', () async {
+    await alterner(true);
+    for (var i = 0; i < 2; i++) {
+      await accepter(await generer(mot: 'to put on', sens: '$i', types: ['reconnaissance']));
+    }
+    expect([for (final l in await exercices()) l['code']], ['dictee', 'dictee']);
+    languesSansVoix.add('en');
+    addTearDown(languesSansVoix.clear);
+    for (var i = 2; i < 4; i++) {
+      await accepter(await generer(sens: '$i'));
+    }
+    expect([for (final l in await exercices()) l['code']].where((c) => c == 'phrase_a_trous'), hasLength(2));
+  });
+
+  test('US-64 CA-5 : un mot déjà prêt garde ses exercices quand l’alternance commence', () async {
+    await accepter(await generer());
+    expect(await exercices(), hasLength(2));
+    await alterner(true);
+    expect(await exercices(), hasLength(2));
+    expect((await depotCours.lire(cours)).alternerTypes, isTrue);
   });
 
   /// Une séance dont la série ne contient que la phrase à trous du mot.
