@@ -81,7 +81,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('10 cartes prévues'), findsOneWidget);
     expect(find.text('1 mot, 1 sujet en attente'), findsOneWidget);
-    expect((await mots.lister(semaine1.id)).first.sujet, isTrue);
+    expect((await mots.lister(semaine1.id)).where((m) => m.sujet), hasLength(1));
   });
 
   testWidgets('US-50 CA-1 : le volet d’un cours de langue commence par « Ajouter des mots », qui dit le module', (

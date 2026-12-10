@@ -16,6 +16,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/depot_seances.dart';
+import '../donnees/partage.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
@@ -39,6 +40,7 @@ import 'alerte_version.dart';
 import 'notification.dart';
 import 'onglet_progression.dart';
 import 'parametres.dart';
+import 'partage.dart';
 import 'seance.dart';
 import 'seance_revue.dart';
 import 'titre_barre.dart';
@@ -205,10 +207,46 @@ class _EtatAccueil extends State<EcranAccueil> {
     // Une génération restée « en cours » a été coupée par la fermeture de l'application (US-05 CA-7).
     DepotGenerations(widget.depotModules.base).nettoyerInterrompues();
     _charger();
+    // Un texte partagé par une autre application, au lancement ou pendant que Strata est ouverte (US-55).
+    _partage.ecouter(_recevoirPartage);
+    _recevoirPartage();
     // Une version plus récente connue à l'ouverture, annoncée une fois (US-44 CA-2, CA-5).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) annoncerMiseAJour(context);
     });
+  }
+
+  final _partage = const Partage();
+  Route<String>? _ecranPartage;
+
+  /// « Ajouter un mot » par-dessus l'écran ouvert, puis retour à l'application d'où vient le texte (US-55).
+  Future<void> _recevoirPartage() async {
+    final texte = await _partage.prendre();
+    if (texte == null || !mounted) return;
+    final navigateur = Navigator.of(context);
+    // Un partage précédent, resté ouvert : le nouveau le remplace.
+    if (_ecranPartage case final ancien? when ancien.isActive) navigateur.removeRoute(ancien);
+    var versCours = false;
+    final route = _ecranPartage = MaterialPageRoute<String>(
+      builder: (_) => EcranPartage(
+        texte: texte,
+        depotCours: widget.depotCours,
+        depotModules: widget.depotModules,
+        ouvrirCours: () {
+          versCours = true;
+          navigateur.popUntil((r) => r.isFirst);
+        },
+      ),
+    );
+    final message = await navigateur.push(route);
+    if (_ecranPartage != route) return; // remplacé
+    _ecranPartage = null;
+    if (versCours) {
+      if (mounted) setState(() => _onglet = Onglet.cours);
+      return;
+    }
+    await _partage.fermer(message);
+    if (mounted) await _charger();
   }
 
   Future<void> _charger() async {
@@ -328,13 +366,7 @@ class _EtatAccueil extends State<EcranAccueil> {
   Future<String> _ouIrontLesMots(Cours cours) async {
     final mots = DepotMots(widget.depotModules.base);
     if (await mots.moduleCourant(cours.id) case final m?) return 'Dans ${m.nom}, le module en cours.';
-    return 'Dans un nouveau module, ${await _nomNouveauModule(cours)}.';
-  }
-
-  Future<String> _nomNouveauModule(Cours cours) async {
-    final modules = await widget.depotModules.lister(cours.id);
-    if (modules.isEmpty) return 'Semaine 1';
-    return (await DepotMots(widget.depotModules.base).suivant(modules.last.id)).nom;
+    return 'Dans un nouveau module, ${await mots.nomNouveauModule(cours.id)}.';
   }
 
   /// « Ajouter des mots » : l'écran « Mots » du module courant, créé s'il n'y en a pas (US-50 CA-1).
@@ -342,7 +374,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     final mots = DepotMots(widget.depotModules.base);
     final module =
         await mots.moduleCourant(cours.id) ??
-        await widget.depotModules.creer(coursId: cours.id, nom: await _nomNouveauModule(cours));
+        await widget.depotModules.creer(coursId: cours.id, nom: await mots.nomNouveauModule(cours.id));
     if (!mounted) return;
     int? lance;
     await Navigator.of(context).push(

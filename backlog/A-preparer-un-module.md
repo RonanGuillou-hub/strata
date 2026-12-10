@@ -317,7 +317,7 @@ En tant qu'apprenant d'une langue, je veux envoyer à Strata un mot lu dans une 
 4. Étant donné aucun cours de langue, alors la feuille le dit et propose d'en régler un (US-49).
 5. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom.
 
-Remarque : version 2, hors cahier des charges (idée « Partager vers Strata », T-16, 7 décembre 2026). Android : filtre d'intention `ACTION_SEND` de type texte. La phrase est gardée dans le contenu de la ressource « mot ». Feuille nouvelle : maquette d'abord.
+Remarque : version 2, hors cahier des charges (idée « Partager vers Strata », T-16, 7 décembre 2026). Android : filtre d'intention `ACTION_SEND` de type texte. La phrase est gardée dans le contenu de la ressource « mot » (deuxième ligne). Maquette validée le 10 décembre 2026 (variante A), terminée le même jour : « Strata » aussi dans le menu de sélection d'Android (`PROCESS_TEXT`) ; après « Ajouter », retour à l'application d'origine ; un module plein ou à vérifier n'est pas proposé. Consigne « mot » 1.4 (schéma 28). Coût de l'IA : quelques dizaines de jetons par génération, aucun appel de plus.
 
 ## US-56 Travailler un sujet de grammaire
 Épic A · Version 2 · Taille L

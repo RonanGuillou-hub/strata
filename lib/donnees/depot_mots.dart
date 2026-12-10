@@ -22,6 +22,7 @@ class Mot {
     required this.ajoute,
     this.nbCartes = 0,
     this.sujet = false,
+    this.phrase,
   });
   final int id;
   final String mot;
@@ -33,6 +34,9 @@ class Mot {
   final DateTime ajoute;
   final int nbCartes;
   final bool sujet;
+
+  /// La phrase où l'apprenant a lu le mot, partagée avec lui par une autre application (US-55) ; null sans elle.
+  final String? phrase;
 
   /// Les cartes que sa génération doit donner, [parMot] pour un mot.
   int prevues(int parMot) => sujet ? cartesParSujet : parMot;
@@ -98,6 +102,7 @@ class DepotMots {
           id: l['ressource_id']! as int,
           mot: l['titre']! as String,
           sens: _sens(l['titre']! as String, l['contenu']! as String),
+          phrase: _phrase(l['contenu']! as String),
           ajoute: DateTime.parse(l['date_creation']! as String).toLocal(),
           nbCartes: l['nb_cartes']! as int,
           sujet: l['code'] == 'sujet',
@@ -127,8 +132,9 @@ class DepotMots {
   /// autre sens voulu en fait une entrée à part, essai d'US-51 : « to gather » rassembler / comprendre), si le module est plein
   /// (CA-6), ou si le module attend la vérification de ses cartes ([ModuleFige], T-17).
   ///
-  /// Avec [sujet], un sujet de grammaire (US-56 CA-1), soumis aux mêmes refus.
-  Future<Mot> ajouter(int moduleId, String mot, {String? sens, bool sujet = false}) async {
+  /// Avec [sujet], un sujet de grammaire (US-56 CA-1), soumis aux mêmes refus. La [phrase] d'un mot partagé (US-55
+  /// CA-3) suit sur la deuxième ligne du contenu ; elle ne compte pas pour reconnaître un mot déjà là.
+  Future<Mot> ajouter(int moduleId, String mot, {String? sens, bool sujet = false, String? phrase}) async {
     final propre = mot.trim();
     if (propre.isEmpty) throw const MotVide();
     final sensPropre = (sens ?? '').trim();
@@ -139,14 +145,15 @@ class DepotMots {
       SELECT m.nom FROM ressource r
       JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       JOIN module m ON m.module_id = r.module_id
-      WHERE m.cours_id = ? AND t.code = ? AND LOWER(TRIM(r.contenu)) = ?
+      WHERE m.cours_id = ? AND t.code = ? AND LOWER(TRIM(SUBSTR(r.contenu, 1, INSTR(r.contenu || char(10), char(10)) - 1))) = ?
       LIMIT 1''',
       [coursId, sujet ? 'sujet' : 'mot', contenu.toLowerCase()],
     );
     if (deja.isNotEmpty) throw MotDejaPresent(deja.single['nom']! as String);
     if (!await aDeLaPlace(moduleId, sujet: sujet)) throw const ModulePlein();
-    final r = await DepotRessources(_base)
-        .ajouterApport(moduleId, codeType: sujet ? 'sujet' : 'mot', titre: propre, contenu: contenu);
+    final r = await DepotRessources(
+      _base,
+    ).ajouterApport(moduleId, codeType: sujet ? 'sujet' : 'mot', titre: propre, contenu: [contenu, ?phrase].join('\n'));
     return (await lister(moduleId)).firstWhere((m) => m.id == r.id);
   }
 
@@ -196,6 +203,33 @@ class DepotMots {
     return cartes + attendues + (sujet ? cartesParSujet : parMot) <= plafond;
   }
 
+  /// Le cours et le module du dernier mot ajouté (US-55 CA-2) ; null sans mot.
+  Future<({int coursId, int moduleId})?> dernierAjout() async {
+    final l = await _base.rawQuery('''
+      SELECT m.cours_id, m.module_id FROM ressource r
+        JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id JOIN module m ON m.module_id = r.module_id
+      WHERE t.code = 'mot' AND m.archive = 0 ORDER BY r.ressource_id DESC LIMIT 1''');
+    return l.isEmpty ? null : (coursId: l.first['cours_id']! as int, moduleId: l.first['module_id']! as int);
+  }
+
+  /// Les modules du cours qui peuvent recevoir un mot (US-55 CA-2), dans leur ordre.
+  Future<List<Module>> modulesOuverts(int coursId) async => [
+    for (final m in await DepotModules(_base).lister(coursId))
+      if (m.etatPreparation != EtatPreparation.genere && await aDeLaPlace(m.id)) m,
+  ];
+
+  /// Le nom d'un module de plus, à la fin du cours.
+  Future<String> nomNouveauModule(int coursId) async {
+    final modules = await DepotModules(_base).lister(coursId);
+    if (modules.isEmpty) return 'Semaine 1';
+    final pris = {for (final m in modules) m.nom.trim().toLowerCase()};
+    var nom = nomSuivant(modules.last.nom);
+    while (pris.contains(nom.toLowerCase())) {
+      nom = nomSuivant(nom);
+    }
+    return nom;
+  }
+
   /// Le module courant (CA-1) : le premier module du cours, dans l'ordre, qui peut recevoir un mot et en a la
   /// place ; null s'il n'y en a pas.
   Future<Module?> moduleCourant(int coursId) async {
@@ -240,5 +274,7 @@ class DepotMots {
 
   /// Le sens voulu, d'après le contenu « mot : sens » (T-17).
   static String? _sens(String mot, String contenu) =>
-      contenu.startsWith('$mot : ') ? contenu.substring(mot.length + 3) : null;
+      contenu.startsWith('$mot : ') ? contenu.split('\n').first.substring(mot.length + 3) : null;
+
+  static String? _phrase(String contenu) => contenu.split('\n').elementAtOrNull(1);
 }

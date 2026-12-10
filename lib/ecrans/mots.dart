@@ -441,6 +441,13 @@ class LigneMot extends StatelessWidget {
                   mot.mot,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                 ),
+                if (mot.phrase case final p?)
+                  Text(
+                    p,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                  ),
                 if (mot.sens case final s?)
                   Text(s, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
               ],

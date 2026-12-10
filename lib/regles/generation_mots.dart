@@ -47,7 +47,7 @@ final Map<String, Object> schemaCartesMots = {
 };
 
 /// Message de l'apprenant : les réglages du cours, les types voulus, puis les mots numérotés par leur identifiant,
-/// avec leur sens voulu (US-51 CA-1) ; avec [typesDe], chaque mot a ses propres types (US-64 CA-4).
+/// avec leur sens voulu (US-51 CA-1) et la phrase où l'apprenant les a lus (US-55 CA-3) ; avec [typesDe], chaque mot a ses propres types (US-64 CA-4).
 String messageMots({
   required String langueApprise,
   required String langueApprenant,
@@ -60,7 +60,7 @@ String messageMots({
   final description = niveaux.where((n) => n.code == niveau).firstOrNull?.description;
   final lignes = [
     for (final m in mots)
-      '<mot numero="${m.id}"${typesDe == null ? '' : ' types="${typesDe(m.id).join(', ')}"'}>${_texte(m.mot)}${m.sens == null ? '' : ' : ${_texte(m.sens!)}'}</mot>',
+      '<mot numero="${m.id}"${typesDe == null ? '' : ' types="${typesDe(m.id).join(', ')}"'}>${_texte(m.mot)}${m.sens == null ? '' : ' : ${_texte(m.sens!)}'}${m.phrase == null ? '' : '<phrase_lue>${_texte(m.phrase!)}</phrase_lue>'}</mot>',
   ];
   return 'Langue apprise : ${nomLangue(langueApprise)}\n'
       'Votre langue : ${nomLangue(langueApprenant)}\n'
