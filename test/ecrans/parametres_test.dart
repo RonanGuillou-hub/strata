@@ -8,6 +8,7 @@ import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/cle_acces.dart';
 import 'package:strata/donnees/depot_parametres.dart';
+import 'package:strata/donnees/echelle_mot.dart' show RythmeMots;
 import 'package:strata/ecrans/parametres.dart';
 import 'package:strata/ecrans/volet.dart';
 import 'package:strata/theme/couleurs_strata.dart';
@@ -75,6 +76,8 @@ void main() {
     final sections = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList();
     expect(sections.indexOf('À propos'), greaterThan(sections.indexOf('Génération des cartes')), reason: 'en dernier');
     expect(tester.widget(bouton('Licences')), isA<OutlinedButton>());
+    await tester.ensureVisible(bouton('Licences'));
+    await tester.pumpAndSettle();
     await tester.tap(bouton('Licences'));
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
@@ -532,6 +535,26 @@ void main() {
     await tester.enterText(find.byType(TextField), '');
     await tester.pump();
     expect(find.byKey(const ValueKey('ligne-modele')), findsOneWidget);
+  });
+
+  testWidgets('US-59 CA-2 : « Rythme des mots », Normal au départ ; un choix est enregistré, « Annuler » le remet', (
+    tester,
+  ) async {
+    await ouvrirParametres(tester);
+    final ligne = find.byKey(const ValueKey('reglage-Rythme des mots'));
+    await tester.scrollUntilVisible(ligne, 100, scrollable: find.byType(Scrollable).first);
+    expect(find.descendant(of: ligne, matching: find.text('Normal')), findsOneWidget);
+    await tester.ensureVisible(ligne);
+    await tester.pumpAndSettle();
+    await tester.tap(ligne);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rapide'));
+    await attendreBase(tester);
+    expect(await DepotParametres(base).rythmeMots(), RythmeMots.rapide);
+    expect(find.descendant(of: ligne, matching: find.text('Rapide')), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await attendreBase(tester);
+    expect(await DepotParametres(base).rythmeMots(), RythmeMots.normal);
   });
 
   testWidgets('US-39 CA-1 : sans clé, pas de modèle', (tester) async {

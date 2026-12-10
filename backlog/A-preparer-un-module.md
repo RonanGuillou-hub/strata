@@ -349,6 +349,20 @@ En tant qu'apprenant d'une langue, je veux choisir les cartes que Strata écrit 
 
 Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Par défaut : tous les types livrés. Données : colonne `cours.types_carte` (codes cochés ; vide : tous), schéma 20, plutôt qu'une table de liaison : plus simple, et « Annuler » remet les réglages du cours comme les autres (9 décembre 2026). Livrés avec US-51 : reconnaissance, sens, définition, formes du verbe (4 types). Essai bon le 9 décembre 2026 ; retours du 10 décembre 2026 : plus de type imposé (la reconnaissance l'était) et noms plus parlants dans le volet, « Reconnaissance » et « Définition » n'étant pas compris. Ligne dessinée dans la maquette d'US-50 (version 4, E2) ; le volet à cases suit la règle des champs, sans autre maquette.
 
+## US-62 Choisir les types de cartes d'un module de mots
+Épic A · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Fiche du module · Dépend de : US-57
+
+En tant qu'apprenant d'une langue, je veux choisir les types de cartes d'un module, afin qu'un module de verbes irréguliers ou de mots à reconnaître n'ait que les cartes utiles.
+
+**Critères d'acceptation**
+1. Étant donné un module d'un cours de langue qui peut recevoir des mots, alors l'encart « Mots » de sa fiche montre en première ligne « Types de cartes », « Ceux du cours » au départ, et ▾ ; un appui ouvre le volet à cases d'US-57 (mêmes noms, au moins un type), chaque case enregistrée aussitôt, la notification avec « Annuler » donnée à la fermeture.
+2. Étant donné des cases différentes de celles du cours, alors la ligne dit leur nombre (« 2 sur 4 ») et le module garde son choix, même si le cours change ; des cases remises comme celles du cours font de nouveau suivre le cours.
+3. Étant donné le choix d'un module, alors il vaut pour ses prochaines générations, la place d'un mot dans le module et les cartes prévues affichées ; les cartes déjà générées ne changent pas.
+4. Étant donné un module d'un cours « Ressources », ou dont les cartes attendent leur vérification, alors la ligne n'apparaît pas.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 10 décembre 2026, ajoutée au sprint 8 après US-59. Le choix du cours (US-57) reste la valeur de départ. Données : `module.types_carte`, schéma 22. Coût de l'IA : moins de types, moins de cartes écrites, donc moins cher. Pas de maquette : petite adaptation.
+
 ## US-58 Régler le rythme d'un cours de langue
 Épic A · Version 2 · Taille M
 Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du cours · Dépend de : US-49, US-59

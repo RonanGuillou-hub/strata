@@ -11,6 +11,9 @@ import 'package:sqflite/sqflite.dart';
 import 'depot_generations.dart' show MotifRejet;
 import 'depot_modules.dart' show ajusterDeblocage, rouvrirApresApport;
 import 'schema.dart' show maintenant, paliers;
+import 'echelle_mot.dart';
+
+export 'echelle_mot.dart' show Echelon;
 
 export 'depot_generations.dart' show MotifRejet;
 
@@ -69,6 +72,7 @@ class CarteAVerifier {
     this.motif,
     this.aLaMain = false,
     this.approfondissement,
+    this.echelon,
   });
 
   final int id;
@@ -101,6 +105,10 @@ class CarteAVerifier {
 
   /// L'approfondissement demandé en séance au service d'IA (US-48 CA-6) ; null tant qu'il n'y en a pas.
   final String? approfondissement;
+
+  /// Sa place dans l'échelle de son mot (US-59 CA-3) ; null pour une carte qui ne vient pas d'un mot, ou rejetée. Lue
+  /// seulement pour la liste des cartes d'un module.
+  final Echelon? echelon;
 }
 
 /// Où en est la vérification d'un module (CA-4).
@@ -145,7 +153,7 @@ class DepotVerification {
   }
 
   /// Toutes les cartes du module, dans l'ordre de la génération, avec leur décision (US-09 CA-1).
-  Future<List<CarteAVerifier>> cartes(int moduleId) => _lire('c.module_id = ?', [moduleId]);
+  Future<List<CarteAVerifier>> cartes(int moduleId) => _lire('c.module_id = ?', [moduleId], echelonsDe: moduleId);
 
   /// Une carte, avec sa décision (US-09 CA-2) ; null si elle n'existe pas.
   Future<CarteAVerifier?> carte(int carteId) async {
@@ -154,7 +162,8 @@ class DepotVerification {
   }
 
   /// Les cartes qui répondent à [condition], dans l'ordre de la génération, au plus [limite].
-  Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite}) async {
+  Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite, int? echelonsDe}) async {
+    final echelons = echelonsDe == null ? const <int, Echelon>{} : await echelonsDesMots(_base, moduleId: echelonsDe);
     final lignes = await _base.rawQuery('''
       SELECT c.carte_id, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
@@ -194,6 +203,7 @@ class DepotVerification {
           motif: c['motif'] as String?,
           aLaMain: c['origine'] == 'main',
           approfondissement: c['approfondissement'] as String?,
+          echelon: echelons[c['carte_id']],
         ),
     ];
   }

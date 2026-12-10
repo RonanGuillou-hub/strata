@@ -11,6 +11,7 @@ import '../donnees/cle_acces.dart' show Fournisseur;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/langues.dart';
+import '../donnees/echelle_mot.dart' show RythmeMots;
 import '../donnees/modeles_ia.dart';
 import '../donnees/valeurs_depart.dart' show typesCarteMot;
 import 'archivage.dart';
@@ -143,10 +144,16 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     widget.depotCours.plafondParametres().then((p) {
       if (mounted) setState(() => _plafondParametres = p);
     });
+    widget.depotCours.rythmeParametres().then((r) {
+      if (mounted) setState(() => _rythmeParametres = r);
+    });
   }
 
   /// Le plafond de Paramètres, valeur de départ des cartes par module d'un cours de ressources (US-61 CA-5).
   int? _plafondParametres;
+
+  /// Le rythme des mots de Paramètres, nommé dans le volet du rythme (US-59 CA-2).
+  var _rythmeParametres = RythmeMots.normal;
 
   @override
   void dispose() {
@@ -321,6 +328,24 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     );
   }
 
+  /// « Rythme des mots » d'un cours de langue (US-59 CA-2) : celui des Paramètres, ou le sien, comme le modèle.
+  Future<void> _choisirRythme() async {
+    final r = _reglages;
+    final c = await ouvrirVoletChoix<RythmeMots?>(
+      context,
+      titre: 'Passer à la carte suivante d’un mot',
+      actuel: r.rythmeMots,
+      choix: [
+        Choix(null, 'Celui des paramètres', explication: '${_rythmeParametres.libelle} en ce moment.'),
+        for (final rythme in RythmeMots.values) Choix(rythme, rythme.libelle, explication: rythme.explication),
+      ],
+    );
+    if (c == null || c.valeur == r.rythmeMots) return;
+    await _regler(r.copie(rythmeMots: () => c.valeur), 'Rythme des mots : ${_texteRythme(c.valeur)}.');
+  }
+
+  String _texteRythme(RythmeMots? rythme) => rythme == null ? 'Celui des paramètres' : rythme.libelle;
+
   // ------------------------------------------------------------------------------- types de cartes (US-57)
 
   /// Ce que l'apprenant fait devant chaque carte, avec un exemple : les noms des types (reconnaissance, définition) ne
@@ -416,6 +441,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
             valeur: _texteSeuil(r.seuilDeblocageDuCours),
             appui: _choisirSeuil,
           ),
+          if (r.deLangue)
+            LigneReglage(libelle: 'Rythme des mots', valeur: _texteRythme(r.rythmeMots), appui: _choisirRythme),
         ],
       ),
       const SizedBox(height: 20),

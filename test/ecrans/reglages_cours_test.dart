@@ -7,6 +7,7 @@ import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_parametres.dart';
+import 'package:strata/donnees/echelle_mot.dart' show RythmeMots;
 
 import '../aides/cle.dart';
 import '../aides/ecrans.dart';
@@ -52,6 +53,28 @@ void main() {
   Finder dansVolet(String texte) => find.descendant(of: find.byType(BottomSheet), matching: find.text(texte));
 
   Finder nombre(String libelle) => find.byKey(ValueKey('nombre-$libelle'));
+
+  testWidgets('US-59 CA-2 : « Rythme des mots » d’un cours de langue, celui des paramètres ou le sien', (tester) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await DepotParametres(base).reglerRythmeMots(RythmeMots.rapide);
+    await ouvrirFiche(tester);
+    expect(dansLigne('Rythme des mots', 'Celui des paramètres'), findsOneWidget);
+    await ouvrirVoletDe(tester, 'Rythme des mots');
+    expect(dansVolet('Rapide en ce moment.'), findsOneWidget);
+    await tester.tap(dansVolet('Approfondi'));
+    await attendreBase(tester);
+    expect(dansLigne('Rythme des mots', 'Approfondi'), findsOneWidget);
+    expect(find.text('Rythme des mots : Approfondi.'), findsOneWidget);
+    expect((await depot.lire(anglais.id)).rythmeMots, RythmeMots.approfondi);
+    await tester.tap(find.text('Annuler'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).rythmeMots, isNull);
+  });
+
+  testWidgets('US-59 CA-5 : un cours de ressources n’a pas de « Rythme des mots »', (tester) async {
+    await ouvrirFiche(tester);
+    expect(ligne('Rythme des mots'), findsNothing);
+  });
 
   testWidgets(
     'US-61 CA-1 : section « Progression », « Débloquer le module suivant » à 50 %, choix enregistré aussitôt',

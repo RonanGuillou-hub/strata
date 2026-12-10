@@ -73,7 +73,7 @@ class CleRefusee implements Exception {
   const CleRefusee(this.fournisseur);
   final Fournisseur fournisseur;
   @override
-  String toString() => '${fournisseur.nomCourt} refuse cette clé.';
+  String toString() => '${fournisseur.nomCourt} refuse cette clé. Vérifiez qu’elle est entière et n’a pas expiré, ou créez-en une autre.';
 }
 
 /// Refus : la clé n'a la forme ni d'une clé Claude, ni d'une clé Mistral ; aucun service n'est appelé (RG-51).

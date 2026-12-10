@@ -6,6 +6,7 @@ import '../configuration.dart' show plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
 import 'valeurs_depart.dart' show typesCarteMot;
+import 'echelle_mot.dart' show RythmeMots;
 import 'langues.dart';
 import 'schema.dart' show maintenant;
 
@@ -45,6 +46,7 @@ class Cours {
     this.seuilChoisi,
     this.plafondChoisi,
     this.typesChoisis,
+    this.rythmeMots,
   });
 
   final int id;
@@ -75,6 +77,9 @@ class Cours {
 
   /// Les types de carte choisis pour chaque mot, ou null : tous les types livrés (US-57).
   final List<String>? typesChoisis;
+
+  /// Le rythme des mots du cours, ou null : celui des Paramètres (US-59 CA-2).
+  final RythmeMots? rythmeMots;
 
   /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
   /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
@@ -114,6 +119,7 @@ class Cours {
     int? Function()? seuilChoisi,
     int? Function()? plafondChoisi,
     List<String>? Function()? typesChoisis,
+    RythmeMots? Function()? rythmeMots,
   }) => Cours(
     id: id,
     nom: nom,
@@ -127,6 +133,7 @@ class Cours {
     seuilChoisi: seuilChoisi == null ? this.seuilChoisi : seuilChoisi(),
     plafondChoisi: plafondChoisi == null ? this.plafondChoisi : plafondChoisi(),
     typesChoisis: typesChoisis == null ? this.typesChoisis : typesChoisis(),
+    rythmeMots: rythmeMots == null ? this.rythmeMots : rythmeMots(),
   );
 }
 
@@ -217,6 +224,7 @@ class DepotCours {
     'seuil_deblocage': reglages.seuilChoisi,
     'plafond_cartes': reglages.plafondChoisi,
     'types_carte': reglages.typesChoisis?.join(','),
+    'rythme_mots': reglages.rythmeMots?.name,
   });
 
   Future<Cours> _regler(int id, Map<String, Object?> valeurs) async {
@@ -231,6 +239,9 @@ class DepotCours {
   /// Le plafond de cartes par module de Paramètres : les cartes par module d'un cours de ressources qui n'en a pas
   /// choisi (US-61 CA-5).
   Future<int> plafondParametres() => DepotParametres(_base).plafondCartes();
+
+  /// Le rythme des mots de Paramètres, que suit un cours de langue qui n'en a pas choisi (US-59 CA-2).
+  Future<RythmeMots> rythmeParametres() => DepotParametres(_base).rythmeMots();
 
   /// Les cours archivés (US-36 CA-3), par ordre alphabétique.
   Future<List<Cours>> listerArchives() async {
@@ -278,5 +289,6 @@ class DepotCours {
     seuilChoisi: l['seuil_deblocage'] as int?,
     plafondChoisi: l['plafond_cartes'] as int?,
     typesChoisis: (l['types_carte'] as String?)?.split(','),
+    rythmeMots: RythmeMots.deCode(l['rythme_mots']),
   );
 }

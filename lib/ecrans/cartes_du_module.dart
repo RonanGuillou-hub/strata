@@ -333,27 +333,44 @@ class LigneCarte extends StatelessWidget {
       Decision.acceptee => 'acceptée',
       Decision.rejetee => 'rejetée${carte.motif == null ? '' : ', ${carte.motif!.toLowerCase()}'}',
     };
+    final echelon = carte.echelon;
+    final etiquettes = [
+      if (echelon != null)
+        EtiquetteCarte(
+          key: const ValueKey('echelon'),
+          icone: Icons.stairs_outlined,
+          libelle: '${echelon.rang} sur ${echelon.total}',
+          fond: CouleursStrata.etatGris,
+        ),
+      if (echelon?.acquise ?? false)
+        const EtiquetteCarte(
+          key: ValueKey('acquise'),
+          icone: Icons.done_all,
+          libelle: 'Acquise',
+          fond: CouleursStrata.etatVert,
+        ),
+      // US-46 CA-4 : une carte écrite par l'apprenant le dit, sous sa question.
+      if (carte.aLaMain)
+        const EtiquetteCarte(
+          key: ValueKey('ajoutee-a-la-main'),
+          icone: Icons.edit_note,
+          libelle: 'Ajoutée à la main',
+          fond: CouleursStrata.etatGris,
+        ),
+    ];
+    final lueEchelon = echelon == null
+        ? ''
+        : ', échelon ${echelon.rang} sur ${echelon.total}${echelon.acquise ? ', acquise' : ''}';
     return CadreLigneCarte(
       qcm: carte.qcm,
       palier: carte.palierAffiche,
       question: carte.question,
       droite: _EtiquetteDecision(carte: carte),
       lecture:
-          '$type, ${palier.toLowerCase()}, $decision${carte.aLaMain ? ', ajoutée à la main' : ''} : '
+          '$type, ${palier.toLowerCase()}, $decision$lueEchelon${carte.aLaMain ? ', ajoutée à la main' : ''} : '
           '${carte.question}',
       ouvrir: ouvrir,
-      // US-46 CA-4 : une carte écrite par l'apprenant le dit, sous sa question.
-      dessous: carte.aLaMain
-          ? const Align(
-              alignment: Alignment.centerLeft,
-              child: EtiquetteCarte(
-                key: ValueKey('ajoutee-a-la-main'),
-                icone: Icons.edit_note,
-                libelle: 'Ajoutée à la main',
-                fond: CouleursStrata.etatGris,
-              ),
-            )
-          : null,
+      dessous: etiquettes.isEmpty ? null : Wrap(spacing: 6, runSpacing: 6, children: etiquettes),
     );
   }
 }

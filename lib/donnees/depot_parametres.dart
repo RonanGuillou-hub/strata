@@ -4,6 +4,8 @@ import 'package:sqflite/sqflite.dart';
 
 import '../configuration.dart';
 import 'cle_acces.dart';
+import 'depot_modules.dart' show ajusterDeblocage;
+import 'echelle_mot.dart' show RythmeMots;
 import 'modeles_ia.dart';
 import 'schema.dart' show maintenant;
 
@@ -49,6 +51,21 @@ class DepotParametres {
     final choisi = (await _base.query('parametres', columns: [colonne])).single[colonne] as String?;
     return choisi ?? modeleParDefaut(fournisseur);
   }
+
+  /// Le rythme des mots des cours de langue qui n'en ont pas choisi (US-59 CA-2), « Normal » au départ.
+  Future<RythmeMots> rythmeMots() async =>
+      RythmeMots.deCode((await _base.query('parametres')).single['rythme_mots']) ?? RythmeMots.normal;
+
+  /// Règle ce rythme ; l'état des modules des cours de langue suit aussitôt, car les cartes acquises changent.
+  Future<void> reglerRythmeMots(RythmeMots rythme) => _base.transaction((txn) async {
+    await txn.rawUpdate(
+      'UPDATE parametres SET rythme_mots = ?, date_modification = $maintenant WHERE parametres_id = 1',
+      [rythme.name],
+    );
+    for (final c in await txn.query('cours', columns: ['cours_id'], where: 'langue_apprise IS NOT NULL')) {
+      await ajusterDeblocage(txn, c['cours_id']! as int);
+    }
+  });
 
   /// Garde le modèle choisi pour ce fournisseur ; il sert à la prochaine génération (US-39 CA-3).
   Future<void> reglerModele(Fournisseur fournisseur, String id) => _base.rawUpdate(

@@ -14,10 +14,12 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import '../configuration.dart';
 import '../donnees/depot_parametres.dart';
+import '../donnees/echelle_mot.dart' show RythmeMots;
 import '../donnees/modeles_ia.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'alerte_version.dart';
+import 'composants_fiche.dart' show CadreReglages, LigneReglage;
 import 'notification.dart';
 import 'signalement.dart';
 import 'volet.dart';
@@ -73,6 +75,9 @@ class _EtatParametres extends State<EcranParametres> {
   CleEnregistree? _cle;
   int _plafond = 0;
 
+  /// Le rythme des mots des cours de langue (US-59 CA-2).
+  var _rythme = RythmeMots.normal;
+
   /// Le modèle de la génération pour le fournisseur de la clé (US-39) ; null sans clé.
   String? _modele;
 
@@ -104,6 +109,7 @@ class _EtatParametres extends State<EcranParametres> {
   Future<void> _charger() async {
     var cle = await widget.depotCle.lire();
     final plafond = await widget.depotParametres.plafondCartes();
+    final rythme = await widget.depotParametres.rythmeMots();
     final modele = cle == null ? null : await widget.depotParametres.modele(cle.fournisseur);
     final sauvegarde = await widget.depotSauvegarde?.derniereSauvegarde();
     final rappels = widget.rappels;
@@ -126,6 +132,7 @@ class _EtatParametres extends State<EcranParametres> {
       () => (
         _cle = cle,
         _plafond = plafond,
+        _rythme = rythme,
         _modele = modele,
         _sauvegarde = sauvegarde,
         _heureRappel = heure,
@@ -224,6 +231,31 @@ class _EtatParametres extends State<EcranParametres> {
     if (!mounted) return;
     setState(() => _modele = choisi.id);
     signaler(context, 'Modèle : ${choisi.nom}');
+  }
+
+  /// « Rythme des mots » (US-59 CA-2) : un choix, enregistré aussitôt, « Annuler » dans la notification (règle des
+  /// champs).
+  Future<void> _choisirRythme() async {
+    final avant = _rythme;
+    final c = await ouvrirVoletChoix<RythmeMots>(
+      context,
+      titre: 'Passer à la carte suivante d’un mot',
+      actuel: avant,
+      choix: [for (final r in RythmeMots.values) Choix(r, r.libelle, explication: r.explication)],
+    );
+    if (c == null || c.valeur == avant) return;
+    await _reglerRythme(c.valeur);
+    if (!mounted) return;
+    signaler(
+      context,
+      'Rythme des mots : ${c.libelle}.',
+      action: ActionNotification(libelle: 'Annuler', icone: Icons.undo, faire: () => _reglerRythme(avant)),
+    );
+  }
+
+  Future<void> _reglerRythme(RythmeMots rythme) async {
+    await widget.depotParametres.reglerRythmeMots(rythme);
+    if (mounted) setState(() => _rythme = rythme);
   }
 
   void _ouvrirPlafond() {
@@ -427,6 +459,8 @@ class _EtatParametres extends State<EcranParametres> {
     restaurer: _restaurer,
     cle: _cle,
     plafond: _plafond,
+    rythme: _rythme,
+    choisirRythme: _choisirRythme,
     modele: _modele,
     choisirModele: _choisirModele,
     cleOuverte: _cle == null || _ouvert,
@@ -465,6 +499,8 @@ class VueParametres extends StatelessWidget {
     this.plafondSaisie,
     this.erreurPlafond,
     this.ouvrirPlafond,
+    this.rythme = RythmeMots.normal,
+    this.choisirRythme,
     this.modele,
     this.choisirModele,
     this.changerPlafond,
@@ -522,6 +558,9 @@ class VueParametres extends StatelessWidget {
   final VoidCallback? ouvrirPlafond;
 
   /// Le modèle en cours (US-39) ; null sans clé, et le cadre n'apparaît pas.
+  /// Le rythme des mots des cours de langue (US-59 CA-2).
+  final RythmeMots rythme;
+  final VoidCallback? choisirRythme;
   final String? modele;
   final VoidCallback? choisirModele;
   final void Function(int ecart)? changerPlafond;
@@ -577,6 +616,14 @@ class VueParametres extends StatelessWidget {
                           ouvrir: ouvrirPlafond,
                           child: _Plafond(plafond: plafond),
                         ),
+                ),
+                const _Section('Cours de langue'),
+                _Estompe(
+                  actif: cleActive || plafondOuvert,
+                  child: CadreReglages(
+                    key: const ValueKey('cadre-langue'),
+                    lignes: [LigneReglage(libelle: 'Rythme des mots', valeur: rythme.libelle, appui: choisirRythme)],
+                  ),
                 ),
                 if (rappel case final r?) ...[
                   const _Section('Rappel du matin'),

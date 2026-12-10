@@ -75,7 +75,13 @@
           "nom": "types_carte",
           "nature": "Texte",
           "obligatoire": false,
-          "description": "Types de carte écrits pour chaque mot d'un cours de langue, codes séparés par des virgules (la reconnaissance toujours comprise) ; vide : tous les types livrés (US-57, version 2, hors cahier des charges)."
+          "description": "Types de carte écrits pour chaque mot d'un cours de langue, codes séparés par des virgules (au moins un) ; vide : tous les types livrés (US-57, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "rythme_mots",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Rythme des mots du cours : rapide, normal ou approfondi ; vide : celui des Paramètres (US-59, version 2, hors cahier des charges)."
         },
         {
           "nom": "archive",
@@ -1098,6 +1104,12 @@
           "nature": "Texte",
           "obligatoire": false,
           "description": "Modèle choisi pour Mistral (US-39, version 2, hors cahier des charges) ; vide : celui fixé à la construction."
+        },
+        {
+          "nom": "rythme_mots",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Rythme des mots des cours de langue : rapide, normal ou approfondi ; vide : normal (US-59, version 2, hors cahier des charges)."
         }
       ]
     }

@@ -10,6 +10,7 @@ import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
 import 'depot_verification.dart' show SectionOrigine;
+import 'echelle_mot.dart';
 
 export '../regles/serie_du_jour.dart' show CarteCandidate, SerieDuJour;
 export 'depot_verification.dart' show SectionOrigine;
@@ -187,17 +188,36 @@ class ChangementEtat {
 /// bloqué, seules les cartes déjà vues restent : celles d'un module bloqué à la main, qui continuent de revenir
 /// (US-47 CA-4) ; un module bloqué par la règle n'en a pas, le déblocage étant définitif.
 const _cartesActives = '''
-  SELECT c.carte_id, c.module_id, c.etat_memorisation, c.date_echeance, c.date_revision, m.rang
+  SELECT c.carte_id, c.module_id, c.ressource_id, c.etat_memorisation, c.date_echeance, c.date_revision, m.rang
   FROM carte c JOIN module m ON m.module_id = c.module_id
   WHERE m.cours_id = ? AND m.archive = 0 AND m.etat_preparation = 'valide'
     AND (m.etat_progression <> 'bloque' OR c.etat_memorisation <> 'nouvelle')
     AND c.decision = 'acceptee' ''';
 
+/// Les mêmes, une seule par mot dans un cours de langue : celle de son échelon (US-59 CA-1). Avec [maintenant], un mot
+/// dont une carte a été révisée aujourd'hui n'en donne pas d'autre : l'échelon suivant attend demain (CA-2).
+Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int coursId, {DateTime? maintenant}) async {
+  final lignes = await base.rawQuery(_cartesActives, [coursId]);
+  final echelons = await echelonsDesMots(base, coursId: coursId);
+  if (echelons.isEmpty) return lignes;
+  final motsDuJour = {
+    if (maintenant != null)
+      for (final l in lignes)
+        if (echelons.containsKey(l['carte_id']) && revueAujourdhui(_date(l['date_revision']), maintenant))
+          l['ressource_id'],
+  };
+  return [
+    for (final l in lignes)
+      if (echelons[l['carte_id']] case final e when e == null || (e.active && !motsDuJour.contains(l['ressource_id'])))
+        l,
+  ];
+}
+
 DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as String);
 
 /// Compose la série du jour du cours [coursId] à l'instant [maintenant] (RG-25) : les cartes à revoir, de la plus
 /// en retard à la plus récente, puis les cartes nouvelles à tour de rôle entre les modules, dans leur ordre et celui
-/// de la génération (US-47 CA-6). Une carte
+/// de la génération (US-47 CA-6) ; d'un mot, la seule carte de son échelon (US-59). Une carte
 /// déjà révisée aujourd'hui n'y revient pas avant demain (décision du 29/11/2026). [enPlus] : la série d'une séance
 /// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2).
 Future<SerieDuJour> serieDuJourDe(
@@ -206,7 +226,7 @@ Future<SerieDuJour> serieDuJourDe(
   DateTime maintenant, {
   bool enPlus = false,
 }) async {
-  final lignes = await base.rawQuery(_cartesActives, [coursId]);
+  final lignes = await _lireActives(base, coursId, maintenant: maintenant);
   final aRevoir = <CarteCandidate>[];
   final nouvelles = <(CarteCandidate, int)>[];
   for (final l in lignes) {
@@ -263,7 +283,7 @@ class DepotSeances {
   Future<ProchaineRevision?> prochaineRevision(int coursId) async {
     final demain = finDuJour(_horloge());
     final dates = [
-      for (final l in await _base.rawQuery(_cartesActives, [coursId]))
+      for (final l in await _lireActives(_base, coursId))
         if (l['date_echeance'] != null && l['etat_memorisation'] != 'nouvelle')
           (_date(l['date_echeance'])!.toLocal()).isBefore(demain) ? demain : _date(l['date_echeance'])!.toLocal(),
     ];

@@ -111,7 +111,7 @@ void main() {
     service.reponse = ReponseService.refusee;
     await expectLater(
       depot.enregistrer(cleMistral),
-      throwsA(isA<CleRefusee>().having((r) => r.toString(), 'message', 'Mistral refuse cette clé.')),
+      throwsA(isA<CleRefusee>().having((r) => r.toString(), 'message', startsWith('Mistral refuse cette clé. Vérifiez'))),
     );
     expect((await depot.lire())!.derniers, 'AB12');
     expect(await cleVerifiee(), 1);
