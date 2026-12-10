@@ -98,6 +98,7 @@ void main() {
     expect(find.descendant(of: find.byType(AppBar), matching: drapeau), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -3000));
     await tester.pumpAndSettle();
+    await deplier(tester, 'À propos');
     expect(find.text('Licences'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Signaler'), findsNothing);
   });

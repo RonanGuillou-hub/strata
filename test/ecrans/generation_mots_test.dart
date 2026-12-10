@@ -118,7 +118,8 @@ void main() {
     await ouvrirFiche(tester, id);
     tester.view.physicalSize = const Size(1080, 1100);
     await tester.pumpAndSettle();
-    final liste = find.byType(Scrollable).last;
+    await deplier(tester, 'Informations');
+    final liste = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
     await tester.drag(liste, const Offset(0, -600));
     await tester.pumpAndSettle();
     double position() => tester.state<ScrollableState>(liste).position.pixels;
@@ -160,7 +161,7 @@ void main() {
     }
     await tester.tap(bouton('Générer'));
     await confirmer(tester);
-    expect(find.text('Génération des cartes'), findsOneWidget);
+    expect(find.text('Création des cartes'), findsOneWidget);
     expect(find.text('Préparation des mots'), findsOneWidget);
     expect(bouton('Arrêter'), findsOneWidget);
     await tester.binding.handlePopRoute();

@@ -104,8 +104,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Paramètres'));
       await attendreBase(tester);
-      await tester.drag(find.byType(ListView), const Offset(0, -3000));
-      await tester.pumpAndSettle();
     }
 
     final ligne = find.byKey(const ValueKey('version-disponible'));
@@ -115,8 +113,7 @@ void main() {
       expect(find.descendant(of: ligne, matching: find.text('Version 1.0.0 (6) disponible')), findsOneWidget);
       final fond = tester.widget<Container>(find.descendant(of: ligne, matching: find.byType(Container)).first);
       expect((fond.decoration! as BoxDecoration).color, CouleursStrata.ambre);
-      final cadre = find.byKey(const ValueKey('cadre-a-propos'));
-      expect(find.descendant(of: cadre, matching: ligne), findsOneWidget);
+      expect(tester.getTopLeft(ligne).dy, lessThan(120), reason: 'en tête, pas dans « À propos » replié (US-63 CA-4)');
       await tester.tap(find.descendant(of: ligne, matching: bouton('Installer')));
       await tester.pumpAndSettle();
       expect(appTesterOuvert, 1);

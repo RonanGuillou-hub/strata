@@ -55,4 +55,74 @@ void main() {
     expect(find.text('Question ouverte · Simple'), findsOneWidget);
     expect(find.byKey(const ValueKey('retenue')), findsNothing);
   });
+
+  CarteAVerifier carte(
+    int id, {
+    int? mot,
+    Echelon? echelon,
+    bool retenue = false,
+    Decision decision = Decision.acceptee,
+  }) => CarteAVerifier(
+    id: id,
+    qcm: true,
+    question: 'question $id',
+    reponse: 'r',
+    propositions: const [],
+    palier: 'simple',
+    palierCorrige: null,
+    eclaircissement: '',
+    section: null,
+    decision: decision,
+    echelon: echelon,
+    mot: mot == null ? null : (id: mot, texte: 'mot $mot'),
+    retenue: retenue,
+  );
+
+  test('US-63 CA-7 : les cartes d’un même mot ensemble, dans l’ordre des marches ; une rejetée en dernier', () {
+    final groupes = grouperParMot([
+      carte(1, mot: 1, decision: Decision.rejetee),
+      carte(2),
+      carte(3, mot: 1, echelon: const Echelon(rang: 2, total: 2)),
+      carte(4, mot: 2, echelon: const Echelon(rang: 1, total: 1)),
+      carte(5, mot: 1, echelon: const Echelon(rang: 1, total: 2)),
+    ]);
+    expect(
+      [
+        for (final g in groupes) [for (final c in g) c.id],
+      ],
+      [
+        [5, 3, 1],
+        [2],
+        [4],
+      ],
+    );
+  });
+
+  testWidgets('US-63 CA-7 : le cadre d’un mot montre le mot, ce qui est retenu et une marche par carte', (
+    tester,
+  ) async {
+    final cartes = [
+      carte(1, mot: 1, echelon: const Echelon(rang: 1, total: 2, acquise: true), retenue: true),
+      carte(2, mot: 1, echelon: const Echelon(rang: 2, total: 2, active: true)),
+    ];
+    CarteAVerifier? ouverte;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: Scaffold(
+          body: ListView(
+            children: [GroupeDuMot(cartes: cartes, toutes: cartes, ouvrir: (c) => ouverte = c)],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('mot 1'), findsOneWidget);
+    expect(find.text('1 sur 2 retenue'), findsOneWidget);
+    expect(find.byKey(const ValueKey('retenue')), findsOneWidget, reason: 'une coche à la place du 1');
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('QCM · Simple'), findsNWidgets(2), reason: 'la marche remplace « 2 sur 2 »');
+    expect(find.bySemanticsLabel(RegExp('échelon 2 sur 2 : question 2')), findsOneWidget);
+    await tester.tap(find.text('question 2'));
+    expect(ouverte?.id, 2);
+  });
 }

@@ -46,8 +46,15 @@ void main() {
   Finder ligne(String libelle) => find.byKey(ValueKey('reglage-$libelle'));
   Finder dansLigne(String libelle, String texte) => find.descendant(of: ligne(libelle), matching: find.text(texte));
 
-  Future<void> choisir(WidgetTester tester, String libelle, String choix) async {
+  /// Montre une ligne de réglage, repliée ou non (US-63).
+  Future<void> montrer(WidgetTester tester, String libelle) async {
+    if (ligne(libelle).evaluate().isEmpty) await deplier(tester, 'Création des cartes');
     await tester.ensureVisible(ligne(libelle));
+    await tester.pump();
+  }
+
+  Future<void> choisir(WidgetTester tester, String libelle, String choix) async {
+    await montrer(tester, libelle);
     await tester.tap(ligne(libelle));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text(choix)));
@@ -55,7 +62,7 @@ void main() {
   }
 
   Future<void> ouvrirVoletDe(WidgetTester tester, String libelle) async {
-    await tester.ensureVisible(ligne(libelle));
+    await montrer(tester, libelle);
     await tester.tap(ligne(libelle));
     await tester.pumpAndSettle();
   }
@@ -63,16 +70,13 @@ void main() {
   Finder dansVolet(String texte) => find.descendant(of: find.byType(BottomSheet), matching: find.text(texte));
 
   testWidgets(
-    'US-49 CA-1 : la ligne « Type » dans sa section sous les champs, « Ressources » par défaut, avec ▾ ; pas de section « Langue »',
+    'US-49 CA-1 : la ligne « Type » dans sa section, « Ressources » par défaut, avec ▾ ; pas de section « Langue »',
     (tester) async {
       await ouvrirFiche(tester);
       expect(dansLigne('Type', 'Ressources'), findsOneWidget);
       expect(find.descendant(of: ligne('Type'), matching: find.byIcon(Icons.expand_more)), findsOneWidget);
-      final yOrigine = tester.getTopLeft(find.widgetWithText(TextField, 'Origine (facultatif)')).dy;
-      final yType = tester.getTopLeft(ligne('Type')).dy;
-      expect(yType, greaterThan(yOrigine), reason: 'sous les champs à taper, dans sa section');
       expect(find.text('TYPE DE COURS'), findsOneWidget);
-      expect(find.text('LANGUE'), findsNothing);
+      expect(find.byKey(const ValueKey('bloc-Langue')), findsNothing);
       expect(ligne('Langue apprise'), findsNothing);
     },
   );
@@ -94,7 +98,7 @@ void main() {
       await choisir(tester, 'Type', 'Langue');
       expect(find.byType(BottomSheet), findsNothing, reason: 'le volet se ferme');
       expect(dansLigne('Type', 'Langue'), findsOneWidget);
-      expect(find.text('LANGUE'), findsOneWidget);
+      expect(find.byKey(const ValueKey('bloc-Langue')), findsOneWidget);
       expect(dansLigne('Langue apprise', 'Anglais'), findsOneWidget);
       expect(dansLigne('Votre langue', 'Français'), findsOneWidget);
       expect(dansLigne('Niveau', 'B1'), findsOneWidget);
@@ -104,19 +108,20 @@ void main() {
       await tester.tap(find.text('Annuler'));
       await attendreBase(tester);
       expect((await depot.lire(anglais.id)).langueApprise, isNull);
-      expect(find.text('LANGUE'), findsNothing);
+      expect(find.byKey(const ValueKey('bloc-Langue')), findsNothing);
     },
   );
 
-  testWidgets('US-49 CA-2 : un cours qui a un module a son type fixé, sans ▾, avec la ligne d’aide', (tester) async {
+  testWidgets('US-49 CA-2 : un cours qui a un module a son type fixé : il n’est plus que dans « Informations »', (
+    tester,
+  ) async {
     await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 1');
     await ouvrirFiche(tester);
-    expect(dansLigne('Type', 'Ressources'), findsOneWidget);
-    expect(find.descendant(of: ligne('Type'), matching: find.byIcon(Icons.expand_more)), findsNothing);
-    expect(dansLigne('Type', 'Fixé : le cours a déjà des modules.'), findsOneWidget);
-    await tester.tap(ligne('Type'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(ligne('Type'), findsNothing);
+    expect(find.text('Ressources'), findsNothing);
+    await deplier(tester, 'Informations');
+    expect(find.text('Type de cours'), findsOneWidget);
+    expect(find.text('Ressources'), findsOneWidget);
   });
 
   testWidgets('US-49 CA-3 : la langue apprise se choisit parmi quatre langues, sans « Aucune »', (tester) async {
@@ -173,15 +178,15 @@ void main() {
     expect(dansLigne('Niveau', 'B1'), findsOneWidget);
   });
 
-  testWidgets('US-49 CA-5 : la section « Génération » et son modèle, sur un cours « Ressources » aussi', (
+  testWidgets('US-49 CA-5 : le bloc « Création des cartes » et son modèle, sur un cours « Ressources » aussi', (
     tester,
   ) async {
     await ouvrirFiche(tester);
-    expect(find.text('GÉNÉRATION'), findsOneWidget);
-    expect(dansLigne('Modèle', 'Celui des paramètres'), findsOneWidget);
-    await choisir(tester, 'Modèle', 'Économique');
-    expect(dansLigne('Modèle', 'Économique'), findsOneWidget);
-    expect(find.text('Modèle : Économique, pour les prochaines générations.'), findsOneWidget);
+    await deplier(tester, 'Création des cartes');
+    expect(dansLigne('Intelligence artificielle', 'Comme dans Paramètres'), findsOneWidget);
+    await choisir(tester, 'Intelligence artificielle', 'Économique');
+    expect(dansLigne('Intelligence artificielle', 'Économique'), findsOneWidget);
+    expect(find.text('Intelligence artificielle : Économique, pour les prochaines générations.'), findsOneWidget);
     expect((await depot.lire(anglais.id)).modele?.name, 'economique');
   });
 
@@ -197,8 +202,8 @@ void main() {
     );
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
-    await ouvrirVoletDe(tester, 'Modèle');
-    expect(dansVolet('Celui des paramètres'), findsOneWidget);
+    await ouvrirVoletDe(tester, 'Intelligence artificielle');
+    expect(dansVolet('Comme dans Paramètres'), findsOneWidget);
     expect(dansVolet('Sonnet 5.5 · Suffit pour des mots'), findsOneWidget);
     expect(dansVolet('Haiku 5.5'), findsOneWidget);
   });

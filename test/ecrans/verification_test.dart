@@ -372,7 +372,9 @@ void main() {
         ),
       );
       await attendreBase(tester);
-      expect(find.text('3 à vérifier'), findsOneWidget);
+      expect(find.text('3 à vérifier'), findsOneWidget, reason: 'pastille de « Cartes »');
+      await deplier(tester, 'Informations');
+      expect(find.text('3 à vérifier'), findsNWidgets(2));
 
       await tester.tap(bouton('Vérifier'));
       await attendreBase(tester);
@@ -461,6 +463,8 @@ void main() {
     (tester) async {
       await toutDecider(rejets: 1);
       await ouvrirFiche(tester);
+      expect(find.text('À valider'), findsOneWidget, reason: 'pastille de « Cartes » (US-63 CA-5)');
+      await deplier(tester, 'Informations');
       expect(find.text('3 vérifiées sur 3'), findsOneWidget, reason: 'tout vérifié : pas « Aucune »');
       await tester.tap(bouton('Vérifier'));
       await attendreBase(tester);
@@ -474,7 +478,8 @@ void main() {
       expect(await etat(), 'valide');
       expect(find.byType(EcranVerification), findsNothing, reason: 'retour à la fiche');
       expect(find.text('Module validé : 2 cartes actives'), findsOneWidget);
-      expect(find.text('FIABILITÉ DES CARTES'), findsOneWidget);
+      await deplier(tester, 'Informations');
+      expect(find.text('Gardées à la vérification'), findsOneWidget);
       expect(find.text('2 sur 3 · 67\u00a0%'), findsOneWidget);
       expect(find.text('2 actives'), findsOneWidget);
       expect(bouton('Vérifier'), findsNothing);
@@ -495,6 +500,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: bouton('Valider')));
     await attendreBase(tester);
     expect(find.text('Module validé, sans carte'), findsOneWidget);
+    await deplier(tester, 'Informations');
     expect(find.text('Aucune (sans carte)'), findsOneWidget);
     expect(find.text('0 sur 3 · 0\u00a0%'), findsOneWidget);
   });

@@ -1,5 +1,5 @@
 // Aides communes aux tests d'écran (pas de test ici : le nom du fichier ne finit pas par _test.dart).
-import 'package:material_ui/material_ui.dart' show ButtonStyleButton, ValueKey;
+import 'package:material_ui/material_ui.dart' show AxisDirection, ButtonStyleButton, Icons, Scrollable, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Laisse la base finir son travail : ses opérations ne s'achèvent pas dans le temps simulé des tests d'écran.
@@ -54,4 +54,22 @@ Future<void> ouvrirNouveauCours(WidgetTester tester) async {
     await tester.tap(bouton('Créer'));
   }
   await tester.pumpAndSettle();
+}
+
+/// Déplie le bloc [titre] d'une fiche ou des Paramètres (US-63), s'il est replié. Sans `pumpAndSettle` : un rouet peut
+/// tourner.
+Future<void> deplier(WidgetTester tester, String titre) async {
+  final bloc = find.byKey(ValueKey('bloc-$titre'));
+  if (bloc.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      bloc,
+      150,
+      scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
+    );
+  }
+  await tester.ensureVisible(bloc);
+  await tester.pump(const Duration(milliseconds: 400));
+  if (find.descendant(of: bloc, matching: find.byIcon(Icons.expand_less)).evaluate().isNotEmpty) return;
+  await tester.tap(bloc);
+  await tester.pump(const Duration(milliseconds: 400));
 }

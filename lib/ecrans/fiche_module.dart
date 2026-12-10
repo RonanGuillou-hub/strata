@@ -174,12 +174,10 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     final ajouterPermis = _modifiable && _enLecture == null;
     if (ressources.isEmpty && _enLecture == null && _refus.isEmpty) {
       // Liste vide : « Ajouter » dans l'encart, à droite et plein, comme sous une liste remplie (CA-14).
-      return CadreFiche(
-        child: _AucuneRessource(
-          ajouter: _modifiable
-              ? FilledButton.icon(onPressed: _ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter'))
-              : null,
-        ),
+      return _AucuneRessource(
+        ajouter: _modifiable
+            ? FilledButton.icon(onPressed: _ajouter, icon: const Icon(Icons.add), label: const Text('Ajouter'))
+            : null,
       );
     }
     final lignes = <Widget>[
@@ -201,31 +199,29 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
           fermer: () => setState(() => _refus.remove(refus)),
         ),
     ];
-    return CadreFiche(
-      child: Column(
-        children: [
-          for (final (i, l) in lignes.indexed) ...[
-            if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
-            l,
-          ],
-          // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
-          // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
-          if (_modifiable) ...[
-            const Divider(height: 1, color: CouleursStrata.filetLeger),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: ajouterPermis ? _ajouter : null,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter'),
-                ),
+    return Column(
+      children: [
+        for (final (i, l) in lignes.indexed) ...[
+          if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+          l,
+        ],
+        // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
+        // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
+        if (_modifiable) ...[
+          const Divider(height: 1, color: CouleursStrata.filetLeger),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: ajouterPermis ? _ajouter : null,
+                icon: const Icon(Icons.add),
+                label: const Text('Ajouter'),
               ),
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -536,57 +532,62 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                       ),
                       const SizedBox(height: 20),
                     ],
-                    BlocChamps(children: [_cadreNom(module)]),
-                    const SizedBox(height: 20),
-                    // Module validé qu'on révise : sa progression (US-17 CA-10, CA-11 ; maquette de l'écran Module,
-                    // A10 et A11).
+                    // Module validé qu'on révise : sa progression (US-17 CA-10, CA-11 ; US-63 CA-3).
                     if (module.etatPreparation == EtatPreparation.valide && !module.sansCarte) ...[
-                      const TitreSection('Progression'),
-                      _Progression(module: module, maitrise: _infos!.premiereMaitrise),
-                      const SizedBox(height: 20),
-                    ],
-                    // Module validé : la fiabilité de ses cartes (US-10 CA-9 ; maquette de l'écran Module, A10 et A11).
-                    // Une fois le module révisé, la fiabilité n'apprend plus rien : les ressources remontent (US-17
-                    // CA-13, essai du 29/11).
-                    if (_infos!.module.fiabilite case final fiabilite? when !module.retention.revise) ...[
-                      const TitreSection('Fiabilité des cartes'),
-                      CadreInfos(
-                        key: const ValueKey('fiabilite'),
-                        lignes: [('Acceptées à la vérification', valeurInfo(fiabilite.texte))],
+                      BlocRepliable(
+                        icone: Icons.trending_up,
+                        titre: 'Progression',
+                        resume: module.retention.revise
+                            ? '${module.retention.pourcentage} % retenu'
+                            : 'Pas encore révisé',
+                        ouvert: true,
+                        children: [_Progression(module: module, maitrise: _infos!.premiereMaitrise)],
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
                     ],
-                    const TitreSection('Informations'),
-                    _Informations(
-                      infos: _infos!,
-                      enGeneration: _enGeneration,
-                      cours: _cours,
-                      modifierCours: _modifierCours,
-                      mots: _mots,
-                    ),
-                    const SizedBox(height: 20),
+                    if (module.etatPreparation == EtatPreparation.genere || module.nbAVerifier > 0) ...[
+                      BlocRepliable(
+                        icone: Icons.style_outlined,
+                        titre: 'Cartes',
+                        resume: '${module.nbCartesGenerees} ${module.nbCartesGenerees > 1 ? 'créées' : 'créée'}',
+                        aFaire: _resteAVerifier(module),
+                        children: [
+                          LignesInfos(
+                            key: const ValueKey('cartes-creees'),
+                            lignes: [
+                              ('Créées', valeurInfo('${module.nbCartesGenerees}')),
+                              ('Vérifiées', valeurInfo('${module.nbCartesVerifiees}')),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     if (_mots case final mots?)
-                      ..._encartMots(mots, module)
-                    else ...[
-                      const TitreSection('Ressources'),
-                      _listeRessources(),
-                    ],
-                    if (!module.modifiable && !_deLangue)
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
-                        child: Row(
-                          children: [
-                            Icon(Icons.lock_outline, size: 18, color: CouleursStrata.marine),
-                            SizedBox(width: 8),
-                            Expanded(
+                      _encartMots(mots, module)
+                    else
+                      BlocRepliable(
+                        icone: Icons.description_outlined,
+                        titre: 'Ressources',
+                        resume: switch (_ressources?.length ?? 0) {
+                          0 => 'Aucun fichier',
+                          1 => '1 fichier',
+                          final n => '$n fichiers',
+                        },
+                        ouvert: true,
+                        children: [
+                          _listeRessources(),
+                          if (!module.modifiable)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(16, 10, 16, 12),
                               child: Text(
-                                'Ressources figées depuis la génération.',
-                                style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                                'On ne peut plus les changer : les cartes en sont tirées.',
+                                style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
+                    ..._blocsReplies(module),
                   ],
                 ),
         ),
@@ -595,33 +596,96 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     );
   }
 
-  /// L'encart « Mots » d'un module d'un cours de langue (US-50 CA-2, maquette E4) : les trois derniers mots, ceux en
-  /// attente d'abord, puis « et N autres ».
-  List<Widget> _encartMots(List<Mot> mots, Module module) {
-    final premiers = [...mots.where((m) => m.enAttente), ...mots.where((m) => !m.enAttente)].take(3).toList();
-    final autres = mots.length - premiers.length;
-    final recoit = module.etatPreparation != EtatPreparation.genere;
+  /// Ce qui se règle ou se consulte rarement, replié en bas de la fiche (US-63 CA-1, variante A).
+  List<Widget> _blocsReplies(Module module) {
+    final nom = module.modifiable && !_enGeneration;
+    final types = _deLangue && module.etatPreparation != EtatPreparation.genere;
+    final valeurTypes = _typesPropres ? texteTypes(_pourModule!.typesCarte) : 'Ceux du cours';
+    final infos = _infos!;
     return [
-      // Le nombre de mots est dans « Informations », sous « Cartes » (remarque de l'utilisateur, 9/12).
-      const TitreSection('Mots'),
-      CadreFiche(
-        key: const ValueKey('encart-mots'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      if (nom || types) ...[
+        const SizedBox(height: 12),
+        BlocRepliable(
+          icone: Icons.tune,
+          titre: 'Réglages du module',
+          resume: [if (nom) 'Nom', if (types) nom ? 'types de cartes' : 'Types de cartes'].join(', '),
+          ouvert: _erreurNom != null,
           children: [
+            if (nom) Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 14), child: _champNom()),
             // Les types de cartes des mots de ce module (US-62) : ceux du cours, ou les siens.
-            if (recoit) ...[
+            if (types)
               LigneReglage(
                 libelle: 'Types de cartes',
-                valeur: _typesPropres ? texteTypes(_pourModule!.typesCarte) : 'Ceux du cours',
+                valeur: valeurTypes,
                 appui: _enGeneration ? null : _choisirTypes,
               ),
-              const Divider(height: 1, color: CouleursStrata.filetLeger),
-            ],
+          ],
+        ),
+      ],
+      const SizedBox(height: 12),
+      BlocRepliable(
+        icone: Icons.info_outline,
+        titre: 'Informations',
+        resume: _enGeneration
+            ? 'Génération en cours'
+            : [
+                EtiquetteEtat.preparation(module.etatPreparation).libelle,
+                if (module.etatPreparation == EtatPreparation.valide)
+                  EtiquetteEtat.progression(module.etatProgression).libelle,
+              ].join(' · '),
+        children: [
+          _Informations(
+            infos: infos,
+            enGeneration: _enGeneration,
+            cours: _cours,
+            modifierCours: _modifierCours,
+            mots: _mots,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  /// L'encart « Mots » d'un module d'un cours de langue (US-50 CA-2, maquette E4) : les trois derniers mots, ceux en
+  /// attente d'abord, puis « et N autres ».
+  Widget _encartMots(List<Mot> mots, Module module) {
+    final premiers = [...mots.where((m) => m.enAttente), ...mots.where((m) => !m.enAttente)].take(3).toList();
+    final autres = mots.length - premiers.length;
+    final attente = mots.where((m) => m.enAttente).length;
+    return BlocRepliable(
+      key: const ValueKey('encart-mots'),
+      icone: Icons.translate,
+      titre: 'Mots',
+      resume: switch (mots.length) {
+        0 => 'Aucun',
+        1 => '1 mot',
+        final n => '$n mots',
+      },
+      // Le nombre de mots qui attendent leurs cartes, en ambre (US-63 CA-5).
+      aFaire: attente == 0 ? null : '$attente en attente',
+      ouvert: true,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             if (mots.isEmpty)
               const Padding(
-                padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
-                child: Text('Aucun mot pour l’instant.', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
+                child: Column(
+                  children: [
+                    Icon(Icons.translate, size: 28, color: CouleursStrata.marine),
+                    SizedBox(height: 6),
+                    Text(
+                      'Pas encore de mots',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                    ),
+                    Text(
+                      'Ajoutez-en pour créer vos premières cartes.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
+                    ),
+                  ],
+                ),
               ),
             for (final (i, m) in premiers.indexed) ...[
               if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
@@ -657,8 +721,8 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
             ],
           ],
         ),
-      ),
-    ];
+      ],
+    );
   }
 
   /// « Types de cartes » (US-62 CA-1) : le volet d'US-57 ; des cases comme celles du cours le font suivre de nouveau
@@ -712,23 +776,8 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     await _charger();
   }
 
-  /// Le nom : champ directement modifiable tant que le module est en préparation (CA-15), comme dans « Nouveau
-  /// cours » ; en simple texte ensuite (RG-05). Pas de curseur placé d'office : on vient surtout pour les ressources.
-  Widget _cadreNom(Module module) {
-    final textes = Theme.of(context).textTheme;
-    if (!module.modifiable || _enGeneration) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Nom du module', style: textes.bodySmall?.copyWith(color: CouleursStrata.texte)),
-            const SizedBox(height: 2),
-            Text(module.nom, style: styleChamp),
-          ],
-        ),
-      );
-    }
+  /// Le nom, modifiable tant que le module est en préparation (CA-15) ; ensuite, la barre du haut suffit (RG-05).
+  Widget _champNom() {
     return TextField(
       controller: _nom,
       style: styleChamp,
@@ -840,6 +889,12 @@ String _texteMots(List<Mot> mots) {
   return '${mots.length}, dont $enAttente en attente';
 }
 
+/// « 12 à vérifier », ou « À valider » une fois toutes vérifiées.
+String _resteAVerifier(Module m) {
+  final n = m.etatPreparation == EtatPreparation.genere ? m.nbCartesGenerees - m.nbCartesVerifiees : m.nbAVerifier;
+  return n == 0 ? 'À valider' : '$n à vérifier';
+}
+
 String _sections(int n) => n == 1 ? '1 section' : '$n sections';
 
 IconData _iconeType(String code) => switch (code) {
@@ -879,7 +934,7 @@ class _Progression extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = module.retention;
     if (!r.revise) {
-      return const CadreFiche(
+      return const KeyedSubtree(
         key: ValueKey('progression'),
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -898,7 +953,7 @@ class _Progression extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'La rétention s’affichera après la première séance.',
+                      'Ce que vous retenez s’affichera après la première séance.',
                       style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
                     ),
                   ],
@@ -912,18 +967,7 @@ class _Progression extends StatelessWidget {
     final depuis = module.etatProgression == EtatProgression.maitrise && maitrise != null
         ? 'Maîtrisé depuis le ${maitrise!.toLocal().day} ${_moisCourts[maitrise!.toLocal().month - 1]}'
         : null;
-    Widget ligne(String cle, String valeur) => ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 34),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(cle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
-          ),
-          valeurInfo(valeur),
-        ],
-      ),
-    );
-    return CadreFiche(
+    return KeyedSubtree(
       key: const ValueKey('progression'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
@@ -944,7 +988,7 @@ class _Progression extends StatelessWidget {
                             ?.copyWith(fontSize: 32, height: 36 / 32, color: CouleursStrata.marine),
                       ),
                       const TextSpan(
-                        text: '  de rétention',
+                        text: '  retenu',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                       ),
                     ],
@@ -962,22 +1006,13 @@ class _Progression extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            _Reglette(retention: r, seuil: module.seuilDeblocage),
-            const SizedBox(height: 4),
-            // La légende des deux verts (US-28 CA-2, CA-5) : la couleur ne porte pas seule le sens.
-            ExcludeSemantics(
-              child: Row(
-                key: const ValueKey('legende-reglette'),
-                children: [
-                  _Legende(couleur: CouleursStrata.vertVues, texte: 'Vues ${r.pourcentageVues} %'),
-                  const SizedBox(width: 16),
-                  _Legende(couleur: CouleursStrata.vertFonce, texte: 'Retenues ${r.pourcentage} %'),
-                ],
-              ),
-            ),
+            _Reglette(retention: r),
             const SizedBox(height: 6),
-            ligne('Cartes vues', '${r.vues} sur ${r.cartes}'),
-            ligne('Retenues durablement', '${r.retenues}'),
+            Text(
+              '${r.retenues} ${r.retenues > 1 ? 'cartes retenues' : 'carte retenue'} sur ${r.cartes}, '
+              '${r.vues} déjà ${r.vues > 1 ? 'vues' : 'vue'}',
+              style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+            ),
           ],
         ),
       ),
@@ -985,28 +1020,23 @@ class _Progression extends StatelessWidget {
   }
 }
 
-/// Réglette de la rétention : remplie en vert foncé (comme la jauge de la ligne de module), avec les repères marine
-/// des seuils de déblocage (celui du cours, 50 % par défaut, US-61 CA-4) et 80 % et leur légende dessous ; sans
-/// repère de déblocage pour « dès ses cartes acceptées ».
+/// La jauge de ce qui est retenu : vert foncé, devant les cartes vues en vert pâle ; sans les repères des seuils (US-63
+/// CA-3).
 class _Reglette extends StatelessWidget {
-  const _Reglette({required this.retention, required this.seuil});
+  const _Reglette({required this.retention});
   final Retention retention;
-  final int seuil;
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label:
-        'Rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %, '
-        '${seuil > 0 ? 'seuils $seuil % et 80 %' : 'seuil 80 %'}',
+    label: 'Retenu ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %',
     child: ExcludeSemantics(
       child: LayoutBuilder(
         builder: (_, c) {
           final l = c.maxWidth;
-          const style = TextStyle(fontSize: 12, color: CouleursStrata.texte);
           return SizedBox(
             key: const ValueKey('reglette'),
-            height: 18 + 18,
+            height: 18,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -1044,65 +1074,12 @@ class _Reglette extends StatelessWidget {
                     decoration: BoxDecoration(color: CouleursStrata.vertFonce, borderRadius: BorderRadius.circular(5)),
                   ),
                 ),
-                for (final s in [if (seuil > 0) seuil / 100, .8])
-                  Positioned(
-                    left: l * s - 1,
-                    top: 0,
-                    width: 2,
-                    height: 18,
-                    child: const ColoredBox(color: CouleursStrata.marine),
-                  ),
-                // Un seuil proche de 80 % (70 %) : une seule légende entre les deux repères, pour ne pas les
-                // superposer.
-                if (seuil >= 60)
-                  Positioned(
-                    top: 20,
-                    left: (l * (seuil / 100 + .8) / 2 - 130).clamp(0, l - 260 < 0 ? 0 : l - 260),
-                    width: 260,
-                    child: Text('$seuil % déblocage · 80 % maîtrise', textAlign: TextAlign.center, style: style),
-                  )
-                else ...[
-                  if (seuil > 0)
-                    Positioned(
-                      top: 20,
-                      left: l * seuil / 100 - 80,
-                      width: 160,
-                      child: Text('$seuil % déblocage', textAlign: TextAlign.center, style: style),
-                    ),
-                  Positioned(
-                    top: 20,
-                    left: l * .8 - 80,
-                    width: 160,
-                    child: const Text('80 % maîtrise', textAlign: TextAlign.center, style: style),
-                  ),
-                ],
               ],
             ),
           );
         },
       ),
     ),
-  );
-}
-
-/// Une pastille de la légende de la réglette et son texte (US-28 CA-2).
-class _Legende extends StatelessWidget {
-  const _Legende({required this.couleur, required this.texte});
-  final Color couleur;
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 22,
-        height: 10,
-        decoration: BoxDecoration(color: couleur, borderRadius: BorderRadius.circular(5)),
-      ),
-      const SizedBox(width: 6),
-      Text(texte, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
-    ],
   );
 }
 
@@ -1162,8 +1139,10 @@ class _Informations extends StatelessWidget {
       if (infos.premiereMaitrise != null) ('Maîtrisé le', valeurInfo(dateEnClair(infos.premiereMaitrise!))),
       ('Cartes', valeurInfo(cartes)),
       if (mots case final liste?) ('Mots', valeurInfo(_texteMots(liste))),
+      // La fiabilité des cartes (US-10 CA-9) ; une fois le module révisé, elle n'apprend plus rien (US-17 CA-13).
+      if (m.fiabilite case final f? when !m.retention.revise) ('Gardées à la vérification', valeurInfo(f.texte)),
     ];
-    return CadreInfos(key: const ValueKey('informations-module'), lignes: lignes);
+    return LignesInfos(key: const ValueKey('informations-module'), lignes: lignes);
   }
 }
 
@@ -1295,9 +1274,7 @@ class _Avancement extends StatelessWidget {
   /// Ce qu'on peut faire pendant la génération : dit selon l'écran (fiche ou assistant, essai d'US-24).
   final String aide;
 
-  static const _aideFiche =
-      'Vous pouvez quitter cet écran : la génération continue, et la liste des modules affiche '
-      '« Génération en cours ».';
+  static const _aideFiche = 'Vous pouvez quitter cet écran : la création continue.';
   static const aideAssistant =
       'Vous pouvez fermer l’assistant : la génération continue, et la fiche du module en suit l’avancement.';
 
@@ -1330,7 +1307,7 @@ class _Avancement extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Génération des cartes', style: Theme.of(context).textTheme.titleMedium),
+            Text('Création des cartes', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 10),
             for (final e in EtapeGeneration.values)
               Padding(

@@ -10,8 +10,6 @@ import '../donnees/sauvegarde.dart';
 import 'carte_du_jour.dart' show dateLongue;
 import 'selecteur_fichier.dart';
 
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
-
 import '../configuration.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/echelle_mot.dart' show RythmeMots;
@@ -19,7 +17,7 @@ import '../donnees/modeles_ia.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'alerte_version.dart';
-import 'composants_fiche.dart' show CadreReglages, LigneReglage;
+import 'composants_fiche.dart';
 import 'notification.dart';
 import 'signalement.dart';
 import 'volet.dart';
@@ -95,11 +93,6 @@ class _EtatParametres extends State<EcranParametres> {
   DateTime? _sauvegarde;
   var _sauvegardeEnCours = false;
 
-  /// Cadre du plafond ouvert, sa saisie et son erreur (US-22).
-  final _plafondSaisie = TextEditingController();
-  bool _plafondOuvert = false;
-  String? _erreurPlafond;
-
   @override
   void initState() {
     super.initState();
@@ -151,7 +144,6 @@ class _EtatParametres extends State<EcranParametres> {
   @override
   void dispose() {
     _saisie.dispose();
-    _plafondSaisie.dispose();
     super.dispose();
   }
 
@@ -211,7 +203,7 @@ class _EtatParametres extends State<EcranParametres> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TeteVolet('Modèle ${cle.fournisseur.nomCourt}'),
+              TeteVolet('Intelligence artificielle ${cle.fournisseur.nomCourt}'),
               for (final (i, m) in modelesProposes[cle.fournisseur]!.indexed)
                 ChoixVolet(
                   icone: const [Icons.workspace_premium_outlined, Icons.balance_outlined, Icons.savings_outlined][i],
@@ -230,7 +222,7 @@ class _EtatParametres extends State<EcranParametres> {
     await widget.depotParametres.reglerModele(cle.fournisseur, choisi.id);
     if (!mounted) return;
     setState(() => _modele = choisi.id);
-    signaler(context, 'Modèle : ${choisi.nom}');
+    signaler(context, 'Intelligence artificielle : ${choisi.nom}');
   }
 
   /// « Rythme des mots » (US-59 CA-2) : un choix, enregistré aussitôt, « Annuler » dans la notification (règle des
@@ -258,29 +250,10 @@ class _EtatParametres extends State<EcranParametres> {
     if (mounted) setState(() => _rythme = rythme);
   }
 
-  void _ouvrirPlafond() {
-    _plafondSaisie.text = '$_plafond';
-    setState(() => (_plafondOuvert = true, _erreurPlafond = null));
-  }
-
-  /// « − » ou « + » : un de moins ou de plus, sans sortir de 5 à 100.
-  void _changerPlafond(int ecart) {
-    final actuel = int.tryParse(_plafondSaisie.text) ?? _plafond;
-    _plafondSaisie.text = '${(actuel + ecart).clamp(plafondCartesMin, plafondCartesMax)}';
-    setState(() => _erreurPlafond = null);
-  }
-
-  Future<void> _enregistrerPlafond() async {
-    final valeur = int.tryParse(_plafondSaisie.text);
-    try {
-      if (valeur == null) throw const PlafondHorsBornes();
-      await widget.depotParametres.reglerPlafond(valeur);
-      if (!mounted) return;
-      setState(() => (_plafond = valeur, _plafondOuvert = false));
-      signaler(context, 'Plafond enregistré : $valeur cartes par module.');
-    } on PlafondHorsBornes catch (refus) {
-      setState(() => _erreurPlafond = '$refus');
-    }
+  /// « − » ou « + » des cartes au plus par module : enregistré à chaque appui (US-22, règle des champs).
+  Future<void> _reglerPlafond(int valeur) async {
+    await widget.depotParametres.reglerPlafond(valeur);
+    if (mounted) setState(() => _plafond = valeur);
   }
 
   /// L'interrupteur du rappel (US-35 CA-1, CA-3) : activé, Android demande l'autorisation la première fois ;
@@ -465,14 +438,7 @@ class _EtatParametres extends State<EcranParametres> {
     choisirModele: _choisirModele,
     cleOuverte: _cle == null || _ouvert,
     cleActive: _ouvert,
-    plafondOuvert: _plafondOuvert,
-    plafondSaisie: _plafondSaisie,
-    erreurPlafond: _erreurPlafond,
-    ouvrirPlafond: _ouvrirPlafond,
-    changerPlafond: _changerPlafond,
-    plafondSaisieChangee: () => setState(() => _erreurPlafond = null),
-    enregistrerPlafond: _enregistrerPlafond,
-    annulerPlafond: () => setState(() => (_plafondOuvert = false, _erreurPlafond = null)),
+    reglerPlafond: _reglerPlafond,
     controleur: _saisie,
     masquer: _masquer,
     enCours: _enCours,
@@ -495,18 +461,11 @@ class VueParametres extends StatelessWidget {
     required this.plafond,
     required this.cleOuverte,
     this.cleActive = false,
-    this.plafondOuvert = false,
-    this.plafondSaisie,
-    this.erreurPlafond,
-    this.ouvrirPlafond,
+    this.reglerPlafond,
     this.rythme = RythmeMots.normal,
     this.choisirRythme,
     this.modele,
     this.choisirModele,
-    this.changerPlafond,
-    this.plafondSaisieChangee,
-    this.enregistrerPlafond,
-    this.annulerPlafond,
     required this.controleur,
     required this.masquer,
     required this.enCours,
@@ -551,11 +510,8 @@ class VueParametres extends StatelessWidget {
   /// Vrai : le cadre de la clé a été ouvert par un appui pour la remplacer.
   final bool cleActive;
 
-  /// Plafond (US-22) : cadre ouvert, saisie, erreur et actions.
-  final bool plafondOuvert;
-  final TextEditingController? plafondSaisie;
-  final String? erreurPlafond;
-  final VoidCallback? ouvrirPlafond;
+  /// Règle les cartes au plus par module (US-22) ; null dans les aperçus.
+  final ValueChanged<int>? reglerPlafond;
 
   /// Le modèle en cours (US-39) ; null sans clé, et le cadre n'apparaît pas.
   /// Le rythme des mots des cours de langue (US-59 CA-2).
@@ -563,10 +519,6 @@ class VueParametres extends StatelessWidget {
   final VoidCallback? choisirRythme;
   final String? modele;
   final VoidCallback? choisirModele;
-  final void Function(int ecart)? changerPlafond;
-  final VoidCallback? plafondSaisieChangee;
-  final VoidCallback? enregistrerPlafond;
-  final VoidCallback? annulerPlafond;
   final TextEditingController controleur;
   final bool masquer;
   final bool enCours;
@@ -579,84 +531,125 @@ class VueParametres extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cleActuelle = cle;
     return Scaffold(
       backgroundColor: CouleursStrata.grisClair,
       appBar: AppBar(title: const Text('Paramètres'), actions: const [BoutonSignaler()]),
       body: !charge
           ? const SizedBox.shrink()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                const _Section('Service d’IA'),
-                // Un seul cadre ouvert à la fois : l'autre est estompé et ne réagit pas (US-22 CA-5).
-                _Estompe(
-                  actif: plafondOuvert,
-                  child: cleOuverte
-                      ? CadreReglage(key: const ValueKey('cadre-cle'), ouvert: true, child: _saisieCle(context))
-                      : CadreReglage(
-                          key: const ValueKey('cadre-cle'),
-                          ouvrir: ouvrirCle,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              CleEnLecture(cle: cleActuelle!),
-                              if (modele case final m?) ...[const SizedBox(height: 12), _Modele(nom: nomModele(m))],
-                            ],
-                          ),
-                        ),
-                ),
-                const _Section('Génération des cartes'),
+                // Une version à installer ne se cache pas dans « À propos », replié (US-44).
+                const LigneVersionDisponible(),
+                // Sans clé, c'est ce qu'il y a à faire : en tête, ouvert (US-63 CA-4).
+                if (cle == null) ...[
+                  const TitreSection('Création des cartes', fin: PastilleAFaire('Clé à ajouter')),
+                  CadreFiche(
+                    child: Column(
+                      children: [
+                        _saisieCle(context),
+                        const Divider(height: 1, color: CouleursStrata.filetLeger),
+                        _lignePlafond(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                // Pendant qu'on remplace la clé, le reste est estompé et ne réagit pas (US-22 CA-5).
                 _Estompe(
                   actif: cleActive,
-                  child: plafondOuvert
-                      ? CadreReglage(key: const ValueKey('cadre-plafond'), ouvert: true, child: _saisiePlafond(context))
-                      : CadreReglage(
-                          key: const ValueKey('cadre-plafond'),
-                          ouvrir: ouvrirPlafond,
-                          child: _Plafond(plafond: plafond),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const TitreSection('Apprentissage'),
+                      CadreReglages(
+                        key: const ValueKey('cadre-apprentissage'),
+                        lignes: [
+                          if (rappel case final r?)
+                            _LigneRappel(
+                              heure: r.heure,
+                              bloque: r.bloque,
+                              basculer: basculerRappel,
+                              changerHeure: changerHeureRappel,
+                              ouvrirReglages: ouvrirReglagesAndroid,
+                            ),
+                          LigneReglage(
+                            libelle: 'Rythme des mots',
+                            valeur: rythme.libelle,
+                            appui: choisirRythme,
+                            aide: 'Pour les cours de langue.',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      if (sauvegarde case final etat?) ...[
+                        TitreSection('Mes données', fin: _PastilleSauvegarde(etat: etat)),
+                        _CadreSauvegarde(enCours: sauvegardeEnCours, sauvegarder: sauvegarder, restaurer: restaurer),
+                        const SizedBox(height: 20),
+                      ],
+                    ],
+                  ),
+                ),
+                if (cle case final c?) ...[
+                  BlocRepliable(
+                    icone: Icons.auto_awesome,
+                    titre: 'Création des cartes',
+                    resume: switch (c.etat) {
+                      EtatCle.refusee => 'Clé refusée : à remplacer',
+                      EtatCle.nonVerifiee => 'Clé pas encore vérifiée',
+                      _ => [?modele == null ? null : nomModele(modele!), '$plafond cartes au plus'].join(', '),
+                    },
+                    ouvert: cleOuverte || c.etat == EtatCle.refusee,
+                    children: [
+                      if (cleOuverte)
+                        _saisieCle(context)
+                      else
+                        InkWell(
+                          key: const ValueKey('cadre-cle'),
+                          onTap: ouvrirCle,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: CleEnLecture(cle: c)),
+                                const Icon(
+                                  Icons.edit_outlined,
+                                  size: 22,
+                                  color: CouleursStrata.marine,
+                                  semanticLabel: 'Modifier',
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                ),
-                const _Section('Cours de langue'),
+                      _Estompe(
+                        actif: cleActive,
+                        child: LignesReglages(
+                          lignes: [
+                            if (modele case final m?)
+                              LigneReglage(
+                                libelle: 'Intelligence artificielle',
+                                valeur: nomModele(m),
+                                appui: choisirModele,
+                              ),
+                            _lignePlafond(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 _Estompe(
-                  actif: cleActive || plafondOuvert,
-                  child: CadreReglages(
-                    key: const ValueKey('cadre-langue'),
-                    lignes: [LigneReglage(libelle: 'Rythme des mots', valeur: rythme.libelle, appui: choisirRythme)],
-                  ),
+                  actif: cleActive,
+                  child: _APropos(version: version ?? ''),
                 ),
-                if (rappel case final r?) ...[
-                  const _Section('Rappel du matin'),
-                  _Estompe(
-                    actif: cleActive || plafondOuvert,
-                    child: _CadreRappel(
-                      heure: r.heure,
-                      bloque: r.bloque,
-                      basculer: basculerRappel,
-                      changerHeure: changerHeureRappel,
-                      ouvrirReglages: ouvrirReglagesAndroid,
-                    ),
-                  ),
-                ],
-                if (sauvegarde case final etat?) ...[
-                  const _Section('Sauvegarde des données'),
-                  _Estompe(
-                    actif: cleActive || plafondOuvert,
-                    child: _CadreSauvegarde(
-                      etat: etat,
-                      enCours: sauvegardeEnCours,
-                      sauvegarder: sauvegarder,
-                      restaurer: restaurer,
-                    ),
-                  ),
-                ],
-                // La dernière section : la version et ce qui quitte le téléphone (US-42 CA-1, CA-2).
-                const _Section('À propos'),
-                _APropos(version: version ?? ''),
                 // Construction d'essai seulement (T-13 CA-5) : une erreur imprévue, hors du framework, donc fatale,
                 // dont le message contient de quoi éprouver le filtre du rapport (CA-2).
                 if (plantageEssai) ...[
-                  const _Section('Essai'),
+                  const SizedBox(height: 20),
+                  const TitreSection('Essai'),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton.icon(
@@ -677,180 +670,100 @@ class VueParametres extends StatelessWidget {
     );
   }
 
+  Widget _lignePlafond() => LigneNombre(
+    libelle: 'Cartes au plus par module',
+    valeur: plafond,
+    min: plafondCartesMin,
+    max: plafondCartesMax,
+    pas: 5,
+    auChangement: reglerPlafond ?? (_) {},
+  );
+
   Widget _saisieCle(BuildContext context) {
     final textes = Theme.of(context).textTheme;
     final cleActuelle = cle;
-    final modeleActuel = modele;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          cleActuelle == null ? 'Ajouter votre clé' : 'Remplacer la clé •••• ${cleActuelle.derniers}',
-          style: textes.titleMedium?.copyWith(color: CouleursStrata.marine),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          cleActuelle == null
-              ? 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude et Mistral. '
-                    'Elle sert seulement à générer les cartes : vérifier les cartes et réviser marchent sans elle.'
-              : 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude et Mistral.',
-          style: textes.bodySmall,
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: InkWell(
-            onTap: () => _aide(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'Où trouver ma clé ?',
-                style: textes.bodyMedium?.copyWith(
-                  color: CouleursStrata.marine,
-                  decoration: TextDecoration.underline,
-                  decorationColor: CouleursStrata.marine,
-                ),
-              ),
-            ),
+    return Padding(
+      key: const ValueKey('saisie-cle'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            cleActuelle == null ? 'Ajouter votre clé' : 'Remplacer la clé •••• ${cleActuelle.derniers}',
+            style: textes.titleMedium?.copyWith(color: CouleursStrata.marine),
           ),
-        ),
-        TextField(
-          controller: controleur,
-          // Ouvert d'un appui : le curseur va dans le champ (remarque de l'utilisateur, 25/11). Sans clé, le cadre est
-          // ouvert d'office : pas de clavier imposé dès l'arrivée sur l'écran.
-          autofocus: cleActuelle != null,
-          // La touche du clavier enregistre la clé (ENF-05).
-          textInputAction: TextInputAction.done,
-          onSubmitted: enCours ? null : (_) => enregistrer(),
-          obscureText: masquer,
-          autocorrect: false,
-          enableSuggestions: false,
-          style: const TextStyle(fontFamily: 'monospace'),
-          decoration: InputDecoration(
-            hintText: 'Collez votre clé d’API IA',
-            errorText: erreur,
-            errorMaxLines: 3,
-            suffixIcon: IconButton(
-              tooltip: masquer ? 'Afficher la clé' : 'Masquer la clé',
-              icon: Icon(masquer ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-              onPressed: basculerMasque,
-            ),
-          ),
-          onChanged: (_) => saisieChangee(),
-        ),
-        // Sans clé, ce qui part vers le service, en une ligne (US-42 CA-3) ; le détail est dans « À propos ».
-        if (cleActuelle == null) ...[
           const SizedBox(height: 6),
           Text(
-            'Seules les sections de vos ressources, et les cartes que vous approfondissez, sont envoyées à ce service.',
+            cleActuelle == null
+                ? 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude et Mistral. '
+                      'Elle sert seulement à générer les cartes : vérifier les cartes et réviser marchent sans elle.'
+                : 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude et Mistral.',
             style: textes.bodySmall,
           ),
-        ],
-        // Une nouvelle clé se saisit : la ligne « Modèle » de l'ancienne laisserait croire qu'elle s'y applique.
-        if (controleur.text.isNotEmpty) ...[
-          if (fournisseurDeCle(controleur.text.trim()) case final f?) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Clé ${f.nomCourt} reconnue. Vous choisirez son modèle après l’avoir enregistrée.',
-              key: const ValueKey('cle-reconnue'),
-              style: textes.bodySmall,
-            ),
-          ],
-        ]
-        // Le modèle dépend de la clé : sous elle, une ligne qui ouvre le volet des modèles (US-39 CA-2).
-        else if (cleActuelle != null && modeleActuel != null) ...[
-          const SizedBox(height: 12),
-          Material(
-            color: CouleursStrata.grisClair,
-            borderRadius: BorderRadius.circular(10),
+          Align(
+            alignment: Alignment.centerLeft,
             child: InkWell(
-              key: const ValueKey('ligne-modele'),
-              borderRadius: BorderRadius.circular(10),
-              onTap: enCours ? null : choisirModele,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Semantics(
-                    button: true,
-                    label: 'Modèle, ${nomModele(modeleActuel)}, changer',
-                    excludeSemantics: true,
-                    child: Row(
-                      children: [
-                        Expanded(child: Text('Modèle', style: textes.bodyMedium)),
-                        Text(nomModele(modeleActuel), style: textes.titleSmall?.copyWith(color: CouleursStrata.marine)),
-                        const Icon(Icons.arrow_drop_down, color: CouleursStrata.marine),
-                      ],
-                    ),
+              onTap: () => _aide(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Où trouver ma clé ?',
+                  style: textes.bodyMedium?.copyWith(
+                    color: CouleursStrata.marine,
+                    decoration: TextDecoration.underline,
+                    decorationColor: CouleursStrata.marine,
                   ),
                 ),
               ),
             ),
           ),
-        ],
-        const SizedBox(height: 14),
-        BoutonsReglage(annuler: cleActuelle == null ? null : annuler, enregistrer: enregistrer, enCours: enCours),
-      ],
-    );
-  }
-
-  /// Le cadre du plafond ouvert : « − », champ et « + », de 5 à 100 (US-22).
-  Widget _saisiePlafond(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    final saisie = plafondSaisie!;
-    final valeur = int.tryParse(saisie.text);
-    final erreur = erreurPlafond;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Plafond de cartes par module', style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton.outlined(
-              tooltip: 'Moins',
-              style: _styleContour,
-              onPressed: valeur != null && valeur <= plafondCartesMin ? null : () => changerPlafond!(-1),
-              icon: const Icon(Icons.remove),
-            ),
-            const SizedBox(width: 16),
-            SizedBox(
-              width: 80,
-              child: TextField(
-                controller: saisie,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                // La touche du clavier enregistre le plafond (ENF-05).
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => enregistrerPlafond!(),
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                maxLength: 3,
-                textAlign: TextAlign.center,
-                style: textes.headlineSmall?.copyWith(
-                  color: erreur == null ? CouleursStrata.marine : CouleursStrata.danger,
-                ),
-                decoration: const InputDecoration(counterText: ''),
-                onChanged: (_) => plafondSaisieChangee!(),
+          TextField(
+            controller: controleur,
+            // Ouvert d'un appui : le curseur va dans le champ (remarque de l'utilisateur, 25/11). Sans clé, le cadre est
+            // ouvert d'office : pas de clavier imposé dès l'arrivée sur l'écran.
+            autofocus: cleActuelle != null,
+            // La touche du clavier enregistre la clé (ENF-05).
+            textInputAction: TextInputAction.done,
+            onSubmitted: enCours ? null : (_) => enregistrer(),
+            obscureText: masquer,
+            autocorrect: false,
+            enableSuggestions: false,
+            style: const TextStyle(fontFamily: 'monospace'),
+            decoration: InputDecoration(
+              hintText: 'Collez votre clé d’API IA',
+              errorText: erreur,
+              errorMaxLines: 3,
+              suffixIcon: IconButton(
+                tooltip: masquer ? 'Afficher la clé' : 'Masquer la clé',
+                icon: Icon(masquer ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                onPressed: basculerMasque,
               ),
             ),
-            const SizedBox(width: 16),
-            IconButton.outlined(
-              tooltip: 'Plus',
-              style: _styleContour,
-              onPressed: valeur != null && valeur >= plafondCartesMax ? null : () => changerPlafond!(1),
-              icon: const Icon(Icons.add),
+            onChanged: (_) => saisieChangee(),
+          ),
+          // Sans clé, ce qui part vers le service, en une ligne (US-42 CA-3) ; le détail est dans « À propos ».
+          if (cleActuelle == null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Seules les sections de vos ressources, et les cartes que vous approfondissez, sont envoyées à ce service.',
+              style: textes.bodySmall,
             ),
           ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          erreur ?? 'De $plafondCartesMin à $plafondCartesMax. Les modules déjà générés gardent leurs cartes.',
-          textAlign: TextAlign.center,
-          style: textes.bodySmall?.copyWith(color: erreur == null ? CouleursStrata.gris : CouleursStrata.danger),
-        ),
-        const SizedBox(height: 14),
-        BoutonsReglage(annuler: annulerPlafond, enregistrer: enregistrerPlafond!, enCours: false),
-      ],
+          // Une nouvelle clé se saisit : la ligne « Modèle » de l'ancienne laisserait croire qu'elle s'y applique.
+          if (controleur.text.isNotEmpty) ...[
+            if (fournisseurDeCle(controleur.text.trim()) case final f?) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Clé ${f.nomCourt} reconnue. Vous choisirez son modèle après l’avoir enregistrée.',
+                key: const ValueKey('cle-reconnue'),
+                style: textes.bodySmall,
+              ),
+            ],
+          ],
+          const SizedBox(height: 14),
+          BoutonsReglage(annuler: cleActuelle == null ? null : annuler, enregistrer: enregistrer, enCours: enCours),
+        ],
+      ),
     );
   }
 
@@ -890,13 +803,14 @@ class VueParametres extends StatelessWidget {
   );
 }
 
-/// Titre d'une section de réglages, couleur du texte.
 /// Ce qui est envoyé au service d'IA, et ce qui reste sur le téléphone (US-42 CA-2, US-44 CA-8, US-48).
-const ceQuiEstEnvoye =
-    'Pour générer les cartes, les sections de vos ressources sont envoyées au service d’IA de votre clé '
-    '(Claude ou Mistral) ; pour « Approfondir », la carte, son éclaircissement et le texte de sa section. Le reste '
-    '(cours, autres cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes, '
-    'les rapports de plantage et la vérification des mises à jour, sans contenu.';
+const ceQuiEstEnvoye = [
+  'Pour créer les cartes : les sections de vos ressources, ou vos mots, au service d’IA de votre clé (Claude ou '
+      'Mistral).',
+  'Pour « Approfondir » : la carte, son éclaircissement et le texte de sa section.',
+  'Vos sauvegardes, quand vous les faites.',
+  'Les rapports de plantage et la vérification des mises à jour, sans contenu.',
+];
 
 /// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page
 /// standard de Flutter des licences des bibliothèques.
@@ -906,22 +820,33 @@ class _APropos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    return CadreReglage(
+    final texte = Theme.of(context).textTheme.bodyMedium?.copyWith(color: CouleursStrata.texte);
+    return BlocRepliable(
       key: const ValueKey('cadre-a-propos'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(version, style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
-          // Une version plus récente connue à l'ouverture (US-44 CA-6).
-          const LigneVersionDisponible(),
-          const SizedBox(height: 8),
-          Text(ceQuiEstEnvoye, style: textes.bodyMedium?.copyWith(color: CouleursStrata.texte)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
+      icone: Icons.info_outline,
+      titre: 'À propos',
+      resume: version,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text('Ce qui quitte votre téléphone', style: texte?.copyWith(fontWeight: FontWeight.w700)),
+              for (final l in ceQuiEstEnvoye)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ExcludeSemantics(child: Text('•  ', style: texte)),
+                      Expanded(child: Text(l, style: texte)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Text('Le reste (cours, autres cartes, séances) ne le quitte pas.', style: texte),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () =>
                     showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
@@ -930,61 +855,8 @@ class _APropos extends StatelessWidget {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section(this.titre);
-
-  final String titre;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-    // Couleur du texte : le gris n'atteint que 3,95:1 à cette taille (grille d'ergonomie, design system version 13).
-    child: Text(titre, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: CouleursStrata.texte)),
-  );
-}
-
-/// Le cadre d'un réglage : filet gris en lecture, marine quand il est ouvert. [ouvrir] présent : un crayon le signale,
-/// et un appui l'ouvre.
-class CadreReglage extends StatelessWidget {
-  const CadreReglage({super.key, required this.child, this.ouvrir, this.ouvert = false});
-
-  final Widget child;
-  final VoidCallback? ouvrir;
-  final bool ouvert;
-
-  @override
-  Widget build(BuildContext context) {
-    final forme = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: ouvert
-          ? const BorderSide(color: CouleursStrata.marine, width: 2)
-          : const BorderSide(color: CouleursStrata.filet),
-    );
-    return Material(
-      shape: forme,
-      color: CouleursStrata.blanc,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: ouvrir,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-          child: ouvrir == null
-              ? child
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: child),
-                    const Icon(Icons.edit_outlined, size: 20, color: CouleursStrata.gris, semanticLabel: 'Modifier'),
-                  ],
-                ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -998,7 +870,6 @@ class CleEnLecture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
-    const origine = 'reconnu d’après la clé';
     final date = cle.verifieeLe;
     final (texte, icone, fond, encre) = switch (cle.etat) {
       EtatCle.verifiee => (
@@ -1025,8 +896,7 @@ class CleEnLecture extends StatelessWidget {
             Text(cle.fournisseur.nom, style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
           ],
         ),
-        Text(origine, style: textes.bodySmall?.copyWith(color: CouleursStrata.gris)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(cle.masquee, style: const TextStyle(fontFamily: 'monospace', fontSize: 18, letterSpacing: 2)),
         const SizedBox(height: 10),
         Container(
@@ -1045,66 +915,6 @@ class CleEnLecture extends StatelessWidget {
           const SizedBox(height: 8),
           Text('Vérifiée de nouveau à chaque ouverture de cet écran.', style: textes.bodySmall),
         ],
-      ],
-    );
-  }
-}
-
-/// Le plafond de cartes par module, en lecture seule (le régler viendra avec US-22).
-/// La ligne du modèle, sous la clé en lecture (US-39 CA-1, CA-7) : le crayon du cadre de la clé l'ouvre aussi.
-class _Modele extends StatelessWidget {
-  const _Modele({required this.nom});
-
-  final String nom;
-
-  @override
-  Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    return MergeSemantics(
-      child: Semantics(
-        label: 'Modèle, $nom',
-        excludeSemantics: true,
-        child: Row(
-          children: [
-            Expanded(
-              child: Text('Modèle', style: textes.bodyMedium?.copyWith(color: CouleursStrata.texte)),
-            ),
-            Text(nom, style: textes.titleSmall?.copyWith(color: CouleursStrata.marine)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Plafond extends StatelessWidget {
-  const _Plafond({required this.plafond});
-
-  final int plafond;
-
-  @override
-  Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Plafond de cartes par module',
-                style: textes.titleMedium?.copyWith(color: CouleursStrata.marine),
-              ),
-            ),
-            Text('$plafond', style: textes.headlineSmall?.copyWith(color: CouleursStrata.marine)),
-            // Un écart avant le crayon du cadre, qui touchait le nombre (US-34 CA-8).
-            const SizedBox(width: 12),
-          ],
-        ),
-        Text(
-          'Nombre maximal de cartes générées pour un module.',
-          style: textes.bodySmall?.copyWith(color: CouleursStrata.gris),
-        ),
       ],
     );
   }
@@ -1203,64 +1013,64 @@ Widget _apercu(CleEnregistree? cle) => MaterialApp(
   ),
 );
 
-/// Le cadre de la sauvegarde (US-34 CA-1, maquette version 2, variante A) : ce que contient la copie, la pastille
-/// d'état (ambre : à faire ; verte : faite, datée, comme celle de la clé), puis « Restaurer » et « Sauvegarder ».
-class _CadreSauvegarde extends StatelessWidget {
-  const _CadreSauvegarde({required this.etat, required this.enCours, this.sauvegarder, this.restaurer});
+/// L'état de la sauvegarde, à côté du titre « Mes données » (US-34 CA-1, US-63 CA-4) : ambre, à faire ; verte, faite,
+/// datée.
+class _PastilleSauvegarde extends StatelessWidget {
+  const _PastilleSauvegarde({required this.etat});
   final ({bool ambre, String texte}) etat;
+
+  @override
+  Widget build(BuildContext context) {
+    final textes = Theme.of(context).textTheme;
+    return Container(
+      key: ValueKey(etat.ambre ? 'pastille-ambre' : 'pastille-verte'),
+      padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+      decoration: BoxDecoration(
+        color: etat.ambre ? CouleursStrata.ambre : CouleursStrata.vertVif,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            etat.ambre ? Icons.priority_high : Icons.check_circle_outline,
+            size: 16,
+            color: etat.ambre ? CouleursStrata.marine : CouleursStrata.blanc,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              etat.texte,
+              style: textes.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: etat.ambre ? CouleursStrata.marine : CouleursStrata.blanc,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Le cadre de la sauvegarde (US-34 CA-1) : ce que contient la copie, « Restaurer » et « Sauvegarder ».
+class _CadreSauvegarde extends StatelessWidget {
+  const _CadreSauvegarde({required this.enCours, this.sauvegarder, this.restaurer});
   final bool enCours;
   final VoidCallback? sauvegarder;
   final VoidCallback? restaurer;
 
   @override
-  Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
-    return CadreReglage(
-      key: const ValueKey('cadre-sauvegarde'),
+  Widget build(BuildContext context) => CadreFiche(
+    key: const ValueKey('cadre-sauvegarde'),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.inventory_2_outlined, size: 20, color: CouleursStrata.marine),
-              const SizedBox(width: 8),
-              Text('Copie de vos données', style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Vos cours, modules, cartes et séances, dans un fichier à ranger où vous voulez (OneDrive…). '
-            'La clé d’accès n’y est pas.',
-            style: textes.bodySmall?.copyWith(color: CouleursStrata.gris),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            key: ValueKey(etat.ambre ? 'pastille-ambre' : 'pastille-verte'),
-            padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
-            decoration: BoxDecoration(
-              color: etat.ambre ? CouleursStrata.ambre : CouleursStrata.vertVif,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  etat.ambre ? Icons.priority_high : Icons.check_circle_outline,
-                  size: 16,
-                  color: etat.ambre ? CouleursStrata.marine : CouleursStrata.blanc,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    etat.texte,
-                    style: textes.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: etat.ambre ? CouleursStrata.marine : CouleursStrata.blanc,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          const Text(
+            'Vos cours, cartes et séances, dans un fichier à ranger où vous voulez (OneDrive…), sans la clé d’accès.',
+            style: TextStyle(fontSize: 14, height: 20 / 14, color: CouleursStrata.texte),
           ),
           const SizedBox(height: 12),
           Row(
@@ -1292,8 +1102,8 @@ class _CadreSauvegarde extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// L'horloge d'Android (US-35 CA-2, maquette « Rappel du matin », B4).
@@ -1306,11 +1116,10 @@ Future<HeureRappel?> choisirHeureAvecAndroid(BuildContext contexte, HeureRappel 
   return choisie == null ? null : (heure: choisie.hour, minute: choisie.minute);
 }
 
-/// Le cadre du rappel du matin (US-35 CA-1 à CA-3, maquette version 2, variante B) : l'explication et un interrupteur
-/// à droite, réglé directement (convention d'Android, exception à la forme des cadres de réglages) ; activé, l'heure
-/// dans un bouton, qui ouvre l'horloge d'Android ; l'autorisation refusée, un encadré ambre et « Réglages ».
-class _CadreRappel extends StatelessWidget {
-  const _CadreRappel({
+/// La ligne du rappel du matin (US-35 CA-1 à CA-3) : son heure dessous, qui ouvre l'horloge d'Android, et un
+/// interrupteur à droite, réglé directement ; l'autorisation refusée, la ligne le dit, avec « Autoriser ».
+class _LigneRappel extends StatelessWidget {
+  const _LigneRappel({
     required this.heure,
     required this.bloque,
     this.basculer,
@@ -1325,86 +1134,76 @@ class _CadreRappel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
     final h = heure;
-    return CadreReglage(
-      key: const ValueKey('cadre-rappel'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MergeSemantics(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Rappel du matin', style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Chaque matin, s’il y a des cartes à revoir : une notification d’Android.',
-                        style: textes.bodySmall?.copyWith(color: CouleursStrata.gris),
+    final refuse = bloque && h == null;
+    const petit = TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('heure-rappel'),
+                onTap: h == null ? null : changerHeure,
+                child: Semantics(
+                  button: h != null,
+                  label: h == null ? 'Rappel du matin' : 'Heure du rappel : ${heureEnClair(h)}',
+                  excludeSemantics: true,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Rappel du matin',
+                                  style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
+                                ),
+                                Text(switch (h) {
+                                  _ when refuse => 'Notifications refusées par le téléphone.',
+                                  null => 'S’il y a des cartes à revoir.',
+                                  _ => 'S’il y a des cartes à revoir, à ${heureEnClair(h)}.',
+                                }, style: petit),
+                              ],
+                            ),
+                          ),
+                          if (h != null) const Icon(Icons.expand_more, color: CouleursStrata.marine),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Switch(value: h != null, onChanged: basculer),
-              ],
-            ),
-          ),
-          if (h != null) ...[
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              key: const ValueKey('heure-rappel'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-                foregroundColor: CouleursStrata.marine,
-                side: const BorderSide(color: CouleursStrata.filet),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: textes.headlineSmall,
-              ),
-              onPressed: changerHeure,
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.schedule, color: CouleursStrata.gris),
-              label: Text(heureEnClair(h), semanticsLabel: 'Heure du rappel : ${heureEnClair(h)}'),
-            ),
-          ],
-          if (bloque && h == null) ...[
-            const SizedBox(height: 10),
-            Container(
-              key: const ValueKey('rappel-bloque'),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: CouleursStrata.etatAmbre,
-                border: Border.all(color: CouleursStrata.ambre),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.notifications_off_outlined, size: 18, color: CouleursStrata.marine),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Les notifications de Strata sont bloquées sur ce téléphone. Pour recevoir le rappel, '
-                      'autorisez-les dans les réglages d’Android.',
-                      style: TextStyle(fontSize: 13, height: 18 / 13, color: CouleursStrata.marine),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-              onPressed: ouvrirReglages,
-              icon: const Icon(Icons.settings_outlined),
-              label: const Text('Réglages'),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Semantics(
+                label: 'Rappel du matin',
+                child: Switch(value: h != null, onChanged: basculer),
+              ),
             ),
           ],
-        ],
-      ),
+        ),
+        if (refuse)
+          Padding(
+            key: const ValueKey('rappel-bloque'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 12, 10),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: ouvrirReglages,
+                icon: const Icon(Icons.settings_outlined),
+                label: const Text('Autoriser'),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

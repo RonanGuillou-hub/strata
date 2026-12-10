@@ -283,10 +283,10 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     final modeles = _fournisseur == null ? null : modelesProposes[_fournisseur]!;
     final c = await ouvrirVoletChoix<GammeModele?>(
       context,
-      titre: 'Modèle',
+      titre: 'Intelligence artificielle',
       actuel: r.modele,
       choix: [
-        const Choix(null, 'Celui des paramètres', explication: 'Le modèle choisi dans Paramètres.'),
+        const Choix(null, 'Comme dans Paramètres', explication: 'Le modèle choisi dans Paramètres.'),
         for (final g in GammeModele.values)
           Choix(
             g,
@@ -302,31 +302,31 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     if (c == null || c.valeur == r.modele) return;
     await _regler(
       r.copie(modele: () => c.valeur),
-      'Modèle : ${_texteModele(c.valeur)}, pour les prochaines générations.',
+      'Intelligence artificielle : ${_texteModele(c.valeur)}, pour les prochaines générations.',
     );
   }
 
   // ------------------------------------------------------------------------ déblocage et taille (US-61)
 
-  static String _texteSeuil(int seuil) => seuil == 0 ? 'Dès ses cartes' : 'À $seuil %';
+  static String _texteSeuil(int seuil) => seuil == 0 ? 'Dès les cartes acceptées' : 'À $seuil %';
 
   Future<void> _choisirSeuil() async {
     final r = _reglages;
     final c = await ouvrirVoletChoix<int>(
       context,
-      titre: 'Débloquer le module suivant',
+      titre: 'Passer au module suivant',
       actuel: r.seuilDeblocageDuCours,
       choix: const [
-        Choix(0, 'Dès ses cartes acceptées', explication: 'Le module suivant s’ouvre sans attendre.'),
-        Choix(30, 'À 30 % de rétention', explication: 'Pour avancer vite.'),
-        Choix(50, 'À 50 % de rétention', explication: 'Le réglage habituel.'),
-        Choix(70, 'À 70 % de rétention', explication: 'Pour bien retenir avant d’avancer.'),
+        Choix(0, 'Dès les cartes acceptées', explication: 'Le module suivant s’ouvre sans attendre.'),
+        Choix(30, 'À 30 % retenu', explication: 'Pour avancer vite.'),
+        Choix(50, 'À 50 % retenu', explication: 'Le réglage habituel.'),
+        Choix(70, 'À 70 % retenu', explication: 'Pour bien retenir avant d’avancer.'),
       ],
     );
     if (c == null || c.valeur == r.seuilDeblocageDuCours) return;
     await _regler(
       r.copie(seuilChoisi: () => c.valeur),
-      'Module suivant débloqué ${c.valeur == 0 ? 'dès ses cartes acceptées' : 'à ${c.valeur} % de rétention'}.',
+      'Module suivant : ${c.valeur == 0 ? 'dès les cartes acceptées' : 'à ${c.valeur} % retenu'}.',
     );
   }
 
@@ -338,7 +338,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       titre: 'Passer à la carte suivante d’un mot',
       actuel: r.rythmeMots,
       choix: [
-        Choix(null, 'Celui des paramètres', explication: '${_rythmeParametres.libelle} en ce moment.'),
+        Choix(null, 'Comme dans Paramètres', explication: '${_rythmeParametres.libelle} en ce moment.'),
         for (final rythme in RythmeMots.values) Choix(rythme, rythme.libelle, explication: rythme.explication),
       ],
     );
@@ -346,7 +346,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     await _regler(r.copie(rythmeMots: () => c.valeur), 'Rythme des mots : ${_texteRythme(c.valeur)}.');
   }
 
-  String _texteRythme(RythmeMots? rythme) => rythme == null ? 'Celui des paramètres' : rythme.libelle;
+  String _texteRythme(RythmeMots? rythme) => rythme == null ? 'Comme dans Paramètres' : rythme.libelle;
 
   // ------------------------------------------------------------------------------- types de cartes (US-57)
 
@@ -366,7 +366,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     _signalerAvecAnnuler('Types de cartes : ${texteTypes(apres.typesCarte)}, pour les prochaines cartes.', avant);
   }
 
-  String _texteModele(GammeModele? gamme) => gamme == null ? 'Celui des paramètres' : gamme.libelle;
+  String _texteModele(GammeModele? gamme) => gamme == null ? 'Comme dans Paramètres' : gamme.libelle;
 
   /// La ligne « Type », dans sa section sous les champs à taper, comme « Langue » (CA-1, CA-2) : entre le nom et la
   /// description, une ligne verrouillée se lisait mal (remarque de l'utilisateur, 9/12).
@@ -382,58 +382,184 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     ],
   );
 
-  /// Les sections « Langue » d'un cours de langue (CA-3) et « Génération » de tout cours (CA-5).
-  List<Widget> _sectionsReglages() {
+  List<Widget> _lignesLangue(Cours r) => [
+    LigneReglage(libelle: 'Langue apprise', valeur: nomLangue(r.langueApprise!), appui: _choisirLangueApprise),
+    LigneReglage(libelle: 'Votre langue', valeur: nomLangue(r.langueApprenant), appui: _choisirLangueApprenant),
+    LigneReglage(libelle: 'Niveau', valeur: r.niveau, appui: _choisirNiveau),
+  ];
+
+  /// Comment on avance dans le cours : le rythme des mots (US-59) et le passage au module suivant (US-61).
+  List<Widget> _lignesApprentissage(Cours r) => [
+    if (r.deLangue) LigneReglage(libelle: 'Rythme des mots', valeur: _texteRythme(r.rythmeMots), appui: _choisirRythme),
+    LigneReglage(
+      libelle: 'Passer au module suivant',
+      valeur: _texteSeuil(r.seuilDeblocageDuCours),
+      appui: _choisirSeuil,
+    ),
+  ];
+
+  /// La création des cartes par l'IA : types (US-57), modèle (US-39) et nombre de cartes (US-61).
+  List<Widget> _lignesCreation(Cours r) => [
+    if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: texteTypes(r.typesCarte), appui: _choisirTypes),
+    LigneReglage(libelle: 'Intelligence artificielle', valeur: _texteModele(r.modele), appui: _choisirModele),
+    if (_plafondParametres case final p?)
+      LigneNombre(
+        libelle: 'Cartes au plus par module',
+        valeur: r.plafondCartes(p),
+        min: plafondCartesMin,
+        max: plafondCartesMax,
+        pas: 5,
+        auChangement: (n) => _regler(r.copie(plafondChoisi: () => n), null),
+      ),
+  ];
+
+  List<Widget> _champs() => [
+    TextField(
+      controller: _nom,
+      style: styleChamp,
+      // Nouveau cours : curseur dans le nom, clavier ouvert (US-38 CA-1) ; pas en modification (US-25 CA-2).
+      autofocus: _nouveau,
+      enabled: !_enregistrement,
+      textCapitalization: TextCapitalization.sentences,
+      textInputAction: TextInputAction.next,
+      onChanged: (_) => setState(() => _erreurNom = null),
+      decoration: InputDecoration(labelText: 'Nom du cours', errorText: _erreurNom, errorMaxLines: 2),
+    ),
+    const SizedBox(height: 16),
+    TextField(
+      controller: _description,
+      style: styleChamp,
+      enabled: !_enregistrement,
+      textCapitalization: TextCapitalization.sentences,
+      // Dernier champ d'un nouveau cours : la touche du clavier enregistre (ENF-05).
+      textInputAction: _nouveau ? TextInputAction.done : TextInputAction.next,
+      onSubmitted: _nouveau ? (_) => _enregistrer() : null,
+      minLines: 1,
+      maxLines: 4,
+      decoration: const InputDecoration(labelText: 'Description (facultatif)'),
+    ),
+    // L'origine se remplit ensuite, sur la fiche : un nouveau cours reste court (US-63 CA-6).
+    if (!_nouveau) ...[
+      const SizedBox(height: 16),
+      TextField(
+        controller: _origine,
+        style: styleChamp,
+        enabled: !_enregistrement,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _enregistrer(),
+        decoration: const InputDecoration(labelText: 'Origine (facultatif)', helperText: 'Organisme, site, livre…'),
+      ),
+    ],
+  ];
+
+  /// Un nouveau cours (US-38, US-63 CA-6) : le nom, la description, le type et la langue ; le reste a une valeur de
+  /// départ, replié.
+  List<Widget> _corpsNouveau() {
     final r = _reglages;
     return [
+      BlocChamps(children: _champs()),
+      const SizedBox(height: 20),
       const TitreSection('Type de cours'),
       _ligneType(),
-      const SizedBox(height: 20),
       if (r.deLangue) ...[
-        const TitreSection('Langue'),
-        CadreReglages(
-          key: const ValueKey('langue'),
-          lignes: [
-            LigneReglage(libelle: 'Langue apprise', valeur: nomLangue(r.langueApprise!), appui: _choisirLangueApprise),
-            LigneReglage(libelle: 'Votre langue', valeur: nomLangue(r.langueApprenant), appui: _choisirLangueApprenant),
-            LigneReglage(libelle: 'Niveau', valeur: r.niveau, appui: _choisirNiveau),
-          ],
-        ),
         const SizedBox(height: 20),
+        const TitreSection('Langue'),
+        CadreReglages(lignes: _lignesLangue(r)),
       ],
-      const TitreSection('Progression'),
-      CadreReglages(
-        key: const ValueKey('progression'),
-        lignes: [
-          LigneReglage(
-            libelle: 'Débloquer le module suivant',
-            valeur: _texteSeuil(r.seuilDeblocageDuCours),
-            appui: _choisirSeuil,
+      const SizedBox(height: 20),
+      BlocRepliable(
+        icone: Icons.tune,
+        titre: 'Autres réglages',
+        resume: 'Apprentissage, création des cartes',
+        children: [
+          LignesReglages(lignes: [..._lignesApprentissage(r), ..._lignesCreation(r)]),
+        ],
+      ),
+    ];
+  }
+
+  /// La fiche d'un cours (US-63 CA-1, CA-2) : des blocs qui se replient tous, « Apprentissage » ouvert.
+  List<Widget> _corpsCours(Cours cours) {
+    final r = _reglages;
+    final modules = _modules;
+    final fiabilite = fiabiliteCours(modules ?? const []);
+    return [
+      if (!_typeFixe) ...[const TitreSection('Type de cours'), _ligneType(), const SizedBox(height: 20)],
+      // Tous les blocs se replient (remarque de l'utilisateur, 10/12) ; celui-ci est ouvert à l'arrivée.
+      BlocRepliable(
+        icone: Icons.school_outlined,
+        titre: 'Apprentissage',
+        resume: r.deLangue ? 'Rythme des mots, module suivant' : 'Module suivant',
+        ouvert: true,
+        children: [LignesReglages(key: const ValueKey('apprentissage'), lignes: _lignesApprentissage(r))],
+      ),
+      const SizedBox(height: 12),
+      if (r.deLangue) ...[
+        BlocRepliable(
+          icone: Icons.translate,
+          titre: 'Langue',
+          resume: '${nomLangue(r.langueApprise!)} · ${r.niveau}',
+          // Tant que le cours n'a pas de module, la langue reste à choisir.
+          ouvert: modules != null && modules.isEmpty,
+          children: [LignesReglages(lignes: _lignesLangue(r))],
+        ),
+        const SizedBox(height: 12),
+      ],
+      BlocRepliable(
+        icone: Icons.edit_outlined,
+        titre: 'Nom et description',
+        resume: [cours.nom, if (cours.description case final d? when d.isNotEmpty) d].join(' · '),
+        ouvert: _erreurNom != null,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _champs()),
           ),
-          if (r.deLangue)
-            LigneReglage(libelle: 'Rythme des mots', valeur: _texteRythme(r.rythmeMots), appui: _choisirRythme),
         ],
       ),
-      const SizedBox(height: 20),
-      const TitreSection('Génération'),
-      CadreReglages(
-        key: const ValueKey('generation'),
-        lignes: [
-          LigneReglage(libelle: 'Modèle', valeur: _texteModele(r.modele), appui: _choisirModele),
-          if (r.deLangue)
-            LigneReglage(libelle: 'Types de cartes', valeur: texteTypes(r.typesCarte), appui: _choisirTypes),
-          if (_plafondParametres case final p?)
-            LigneNombre(
-              libelle: 'Cartes par module',
-              valeur: r.plafondCartes(p),
-              min: plafondCartesMin,
-              max: plafondCartesMax,
-              pas: 5,
-              auChangement: (n) => _regler(r.copie(plafondChoisi: () => n), null),
-            ),
+      const SizedBox(height: 12),
+      BlocRepliable(
+        icone: Icons.auto_awesome,
+        titre: 'Création des cartes',
+        resume: r.deLangue
+            ? 'Types de cartes, intelligence artificielle'
+            : 'Intelligence artificielle, nombre de cartes',
+        children: [LignesReglages(key: const ValueKey('creation'), lignes: _lignesCreation(r))],
+      ),
+      const SizedBox(height: 12),
+      BlocRepliable(
+        icone: Icons.info_outline,
+        titre: 'Informations',
+        resume: modules == null ? '' : _resumeInfos(modules),
+        children: [
+          LignesInfos(
+            key: const ValueKey('informations'),
+            lignes: [
+              if (_typeFixe) ('Type de cours', valeurInfo(r.deLangue ? 'Langue' : 'Ressources')),
+              if (modules != null) ...[
+                ('Modules', valeurInfo(_texteModules(modules))),
+                ('Cartes', valeurInfo(_texteCartes(modules))),
+              ],
+              // La fiabilité des cartes du cours (C2, US-19 CA-10).
+              if (fiabilite case final f?)
+                (
+                  'Gardées à la vérification',
+                  valeurInfo(
+                    f.verifiees >= cartesPourFiabilite ? f.texte : '${f.verifiees} sur $cartesPourFiabilite à vérifier',
+                  ),
+                ),
+              if (cours.creation case final date?) ('Créé le', valeurInfo(dateEnClair(date))),
+            ],
+          ),
         ],
       ),
-      const SizedBox(height: 20),
+      // Un cours sans module : l'encart dit le pas suivant, sans bouton à lui ; sa flèche montre « Ajouter module » en
+      // bas (US-38 CA-4).
+      if (modules != null && modules.isEmpty && widget.ajouterModule != null) ...[
+        const SizedBox(height: 16),
+        const _PremierModule(),
+      ],
     ];
   }
 
@@ -567,7 +693,6 @@ class _EtatFicheCours extends State<EcranFicheCours> {
 
   @override
   Widget build(BuildContext context) {
-    final modules = _modules;
     return PopScope<bool>(
       canPop: !_modifie,
       onPopInvokedWithResult: (sorti, _) {
@@ -594,95 +719,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                BlocChamps(
-                  children: [
-                    TextField(
-                      controller: _nom,
-                      style: styleChamp,
-                      // Nouveau cours : curseur dans le nom, clavier ouvert (US-38 CA-1) ; pas en modification (US-25 CA-2).
-                      autofocus: widget.cours == null,
-                      enabled: !_enregistrement,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => setState(() => _erreurNom = null),
-                      decoration: InputDecoration(labelText: 'Nom du cours', errorText: _erreurNom, errorMaxLines: 2),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _description,
-                      style: styleChamp,
-                      enabled: !_enregistrement,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.next,
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: const InputDecoration(labelText: 'Description (facultatif)'),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _origine,
-                      style: styleChamp,
-                      enabled: !_enregistrement,
-                      textCapitalization: TextCapitalization.sentences,
-                      // Dernier champ : la touche du clavier enregistre (ENF-05).
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _enregistrer(),
-                      decoration: const InputDecoration(
-                        labelText: 'Origine (facultatif)',
-                        helperText: 'Organisme, site, livre…',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                ..._sectionsReglages(),
-                if (_cours case final cours?) ...[
-                  // La fiabilité des cartes du cours (C2, US-19 CA-10), comme dans la fiche d'un module (US-10 CA-9).
-                  if (fiabiliteCours(modules ?? const []) case final f?) ...[
-                    const TitreSection('Fiabilité des cartes'),
-                    CadreInfos(
-                      key: const ValueKey('fiabilite'),
-                      lignes: [
-                        (
-                          'Acceptées à la vérification',
-                          valeurInfo(
-                            f.verifiees >= cartesPourFiabilite
-                                ? f.texte
-                                : '${f.verifiees} vérifiées sur $cartesPourFiabilite',
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (f.verifiees < cartesPourFiabilite)
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
-                        child: Text(
-                          'Mesurable à partir de $cartesPourFiabilite cartes vérifiées.',
-                          style: TextStyle(fontSize: 13, height: 18 / 13, color: CouleursStrata.texte),
-                        ),
-                      ),
-                    const SizedBox(height: 20),
-                  ],
-                  const TitreSection('Informations'),
-                  CadreInfos(
-                    key: const ValueKey('informations'),
-                    lignes: [
-                      if (cours.creation case final date?) ('Créé le', valeurInfo(dateEnClair(date))),
-                      if (modules != null) ...[
-                        ('Modules', valeurInfo(_texteModules(modules))),
-                        ('Cartes', valeurInfo(_texteCartes(modules))),
-                      ],
-                    ],
-                  ),
-                  // Un cours sans module : l'encart dit le pas suivant, sans bouton à lui ; sa flèche montre « Ajouter
-                  // module » en bas (US-38 CA-4).
-                  if (modules != null && modules.isEmpty && widget.ajouterModule != null) ...[
-                    const SizedBox(height: 16),
-                    const _PremierModule(),
-                  ],
-                ],
-              ],
+              children: [if (_cours case final cours?) ..._corpsCours(cours) else ..._corpsNouveau()],
             ),
           ),
         ),
@@ -714,6 +751,16 @@ String _texteModules(List<Module> modules) {
     _ => 'dont $valides validés',
   };
   return '${modules.length}, $dont';
+}
+
+/// « 6 modules · 124 cartes », le résumé du bloc replié « Informations ».
+String _resumeInfos(List<Module> modules) {
+  if (modules.isEmpty) return 'Aucun module';
+  final cartes = modules
+      .where((m) => m.etatPreparation == EtatPreparation.valide)
+      .fold<int>(0, (s, m) => s + m.nbCartes);
+  final n = modules.length;
+  return '$n ${n > 1 ? 'modules' : 'module'} · $cartes ${cartes > 1 ? 'cartes' : 'carte'}';
 }
 
 /// Les cartes actives, celles des modules validés : « 124 actives », « 1 active », « Aucune ».

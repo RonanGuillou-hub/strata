@@ -5,17 +5,156 @@ import '../theme/couleurs_strata.dart';
 
 /// Titre de section en capitales espacées, couleur du texte (le gris n'atteint que 3,95:1 à cette taille).
 class TitreSection extends StatelessWidget {
-  const TitreSection(this.titre, {super.key});
+  const TitreSection(this.titre, {super.key, this.fin});
   final String titre;
+
+  /// À droite du titre : la pastille de ce qui est à faire (US-63 CA-5).
+  final Widget? fin;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: 2, bottom: 8),
-    child: Text(
-      titre.toUpperCase(),
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: CouleursStrata.texte),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        Text(
+          titre.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1,
+            color: CouleursStrata.texte,
+          ),
+        ),
+        ?fin,
+      ],
     ),
   );
+}
+
+/// La pastille ambre de ce qui est à faire, une seule par écran (US-63 CA-5).
+class PastilleAFaire extends StatelessWidget {
+  const PastilleAFaire(this.texte, {super.key});
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(color: CouleursStrata.ambre, borderRadius: BorderRadius.circular(999)),
+    child: Text(
+      texte,
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+    ),
+  );
+}
+
+/// Un bloc replié en bas d'une fiche (US-63 CA-1) : une icône, un titre et un [resume] de ce qu'il contient ; un appui
+/// le déplie ou le replie. [ouvert] l'ouvre d'office, et le rouvre quand il devient vrai (une erreur à montrer).
+class BlocRepliable extends StatefulWidget {
+  const BlocRepliable({
+    super.key,
+    required this.icone,
+    required this.titre,
+    required this.resume,
+    required this.children,
+    this.ouvert = false,
+    this.aFaire,
+  });
+  final IconData icone;
+
+  /// La pastille ambre de ce qui est à faire, à droite du titre, visible même replié (US-63 CA-5).
+  final String? aFaire;
+  final String titre;
+  final String resume;
+  final List<Widget> children;
+  final bool ouvert;
+
+  @override
+  State<BlocRepliable> createState() => _EtatBlocRepliable();
+}
+
+class _EtatBlocRepliable extends State<BlocRepliable> with AutomaticKeepAliveClientMixin {
+  late var _ouvert = widget.ouvert;
+
+  /// Un bloc ouvert le reste quand il sort de l'écran : une liste oublie sinon ce qu'elle ne montre plus.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void didUpdateWidget(BlocRepliable ancien) {
+    super.didUpdateWidget(ancien);
+    // Une fiche qui gagne ou perd un bloc décale les suivants : chacun reprend son état de départ.
+    if (widget.titre != ancien.titre) {
+      _ouvert = widget.ouvert;
+    } else if (widget.ouvert && !ancien.ouvert) {
+      _ouvert = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return CadreFiche(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _ouvert,
+            label: [widget.titre, ?widget.aFaire, widget.resume].join(', '),
+            excludeSemantics: true,
+            onTap: () => setState(() => _ouvert = !_ouvert),
+            child: InkWell(
+              key: ValueKey('bloc-${widget.titre}'),
+              canRequestFocus: false,
+              onTap: () => setState(() => _ouvert = !_ouvert),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                  child: Row(
+                    children: [
+                      Icon(widget.icone, size: 24, color: CouleursStrata.marine),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.titre,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: CouleursStrata.texte,
+                              ),
+                            ),
+                            Text(
+                              widget.resume,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (widget.aFaire case final t?) ...[const SizedBox(width: 8), PastilleAFaire(t)],
+                      const SizedBox(width: 8),
+                      Icon(_ouvert ? Icons.expand_less : Icons.expand_more, color: CouleursStrata.marine),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_ouvert)
+            for (final c in widget.children) ...[const Divider(height: 1, color: CouleursStrata.filetLeger), c],
+        ],
+      ),
+    );
+  }
 }
 
 /// Cadre clair, filet gris, coins arrondis (comme les cadres des Paramètres).
@@ -56,31 +195,36 @@ class CadreInfos extends StatelessWidget {
   final List<(String, Widget)> lignes;
 
   @override
-  Widget build(BuildContext context) {
-    return CadreFiche(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          children: [
-            for (final (i, (cle, valeur)) in lignes.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(cle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
-                    ),
-                    valeur,
-                  ],
+  Widget build(BuildContext context) => CadreFiche(child: LignesInfos(lignes: lignes));
+}
+
+/// Les mêmes lignes sans cadre, dans un [BlocRepliable].
+class LignesInfos extends StatelessWidget {
+  const LignesInfos({super.key, required this.lignes});
+  final List<(String, Widget)> lignes;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Column(
+      children: [
+        for (final (i, (cle, valeur)) in lignes.indexed) ...[
+          if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(cle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
                 ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+                valeur,
+              ],
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 Widget valeurInfo(String texte) => Text(
@@ -208,7 +352,7 @@ class LigneReglage extends StatelessWidget {
                   // La valeur collée à ▾, à droite (remarque de l'utilisateur, 9/12) : un Flexible la laissait au
                   // milieu de la moitié droite ; une largeur bornée, coupée par des points de suspension.
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 190),
+                    constraints: const BoxConstraints(maxWidth: 200),
                     child: Text(
                       valeur,
                       maxLines: 1,
@@ -318,14 +462,21 @@ class CadreReglages extends StatelessWidget {
   final List<Widget> lignes;
 
   @override
-  Widget build(BuildContext context) => CadreFiche(
-    child: Column(
-      children: [
-        for (final (i, l) in lignes.indexed) ...[
-          if (i > 0) const Divider(height: 1, indent: 16, color: CouleursStrata.filetLeger),
-          l,
-        ],
+  Widget build(BuildContext context) => CadreFiche(child: LignesReglages(lignes: lignes));
+}
+
+/// Les mêmes lignes sans cadre, dans un [BlocRepliable].
+class LignesReglages extends StatelessWidget {
+  const LignesReglages({super.key, required this.lignes});
+  final List<Widget> lignes;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final (i, l) in lignes.indexed) ...[
+        if (i > 0) const Divider(height: 1, indent: 16, color: CouleursStrata.filetLeger),
+        l,
       ],
-    ),
+    ],
   );
 }

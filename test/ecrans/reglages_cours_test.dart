@@ -44,8 +44,15 @@ void main() {
   Finder ligne(String libelle) => find.byKey(ValueKey('reglage-$libelle'));
   Finder dansLigne(String libelle, String texte) => find.descendant(of: ligne(libelle), matching: find.text(texte));
 
-  Future<void> ouvrirVoletDe(WidgetTester tester, String libelle) async {
+  /// Montre une ligne de réglage, repliée ou non (US-63).
+  Future<void> montrer(WidgetTester tester, String libelle) async {
+    if (ligne(libelle).evaluate().isEmpty) await deplier(tester, 'Création des cartes');
     await tester.ensureVisible(ligne(libelle));
+    await tester.pump();
+  }
+
+  Future<void> ouvrirVoletDe(WidgetTester tester, String libelle) async {
+    await montrer(tester, libelle);
     await tester.tap(ligne(libelle));
     await tester.pumpAndSettle();
   }
@@ -58,7 +65,7 @@ void main() {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await DepotParametres(base).reglerRythmeMots(RythmeMots.rapide);
     await ouvrirFiche(tester);
-    expect(dansLigne('Rythme des mots', 'Celui des paramètres'), findsOneWidget);
+    expect(dansLigne('Rythme des mots', 'Comme dans Paramètres'), findsOneWidget);
     await ouvrirVoletDe(tester, 'Rythme des mots');
     expect(dansVolet('Rapide en ce moment.'), findsOneWidget);
     await tester.tap(dansVolet('Approfondi'));
@@ -77,30 +84,25 @@ void main() {
   });
 
   testWidgets(
-    'US-61 CA-1 : section « Progression », « Débloquer le module suivant » à 50 %, choix enregistré aussitôt',
+    'US-61 CA-1 : section « Apprentissage », « Passer au module suivant » à 50 %, choix enregistré aussitôt',
     (tester) async {
       await ouvrirFiche(tester);
-      expect(find.text('PROGRESSION'), findsOneWidget);
-      expect(dansLigne('Débloquer le module suivant', 'À 50 %'), findsOneWidget);
-      await ouvrirVoletDe(tester, 'Débloquer le module suivant');
-      for (final t in [
-        'Dès ses cartes acceptées',
-        'À 30 % de rétention',
-        'À 50 % de rétention',
-        'À 70 % de rétention',
-      ]) {
+      expect(find.byKey(const ValueKey('bloc-Apprentissage')), findsOneWidget);
+      expect(dansLigne('Passer au module suivant', 'À 50 %'), findsOneWidget);
+      await ouvrirVoletDe(tester, 'Passer au module suivant');
+      for (final t in ['Dès les cartes acceptées', 'À 30 % retenu', 'À 50 % retenu', 'À 70 % retenu']) {
         expect(dansVolet(t), findsOneWidget);
       }
       expect(dansVolet('Pour avancer vite.'), findsOneWidget);
-      await tester.tap(dansVolet('À 30 % de rétention'));
+      await tester.tap(dansVolet('À 30 % retenu'));
       await attendreBase(tester);
-      expect(dansLigne('Débloquer le module suivant', 'À 30 %'), findsOneWidget);
+      expect(dansLigne('Passer au module suivant', 'À 30 %'), findsOneWidget);
       expect((await depot.lire(anglais.id)).seuilChoisi, 30);
-      expect(find.text('Module suivant débloqué à 30 % de rétention.'), findsOneWidget);
+      expect(find.text('Module suivant : à 30 % retenu.'), findsOneWidget);
       await tester.tap(find.text('Annuler'));
       await attendreBase(tester);
       expect((await depot.lire(anglais.id)).seuilChoisi, isNull);
-      expect(dansLigne('Débloquer le module suivant', 'À 50 %'), findsOneWidget);
+      expect(dansLigne('Passer au module suivant', 'À 50 %'), findsOneWidget);
     },
   );
 
@@ -109,39 +111,43 @@ void main() {
   ) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
-    expect(dansLigne('Débloquer le module suivant', 'Dès ses cartes'), findsOneWidget);
-    expect(find.descendant(of: nombre('Cartes par module'), matching: find.text('100')), findsOneWidget);
+    expect(dansLigne('Passer au module suivant', 'Dès les cartes acceptées'), findsOneWidget);
+    await deplier(tester, 'Création des cartes');
+    expect(find.descendant(of: nombre('Cartes au plus par module'), matching: find.text('100')), findsOneWidget);
     expect(find.byTooltip('5 de plus'), findsOneWidget);
     expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add)).onPressed, isNull, reason: 'borne');
   });
 
-  testWidgets('US-61 CA-5 : « Cartes par module » part de Paramètres, « − » et « + » enregistrent à chaque appui', (
-    tester,
-  ) async {
-    await DepotParametres(base).reglerPlafond(30);
-    await ouvrirFiche(tester);
-    final ligneNombre = nombre('Cartes par module');
-    await tester.ensureVisible(ligneNombre);
-    expect(find.descendant(of: ligneNombre, matching: find.text('30')), findsOneWidget);
-    await tester.tap(find.byTooltip('5 de plus'));
-    await attendreBase(tester);
-    await tester.tap(find.byTooltip('5 de plus'));
-    await attendreBase(tester);
-    expect(find.descendant(of: ligneNombre, matching: find.text('40')), findsOneWidget);
-    expect((await depot.lire(anglais.id)).plafondChoisi, 40);
-    expect(find.byType(SnackBar), findsNothing, reason: 'un nombre ne fait pas de notification');
-    await tester.tap(find.byTooltip('5 de moins'));
-    await attendreBase(tester);
-    expect((await depot.lire(anglais.id)).plafondChoisi, 35);
-  });
+  testWidgets(
+    'US-61 CA-5 : « Cartes au plus par module » part de Paramètres, « − » et « + » enregistrent à chaque appui',
+    (tester) async {
+      await DepotParametres(base).reglerPlafond(30);
+      await ouvrirFiche(tester);
+      await deplier(tester, 'Création des cartes');
+      final ligneNombre = nombre('Cartes au plus par module');
+      await tester.ensureVisible(ligneNombre);
+      expect(find.descendant(of: ligneNombre, matching: find.text('30')), findsOneWidget);
+      await tester.tap(find.byTooltip('5 de plus'));
+      await attendreBase(tester);
+      await tester.tap(find.byTooltip('5 de plus'));
+      await attendreBase(tester);
+      expect(find.descendant(of: ligneNombre, matching: find.text('40')), findsOneWidget);
+      expect((await depot.lire(anglais.id)).plafondChoisi, 40);
+      expect(find.byType(SnackBar), findsNothing, reason: 'un nombre ne fait pas de notification');
+      await tester.tap(find.byTooltip('5 de moins'));
+      await attendreBase(tester);
+      expect((await depot.lire(anglais.id)).plafondChoisi, 35);
+    },
+  );
 
   testWidgets('US-61 CA-7 : le lecteur d’écran lit les lignes avec leur valeur, et les boutons du nombre', (
     tester,
   ) async {
     final semantique = tester.ensureSemantics();
     await ouvrirFiche(tester);
-    expect(find.bySemanticsLabel('Débloquer le module suivant, À 50 %'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Cartes par module, \d+$')), findsOneWidget);
+    expect(find.bySemanticsLabel('Passer au module suivant, À 50 %'), findsOneWidget);
+    await deplier(tester, 'Création des cartes');
+    expect(find.bySemanticsLabel(RegExp(r'^Cartes au plus par module, \d+$')), findsOneWidget);
     expect(find.byTooltip('5 de moins'), findsOneWidget);
     semantique.dispose();
   });
@@ -153,6 +159,7 @@ void main() {
   ) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
+    await deplier(tester, 'Création des cartes');
     expect(dansLigne('Types de cartes', '4 sur 4'), findsOneWidget);
     await ouvrirVoletDe(tester, 'Types de cartes');
     expect(dansVolet('Types de cartes'), findsOneWidget);

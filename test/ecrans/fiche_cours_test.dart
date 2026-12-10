@@ -95,6 +95,7 @@ void main() {
   testWidgets('US-25 CA-2 : « Modifier » ouvre la fiche du cours, sans clavier, avec ses informations', (tester) async {
     await creerModuleValide(base, python.id, 'Bases');
     await ouvrirFiche(tester);
+    await deplier(tester, 'Nom et description');
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.byType(EcranFicheCours), findsOneWidget);
     expect(tester.widget<TextField>(champ('Nom du cours')).controller!.text, 'Python');
@@ -102,6 +103,7 @@ void main() {
     expect(tester.widget<TextField>(champ('Origine (facultatif)')).controller!.text, 'Un cours écrit');
     expect(find.text('Organisme, site, livre…'), findsOneWidget);
     expect(tester.testTextInput.isVisible, isFalse, reason: 'pas de clavier à l’ouverture');
+    await deplier(tester, 'Informations');
     final infos = find.byKey(const ValueKey('informations'));
     expect(find.descendant(of: infos, matching: find.text('Créé le')), findsOneWidget);
     expect(find.descendant(of: infos, matching: find.text('1, dont 1 validé')), findsOneWidget);
@@ -114,12 +116,9 @@ void main() {
   ) async {
     await creerModuleValide(base, python.id, 'Bases');
     await ouvrirFiche(tester);
-    final fiabilite = find.byKey(const ValueKey('fiabilite'));
-    expect(find.text('FIABILITÉ DES CARTES'), findsOneWidget);
-    expect(find.descendant(of: fiabilite, matching: find.text('Acceptées à la vérification')), findsOneWidget);
-    expect(find.descendant(of: fiabilite, matching: find.text('3 vérifiées sur 50')), findsOneWidget);
-    expect(find.text('Mesurable à partir de 50 cartes vérifiées.'), findsOneWidget);
-    expect(tester.getTopLeft(fiabilite).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('informations'))).dy));
+    await deplier(tester, 'Informations');
+    expect(find.text('Gardées à la vérification'), findsOneWidget);
+    expect(find.text('3 sur 50 à vérifier'), findsOneWidget);
   });
 
   testWidgets('US-19 CA-10 : à partir de 50 cartes vérifiées, « 59 sur 64 · 92 % » comme la fiche d’un module', (
@@ -137,9 +136,8 @@ void main() {
       );
     }
     await ouvrirFiche(tester);
-    final fiabilite = find.byKey(const ValueKey('fiabilite'));
-    expect(find.descendant(of: fiabilite, matching: find.text('59 sur 64 · 92\u00a0%')), findsOneWidget);
-    expect(find.text('Mesurable à partir de 50 cartes vérifiées.'), findsNothing);
+    await deplier(tester, 'Informations');
+    expect(find.text('59 sur 64 · 92\u00a0%'), findsOneWidget);
   });
 
   testWidgets('US-19 CA-10 : sans carte vérifiée, pas de section « Fiabilité des cartes »', (tester) async {
@@ -166,6 +164,7 @@ void main() {
   testWidgets('US-25 CA-3 : un champ change, « Annuler » et « Enregistrer » remplacent le bouton du bas ; « Annuler » '
       'remet les valeurs', (tester) async {
     await ouvrirFiche(tester);
+    await deplier(tester, 'Nom et description');
     await tester.enterText(champ('Description (facultatif)'), 'Objets et classes');
     await tester.pump();
     expect(bouton('Annuler'), findsOneWidget);
@@ -180,6 +179,7 @@ void main() {
 
   testWidgets('US-25 CA-3 : quitter avec un changement demande « Abandonner les modifications ? »', (tester) async {
     await ouvrirFiche(tester);
+    await deplier(tester, 'Nom et description');
     await tester.enterText(champ('Nom du cours'), 'Python 3');
     await tester.pump();
     await tester.binding.handlePopRoute(); // retour d'Android
@@ -199,6 +199,7 @@ void main() {
 
   testWidgets('US-25 CA-4 : un nom vide ou déjà pris est refusé, l’erreur sous le champ', (tester) async {
     await ouvrirFiche(tester);
+    await deplier(tester, 'Nom et description');
     await tester.enterText(champ('Nom du cours'), '  ');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));
@@ -218,6 +219,7 @@ void main() {
     tester,
   ) async {
     await ouvrirFiche(tester);
+    await deplier(tester, 'Nom et description');
     await tester.enterText(champ('Nom du cours'), 'Python 3');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));
@@ -235,6 +237,7 @@ void main() {
 
   testWidgets('US-25 CA-6 : la touche du clavier sur le dernier champ enregistre', (tester) async {
     await ouvrirFiche(tester);
+    await deplier(tester, 'Nom et description');
     await tester.enterText(champ('Origine (facultatif)'), 'Un livre');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await attendreBase(tester);
@@ -271,6 +274,7 @@ void main() {
     testWidgets('US-25 CA-7 : la ligne « Cours » ouvre la fiche du cours ; au retour, le nouveau nom', (tester) async {
       await creerModuleValide(base, python.id, 'Bases');
       await ouvrirModule(tester, 'Bases');
+      await deplier(tester, 'Informations');
       final ligne = find.byKey(const ValueKey('ligne-cours'));
       expect(find.descendant(of: ligne, matching: find.text('Python')), findsOneWidget);
       final crayon = find.byTooltip('Modifier le cours');
@@ -286,6 +290,7 @@ void main() {
       expect(find.byType(EcranFicheCours), findsOneWidget);
       expect(bouton('1 module'), findsNothing, reason: 'ouverte depuis un module : le retour y ramène');
       expect(find.byKey(const ValueKey('premier-module')), findsNothing);
+      await deplier(tester, 'Nom et description');
       await tester.enterText(champ('Nom du cours'), 'Python 3');
       await tester.pump();
       await tester.tap(bouton('Enregistrer'));

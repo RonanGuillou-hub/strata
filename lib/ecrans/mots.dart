@@ -386,16 +386,8 @@ class LigneMot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icone, texte, fond, encre) = neuf
-        ? (Icons.check, 'Ajouté', CouleursStrata.etatVert, CouleursStrata.vertTexte)
-        : mot.enAttente
-        ? (
-            Icons.hourglass_top,
-            '${_cartes(prevues)} ${prevues == 1 ? 'prévue' : 'prévues'}',
-            CouleursStrata.ambre,
-            CouleursStrata.marine,
-          )
-        : (Icons.style_outlined, _cartes(mot.nbCartes), CouleursStrata.etatVert, CouleursStrata.marine);
+    // Une ligne grise (US-63 CA-5) : l'ambre reste à la pastille du titre, « 4 mots en attente ».
+    final texte = mot.enAttente ? '${_cartes(prevues)} ${prevues == 1 ? 'prévue' : 'prévues'}' : _cartes(mot.nbCartes);
     return AnimatedContainer(
       key: ValueKey('mot-${mot.mot}'),
       duration: const Duration(milliseconds: 300),
@@ -419,21 +411,24 @@ class LigneMot extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(12)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icone, size: 16, color: encre),
-                const SizedBox(width: 4),
-                Text(
-                  texte,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
-                ),
-              ],
-            ),
-          ),
+          if (neuf)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: CouleursStrata.etatVert, borderRadius: BorderRadius.circular(12)),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check, size: 16, color: CouleursStrata.vertTexte),
+                  SizedBox(width: 4),
+                  Text(
+                    'Ajouté',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.vertTexte),
+                  ),
+                ],
+              ),
+            )
+          else
+            Text(texte, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
           if (retirer != null)
             IconButton(
               tooltip: 'Retirer ${mot.mot}',

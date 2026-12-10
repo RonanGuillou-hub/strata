@@ -30,11 +30,11 @@ Exigences : EF-26, ENF-07 · Règles : RG-12, RG-44 à RG-46 · Écran : 8. Para
 En tant qu'auteur, je veux régler le nombre maximal de cartes par module, afin d'adapter le volume de cartes, et donc le coût de génération, à mes cours.
 
 **Critères d'acceptation**
-1. Étant donné une installation neuve, quand j'ouvre les paramètres, alors le plafond vaut 30, dans son cadre, avec un crayon qui signale qu'on peut le modifier.
-2. Étant donné le cadre du plafond, quand je le touche, alors il s'ouvre sur place, le curseur dans son champ (clavier numérique) ; « − » et « + » changent la valeur de 1 sans sortir de 5 à 100 ; seules les valeurs de 5 à 100 sont enregistrées, sinon le message « Choisissez un nombre de 5 à 100. » s'affiche (RG-44).
-3. Étant donné une nouvelle valeur, quand je l'enregistre, alors elle est écrite dans les paramètres, le cadre se referme, un bandeau vert le confirme, et la valeur est retrouvée après un redémarrage ; « Annuler » rend la valeur d'avant.
+1. Étant donné une installation neuve, quand j'ouvre les paramètres, alors le plafond vaut 30, sur la ligne « Cartes au plus par module » du bloc « Création des cartes ».
+2. Étant donné la ligne du plafond, quand j'appuie sur « − » ou « + », alors la valeur change par pas de 5, sans sortir de 5 à 100 (RG-44 ; US-63).
+3. Étant donné une nouvelle valeur, alors elle est enregistrée à chaque appui (règle des champs) et retrouvée après un redémarrage.
 4. Étant donné l'écran Paramètres, quand je le parcours, alors les autres valeurs (20 cartes par séance, 10 nouvelles au plus, seuils de progression) ne sont pas réglables (RG-46).
-5. Étant donné l'écran Paramètres, quand un cadre est ouvert, alors l'autre est estompé et ne s'ouvre pas ; dans les cadres de réglages, les boutons n'ont pas de texte : coche pleine marine pour enregistrer, croix à contour pour annuler, chacun avec son info-bulle.
+5. Étant donné l'écran Paramètres, quand le cadre de la clé est ouvert pour la remplacer, alors le reste est estompé et ne réagit pas ; dans ce cadre, les boutons n'ont pas de texte : coche pleine marine pour enregistrer, croix à contour pour annuler, chacun avec son info-bulle.
 
 Ajoutée au sprint 1 le 25 novembre 2026 (sprint fini en avance), avec l'accord de l'utilisateur ; elle était prévue au sprint 4. Son ancien critère 3 (un nouveau module respecte le plafond, les modules déjà générés gardent leurs cartes, RG-45) passe dans US-05, qui fait la génération : US-22 ne dépend donc plus d'US-05. Maquette validée le 25 novembre 2026 : cadre et crayon comme la clé, « − », champ et « + », boutons sans texte dans les cadres de réglages (décision de l'utilisateur ; fiches, fenêtres et écrans gardent icône et libellé).
 
@@ -47,7 +47,7 @@ Exigences : EF-35 · Décisions : DT-14 · Écran : 8. Paramètres · Dépend de
 En tant qu'apprenant, je veux enregistrer une copie de mes données dans un fichier et pouvoir la recharger, afin de ne pas perdre mes cours, mes cartes et leur mémoire si le téléphone est perdu, changé ou réinitialisé.
 
 **Critères d'acceptation**
-1. Étant donné l'écran Paramètres, quand il s'affiche, alors une troisième section, « Sauvegarde des données », montre un cadre « Copie de vos données » : ce que contient la copie (cours, modules, cartes, séances), où la ranger, que la clé d'accès n'y est pas ; une pastille d'état, « Jamais sauvegardées » en ambre, ou « Sauvegardées le 02/12 » en vert, comme « Vérifiée le » pour la clé ; puis « Restaurer » (contour) et « Sauvegarder » (plein).
+1. Étant donné l'écran Paramètres, quand il s'affiche, alors une section « Mes données » porte à droite de son titre une pastille d'état, « Jamais sauvegardées » en ambre, ou « Sauvegardées le 02/12 » en vert ; son cadre dit en une phrase ce que contient la copie, où la ranger et que la clé d'accès n'y est pas ; puis « Restaurer » (contour) et « Sauvegarder » (plein).
 2. Étant donné le cadre, quand j'appuie sur « Sauvegarder », alors le menu de partage d'Android s'ouvre avec le fichier « strata-2026-12-02.db », OneDrive compris (« Charger dans OneDrive ») ; une application choisie, la notification verte le dit (« Sauvegarde envoyée : strata-2026-12-02.db ») et la pastille passe au vert, datée ; partage fermé sans choix, rien ne change, sans message.
 3. Étant donné une dernière sauvegarde de plus de 30 jours, quand Paramètres s'affiche, alors la pastille repasse à l'ambre : « Dernière sauvegarde il y a 35 jours » ; aucun rappel ailleurs dans l'application.
 4. Étant donné le cadre, quand j'appuie sur « Restaurer » et que je choisis un fichier, alors une fenêtre « Remplacer vos données ? » compare son contenu à celui d'aujourd'hui (nombres de cours, de cartes et de séances) et propose « Annuler » ou « Restaurer » ; restaurées, l'application rouvre sur l'accueil, avec la notification « Données restaurées : sauvegarde du 28 novembre ».
@@ -65,13 +65,13 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètr
 En tant qu'apprenant, je veux choisir le modèle qui génère mes cartes, afin d'arbitrer entre la qualité des cartes et le coût de la génération, par exemple pour les personnes à qui je fais essayer l'application.
 
 **Critères d'acceptation**
-1. Étant donné une clé d'accès enregistrée, quand Paramètres s'affiche, alors le cadre de la clé (section « Service d'IA ») montre, sous la clé, une ligne « Modèle » avec le modèle en cours ; un seul crayon, celui du cadre. (Réécrit à l'essai, 5 décembre 2026, demande de l'utilisateur : le modèle dépend de la clé.)
-2. Étant donné le cadre de la clé ouvert, quand j'appuie sur la ligne « Modèle », sous la clé, alors un volet du bas, comme celui des paliers, propose les modèles du fournisseur de la clé, chacun avec un mot qui l'explique : pour Claude, Opus 5.5 (« Meilleure qualité »), Sonnet 5.5 (« Équilibré »), Haiku 5.5 (« Économique ») ; pour Mistral, Large (« Meilleure qualité »), Medium (« Équilibré »), Small (« Économique »). Le modèle en cours est coché.
-3. Étant donné un modèle choisi, alors il sert à la prochaine génération ; une génération en cours garde son modèle. La notification verte le dit (« Modèle : Sonnet 5.5 »).
+1. Étant donné une clé d'accès enregistrée, quand Paramètres s'affiche, alors le bloc « Création des cartes » montre, sous la clé, une ligne « Intelligence artificielle » avec le modèle en cours et ▾ (US-63).
+2. Étant donné cette ligne, quand j'appuie dessus, alors un volet du bas, comme celui des paliers, propose les modèles du fournisseur de la clé, chacun avec un mot qui l'explique : pour Claude, Opus 5.5 (« Meilleure qualité »), Sonnet 5.5 (« Équilibré »), Haiku 5.5 (« Économique ») ; pour Mistral, Large (« Meilleure qualité »), Medium (« Équilibré »), Small (« Économique »). Le modèle en cours est coché.
+3. Étant donné un modèle choisi, alors il sert à la prochaine génération ; une génération en cours garde son modèle. La notification verte le dit (« Intelligence artificielle : Sonnet 5.5 »).
 4. Étant donné aucun choix, alors le modèle est celui fixé à la construction de l'application (`STRATA_MODELE_CLAUDE`, `STRATA_MODELE_MISTRAL` dans `configuration.dart`), qui reste la valeur par défaut.
 5. Étant donné un choix fait pour chaque fournisseur, quand je remplace une clé Claude par une clé Mistral, puis l'inverse, alors chaque fournisseur retrouve son modèle (un réglage par fournisseur, dans la table `parametres`, schéma version 10) ; une sauvegarde (US-34) garde ces choix.
 6. Étant donné un modèle que le service refuse (retiré, inconnu), quand une génération démarre, alors elle s'arrête avec la notification rouge « Claude ne propose plus ce modèle : choisissez-en un autre dans Paramètres. », et rien n'est perdu.
-7. Étant donné le lecteur d'écran, alors la ligne se lit « Modèle, Opus 5.5 » dans le cadre fermé, « Modèle, Opus 5.5, changer » dans le cadre ouvert.
+7. Étant donné le lecteur d'écran, alors la ligne se lit avec sa valeur (« Intelligence artificielle, Opus 5.5 »).
 
 Remarque : demande de l'utilisateur (4 décembre 2026), pour la diffusion à des testeurs : le modèle par défaut, Opus 5.5, est le plus cher. Aujourd'hui le modèle se règle seulement à la construction (`--dart-define`). Petite adaptation d'un écran existant : pas de maquette, jugée à l'essai (rétrospective du sprint 5). À vérifier en codant : les paramètres envoyés (effort, réflexion) sont acceptés par chaque modèle de la liste ; essai réel d'une génération avec chacun des six modèles sur un même module, pour comparer qualité, durée et coût. Hors cahier des charges (décision du 4 décembre 2026 : la version 2 sort de l'étude de cas). Brouillon validé par l'utilisateur le 4 décembre 2026 : prête. Codage (5 décembre 2026) : schéma version 10 (`parametres.modele_claude`, `modele_mistral`, ajoutés aussi à `docs/donnees.json`, le cahier étant figé) ; Haiku 5.5 n'accepte pas le repli côté serveur (documentation de Claude) : ni en-tête ni `fallbacks` pour lui ; modèle refusé = statut 404, ou 400 qui le nomme ; le signalement (US-41) cite le modèle choisi. Section « Clé d'accès au service d'IA » renommée « Service d'IA ». Essai sur le Galaxy : mise à jour du schéma sur la base réelle, choix de Haiku 5.5 et génération réussie ; les six modèles n'ont pas été essayés un par un (coût), seulement Haiku, le seul à réglage particulier.
 
@@ -99,7 +99,7 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètr
 En tant que testeur, je veux savoir quelle version j'utilise et ce qui quitte mon téléphone, afin de citer la version dans un signalement et d'utiliser l'application en connaissance de cause.
 
 **Critères d'acceptation**
-1. Étant donné Paramètres, quand il s'affiche, alors une dernière section « À propos » montre la version (« Strata 1.0.0 (3) »), et un bouton « Licences » qui ouvre la liste des licences des bibliothèques (page standard de Flutter).
+1. Étant donné Paramètres, quand il s'affiche, alors un dernier bloc « À propos », replié, montre la version (« Strata 1.0.0 (3) »), et un bouton « Licences » qui ouvre la liste des licences des bibliothèques (page standard de Flutter).
 2. Étant donné « À propos », alors une phrase dit ce qui est envoyé : « Pour générer les cartes, les sections de vos ressources sont envoyées au service d'IA de votre clé (Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes et les rapports de plantage, sans contenu. »
 3. Étant donné le cadre de la clé (US-21), quand aucune clé n'est enregistrée, alors la même information, en une ligne, figure sous le champ de saisie.
 
@@ -117,7 +117,7 @@ En tant que testeur, je veux que Strata me dise à l'ouverture qu'une version pl
 3. Étant donné « Installer », quand on appuie, alors App Tester s'ouvre ; si App Tester n'est pas sur le téléphone, la notification dit à la place : « Ouvrez l'e-mail de Firebase pour l'installer. »
 4. Étant donné l'ouverture, alors la vérification ne retarde jamais l'écran de lancement ; si elle échoue (pas de connexion, Firebase injoignable) ou si sa réponse arrive après l'accueil, rien ne s'affiche à cette ouverture.
 5. Étant donné la notification, alors elle apparaît une fois par ouverture de l'application, pas à chaque retour sur l'accueil.
-6. Étant donné une version plus récente connue, alors « À propos » (US-42) ajoute sous la version une ligne ambre « Version 1.0.0 (N) disponible », avec le même bouton « Installer ».
+6. Étant donné une version plus récente connue, alors Paramètres montre tout en haut une ligne ambre « Version 1.0.0 (N) disponible », avec le même bouton « Installer » (US-63 CA-4).
 7. Étant donné la version de développement (« Strata dev ») ou les tests, alors rien n'est demandé à Remote Config.
 8. Étant donné la phrase de ce qui est envoyé (US-42 CA-2, cadre de la clé, notice des testeurs), alors elle cite aussi la vérification des mises à jour : « … sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. »
 

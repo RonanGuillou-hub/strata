@@ -272,6 +272,7 @@ void main() {
   ) async {
     await mots.ajouter(semaine1.id, 'bank');
     await ouvrirFicheModule(tester);
+    await deplier(tester, 'Réglages du module');
     expect(dansTypes('Ceux du cours'), findsOneWidget);
     expect(find.text('3 cartes prévues'), findsOneWidget);
     await tester.ensureVisible(ligneTypes());
@@ -295,6 +296,7 @@ void main() {
   testWidgets('US-62 CA-2 : des cases remises comme celles du cours font de nouveau suivre le cours', (tester) async {
     await mots.reglerTypes(semaine1.id, ['reconnaissance', 'sens', 'formes']);
     await ouvrirFicheModule(tester);
+    await deplier(tester, 'Réglages du module');
     expect(dansTypes('3 sur 4'), findsOneWidget);
     await tester.ensureVisible(ligneTypes());
     await tester.tap(ligneTypes());
@@ -342,7 +344,8 @@ void main() {
     );
     expect(find.descendant(of: encart, matching: find.text('et 1 autre')), findsOneWidget);
     expect(find.descendant(of: encart, matching: find.text('3 cartes prévues')), findsNWidgets(3));
-    expect(find.text('RESSOURCES'), findsNothing);
+    expect(find.byKey(const ValueKey('bloc-Ressources')), findsNothing);
+    await deplier(tester, 'Informations');
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsOneWidget);
     expect(find.descendant(of: infos, matching: find.text('4 en attente')), findsOneWidget);
@@ -445,9 +448,10 @@ void main() {
     await attendreBase(tester);
     await tester.tap(find.text('Bases'));
     await attendreBase(tester);
+    await deplier(tester, 'Informations');
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsNothing);
     expect(find.byKey(const ValueKey('encart-mots')), findsNothing);
-    expect(find.text('RESSOURCES'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bloc-Ressources')), findsOneWidget);
   });
 }

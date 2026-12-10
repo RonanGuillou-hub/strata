@@ -74,6 +74,7 @@ class CarteAVerifier {
     this.aLaMain = false,
     this.approfondissement,
     this.echelon,
+    this.mot,
     this.retenue = false,
   });
 
@@ -111,6 +112,9 @@ class CarteAVerifier {
   /// Sa place dans l'échelle de son mot (US-59 CA-3) ; null pour une carte qui ne vient pas d'un mot, ou rejetée. Lue
   /// seulement pour la liste des cartes d'un module.
   final Echelon? echelon;
+
+  /// Le mot dont vient la carte ; null pour une autre carte.
+  final ({int id, String texte})? mot;
 
   /// Carte retenue (US-09) : acceptée, et sa prochaine révision est à 21 jours ou plus (RG-34), ou, pour un mot,
   /// remplacée par sa carte suivante (US-59). Les mêmes cartes que « Retenues durablement » sur la fiche du module.
@@ -174,7 +178,7 @@ class DepotVerification {
       SELECT c.carte_id, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte, c.etape,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
-             COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
+             c.ressource_id, COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
       FROM carte c
         JOIN type_carte t USING (type_carte_id)
         LEFT JOIN ressource r ON r.ressource_id = c.ressource_id
@@ -211,6 +215,7 @@ class DepotVerification {
           aLaMain: c['origine'] == 'main',
           approfondissement: c['approfondissement'] as String?,
           echelon: echelons[c['carte_id']],
+          mot: c['type_ressource'] == 'mot' ? (id: c['ressource_id']! as int, texte: c['fichier']! as String) : null,
           retenue:
               c['decision'] == Decision.acceptee.code &&
               (MemoireCarte.deLigne(c).retenueDurablement || (echelons[c['carte_id']]?.acquise ?? false)),

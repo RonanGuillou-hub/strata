@@ -508,6 +508,8 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
     final actifs = liste != null && _filtre.montreActifs ? liste : const <Module>[];
     final archives = _filtre.montreArchives ? widget.archives : const <Module>[];
     return Scaffold(
+      // Le même fond que l'onglet Cours (remarque de l'utilisateur, 10/12).
+      backgroundColor: CouleursStrata.grisClair,
       // Le nom du cours et, dessous, ses modules et ses cartes (US-29 CA-1).
       appBar: AppBar(
         leading: const RetourEtAccueil(),

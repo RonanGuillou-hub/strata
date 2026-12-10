@@ -92,7 +92,7 @@ void main() {
     await attendreBase(tester);
   }
 
-  Finder cadre() => find.byKey(const ValueKey('cadre-rappel'));
+  Finder cadre() => find.byKey(const ValueKey('cadre-apprentissage'));
   Finder interrupteur() => find.descendant(of: cadre(), matching: find.byType(Switch));
 
   Future<void> toucher(WidgetTester tester, Finder f) async {
@@ -102,18 +102,18 @@ void main() {
     await attendreBase(tester);
   }
 
-  testWidgets('US-35 CA-1 : une section « Rappel du matin », interrupteur désactivé au départ, sans heure', (
+  testWidgets('US-35 CA-1 : « Rappel du matin » dans « Apprentissage », interrupteur désactivé au départ, sans heure', (
     tester,
   ) async {
     await ouvrir(tester);
     expect(find.text('Rappel du matin'), findsWidgets);
     final titres = [
-      for (final t in ['Génération des cartes', 'Rappel du matin', 'Sauvegarde des données'])
+      for (final t in ['CRÉATION DES CARTES', 'APPRENTISSAGE', 'Rappel du matin', 'MES DONNÉES'])
         if (find.text(t).evaluate().isNotEmpty) tester.getTopLeft(find.text(t).first).dy,
     ];
-    expect(titres, orderedEquals([...titres]..sort()), reason: 'entre la génération et la sauvegarde');
+    expect(titres, orderedEquals([...titres]..sort()), reason: 'sans clé : après la clé à ajouter, avant les données');
     expect(tester.widget<Switch>(interrupteur()).value, isFalse);
-    expect(find.descendant(of: cadre(), matching: find.byKey(const ValueKey('heure-rappel'))), findsNothing);
+    expect(find.descendant(of: cadre(), matching: find.textContaining('8 h 00')), findsNothing);
   });
 
   testWidgets('US-35 CA-3 : l’activer demande l’autorisation, puis programme le rappel à 8 h 00', (tester) async {
@@ -121,31 +121,32 @@ void main() {
     await toucher(tester, interrupteur());
     expect(notifieur.demandes, 1);
     expect(tester.widget<Switch>(interrupteur()).value, isTrue);
-    expect(find.descendant(of: cadre(), matching: find.text('8 h 00')), findsOneWidget);
+    expect(find.descendant(of: cadre(), matching: find.textContaining('8 h 00')), findsOneWidget);
     expect(find.text('Rappel chaque matin à 8 h 00.'), findsOneWidget);
     expect(notifieur.programmes!.first.quand, DateTime(2026, 12, 3, 8));
     expect(await DepotRappel(base).heure(), (heure: 8, minute: 0));
   });
 
-  testWidgets('US-35 CA-3 : l’autorisation refusée, l’interrupteur reste désactivé, avec l’encadré et « Réglages »', (
-    tester,
-  ) async {
-    notifieur.accorder = false;
-    await ouvrir(tester);
-    await toucher(tester, interrupteur());
-    expect(tester.widget<Switch>(interrupteur()).value, isFalse);
-    expect(find.textContaining('Les notifications de Strata sont bloquées'), findsOneWidget);
-    await toucher(tester, find.descendant(of: cadre(), matching: bouton('Réglages')));
-    expect(notifieur.reglagesOuverts, 1);
-    expect(await DepotRappel(base).heure(), isNull);
-  });
+  testWidgets(
+    'US-35 CA-3 : l’autorisation refusée, l’interrupteur reste désactivé, la ligne le dit, avec « Autoriser »',
+    (tester) async {
+      notifieur.accorder = false;
+      await ouvrir(tester);
+      await toucher(tester, interrupteur());
+      expect(tester.widget<Switch>(interrupteur()).value, isFalse);
+      expect(find.text('Notifications refusées par le téléphone.'), findsOneWidget);
+      await toucher(tester, find.descendant(of: cadre(), matching: bouton('Autoriser')));
+      expect(notifieur.reglagesOuverts, 1);
+      expect(await DepotRappel(base).heure(), isNull);
+    },
+  );
 
   testWidgets('US-35 CA-3 : l’autorisation retirée dans Android, le rappel se désactive à l’ouverture', (tester) async {
     await DepotRappel(base).regler((heure: 8, minute: 0));
     notifieur.autorisation = false;
     await ouvrir(tester);
     expect(tester.widget<Switch>(interrupteur()).value, isFalse);
-    expect(find.textContaining('Les notifications de Strata sont bloquées'), findsOneWidget);
+    expect(find.text('Notifications refusées par le téléphone.'), findsOneWidget);
     expect(await DepotRappel(base).heure(), isNull);
   });
 
@@ -198,7 +199,7 @@ void main() {
     await ouvrir(tester);
     await toucher(tester, interrupteur());
     expect(tester.widget<Switch>(interrupteur()).value, isTrue, reason: 'le réglage est montré d’abord');
-    expect(find.descendant(of: cadre(), matching: find.text('8 h 00')), findsOneWidget);
+    expect(find.descendant(of: cadre(), matching: find.textContaining('8 h 00')), findsOneWidget);
     expect(find.textContaining('Le rappel n’a pas pu être programmé'), findsOneWidget);
     expect(find.byKey(const ValueKey('notification-erreur')), findsOneWidget);
   });
