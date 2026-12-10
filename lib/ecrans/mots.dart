@@ -10,6 +10,7 @@ import '../donnees/depot_mots.dart';
 import '../regles/generateur.dart';
 import '../regles/generation_mots.dart' show motsParDemande;
 import '../theme/couleurs_strata.dart';
+import '../theme/theme_strata.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
 import 'navigation.dart';
@@ -244,6 +245,7 @@ class _EtatMots extends State<EcranMots> {
       TextField(
         key: const ValueKey('champ-mot'),
         controller: _mot,
+        style: styleChamp,
         focusNode: _focusMot,
         autofocus: true,
         autocorrect: false,
@@ -263,6 +265,7 @@ class _EtatMots extends State<EcranMots> {
       TextField(
         key: const ValueKey('champ-sens'),
         controller: _sens,
+        style: styleChamp,
         focusNode: _focusSens,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _ajouter(),

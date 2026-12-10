@@ -256,6 +256,71 @@ void main() {
     expect(find.byType(EcranMots), findsNothing);
   });
 
+  Finder ligneTypes() => find.byKey(const ValueKey('reglage-Types de cartes'));
+  Finder dansTypes(String texte) => find.descendant(of: ligneTypes(), matching: find.text(texte));
+
+  Future<void> ouvrirFicheModule(WidgetTester tester) async {
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await tester.tap(find.text('Semaine 1'));
+    await attendreBase(tester);
+  }
+
+  testWidgets('US-62 CA-1 : « Types de cartes » du module, ceux du cours au départ ; un choix enregistré aussitôt', (
+    tester,
+  ) async {
+    await mots.ajouter(semaine1.id, 'bank');
+    await ouvrirFicheModule(tester);
+    expect(dansTypes('Ceux du cours'), findsOneWidget);
+    expect(find.text('3 cartes prévues'), findsOneWidget);
+    await tester.ensureVisible(ligneTypes());
+    await tester.tap(ligneTypes());
+    await tester.pumpAndSettle();
+    final volet = find.byType(BottomSheet);
+    await tester.tap(find.descendant(of: volet, matching: find.text('Retrouver')));
+    await attendreBase(tester);
+    expect(await mots.typesChoisis(semaine1.id), ['reconnaissance', 'sens', 'formes']);
+    await tester.tapAt(const Offset(20, 40));
+    await attendreBase(tester);
+    expect(dansTypes('3 sur 4'), findsOneWidget);
+    expect(find.text('2 cartes prévues'), findsOneWidget, reason: 'CA-3');
+    expect(find.text('Types de cartes : 3 sur 4, pour les prochaines cartes.'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await attendreBase(tester);
+    expect(await mots.typesChoisis(semaine1.id), isNull);
+    expect(dansTypes('Ceux du cours'), findsOneWidget);
+  });
+
+  testWidgets('US-62 CA-2 : des cases remises comme celles du cours font de nouveau suivre le cours', (tester) async {
+    await mots.reglerTypes(semaine1.id, ['reconnaissance', 'sens', 'formes']);
+    await ouvrirFicheModule(tester);
+    expect(dansTypes('3 sur 4'), findsOneWidget);
+    await tester.ensureVisible(ligneTypes());
+    await tester.tap(ligneTypes());
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Retrouver')));
+    await attendreBase(tester);
+    expect(await mots.typesChoisis(semaine1.id), isNull);
+    await tester.tapAt(const Offset(20, 40));
+    await attendreBase(tester);
+    expect(dansTypes('Ceux du cours'), findsOneWidget);
+  });
+
+  testWidgets('US-62 CA-4 : pas de ligne si le module attend sa vérification, ni dans un cours de ressources', (
+    tester,
+  ) async {
+    await base.update('module', {'etat_preparation': 'genere'}, where: 'module_id = ?', whereArgs: [semaine1.id]);
+    await ouvrirFicheModule(tester);
+    expect(ligneTypes(), findsNothing);
+    await base.update('module', {'etat_preparation': 'en_preparation'});
+    await base.update('cours', {'langue_apprise': null});
+    await tester.pumpWidget(const SizedBox());
+    await ouvrirFicheModule(tester);
+    expect(find.byType(EcranFicheModule), findsOneWidget);
+    expect(ligneTypes(), findsNothing);
+  });
+
   testWidgets('US-50 CA-2 : la fiche du module montre l’encart « Mots », en attente d’abord, et « et N autres »', (
     tester,
   ) async {
@@ -282,7 +347,9 @@ void main() {
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsOneWidget);
     expect(find.descendant(of: infos, matching: find.text('4 en attente')), findsOneWidget);
     expect(bouton('Générer'), findsOneWidget, reason: 'des mots attendent leurs cartes (US-51 CA-1)');
-    await tester.tap(find.descendant(of: encart, matching: bouton('Ajouter')));
+    expect(find.descendant(of: encart, matching: bouton('Ajouter')), findsNothing);
+    final barre = find.byKey(const ValueKey('barre-actions'));
+    await tester.tap(find.descendant(of: barre, matching: bouton('Ajouter')));
     await attendreBase(tester);
     expect(find.byType(EcranMots), findsOneWidget);
   });

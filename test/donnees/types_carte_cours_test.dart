@@ -47,6 +47,32 @@ void main() {
     expect(await mots.aDeLaPlace(module.id), isFalse);
   });
 
+  test('US-62 CA-2 : un module garde ses types, même si le cours change ; sans choix, il suit le cours', () async {
+    final modules = DepotModules(base);
+    final verbes = await modules.creer(coursId: anglais.id, nom: 'Verbes');
+    final autre = await modules.creer(coursId: anglais.id, nom: 'Semaine 1');
+    final mots = DepotMots(base);
+    expect(await mots.typesChoisis(verbes.id), isNull);
+    await mots.reglerTypes(verbes.id, ['sens', 'formes']);
+    expect((await coursPourModule(base, verbes.id)).typesCarte, ['sens', 'formes']);
+    expect((await coursPourModule(base, autre.id)).typesCarte, hasLength(4));
+    await depot.enregistrerReglages(anglais.id, anglais.copie(typesChoisis: () => ['reconnaissance', 'sens']));
+    expect((await coursPourModule(base, verbes.id)).typesCarte, ['sens', 'formes']);
+    expect((await coursPourModule(base, autre.id)).typesCarte, ['reconnaissance', 'sens']);
+    await mots.reglerTypes(verbes.id, null);
+    expect((await coursPourModule(base, verbes.id)).typesCarte, ['reconnaissance', 'sens']);
+  });
+
+  test('US-62 CA-3 : les cartes prévues et la place d’un mot suivent le choix du module', () async {
+    await depot.enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
+    final module = await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 1');
+    final mots = DepotMots(base);
+    await mots.ajouter(module.id, 'bank');
+    expect((await mots.cartesParMot(module.id), await mots.aDeLaPlace(module.id)), (3, false));
+    await mots.reglerTypes(module.id, ['sens']);
+    expect((await mots.cartesParMot(module.id), await mots.aDeLaPlace(module.id)), (1, true));
+  });
+
   test('US-57 CA-4 : la génération ne demande et ne garde que les types cochés', () {
     final bank = Mot(id: 1, mot: 'bank', ajoute: DateTime(2026, 12, 9));
     final message = messageMots(

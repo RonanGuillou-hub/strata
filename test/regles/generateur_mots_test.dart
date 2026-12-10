@@ -134,6 +134,16 @@ void main() {
     await fin.catchError((_) {});
   });
 
+  test('US-62 CA-3 : la génération ne garde que les types choisis pour le module', () async {
+    final bank = await mots.ajouter(module, 'bank');
+    await mots.reglerTypes(module, ['sens']);
+    final fin = generateur.lancerMots(module);
+    await jusquAuService();
+    service.repondre(cartesDe([bank.id]));
+    await fin;
+    expect([for (final c in await cartes(module)) c['code']], ['sens']);
+  });
+
   test('US-51 CA-4 : un module validé le reste ; ses nouvelles cartes arrivent « à vérifier »', () async {
     final valide = await creerModuleValide(base, coursId, 'Semaine 0');
     final bank = await mots.ajouter(valide, 'bank');

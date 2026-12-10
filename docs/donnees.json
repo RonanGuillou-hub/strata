@@ -212,6 +212,12 @@
             "bloque",
             "debloque"
           ]
+        },
+        {
+          "nom": "types_carte",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Types de carte écrits pour chaque mot du module, codes séparés par des virgules ; vide : ceux de son cours (US-62, version 2, hors cahier des charges)."
         }
       ]
     },

@@ -305,6 +305,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
         TextField(
           key: const ValueKey('nom-module'),
           controller: _nom,
+          style: styleChamp,
           autofocus: true,
           enabled: !_enCours,
           textCapitalization: TextCapitalization.sentences,

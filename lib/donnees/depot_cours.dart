@@ -25,6 +25,15 @@ Future<int> seuilDuCours(DatabaseExecutor base, int coursId) async =>
 Future<int> plafondDuCours(Database base, int coursId) async =>
     (await DepotCours(base).lire(coursId)).plafondCartes(await DepotParametres(base).plafondCartes());
 
+/// Le cours du module [moduleId], avec les types de cartes de ce module s'il en a choisi (US-62) : ce que suivent sa
+/// génération et les cartes prévues pour ses mots.
+Future<Cours> coursPourModule(Database base, int moduleId) async {
+  final m = (await base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+  final cours = await DepotCours(base).lire(m['cours_id']! as int);
+  final choisis = (m['types_carte'] as String?)?.split(',');
+  return choisis == null ? cours : cours.copie(typesChoisis: () => choisis);
+}
+
 /// Les cartes par module du cours du module [moduleId].
 Future<int> plafondDuModule(Database base, int moduleId) async {
   final l = await base.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [moduleId]);

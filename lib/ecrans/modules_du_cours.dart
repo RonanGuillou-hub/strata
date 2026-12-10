@@ -995,7 +995,8 @@ class LigneModule extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (module.modifiable && enGeneration)
+                  // Aussi pour un module validé qui reçoit les cartes de nouveaux mots (essai du 10/12).
+                  if (enGeneration)
                     const SizedBox(
                       width: 44,
                       child: Center(
@@ -1006,7 +1007,11 @@ class LigneModule extends StatelessWidget {
                             SizedBox(
                               width: 36,
                               height: 36,
-                              child: CircularProgressIndicator(strokeWidth: 2.5, color: CouleursStrata.marine),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: CouleursStrata.marine,
+                                semanticsLabel: 'Génération en cours',
+                              ),
                             ),
                             Icon(Icons.auto_awesome, size: 20, color: CouleursStrata.marine),
                           ],
@@ -1017,7 +1022,8 @@ class LigneModule extends StatelessWidget {
                     colonneDroite(
                       const Icon(Icons.error_outline, key: ValueKey('droite'), size: 28, color: CouleursStrata.danger),
                     ),
-                  if (_iconeProgression() case final icone?) colonneDroite(icone),
+                  if (!enGeneration)
+                    if (_iconeProgression() case final icone?) colonneDroite(icone),
                   if (actions != null)
                     Center(
                       child: IconButton(
@@ -1120,7 +1126,7 @@ class LigneModule extends StatelessWidget {
   /// Module généré, cartes à vérifier (maquette de la ligne de module, cas 5 et 6, US-07 CA-13).
   bool get _genere => module.etatPreparation == EtatPreparation.genere;
 
-  bool get _iconeDroite => module.modifiable && (enGeneration || (module.generationEchouee && !enVol));
+  bool get _iconeDroite => enGeneration || (module.modifiable && module.generationEchouee && !enVol);
 
   /// La poignée d'un module en préparation ; rien pendant sa génération (il ne se déplace pas).
   Widget _iconeGauche() {

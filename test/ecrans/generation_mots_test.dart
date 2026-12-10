@@ -108,6 +108,7 @@ void main() {
     service.repondre(reponse([bank.id, go.id]));
     await attendreBase(tester);
     expect(find.text('2 cartes générées'), findsWidgets);
+    expect(bouton('Ajouter'), findsNothing, reason: 'les cartes attendent leur vérification');
     expect(bouton('Vérifier'), findsOneWidget, reason: 'premier lot : le module est généré');
   });
 
@@ -136,7 +137,7 @@ void main() {
     final id = (await modules.creer(coursId: cours.id, nom: 'Semaine 1')).id;
     await DepotMots(base).ajouter(id, 'bank');
     await ouvrirFiche(tester, id);
-    await tester.tap(find.descendant(of: find.byKey(const ValueKey('encart-mots')), matching: bouton('Ajouter')));
+    await tester.tap(bouton('Ajouter'));
     await attendreBase(tester);
     expect(find.byType(EcranMots), findsOneWidget);
     await tester.tap(bouton('Générer'));
@@ -146,6 +147,39 @@ void main() {
     expect(bouton('Arrêter'), findsOneWidget);
     service.repondre(reponse([(await DepotMots(base).lister(id)).single.id]));
     await attendreBase(tester);
+  });
+
+  testWidgets('US-51 CA-1 : un module validé qui reçoit des mots montre sa génération, dans la liste et sur sa fiche', (
+    tester,
+  ) async {
+    final id = await creerModuleValide(base, cours.id, 'Semaine 1');
+    final bank = await DepotMots(base).ajouter(id, 'bank');
+    await ouvrirFiche(tester, id);
+    for (final b in ['Cartes', 'Ajouter', 'Générer']) {
+      expect(bouton(b), findsOneWidget, reason: b);
+    }
+    await tester.tap(bouton('Générer'));
+    await confirmer(tester);
+    expect(find.text('Génération des cartes'), findsOneWidget);
+    expect(find.text('Préparation des mots'), findsOneWidget);
+    expect(bouton('Arrêter'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(EcranFicheModule), findsNothing);
+    expect(
+      find.descendant(of: find.byType(LigneModule), matching: find.byType(CircularProgressIndicator)),
+      findsOneWidget,
+    );
+    service.repondre(reponse([bank.id]));
+    await attendreQue(
+      tester,
+      () => find
+          .descendant(of: find.byType(LigneModule), matching: find.byType(CircularProgressIndicator))
+          .evaluate()
+          .isEmpty,
+    );
   });
 
   testWidgets('US-51 CA-4 : un module validé avec des cartes de nouveaux mots montre « Vérifier », sans « Valider »', (

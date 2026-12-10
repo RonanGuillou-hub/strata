@@ -14,6 +14,7 @@ import '../donnees/depot_verification.dart';
 import '../donnees/lecture_ressources.dart';
 import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
+import '../theme/theme_strata.dart';
 import 'cartes_du_module.dart';
 import 'composants_fiche.dart';
 import 'etiquette_etat.dart';
@@ -22,6 +23,7 @@ import 'mots.dart';
 import 'notification.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
+import 'types_cartes.dart';
 import 'verification.dart';
 import 'signalement.dart';
 
@@ -238,6 +240,10 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   /// Le cours du module : sous-titre de la barre et ligne « Cours » (US-25 CA-7).
   Cours? _cours;
 
+  /// Le même, avec les types de cartes propres au module (US-62), et ce module en a-t-il choisi ?
+  Cours? _pourModule;
+  var _typesPropres = false;
+
   /// Les mots du module d'un cours de langue (US-50 CA-2) ; null pour un cours « Ressources ».
   List<Mot>? _mots;
 
@@ -408,11 +414,15 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     final infos = await widget.depotModules.informations(widget.module.id);
     final cours = await DepotCours(widget.depotModules.base).lire(widget.module.coursId);
     final mots = cours.deLangue ? await DepotMots(widget.depotModules.base).lister(widget.module.id) : null;
+    final pourModule = await coursPourModule(widget.depotModules.base, widget.module.id);
+    final typesPropres = await DepotMots(widget.depotModules.base).typesChoisis(widget.module.id) != null;
     await _chargerRessources();
     if (mounted) {
       setState(() {
         _infos = infos;
         _cours = cours;
+        _pourModule = pourModule;
+        _typesPropres = typesPropres;
         _mots = mots;
       });
     }
@@ -512,7 +522,9 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     if (_generation case final GenerationEnCours etat) ...[
                       _Avancement(
                         etat: etat,
-                        sections: (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections),
+                        sections: _deLangue
+                            ? 0
+                            : (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections),
                       ),
                       const SizedBox(height: 20),
                     ],
@@ -584,7 +596,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   }
 
   /// L'encart « Mots » d'un module d'un cours de langue (US-50 CA-2, maquette E4) : les trois derniers mots, ceux en
-  /// attente d'abord, « et N autres », et « Ajouter », qui ouvre l'écran « Mots ».
+  /// attente d'abord, puis « et N autres ».
   List<Widget> _encartMots(List<Mot> mots, Module module) {
     final premiers = [...mots.where((m) => m.enAttente), ...mots.where((m) => !m.enAttente)].take(3).toList();
     final autres = mots.length - premiers.length;
@@ -597,49 +609,48 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Les types de cartes des mots de ce module (US-62) : ceux du cours, ou les siens.
+            if (recoit) ...[
+              LigneReglage(
+                libelle: 'Types de cartes',
+                valeur: _typesPropres ? texteTypes(_pourModule!.typesCarte) : 'Ceux du cours',
+                appui: _enGeneration ? null : _choisirTypes,
+              ),
+              const Divider(height: 1, color: CouleursStrata.filetLeger),
+            ],
             if (mots.isEmpty)
               const Padding(
-                padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
                 child: Text('Aucun mot pour l’instant.', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
               ),
             for (final (i, m) in premiers.indexed) ...[
               if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
-              LigneMot(mot: m, prevues: _cours!.cartesParMot),
+              LigneMot(mot: m, prevues: _pourModule!.cartesParMot),
             ],
-            // « Ajouter » en dernière ligne, à droite et plein, comme l'encart des ressources (remarque de
-            // l'utilisateur, 9/12) ; « et N autres » à gauche, avec « Tous » : l'écran « Mots » sans la saisie, tous
-            // les mots groupés par jour d'ajout (essai d'US-51).
-            if (recoit || autres > 0) ...[
-              if (mots.isNotEmpty) const Divider(height: 1, color: CouleursStrata.filetLeger),
+            // « et N autres », avec « Tous » : l'écran « Mots » sans la saisie, tous les mots groupés par jour d'ajout
+            // (essai d'US-51). « Ajouter » est dans la barre du bas, toujours visible (demande du 10/12).
+            if (autres > 0) ...[
+              const Divider(height: 1, color: CouleursStrata.filetLeger),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        autres > 0 ? 'et $autres ${autres > 1 ? 'autres' : 'autre'}' : '',
+                        'et $autres ${autres > 1 ? 'autres' : 'autre'}',
                         style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
                       ),
                     ),
-                    if (autres > 0) ...[
-                      Semantics(
-                        label: 'Voir les ${mots.length} mots',
-                        excludeSemantics: true,
-                        button: true,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _ouvrirMots(module, saisie: false),
-                          icon: const Icon(Icons.format_list_bulleted),
-                          label: const Text('Tous'),
-                        ),
+                    Semantics(
+                      label: 'Voir les ${mots.length} mots',
+                      excludeSemantics: true,
+                      button: true,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _ouvrirMots(module, saisie: false),
+                        icon: const Icon(Icons.format_list_bulleted),
+                        label: const Text('Tous'),
                       ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (recoit)
-                      FilledButton.icon(
-                        onPressed: () => _ouvrirMots(module),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Ajouter'),
-                      ),
+                    ),
                   ],
                 ),
               ),
@@ -650,7 +661,38 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     ];
   }
 
-  /// « Ajouter » de l'encart : l'écran « Mots » du module ; au retour, la fiche à jour (US-50 CA-2).
+  /// « Types de cartes » (US-62 CA-1) : le volet d'US-57 ; des cases comme celles du cours le font suivre de nouveau
+  /// (CA-2).
+  Future<void> _choisirTypes() async {
+    final depot = DepotMots(widget.depotModules.base);
+    final avant = _typesPropres ? _pourModule!.typesCarte : null;
+    final duCours = _cours!.typesCarte.join(',');
+    List<String>? apres = avant;
+    await ouvrirVoletTypes(
+      context,
+      coches: _pourModule!.typesCarte,
+      auChangement: (codes) async {
+        apres = codes.join(',') == duCours ? null : codes;
+        await depot.reglerTypes(_idModule, apres);
+        await _charger();
+      },
+    );
+    if (!mounted || apres?.join(',') == avant?.join(',')) return;
+    signaler(
+      context,
+      'Types de cartes : ${apres == null ? 'ceux du cours' : texteTypes(apres!)}, pour les prochaines cartes.',
+      action: ActionNotification(
+        libelle: 'Annuler',
+        icone: Icons.undo,
+        faire: () async {
+          await depot.reglerTypes(_idModule, avant);
+          if (mounted) await _charger();
+        },
+      ),
+    );
+  }
+
+  /// « Ajouter » de la barre du bas : l'écran « Mots » du module ; au retour, la fiche à jour (US-50 CA-2).
   Future<void> _ouvrirMots(Module module, {bool saisie = true}) async {
     final cours = _cours;
     if (cours == null || !cours.deLangue) return;
@@ -682,13 +724,14 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           children: [
             Text('Nom du module', style: textes.bodySmall?.copyWith(color: CouleursStrata.texte)),
             const SizedBox(height: 2),
-            Text(module.nom, style: textes.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Text(module.nom, style: styleChamp),
           ],
         ),
       );
     }
     return TextField(
       controller: _nom,
+      style: styleChamp,
       enabled: _enLecture == null && !_enregistrement,
       textCapitalization: TextCapitalization.sentences,
       textInputAction: TextInputAction.done,
@@ -703,75 +746,88 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   /// (US-05, seulement avec au moins une ressource, CA-5), « Arrêter » pendant la génération, « Vérifier » une
   /// fois les cartes générées (ouvre la vérification avec US-07) ; pas de barre s'il n'y en a aucune.
   Widget? _barre() {
-    if (!_modifie) {
-      if (_infos == null) return null;
-      // « Cartes » ouvre l'écran 9 (US-09 CA-1) : à côté de « Vérifier » pour un module généré, seul une fois
-      // le module validé (maquette de l'écran 9, cas A1).
-      final cartes = OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-        onPressed: _voirCartes,
-        icon: const Icon(Icons.list),
-        label: const Text('Cartes'),
-      );
-      // Un module généré, ou validé avec des cartes de nouveaux mots à vérifier (US-51 CA-4).
-      if (_module.etatPreparation == EtatPreparation.genere || _module.nbAVerifier > 0) {
-        return BarreUneAction(
-          bouton: Row(
-            children: [
-              Expanded(child: cartes),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                  onPressed: _verifier,
-                  icon: const Icon(Icons.fact_check_outlined),
-                  label: const Text('Vérifier'),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-      if (_module.etatPreparation == EtatPreparation.valide && _module.nbCartesGenerees > 0) {
-        return BarreUneAction(bouton: cartes);
-      }
-      final generateur = widget.generateur;
-      if (generateur == null) return null;
-      if (_enGeneration) {
-        return BarreUneAction(
-          bouton: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => generateur.arreter(widget.module.id),
-            icon: const Icon(Icons.stop_circle_outlined),
-            label: const Text('Arrêter'),
-          ),
-        );
-      }
-      // Un cours de langue génère depuis l'écran « Mots » (US-51), pas depuis des sections (US-50).
-      // Un cours de langue : « Générer » dès qu'un mot attend ses cartes, même dans un module validé (US-51 CA-1).
-      if (_deLangue && (_mots?.any((m) => m.enAttente) ?? false)) {
-        return BarreUneAction(
-          bouton: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => genererLesMots(context, generateur: generateur, moduleId: _idModule),
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('Générer'),
-          ),
-        );
-      }
-      if (_module.modifiable && !_deLangue && (_ressources?.isNotEmpty ?? false) && _enLecture == null) {
-        return BarreUneAction(
-          bouton: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: _generer,
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('Générer'),
-          ),
-        );
-      }
-      return null;
+    if (_modifie) {
+      return BarreAnnulerEnregistrer(annuler: _annuler, enregistrer: _enregistrer, occupe: _enregistrement);
     }
-    return BarreAnnulerEnregistrer(annuler: _annuler, enregistrer: _enregistrer, occupe: _enregistrement);
+    if (_infos == null) return null;
+    final generateur = widget.generateur;
+    final etat = _module.etatPreparation;
+    // « Arrêter » d'abord, aussi pour un module validé qui reçoit de nouveaux mots (essai du 10/12).
+    if (generateur != null && _enGeneration) {
+      return _barreDe([
+        (icone: Icons.stop_circle_outlined, nom: 'Arrêter', faire: () => generateur.arreter(widget.module.id)),
+      ], plein: false);
+    }
+    // « Cartes » ouvre l'écran 9 (US-09 CA-1) : à côté de « Vérifier » pour un module généré, puis une fois le module
+    // validé (maquette de l'écran 9, cas A1).
+    final cartes = etat == EtatPreparation.genere || (etat == EtatPreparation.valide && _module.nbCartesGenerees > 0);
+    // « Ajouter » des mots, toujours sous la main dans un cours de langue (demande de l'utilisateur, 10/12) ; un
+    // module dont les cartes attendent leur vérification n'en reçoit pas.
+    final ajouter = _mots != null && etat != EtatPreparation.genere;
+    // Un module généré, ou validé avec des cartes de nouveaux mots à vérifier (US-51 CA-4).
+    final verifier = etat == EtatPreparation.genere || _module.nbAVerifier > 0;
+    // Un cours de langue : dès qu'un mot attend ses cartes, même dans un module validé (US-51 CA-1) ; sinon, dès que
+    // le module en préparation a une ressource (US-05 CA-5).
+    final genererMots = generateur != null && (_mots?.any((m) => m.enAttente) ?? false);
+    final generer =
+        generateur != null &&
+        !_deLangue &&
+        _module.modifiable &&
+        (_ressources?.isNotEmpty ?? false) &&
+        _enLecture == null;
+    final actions = [
+      if (cartes) (icone: Icons.list, nom: 'Cartes', faire: _voirCartes),
+      if (ajouter) (icone: Icons.add, nom: 'Ajouter', faire: () => _ouvrirMots(_module)),
+      if (verifier)
+        (icone: Icons.fact_check_outlined, nom: 'Vérifier', faire: _verifier)
+      else if (genererMots)
+        (
+          icone: Icons.auto_awesome,
+          nom: 'Générer',
+          faire: () => genererLesMots(context, generateur: generateur, moduleId: _idModule),
+        )
+      else if (generer)
+        (icone: Icons.auto_awesome, nom: 'Générer', faire: _generer),
+    ];
+    return _barreDe(actions, plein: actions.length > 1 || !cartes);
+  }
+
+  /// La barre du bas, ses actions côte à côte : la dernière est l'action du moment, pleine si [plein], les autres à
+  /// contour. À trois, des boutons plus serrés : leur nom reste entier.
+  Widget? _barreDe(List<({IconData icone, String nom, VoidCallback faire})> actions, {required bool plein}) {
+    if (actions.isEmpty) return null;
+    final serre = actions.length > 2;
+    final marges = serre ? const EdgeInsets.symmetric(horizontal: 6, vertical: 10) : null;
+    const taille = Size.fromHeight(52);
+    Widget bouton(({IconData icone, String nom, VoidCallback faire}) a, bool principal) {
+      final icone = Icon(a.icone);
+      final nom = serre ? FittedBox(fit: BoxFit.scaleDown, child: Text(a.nom)) : Text(a.nom);
+      return principal
+          ? FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: taille, padding: marges),
+              onPressed: a.faire,
+              icon: icone,
+              label: nom,
+            )
+          : OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: taille, padding: marges),
+              onPressed: a.faire,
+              icon: icone,
+              label: nom,
+            );
+    }
+
+    if (actions.length == 1) return BarreUneAction(bouton: bouton(actions.single, plein));
+    return BarreUneAction(
+      bouton: Row(
+        children: [
+          for (final (i, a) in actions.indexed) ...[
+            if (i > 0) SizedBox(width: serre ? 8 : 12),
+            Expanded(child: bouton(a, plein && i == actions.length - 1)),
+          ],
+        ],
+      ),
+    );
   }
 }
 
@@ -1248,7 +1304,8 @@ class _Avancement extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String libelle(EtapeGeneration e) => switch (e) {
-      EtapeGeneration.preparation => 'Préparation des ${_sections(sections)}',
+      // Un module de mots n'a pas de section.
+      EtapeGeneration.preparation => sections == 0 ? 'Préparation des mots' : 'Préparation des ${_sections(sections)}',
       EtapeGeneration.redaction when e == etat.etape =>
         'Rédaction des cartes…${etat.cartesRedigees > 0 ? ' ${etat.cartesRedigees}' : ''}',
       _ => e.libelle,

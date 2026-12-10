@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_verification.dart';
 import '../theme/couleurs_strata.dart';
+import '../theme/theme_strata.dart';
 import 'composants_carte.dart';
 import 'composants_fiche.dart';
 import 'signalement.dart';
@@ -133,6 +134,7 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
   }) => TextField(
     key: ValueKey(cle),
     controller: c,
+    style: styleChamp,
     minLines: lignes,
     maxLines: null,
     textCapitalization: TextCapitalization.sentences,

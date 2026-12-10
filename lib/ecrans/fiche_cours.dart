@@ -19,6 +19,8 @@ import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
 import 'notification.dart';
 import '../theme/couleurs_strata.dart';
+import '../theme/theme_strata.dart';
+import 'types_cartes.dart';
 import 'volet.dart';
 import 'signalement.dart';
 
@@ -348,53 +350,20 @@ class _EtatFicheCours extends State<EcranFicheCours> {
 
   // ------------------------------------------------------------------------------- types de cartes (US-57)
 
-  /// Ce que l'apprenant fait devant chaque carte, avec un exemple : les noms des types (reconnaissance, définition) ne
-  /// disaient pas ce qui change de l'un à l'autre (remarque de l'utilisateur, 10/12).
-  static const _cartesDuMot = {
-    'reconnaissance': ('Comprendre', 'Vous lisez le mot, vous dites son sens : to wear → porter.'),
-    'sens': ('Choisir', 'Vous lisez le sens, vous choisissez le mot parmi quatre.'),
-    'definition': ('Retrouver', 'Vous lisez le sens, vous retrouvez le mot sans aide : porter → to wear.'),
-    'formes': ('Formes du verbe', 'Vous donnez les formes d’un verbe irrégulier : wore, worn.'),
-  };
-
-  /// Le seul type coché qui vaut pour tout mot : il ne se décoche pas (CA-2).
-  static String? _typeFige(List<String> codes) {
-    final pourTous = codes.where((c) => c != 'formes').toList();
-    return pourTous.length == 1 ? pourTous.single : null;
-  }
-
-  static String _piedTypes(List<String> codes) {
-    final n = codes.where((c) => c != 'formes').length;
-    final cartes = n == 1 ? '1 carte' : '$n cartes';
-    final texte = codes.contains('formes')
-        ? 'Un mot aura $cartes, ${n + 1} pour un verbe irrégulier.'
-        : 'Un mot aura $cartes.';
-    return n == 1 ? '$texte Il en faut au moins une.' : texte;
-  }
-
-  String _texteTypes(Cours r) => '${r.typesCarte.length} sur ${typesCarteMot.length}';
-
   /// « Types de cartes » (US-57 CA-1) : un volet à cases, chaque case enregistrée aussitôt, la notification donnée à
   /// la fermeture du volet, avec « Annuler » qui remet les types d'avant (règle des champs).
   Future<void> _choisirTypes() async {
     final avant = _reglages;
-    await ouvrirVoletCases(
+    await ouvrirVoletTypes(
       context,
-      titre: 'Types de cartes',
-      cases: [
-        for (final t in typesCarteMot)
-          CaseVolet(t.code, _cartesDuMot[t.code]!.$1, explication: _cartesDuMot[t.code]!.$2),
-      ],
-      figee: _typeFige,
       coches: avant.typesCarte,
-      pied: _piedTypes,
       auChangement: (codes) =>
           _regler(_reglages.copie(typesChoisis: () => codes.length == typesCarteMot.length ? null : codes), null),
     );
     if (!mounted || _cours == null) return;
     final apres = _reglages;
     if (apres.typesCarte.join() == avant.typesCarte.join()) return;
-    _signalerAvecAnnuler('Types de cartes : ${_texteTypes(apres)}, pour les prochaines cartes.', avant);
+    _signalerAvecAnnuler('Types de cartes : ${texteTypes(apres.typesCarte)}, pour les prochaines cartes.', avant);
   }
 
   String _texteModele(GammeModele? gamme) => gamme == null ? 'Celui des paramètres' : gamme.libelle;
@@ -451,7 +420,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         key: const ValueKey('generation'),
         lignes: [
           LigneReglage(libelle: 'Modèle', valeur: _texteModele(r.modele), appui: _choisirModele),
-          if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: _texteTypes(r), appui: _choisirTypes),
+          if (r.deLangue)
+            LigneReglage(libelle: 'Types de cartes', valeur: texteTypes(r.typesCarte), appui: _choisirTypes),
           if (_plafondParametres case final p?)
             LigneNombre(
               libelle: 'Cartes par module',
@@ -629,6 +599,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
                   children: [
                     TextField(
                       controller: _nom,
+                      style: styleChamp,
                       // Nouveau cours : curseur dans le nom, clavier ouvert (US-38 CA-1) ; pas en modification (US-25 CA-2).
                       autofocus: widget.cours == null,
                       enabled: !_enregistrement,
@@ -640,6 +611,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
                     const SizedBox(height: 16),
                     TextField(
                       controller: _description,
+                      style: styleChamp,
                       enabled: !_enregistrement,
                       textCapitalization: TextCapitalization.sentences,
                       textInputAction: TextInputAction.next,
@@ -650,6 +622,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
                     const SizedBox(height: 16),
                     TextField(
                       controller: _origine,
+                      style: styleChamp,
                       enabled: !_enregistrement,
                       textCapitalization: TextCapitalization.sentences,
                       // Dernier champ : la touche du clavier enregistre (ENF-05).

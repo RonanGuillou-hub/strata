@@ -3,8 +3,9 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'depot_modules.dart';
-import 'depot_cours.dart' show DepotCours, plafondDuModule;
+import 'depot_cours.dart' show coursPourModule, plafondDuModule;
 import 'depot_ressources.dart';
+import 'schema.dart' show maintenant;
 
 export 'depot_modules.dart' show ModuleFige;
 
@@ -137,8 +138,20 @@ class DepotMots {
     await _base.delete('ressource', where: 'ressource_id = ?', whereArgs: [motId]);
   }
 
-  /// Les cartes prévues pour un mot du module, d'après les types cochés de son cours (US-57 CA-4).
-  Future<int> cartesParMot(int moduleId) async => (await DepotCours(_base).lire(await _coursDe(moduleId))).cartesParMot;
+  /// Les cartes prévues pour un mot du module, d'après ses types cochés (US-62 CA-3) ou ceux de son cours (US-57
+  /// CA-4).
+  Future<int> cartesParMot(int moduleId) async => (await coursPourModule(_base, moduleId)).cartesParMot;
+
+  /// Les types de cartes choisis pour le module (US-62) ; null : ceux de son cours.
+  Future<List<String>?> typesChoisis(int moduleId) async =>
+      ((await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single['types_carte'] as String?)
+          ?.split(',');
+
+  /// Choisit les types de cartes du module (US-62 CA-1) ; null : de nouveau ceux de son cours.
+  Future<void> reglerTypes(int moduleId, List<String>? codes) => _base.rawUpdate(
+    'UPDATE module SET types_carte = ?, date_modification = $maintenant WHERE module_id = ?',
+    [codes?.join(','), moduleId],
+  );
 
   /// Le module a-t-il encore la place des cartes d'un mot (CA-6) ? Ses cartes non rejetées, plus celles prévues
   /// pour ses mots en attente et pour un mot de plus, sous le plafond de cartes par module.

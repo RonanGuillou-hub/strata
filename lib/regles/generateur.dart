@@ -252,8 +252,7 @@ class Generateur {
     final annulation = _annulations[moduleId] = Annulation();
     int? generationId;
     try {
-      final ligneModule = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
-      final cours = await DepotCours(_base).lire(ligneModule['cours_id']! as int);
+      final cours = await coursPourModule(_base, moduleId); // avec les types de cartes du module (US-62)
       final enAttente = [
         for (final m in (await DepotMots(_base).lister(moduleId)).reversed)
           if (m.enAttente) m,
