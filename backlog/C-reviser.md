@@ -275,6 +275,21 @@ En tant qu'apprenant d'une langue, je veux reconstruire une phrase à partir de 
 
 Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9 : exercice fabriqué par l'application, sans service d'IA ; « étiquettes pièges » retirées (un réglage de plus, à reprendre si l'exercice est trop facile). Nouveau type de carte, jugé par l'application. Maquette commune avec US-53. Aucun coût d'IA. Lexique : phrase à reconstruire, étiquette.
 
+## US-65 Lire une phrase à voix haute
+Épic C · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-52, US-53
+
+En tant qu'apprenant d'une langue, je veux lire une phrase à voix haute et voir ce que le téléphone a compris, afin de savoir si on me comprend quand je parle.
+
+**Critères d'acceptation**
+1. Avant de coder l'écran : étant donné dix phrases lues, la moitié avec une faute voulue (*ship* pour *sheep*), alors la reconnaissance d'Android et celle d'un service d'IA sont comparées sur les fautes repérées, les fautes signalées à tort, le coût et l'usage sans connexion ; l'utilisateur choisit.
+2. Étant donné une phrase d'une carte, en séance, dans un cours de langue, alors je touche le micro, je lis la phrase, et Strata écrit ce qu'il a compris.
+3. Étant donné le texte compris, alors les mots différents de la phrase sont marqués, sans la couleur seule ; je peux réécouter la phrase et recommencer.
+4. Étant donné un texte compris différent, alors Strata dit « Compris : … », pas « mauvaise prononciation » : il peut s'être trompé. « Compter juste » comme pour une réponse tapée (US-53 CA-4).
+5. Étant donné le premier appui sur le micro, alors Android demande l'autorisation ; refusée, ou sans reconnaissance pour cette langue, l'exercice n'est pas proposé et la séance continue.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 10 décembre 2026, pour le sprint 10). Limite connue : une reconnaissance vocale cherche la phrase la plus probable et corrige d'elle-même une prononciation approximative ; elle dit si l'on est compris, pas si chaque son est juste, et une IA plus puissante peut corriger davantage. Pistes à comparer : Android (gratuit, sans connexion si la langue est installée) ; un service d'IA qui accepte le son (Claude n'en reçoit pas ; Mistral a un modèle pour cela, à vérifier) ; un service d'évaluation de la prononciation, son par son (un compte de plus). Coût : aucun avec Android ; avec l'IA, un appel par phrase lue, à éviter sauf gain net. Le son n'est pas enregistré. Maquette d'abord. Lexique : reconnaissance vocale.
+
 ## US-59 Réviser un mot échelon par échelon
 Épic C · Version 2 · Taille M
 Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 9. Cartes du module · Dépend de : US-51, T-08
