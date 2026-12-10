@@ -92,13 +92,14 @@ void main() {
 
   test('T-04 CA-2 : date_creation est remplie automatiquement, en temps universel (DT-10)', () async {
     final base = await ouvrir();
-    final avant = DateTime.now().toUtc().subtract(const Duration(seconds: 1));
+    final avant = DateTime.now().millisecondsSinceEpoch;
     final id = await base.insert('cours', {'nom': 'Machine learning'});
     final ligne = (await base.query('cours', where: 'cours_id = ?', whereArgs: [id])).single;
+    final apres = DateTime.now().millisecondsSinceEpoch;
     final creation = DateTime.parse(ligne['date_creation'] as String);
     expect(creation.isUtc, isTrue);
-    expect(creation.isAfter(avant), isTrue);
-    expect(creation.isBefore(DateTime.now().toUtc().add(const Duration(seconds: 1))), isTrue);
+    // Bornes lues juste avant et juste après, à la milliseconde, comme SQLite : sans marge (T-18 CA-1).
+    expect(creation.millisecondsSinceEpoch, inInclusiveRange(avant, apres));
     expect(ligne['date_modification'], ligne['date_creation']);
     expect(ligne['archive'], 0);
 

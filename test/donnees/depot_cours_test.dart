@@ -88,10 +88,12 @@ void main() {
     });
 
     test('US-25 CA-2 : la fiche lit la date de création du cours', () async {
+      final avant = DateTime.now().millisecondsSinceEpoch;
       final cours = await depot.creer(nom: 'Python');
+      final apres = DateTime.now().millisecondsSinceEpoch;
       final lu = await depot.lire(cours.id);
       expect(lu.creation, isNotNull);
-      expect(DateTime.now().difference(lu.creation!).inMinutes, lessThan(5));
+      expect(lu.creation!.millisecondsSinceEpoch, inInclusiveRange(avant, apres));
     });
   });
 }

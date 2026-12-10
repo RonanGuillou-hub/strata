@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../donnees/base_strata.dart' show BasePlusRecente;
 import '../theme/couleurs_strata.dart';
 
 /// Écran de lancement (T-10, maquette validée le 26/11, variante A « Continuité ») : il succède à l'écran de
 /// démarrage d'Android pendant l'ouverture de la base, puis laisse la place à l'accueil par un fondu.
 ///
 /// Il reste au moins [dureeMinimale] (CA-2), montre une barre de progression si l'ouverture dépasse
-/// [delaiProgression] (CA-5) et propose « Réessayer » si elle échoue, sans jamais effacer la base (CA-4).
+/// [delaiProgression] (CA-5) et propose « Réessayer » si elle échoue, sans jamais effacer la base (CA-4). Une base
+/// venue d'une version plus récente de Strata demande plutôt d'installer la dernière (T-18 CA-3).
 class EcranLancement extends StatefulWidget {
   const EcranLancement({
     super.key,
@@ -34,7 +36,7 @@ class EcranLancement extends StatefulWidget {
 
 class _EtatLancement extends State<EcranLancement> {
   Database? _base;
-  bool _erreur = false;
+  Object? _erreur;
   bool _progression = false;
   Timer? _minuterie;
 
@@ -64,13 +66,13 @@ class _EtatLancement extends State<EcranLancement> {
     } catch (erreur, pile) {
       _minuterie?.cancel();
       debugPrint('T-10 ouverture de la base impossible : $erreur\n$pile');
-      if (mounted) setState(() => _erreur = true);
+      if (mounted) setState(() => _erreur = erreur);
     }
   }
 
   void _reessayer() {
     setState(() {
-      _erreur = false;
+      _erreur = null;
       _progression = false;
     });
     _ouvrir();
@@ -90,7 +92,8 @@ class _EtatLancement extends State<EcranLancement> {
           ? KeyedSubtree(key: const ValueKey('suite'), child: widget.suite(base))
           : _VueLancement(
               key: const ValueKey('ecran-lancement'),
-              erreur: _erreur,
+              erreur: _erreur != null,
+              plusRecente: _erreur is BasePlusRecente,
               progression: _progression,
               reessayer: _reessayer,
             ),
@@ -99,9 +102,18 @@ class _EtatLancement extends State<EcranLancement> {
 }
 
 class _VueLancement extends StatelessWidget {
-  const _VueLancement({super.key, required this.erreur, required this.progression, required this.reessayer});
+  const _VueLancement({
+    super.key,
+    required this.erreur,
+    required this.plusRecente,
+    required this.progression,
+    required this.reessayer,
+  });
 
   final bool erreur;
+
+  /// La base vient d'une version plus récente : réessayer n'y changerait rien (T-18 CA-3).
+  final bool plusRecente;
   final bool progression;
   final VoidCallback reessayer;
 
@@ -132,7 +144,11 @@ class _VueLancement extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Vos cours ne sont pas effacés. Réessayez ; si l’erreur revient, redémarrez le téléphone.',
+                            plusRecente
+                                ? 'Vos données viennent d’une version plus récente de Strata. Installez la dernière '
+                                      'version depuis App Tester.'
+                                : 'Vos cours ne sont pas effacés. Réessayez ; si l’erreur revient, redémarrez le '
+                                      'téléphone.',
                             textAlign: TextAlign.center,
                             style: textes.bodyLarge!.copyWith(color: CouleursStrata.texte),
                           ),
@@ -158,7 +174,7 @@ class _VueLancement extends StatelessWidget {
         ],
       ),
       // « Réessayer » dans la barre fixée en bas, au pouce (design system : barre d'action fixée en bas).
-      bottomNavigationBar: erreur
+      bottomNavigationBar: erreur && !plusRecente
           ? DecoratedBox(
               decoration: const BoxDecoration(
                 color: CouleursStrata.blanc,

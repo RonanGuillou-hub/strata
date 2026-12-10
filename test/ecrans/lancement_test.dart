@@ -172,6 +172,22 @@ void main() {
     expect(hNom, greaterThanOrEqualTo(MarqueStrata.hauteurNom * densiteGalaxy));
   });
 
+  testWidgets('T-18 CA-3 : une base d’une version plus récente dit d’installer la dernière, sans « Réessayer »', (
+    tester,
+  ) async {
+    galaxy(tester);
+    await tester.pumpWidget(StrataApp.auLancement(ouvrir: () async => throw const BasePlusRecente(24, 23)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Impossible d’ouvrir vos cours'), findsOneWidget);
+    expect(
+      find.text(
+        'Vos données viennent d’une version plus récente de Strata. Installez la dernière version depuis App Tester.',
+      ),
+      findsOneWidget,
+    );
+    expect(bouton('Réessayer'), findsNothing);
+  });
+
   testWidgets('T-10 CA-4 : une base qui ne s’ouvre pas affiche l’erreur et « Réessayer » relance l’ouverture', (
     tester,
   ) async {

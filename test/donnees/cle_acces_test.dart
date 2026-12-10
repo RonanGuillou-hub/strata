@@ -96,13 +96,15 @@ void main() {
     'US-21 CA-2 : la clé relue ne montre que ses 4 derniers caractères, avec l’état et la date de vérification',
     () async {
       expect(await depot.lire(), isNull, reason: 'aucune clé au départ');
+      final avant = DateTime.now().millisecondsSinceEpoch;
       await depot.enregistrer(cleClaude);
+      final apres = DateTime.now().millisecondsSinceEpoch;
       final relue = (await depot.lire())!;
       expect(relue.derniers, 'AB12');
       expect(relue.masquee, '•••• •••• AB12');
       expect(relue.etat, EtatCle.verifiee);
       expect(relue.verifieeLe, isNotNull);
-      expect(relue.verifieeLe!.difference(DateTime.now()).inMinutes.abs(), lessThan(1));
+      expect(relue.verifieeLe!.millisecondsSinceEpoch, inInclusiveRange(avant, apres));
     },
   );
 
