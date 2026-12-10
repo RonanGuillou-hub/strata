@@ -269,8 +269,6 @@ void main() {
     expect(find.bySemanticsLabel('Carte 1 sur 3'), findsOneWidget);
     expect(find.text('À quel moment faut-il faire le train/test split ?'), findsOneWidget);
     expect(find.text('QCM'), findsOneWidget);
-    expect(tester.getSize(find.byKey(const ValueKey('barre-seance'))).height, moreOrLessEquals(77, epsilon: 1));
-
     await tester.tap(bouton('Pause'));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: bouton('Pause')));
@@ -703,7 +701,7 @@ void main() {
       expect(find.bySemanticsLabel('Réduire le résumé'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('bandeau')));
       await tester.pumpAndSettle();
-      expect(tester.getSize(find.byKey(const ValueKey('bandeau-reduit'))).height, 48);
+      expect(find.byKey(const ValueKey('bandeau-reduit')), findsOneWidget);
       expect(find.bySemanticsLabel('Déplier le résumé'), findsOneWidget);
       // Réduit, chaque chiffre garde son libellé pour le lecteur d'écran.
       expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);

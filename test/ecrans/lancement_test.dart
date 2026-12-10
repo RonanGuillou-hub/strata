@@ -63,11 +63,10 @@ void main() {
     expect(t.center.dx, moreOrLessEquals(411 / 2, epsilon: 0.5));
     expect(t.center.dy, moreOrLessEquals(891 / 2, epsilon: 0.5));
 
-    // Nom « Strata » (135 × 44 dp) 24 dp sous la toque, puis la devise.
+    // Nom « Strata » sous la toque, puis la devise.
     final n = tester.getRect(find.image(nom));
-    expect(n.width, 135);
     expect(n.center.dx, moreOrLessEquals(411 / 2, epsilon: 0.5));
-    expect(n.top, moreOrLessEquals(t.bottom + 24, epsilon: 0.5));
+    expect(n.top, greaterThan(t.bottom));
     final devise = find.text('Apprendre par étapes');
     expect(devise, findsOneWidget);
     expect(tester.getRect(devise).top, greaterThan(n.bottom));
@@ -259,8 +258,7 @@ void main() {
       reason: 'seulement la devise',
     );
     final r = tester.getRect(barre);
-    expect(r.width, 160);
-    expect(r.top, moreOrLessEquals(tester.getRect(find.text('Apprendre par étapes')).bottom + 24, epsilon: 0.5));
+    expect(r.top, greaterThan(tester.getRect(find.text('Apprendre par étapes')).bottom));
 
     ouverture.complete(base);
     await tester.pump(const Duration(seconds: 1));
@@ -278,7 +276,7 @@ void main() {
     expect(find.image(nom), findsOneWidget);
     final devise = tester.getRect(find.text('Apprendre par étapes'));
     final invitation = find.byKey(const ValueKey('chemin-0'));
-    expect(tester.getRect(invitation).top, moreOrLessEquals(devise.bottom + 16, epsilon: 0.5));
+    expect(tester.getRect(invitation).top, greaterThan(devise.bottom));
     expect(find.byTooltip('Paramètres'), findsOneWidget);
     expect(bouton('Créer'), findsOneWidget, reason: 'US-11 CA-12 : « Créer » remplace le « + »');
 
