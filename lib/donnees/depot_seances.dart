@@ -29,6 +29,7 @@ class CarteDeSeance {
     required this.id,
     required this.question,
     required this.qcm,
+    this.type = '',
     this.module = '',
     this.reponse = '',
     this.propositions = const [],
@@ -41,6 +42,9 @@ class CarteDeSeance {
   final int id;
   final String question;
   final bool qcm;
+
+  /// Le code du type de carte (`type_carte`), pour savoir ce que « Écouter » lit (US-52).
+  final String type;
 
   /// Le nom du module de la carte, pour la ligne de contexte (US-12 CA-9).
   final String module;
@@ -66,6 +70,7 @@ class CarteDeSeance {
           id: id,
           question: question,
           qcm: qcm,
+          type: type,
           module: module,
           reponse: reponse,
           propositions: [...propositions]..shuffle(hasard),
@@ -612,7 +617,7 @@ class DepotSeances {
   Future<List<CarteDeSeance>> cartes(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, t.code AS type_carte, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c
@@ -628,6 +633,7 @@ class DepotSeances {
           id: l['carte_id']! as int,
           question: l['question']! as String,
           qcm: l['type'] == 'qcm',
+          type: l['type_carte']! as String,
           module: l['module']! as String,
           reponse: l['reponse']! as String,
           propositions: l['propositions'] == null

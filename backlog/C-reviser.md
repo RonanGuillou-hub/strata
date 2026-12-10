@@ -231,12 +231,12 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance �
 En tant qu'apprenant d'une langue, je veux entendre le mot ou la phrase d'une carte, afin d'apprendre sa prononciation.
 
 **Critères d'acceptation**
-1. Étant donné une carte d'un cours de langue, en séance, alors un bouton « Écouter » (icône de haut-parleur, contour) lit ce qui est écrit dans la langue apprise, par la synthèse vocale d'Android, sans connexion.
+1. Étant donné une carte d'un cours de langue, en séance, alors un haut-parleur, à droite du texte et sans libellé, lit ce qui est écrit dans la langue apprise, par la synthèse vocale d'Android, sans connexion.
 2. Étant donné une carte dont la réponse est dans la langue apprise, alors « Écouter » ne lit la réponse qu'après « Révéler », pour ne pas la donner.
 3. Étant donné un téléphone sans voix pour cette langue, alors le bouton n'apparaît pas, et la fiche du cours dit comment en installer une.
-4. Étant donné le lecteur d'écran, alors le bouton se lit « Écouter ».
+4. Étant donné le lecteur d'écran, alors le haut-parleur se lit « Écouter ».
 
-Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). La dictée (US-53) s'en sert. Prononciation et répétition à voix haute viendront plus tard.
+Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). La dictée (US-53) s'en sert. Prononciation et répétition à voix haute viendront plus tard. Faite le 10 décembre 2026 : voix d'Android installée sur le téléphone (accent britannique pour l'anglais, s'il y est), sans paquet ajouté ; rien à lire sur une carte écrite à la main ou tirée d'un document, dont la langue n'est pas connue. Essai : un haut-parleur à droite du texte au lieu d'un bouton avec libellé, trop gros.
 
 ## US-53 Répondre en tapant : phrase à trous et dictée
 Épic C · Version 2 · Taille L

@@ -12,6 +12,7 @@ import '../donnees/cle_acces.dart' show Fournisseur;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/langues.dart';
+import '../donnees/voix.dart';
 import '../donnees/echelle_mot.dart' show RythmeMots;
 import '../donnees/modeles_ia.dart';
 import '../regles/charge_prevue.dart';
@@ -180,6 +181,19 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         _modules = modules;
         _fournisseur = fournisseur;
       });
+      await _verifierVoix();
+    }
+  }
+
+  /// Les langues dont le téléphone n'a pas la voix : « Écouter » y est absent, la fiche le dit (US-52 CA-3).
+  final _sansVoix = <String>{};
+
+  Future<void> _verifierVoix() async {
+    final langue = _reglages.langueApprise;
+    if (langue == null) return;
+    final absente = await const Voix().disponible(langue) == false;
+    if (mounted && absente != _sansVoix.contains(langue)) {
+      setState(() => absente ? _sansVoix.add(langue) : _sansVoix.remove(langue));
     }
   }
 
@@ -197,6 +211,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     final avant = _cours;
     if (avant == null) {
       setState(() => _brouillon = suivant);
+      await _verifierVoix();
       return;
     }
     final cours = await widget.depotCours.enregistrerReglages(avant.id, suivant);
@@ -205,6 +220,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       _cours = cours;
       _modifieUneFois = true;
     });
+    if (suivant.langueApprise != avant.langueApprise) _verifierVoix();
     // Un nombre (« − N + ») est enregistré à chaque appui, sans notification (règle des champs).
     if (message == null) return;
     _signalerAvecAnnuler(message, avant);
@@ -385,7 +401,15 @@ class _EtatFicheCours extends State<EcranFicheCours> {
   );
 
   List<Widget> _lignesLangue(Cours r) => [
-    LigneReglage(libelle: 'Langue apprise', valeur: nomLangue(r.langueApprise!), appui: _choisirLangueApprise),
+    LigneReglage(
+      libelle: 'Langue apprise',
+      valeur: nomLangue(r.langueApprise!),
+      appui: _choisirLangueApprise,
+      aide: _sansVoix.contains(r.langueApprise)
+          ? 'Pas de voix pour cette langue sur ce téléphone : « Écouter » n’apparaît pas. Pour l’installer : Paramètres '
+                'd’Android, cherchez « synthèse vocale ».'
+          : null,
+    ),
     LigneReglage(libelle: 'Votre langue', valeur: nomLangue(r.langueApprenant), appui: _choisirLangueApprenant),
     LigneReglage(libelle: 'Niveau', valeur: r.niveau, appui: _choisirNiveau),
   ];

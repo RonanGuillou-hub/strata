@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_seances.dart';
+import '../donnees/voix.dart';
 import '../regles/approfondisseur.dart';
+import '../regles/ecoute.dart';
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
@@ -74,9 +76,18 @@ class _EtatSeance extends State<EcranSeance> {
   final _approfondis = <int, String>{};
   final _demandes = <int>{};
 
+  /// Le téléphone a une voix pour la langue apprise : « Écouter » apparaît (US-52 CA-1, CA-3).
+  static const _voix = Voix();
+  var _voixPresente = false;
+
   @override
   void initState() {
     super.initState();
+    if (widget.cours.langueApprise case final langue?) {
+      _voix.disponible(langue).then((oui) {
+        if (mounted) setState(() => _voixPresente = oui ?? false);
+      });
+    }
     _debutCarte = widget.depot.maintenant;
     _index = widget.seance.resultats.length;
     widget.depot.cartes(widget.seance.serie).then((cartes) {
@@ -85,7 +96,18 @@ class _EtatSeance extends State<EcranSeance> {
     });
   }
 
+  @override
+  void dispose() {
+    if (_voixPresente) _voix.arreter();
+    super.dispose();
+  }
+
   CarteDeSeance get _carte => _cartes![_index];
+
+  Future<void> _ecouter(String texte) async {
+    final lit = await _voix.lire(texte, langue: widget.cours.langueApprise!);
+    if (!lit && mounted) signaler(context, 'Lecture impossible.', nature: NatureNotification.erreur);
+  }
 
   /// Un seul appui répond, sans « Valider » (US-12 CA-6) ; la révision est enregistrée aussitôt (CA-2, CA-3).
   Future<void> _repondre(String proposition) async {
@@ -192,6 +214,7 @@ class _EtatSeance extends State<EcranSeance> {
 
   /// La carte suivante, ou l'accueil à la fin de la série.
   void _passer() {
+    if (_voixPresente) _voix.arreter();
     if (_index + 1 >= _cartes!.length) {
       Navigator.of(context).pop();
       return;
@@ -315,6 +338,7 @@ class _EtatSeance extends State<EcranSeance> {
                                 approfondissement: _approfondis[_carte.id],
                                 approfondir: widget.approfondisseur == null ? null : _approfondir,
                                 enAttente: _demandes.contains(_carte.id),
+                                ecouter: _voixPresente ? _ecouter : null,
                               ),
                               if (repondu && _carte.section != null) ...[
                                 const SizedBox(height: 10),
@@ -676,6 +700,7 @@ class VueCarteSeance extends StatelessWidget {
     this.approfondissement,
     this.approfondir,
     this.enAttente = false,
+    this.ecouter,
   });
   final CarteDeSeance carte;
   final String? choix;
@@ -702,8 +727,12 @@ class VueCarteSeance extends StatelessWidget {
   /// La demande d'approfondissement attend sa réponse (US-48 CA-2).
   final bool enAttente;
 
+  /// « Écouter » un texte dans la langue apprise (US-52) ; null sans voix, hors d'un cours de langue, ou en lecture.
+  final ValueChanged<String>? ecouter;
+
   @override
   Widget build(BuildContext context) {
+    final ecoute = texteAEcouter(type: carte.type, question: carte.question, reponse: carte.reponse);
     final (iconePalier, palier, _) = paliersCarte[carte.palier]!;
     final approfondi = approfondissement ?? carte.approfondissement;
     return Material(
@@ -747,15 +776,16 @@ class VueCarteSeance extends StatelessWidget {
             const SizedBox(height: 10),
             LigneContexte(module: carte.module, section: carte.section),
             const SizedBox(height: 6),
-            QuestionCarte(carte.question),
+            _avecEcoute(QuestionCarte(carte.question), ecoute.question),
             const SizedBox(height: 12),
             if (carte.qcm) ...[
-              const RubriqueCarte('Propositions'),
+              // Jamais avant la réponse : le son la donnerait (US-52 CA-2).
+              _avecEcoute(const RubriqueCarte('Propositions'), repondu ? ecoute.reponse : null),
               for (final p in carte.propositions) _proposition(p),
             ] else ...[
               const RubriqueCarte('Réponse'),
               if (repondu)
-                TexteAvecCode(carte.reponse)
+                _avecEcoute(TexteAvecCode(carte.reponse), ecoute.reponse)
               else
                 _ReponseMasquee(texte: carte.reponse, reveler: reveler ?? () {}),
               if (niveau case final n?) ...[
@@ -781,6 +811,25 @@ class VueCarteSeance extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// [contenu] avec, à sa droite, le haut-parleur qui lit [texte] : sans libellé, un bouton entier prenait trop de
+  /// place (essai du 10/12). Le lecteur d'écran lit « Écouter » (US-52 CA-4).
+  Widget _avecEcoute(Widget contenu, String? texte) {
+    final (dire, aLire) = (ecouter, texte);
+    if (dire == null || aLire == null) return contenu;
+    return Row(
+      children: [
+        Expanded(child: contenu),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Écouter',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          onPressed: () => dire(aLire),
+          icon: const Icon(Icons.volume_up, color: CouleursStrata.marine),
+        ),
+      ],
     );
   }
 
