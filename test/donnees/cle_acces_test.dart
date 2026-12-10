@@ -45,9 +45,15 @@ void main() {
   test('US-21 CA-1 : le fournisseur se reconnaît au début de la clé : « sk-ant- » Claude, « mstrl_ » Mistral', () {
     expect(fournisseurDeCle(cleClaude), Fournisseur.claude);
     expect(fournisseurDeCle(cleMistral), Fournisseur.mistral);
-    for (final autre in ['sk-proj-essai', 'AIzaEssai', 'essai', 'MSTRL_essai']) {
+    expect(fournisseurDeCle('essaiEssaiEssaiEssaiEssaiEssai12'), Fournisseur.mistral, reason: '32 caractères');
+    for (final autre in ['essaiEssaiEssaiEssaiEssaiEssai1', 'sk-proj-essai', 'AIzaEssai', 'essai', 'MSTRL_essai']) {
       expect(fournisseurDeCle(autre), isNull, reason: autre);
     }
+  });
+
+  test('US-21 CA-1 : une clé copiée avec un retour à la ligne ou une espace est enregistrée sans', () async {
+    await depot.enregistrer(' essaiEssaiEssai\nEssaiEssaiEssai12 ');
+    expect((await depot.pourAppeler())!.cle, 'essaiEssaiEssaiEssaiEssaiEssai12');
   });
 
   test('US-21 CA-3 : une clé sans préfixe connu est refusée tout de suite, sans appeler de service', () async {

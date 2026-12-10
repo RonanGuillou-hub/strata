@@ -644,9 +644,9 @@ class VueParametres extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           cleActuelle == null
-              ? 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude (clé « sk-ant-… »), Mistral (clé « mstrl_… »). '
+              ? 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude et Mistral. '
                     'Elle sert seulement à générer les cartes : vérifier les cartes et réviser marchent sans elle.'
-              : 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude (clé « sk-ant-… »), Mistral (clé « mstrl_… »).',
+              : 'Vérifiée auprès du service avant d’être enregistrée. Services reconnus : Claude et Mistral.',
           style: textes.bodySmall,
         ),
         Align(
@@ -698,8 +698,19 @@ class VueParametres extends StatelessWidget {
             style: textes.bodySmall,
           ),
         ],
+        // Une nouvelle clé se saisit : la ligne « Modèle » de l'ancienne laisserait croire qu'elle s'y applique.
+        if (controleur.text.isNotEmpty) ...[
+          if (fournisseurDeCle(controleur.text.trim()) case final f?) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Clé ${f.nomCourt} reconnue. Vous choisirez son modèle après l’avoir enregistrée.',
+              key: const ValueKey('cle-reconnue'),
+              style: textes.bodySmall,
+            ),
+          ],
+        ]
         // Le modèle dépend de la clé : sous elle, une ligne qui ouvre le volet des modèles (US-39 CA-2).
-        if (cleActuelle != null && modeleActuel != null) ...[
+        else if (cleActuelle != null && modeleActuel != null) ...[
           const SizedBox(height: 12),
           Material(
             color: CouleursStrata.grisClair,
@@ -819,7 +830,7 @@ class VueParametres extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Mistral : sur console.mistral.ai, rubrique « API Keys », bouton « Create new key ». '
-                'La clé commence par « mstrl_ ».',
+                'La clé commence par « mstrl_ » ou compte 32 lettres et chiffres.',
                 style: textes.bodyMedium,
               ),
               const SizedBox(height: 8),
@@ -940,7 +951,7 @@ class CleEnLecture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
-    final origine = 'reconnu d’après la clé (${cle.fournisseur.prefixe}…)';
+    const origine = 'reconnu d’après la clé';
     final date = cle.verifieeLe;
     final (texte, icone, fond, encre) = switch (cle.etat) {
       EtatCle.verifiee => (

@@ -20,18 +20,22 @@ enum Fournisseur {
   final String nom;
   final String nomCourt;
 
-  /// Début de toute clé de ce fournisseur : c'est lui qui la fait reconnaître (RG-51).
+  /// Début d'une clé de ce fournisseur : c'est lui qui la fait reconnaître (RG-51).
   final String prefixe;
   static Fournisseur deCode(String code) => values.firstWhere((f) => f.code == code);
 }
 
-/// Le fournisseur se reconnaît au début de la clé : « sk-ant- » pour Claude, « mstrl_ » pour Mistral (RG-51).
-/// Toute autre clé n'est pas reconnue : null.
+/// Une clé Mistral sans début connu : 32 lettres et chiffres, la forme qu'elles ont souvent.
+final _cleMistralSansPrefixe = RegExp(r'^[A-Za-z0-9]{32}$');
+
+/// Le fournisseur se reconnaît au début de la clé : « sk-ant- » pour Claude, « mstrl_ » pour Mistral (RG-51) ; une clé
+/// de 32 lettres et chiffres est aussi une clé Mistral (défaut signalé le 10/12/2026 : elle était refusée, et le
+/// service le confirme de toute façon). Toute autre clé n'est pas reconnue : null.
 Fournisseur? fournisseurDeCle(String cle) {
   for (final f in Fournisseur.values) {
     if (cle.startsWith(f.prefixe)) return f;
   }
-  return null;
+  return _cleMistralSansPrefixe.hasMatch(cle) ? Fournisseur.mistral : null;
 }
 
 /// Où en est la vérification de la clé enregistrée.
@@ -72,13 +76,13 @@ class CleRefusee implements Exception {
   String toString() => '${fournisseur.nomCourt} refuse cette clé.';
 }
 
-/// Refus : la clé ne commence ni par « sk-ant- » ni par « mstrl_ » ; aucun service n'est appelé (RG-51).
+/// Refus : la clé n'a la forme ni d'une clé Claude, ni d'une clé Mistral ; aucun service n'est appelé (RG-51).
 class CleNonReconnue implements Exception {
   const CleNonReconnue();
   @override
   String toString() =>
       'Clé non reconnue : une clé Claude commence par « ${Fournisseur.claude.prefixe} », '
-      'une clé Mistral par « ${Fournisseur.mistral.prefixe} ».';
+      'une clé Mistral par « ${Fournisseur.mistral.prefixe} » ou compte 32 lettres et chiffres.';
 }
 
 /// Refus : la clé saisie est vide.
@@ -177,7 +181,8 @@ class DepotCle {
   /// Non reconnue (CleNonReconnue) ou refusée (CleRefusee) : rien ne change. Service injoignable : enregistrée
   /// non vérifiée.
   Future<CleEnregistree> enregistrer(String saisie) async {
-    final cle = saisie.trim();
+    // Un retour à la ligne ou une espace ramassés en copiant : une clé n'en a jamais.
+    final cle = saisie.replaceAll(RegExp(r'\s'), '');
     if (cle.isEmpty) throw const CleVide();
     final fournisseur = fournisseurDeCle(cle);
     if (fournisseur == null) throw const CleNonReconnue();

@@ -210,7 +210,10 @@ void main() {
     await ouvrirParametres(tester);
     await saisirEtEnregistrer(tester, 'sk-proj-essai-0000');
     expect(
-      find.text('Clé non reconnue : une clé Claude commence par « sk-ant- », une clé Mistral par « mstrl_ ».'),
+      find.text(
+        'Clé non reconnue : une clé Claude commence par « sk-ant- », une clé Mistral par « mstrl_ » ou '
+        'compte 32 lettres et chiffres.',
+      ),
       findsOneWidget,
     );
     expect(service.appels, isEmpty);
@@ -222,7 +225,7 @@ void main() {
     await depot().enregistrer(cleMistral);
     await ouvrirParametres(tester);
     expect(find.text('Mistral AI'), findsOneWidget);
-    expect(find.text('reconnu d’après la clé (mstrl_…)'), findsOneWidget);
+    expect(find.text('reconnu d’après la clé'), findsOneWidget);
   });
 
   testWidgets('US-21 CA-4 : sans connexion, la clé est enregistrée non vérifiée, puis revérifiée à la réouverture', (
@@ -512,6 +515,23 @@ void main() {
     for (final nom in ['Large', 'Medium', 'Small']) {
       expect(find.widgetWithText(ChoixVolet, nom), findsOneWidget, reason: nom);
     }
+  });
+
+  testWidgets('US-39 CA-2 : pendant la saisie d’une autre clé, plus de modèle de l’ancienne ; le service est nommé', (
+    tester,
+  ) async {
+    await depot().enregistrer(cleClaude);
+    await ouvrirParametres(tester);
+    await tester.tap(cadreCle());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ligne-modele')), findsOneWidget);
+    await tester.enterText(find.byType(TextField), cleMistral);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('ligne-modele')), findsNothing);
+    expect(find.textContaining('Clé Mistral reconnue.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('ligne-modele')), findsOneWidget);
   });
 
   testWidgets('US-39 CA-1 : sans clé, pas de modèle', (tester) async {
