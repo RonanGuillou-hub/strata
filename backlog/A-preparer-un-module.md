@@ -313,26 +313,29 @@ En tant qu'apprenant d'une langue, je veux envoyer à Strata un mot lu dans une 
 **Critères d'acceptation**
 1. Étant donné un texte sélectionné dans une autre application (navigateur, liseuse, messagerie), alors « Partager » propose Strata.
 2. Étant donné un texte partagé, alors Strata ouvre une feuille « Ajouter un mot » : le mot à apprendre (le texte s'il est court ; sinon je le touche dans la phrase), la phrase d'où il vient, le cours de langue et le module (les derniers utilisés, à changer).
-3. Étant donné « Ajouter », alors le mot entre en attente dans le module, comme une saisie (US-50), avec sa phrase ; la génération reprend cette phrase pour la phrase à trous (US-53) et l'exemple.
+3. Étant donné « Ajouter », alors le mot entre en attente dans le module, comme une saisie (US-50), avec sa phrase ; la génération reprend cette phrase comme exemple d'une des cartes, d'où l'application tire les exercices (US-53).
 4. Étant donné aucun cours de langue, alors la feuille le dit et propose d'en régler un (US-49).
 5. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom.
 
 Remarque : version 2, hors cahier des charges (idée « Partager vers Strata », T-16, 7 décembre 2026). Android : filtre d'intention `ACTION_SEND` de type texte. La phrase est gardée dans le contenu de la ressource « mot ». Feuille nouvelle : maquette d'abord.
 
-## US-56 Ajouter un sujet de grammaire
-Épic A · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Module · Dépend de : US-59, US-53
+## US-56 Travailler un sujet de grammaire
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 3. Module, 6. Séance · Dépend de : US-51, US-53
 
-En tant qu'apprenant d'une langue, je veux donner un sujet (« le past simple »), afin que Strata m'écrive la règle et des exercices.
+En tant qu'apprenant d'une langue, je veux donner un sujet (« present perfect ou past simple »), afin d'apprendre à employer les temps par une règle et des exercices.
 
 **Critères d'acceptation**
-1. Étant donné un module d'un cours de langue, alors « Ajouter un sujet » s'ajoute à « Ajouter des mots » ; j'écris le sujet en une ligne.
-2. Étant donné « Générer », alors un sujet donne une carte « règle » (question ouverte : la règle et deux exemples floutés) et quatre exercices parmi les types choisis (phrase à trous, phrase à reconstruire), au niveau du cours.
-3. Étant donné les cartes d'un sujet, alors elles forment une échelle, comme un mot : la règle d'abord, puis les exercices un à un (US-59 CA-1 et CA-2).
-4. Étant donné un sujet trop vague (« la grammaire »), alors le service d'IA le dit et la génération propose de le préciser, sans carte.
-5. Étant donné un essai réel avec Sonnet 5.5, alors cinq sujets donnent des règles justes, relues avec l'utilisateur.
+1. Étant donné un module d'un cours de langue, alors je peux y ajouter un sujet de grammaire, écrit en une ligne, à côté des mots.
+2. Étant donné « Générer », alors un sujet donne onze cartes, en un seul appel : une carte « règle » (question ouverte : quand l'employer, comment le former, deux exemples) et dix phrases à compléter, au niveau du cours.
+3. Étant donné une phrase à compléter, alors elle montre le verbe à l'infinitif entre parenthèses (« She ___ (live) here since 2019. ») et un seul trou ; je tape la réponse, jugée comme en US-53 (CA-3 à CA-5), avec les autres réponses admises données par la génération.
+4. Étant donné la réponse jugée, alors l'explication du choix s'affiche, en une ou deux lignes (« *since* + date : present perfect »).
+5. Étant donné un sujet qui oppose deux temps, alors les phrases mélangent les deux, et chacune n'admet qu'un des deux.
+6. Étant donné les cartes d'un sujet, alors elles n'ont pas d'échelle : toutes sont disponibles dès leur acceptation, la règle d'abord ; en cartes nouvelles, au plus trois par jour et par cours, en plus des nouveaux mots (US-58), dans la limite de la série.
+7. Étant donné un sujet trop vague (« la grammaire ») ou hors de la langue apprise, alors la génération le dit et propose de le préciser, sans carte.
+8. Étant donné un essai réel avec le service utilisé, alors trois sujets de temps donnent des règles et des réponses justes, relues avec l'utilisateur ; le coût d'un sujet est relevé.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Un sujet est une ressource de type « sujet » (`apport` vrai), sans texte source : le service d'IA écrit tout, la vérification compte d'autant plus. Consigne « sujet » versionnée.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, besoin de l'utilisateur : travailler les temps. Pas d'échelle (quatre exercices débloqués un par un auraient pris des semaines), dix phrases plutôt que quatre pour retenir la règle et non les phrases. Un sujet est une ressource de type « sujet », sans texte source : le service d'IA écrit tout, la vérification compte d'autant plus. Consigne « sujet » versionnée, mise à jour du schéma. Coût de l'IA : un appel court par sujet, à la demande, jamais refait. Lexique : sujet de grammaire, phrase à compléter.
 
 ## US-57 Choisir les types de cartes d'un cours de langue
 Épic A · Version 2 · Taille S

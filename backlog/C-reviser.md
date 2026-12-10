@@ -245,35 +245,35 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance �
 En tant qu'apprenant d'une langue, je veux taper la réponse, afin de produire le mot à la bonne forme et d'apprendre à l'écrire.
 
 **Critères d'acceptation**
-1. Étant donné une phrase à trous, alors la carte montre le mot dans votre langue et une phrase de la langue apprise dont il manque le mot ; je tape le mot à la bonne forme (temps, accord) et « Vérifier » juge.
-2. Étant donné une dictée, alors Strata prononce le mot ou une courte phrase (« Réécouter » à volonté) ; je tape ce que j'entends et « Vérifier » juge.
-3. Étant donné une réponse tapée, alors elle est juste si elle égale la réponse ou une variante admise donnée par le service d'IA (*don't*, *do not*), sans tenir compte des majuscules, des espaces en trop ni de la ponctuation finale.
-4. Étant donné une réponse refusée, alors la carte montre la bonne réponse, ce qui diffère, et « Compter juste » ; l'appui la compte juste, une fois.
+1. Étant donné une phrase à trous, alors la carte montre la traduction de la phrase et la phrase de la langue apprise dont il manque le mot ; je tape le mot à la bonne forme et « Vérifier » juge.
+2. Étant donné une dictée, alors Strata prononce la phrase (« Réécouter » à volonté) ; je tape ce que j'entends et « Vérifier » juge. Sans voix pour cette langue sur le téléphone (US-52 CA-3), la dictée n'est pas proposée.
+3. Étant donné une réponse tapée, alors elle est juste si elle égale la réponse, sans tenir compte des majuscules, des espaces en trop, de la ponctuation, de la forme des apostrophes ni, en anglais, des contractions courantes (*don't*, *do not*).
+4. Étant donné une réponse refusée, alors la carte montre la bonne réponse, ce qui diffère (sans la couleur seule), et « Compter juste » ; l'appui la compte juste, une fois.
 5. Étant donné le verdict, alors il est noté comme un QCM (poids 2, RG-35) et annoncé dans la notification habituelle (US-13 CA-7).
-6. Étant donné les formes d'un verbe irrégulier (US-51 CA-2), alors elles se tapent aussi, chaque forme dans son champ.
-7. Étant donné le clavier ouvert, alors la carte et « Vérifier » restent visibles au-dessus.
-8. Étant donné le lecteur d'écran, alors le champ se lit avec la phrase à compléter.
-9. Étant donné un cours où la phrase à trous ou la dictée est cochée (US-57), alors la génération des mots (US-51) les écrit aussi, avec leurs variantes admises, et elles prennent leur échelon (US-59) ; la consigne « mot » change de version.
+6. Étant donné le clavier ouvert, alors la carte et « Vérifier » restent visibles au-dessus.
+7. Étant donné le lecteur d'écran, alors le champ se lit avec la phrase à compléter.
+8. Étant donné un mot dont les cartes sont acceptées, alors l'application fabrique elle-même sa phrase à trous et sa dictée à partir de la phrase exemple et de la traduction déjà vérifiées, si leur type est coché (US-57) : sans appel au service d'IA, sans vérification, hors du nombre de cartes par module ; elles prennent leur échelon (US-59), après les types d'US-51.
+9. Étant donné une phrase où l'application ne retrouve pas le mot, ou une de ses formes régulières, alors elle ne fabrique pas la phrase à trous, sans rien signaler.
+10. Étant donné les mots déjà acceptés avant cette version, alors leurs exercices sont fabriqués à la mise à jour, une seule fois, et la mémorisation des autres cartes ne change pas.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Nouveau type de carte « réponse à saisir », jugé par l'application, poids 2 : ligne de `type_carte`, champ des variantes admises sur la carte, mise à jour du schéma. Carte nouvelle : maquette d'abord. Taille L et non M (9 décembre 2026) : CA-9, la génération de ces cartes, n'était écrite nulle part. Passée au sprint 9. Lexique : réponse à saisir, dictée.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, d'accord avec l'utilisateur : exercices fabriqués par l'application au lieu du service d'IA ; la saisie des formes des verbes irréguliers est retirée. Nouveau type de carte « réponse à saisir », jugé par l'application : lignes de `type_carte`, mise à jour du schéma, essayée sur une copie de sauvegarde. Maquette commune avec US-54 avant de coder. La saisie allonge la révision : recaler la charge prévue (US-58) à l'essai. Aucun coût d'IA. Comment essayer : mot à l'échelon de la phrase à trous, en ne laissant cochés que les types voulus dans un module d'essai. Lexique : réponse à saisir, phrase à trous, dictée.
 
 ## US-54 Remettre une phrase dans l'ordre
 Épic C · Version 2 · Taille L
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51, US-57, US-59
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51, US-53, US-57, US-59
 
 En tant qu'apprenant d'une langue, je veux reconstruire une phrase à partir de ses mots mélangés, afin d'apprendre l'ordre des mots.
 
 **Critères d'acceptation**
-1. Étant donné une phrase à reconstruire, alors la carte montre son sens dans votre langue et, dessous, ses mots en étiquettes mélangées.
+1. Étant donné une phrase à reconstruire, alors la carte montre sa traduction et, dessous, ses mots en étiquettes mélangées.
 2. Étant donné une étiquette touchée, alors elle monte dans la ligne de réponse, à la suite ; touchée dans la ligne, elle redescend.
-3. Étant donné toutes les étiquettes placées, alors « Vérifier » juge : juste si l'ordre est celui de la phrase ou un ordre admis donné par le service d'IA.
-4. Étant donné une réponse fausse, alors la bonne phrase s'affiche sous la mienne, les mots mal placés marqués sans la couleur seule.
-5. Étant donné le réglage « Étiquettes pièges » du cours, alors une ou deux étiquettes en trop se mêlent aux autres.
-6. Étant donné le verdict, alors il est noté comme un QCM (poids 2) et annoncé dans la notification habituelle.
-7. Étant donné le lecteur d'écran, alors chaque étiquette se lit avec sa place (« went, à placer »), et la ligne de réponse se relit en entier.
-8. Étant donné un cours où la phrase à reconstruire est cochée (US-57), alors la génération des mots (US-51) l'écrit aussi, avec ses ordres admis, et elle prend son échelon (US-59).
+3. Étant donné toutes les étiquettes placées, alors « Vérifier » juge : juste si l'ordre est celui de la phrase (deux étiquettes identiques se valent).
+4. Étant donné une réponse fausse, alors la bonne phrase s'affiche sous la mienne, les mots mal placés marqués sans la couleur seule, et « Compter juste » comme pour une réponse tapée (US-53 CA-4), car un autre ordre peut être correct.
+5. Étant donné le verdict, alors il est noté comme un QCM (poids 2) et annoncé dans la notification habituelle.
+6. Étant donné le lecteur d'écran, alors chaque étiquette se lit avec sa place (« went, à placer »), et la ligne de réponse se relit en entier.
+7. Étant donné un mot dont les cartes sont acceptées, alors l'application fabrique la phrase à reconstruire comme en US-53 CA-8 et CA-10, si le type est coché et si la phrase compte de quatre à douze mots.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Nouveau type de carte « phrase à reconstruire », jugé par l'application, poids 2 : ligne de `type_carte`, champ des ordres admis, mise à jour du schéma. Carte nouvelle : maquette d'abord (deux variantes). Lexique : phrase à reconstruire, étiquette.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9 : exercice fabriqué par l'application, sans service d'IA ; « étiquettes pièges » retirées (un réglage de plus, à reprendre si l'exercice est trop facile). Nouveau type de carte, jugé par l'application. Maquette commune avec US-53. Aucun coût d'IA. Lexique : phrase à reconstruire, étiquette.
 
 ## US-59 Réviser un mot échelon par échelon
 Épic C · Version 2 · Taille M
