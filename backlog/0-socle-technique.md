@@ -285,3 +285,16 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-15, T-
 3. Étant donné une base venue d'une version plus récente de Strata, quand l'écran de lancement s'ouvre, alors au lieu du message générique d'erreur il dit : « Vos données viennent d'une version plus récente de Strata. Installez la dernière version depuis App Tester. », sans rien changer à la base ; pas de « Réessayer », qui n'y changerait rien.
 
 Remarque : version 2, hors cahier des charges. Relevé pendant T-15 et le correctif de T-04 (6 décembre 2026), reporté à la revue du sprint 7 (9 décembre 2026). Pour essayer CA-3 : en test seulement (refaire descendre la version installée sur le Galaxy est justement ce qu'on évite). Vu aussi le 9 décembre 2026 : « T-17 CA-6 » (`test/donnees/apports_test.dart`, restauration d'une sauvegarde d'avant la version 12) a échoué une fois pendant la suite complète et passe seul. Verdicts de CA-2 (10 décembre 2026) : `depot_cours_test.dart` corrigé (bornes avant et après) ; `progression_test.dart`, `onglet_progression_test.dart` et `ergonomie_fiches_test.dart` laissés tels quels : ils préparent des dates à plusieurs jours de l'instant présent, sans comparer à la seconde. « T-17 CA-6 » non reproduit (six passages sur six réussis avec les tests de la sauvegarde) : cause inconnue, à surveiller.
+
+## T-19 Accélérer et alléger les tests
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-18
+
+**Objectif.** Attendre moins à chaque modification : la suite complète (854 tests) prend environ 2 minutes sur le PC, et des tests d'écran cassent à chaque retouche sans trouver de vrai défaut.
+
+**Critères d'acceptation**
+1. Étant donné les tests les plus lents (plus de 5 secondes), alors la cause de chacun est trouvée et écrite dans la remarque, puis corrigée quand c'est possible ; la durée de la suite complète, sur le PC, est relevée avant et après.
+2. Étant donné les tests d'écran qui vérifient un détail d'affichage sans importance (libellé d'aide, emplacement au pixel, nombre d'éléments affichés), alors ils sont allégés ou réunis ; chaque critère d'acceptation reste couvert par au moins un test.
+3. Étant donné les tests des données, des règles et de la génération (`test/donnees`, `test/regles`), alors aucun n'est retiré.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 10 décembre 2026. Les plus lents ce jour-là : « T-17 CA-5 » (13 s), « US-51 CA-1 » (12 s), puis la sauvegarde et `retour_accueil_test.dart` (5 à 7 s). Aucun effet sur le coût de l'IA.
