@@ -282,7 +282,7 @@ Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance,
 En tant qu'apprenant d'une langue, je veux ne voir qu'une carte d'un mot à la fois, de la plus facile à la plus difficile, afin de ne pas réviser le même mot sous quatre formes le même jour.
 
 **Critères d'acceptation**
-1. Étant donné les cartes acceptées d'un mot, alors une seule est active à la fois (échelle du mot), dans l'ordre : reconnaissance, sens, définition, formes, phrase à trous, dictée, phrase à reconstruire, parmi les types cochés (US-57) ; les autres attendent leur échelon, hors de la série du jour.
+1. Étant donné les cartes acceptées d'un mot, alors une seule est active à la fois (échelle du mot), dans l'ordre : reconnaissance, sens, définition, formes, phrase à trous, dictée, phrase à reconstruire, parmi les types cochés (US-57 ; le premier échelon est le premier type coché) ; les autres attendent leur échelon, hors de la série du jour.
 2. Étant donné la carte active d'un mot devenue solide (FSRS ne la reprogramme pas avant 21 jours), alors la carte de l'échelon suivant devient active, en carte nouvelle hors du quota (US-58), et la précédente est acquise : elle n'est plus proposée et compte comme retenue dans la rétention du module.
 3. Étant donné la liste des cartes du module (écran 9), alors chaque carte d'un mot montre son échelon (« 2 sur 5 ») et, si elle est acquise, l'étiquette « Acquise ».
 4. Étant donné un mot dont une carte est rejetée à la vérification, alors l'échelle saute cet échelon.

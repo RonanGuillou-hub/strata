@@ -35,6 +35,21 @@ class CadreFiche extends StatelessWidget {
   );
 }
 
+/// Un bloc de champs à remplir : blanc sur le fond gris clair des formulaires, comme les autres blocs (demande de
+/// l'utilisateur, 10/12/2026).
+class BlocChamps extends StatelessWidget {
+  const BlocChamps({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => CadreFiche(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    ),
+  );
+}
+
 /// Un cadre de lignes « libellé : valeur », séparées par un filet (blocs « Informations » et « Fiabilité »).
 class CadreInfos extends StatelessWidget {
   const CadreInfos({super.key, required this.lignes});
@@ -48,7 +63,7 @@ class CadreInfos extends StatelessWidget {
         child: Column(
           children: [
             for (final (i, (cle, valeur)) in lignes.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: CouleursStrata.filet),
+              if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44),
                 child: Row(
@@ -307,7 +322,7 @@ class CadreReglages extends StatelessWidget {
     child: Column(
       children: [
         for (final (i, l) in lignes.indexed) ...[
-          if (i > 0) const Divider(height: 1, indent: 16, color: CouleursStrata.filet),
+          if (i > 0) const Divider(height: 1, indent: 16, color: CouleursStrata.filetLeger),
           l,
         ],
       ],

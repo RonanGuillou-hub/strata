@@ -537,8 +537,9 @@ class DepotSeances {
               : List<String>.from(jsonDecode(l['propositions']! as String) as List),
           palier: (l['palier_corrige'] ?? l['palier'])! as String,
           eclaircissement: l['eclaircissement']! as String,
-          // Une carte écrite à la main n'a pas de section d'origine (US-46 CA-5).
-          section: l['fichier'] == null
+          // Ni une carte écrite à la main (US-46 CA-5), ni celle d'un mot n'ont de section d'origine : le nom du mot,
+          // affiché avec elle, donnerait la réponse.
+          section: l['fichier'] == null || l['type_ressource'] == 'mot'
               ? null
               : SectionOrigine(
                   titre: l['section_titre'] as String?,

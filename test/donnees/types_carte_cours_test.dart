@@ -25,11 +25,11 @@ void main() {
     expect(anglais.cartesParMot, 3, reason: 'les formes ne viennent qu’avec un verbe irrégulier');
   });
 
-  test('US-57 CA-4 : un choix enregistré se relit, dans l’ordre de l’échelle, reconnaissance comprise', () async {
+  test('US-57 CA-4 : un choix enregistré se relit, dans l’ordre de l’échelle, sans type imposé', () async {
     final r = await depot.enregistrerReglages(anglais.id, anglais.copie(typesChoisis: () => ['formes', 'sens']));
-    expect(r.typesCarte, ['reconnaissance', 'sens', 'formes']);
-    expect(r.cartesParMot, 2);
-    expect((await depot.lire(anglais.id)).typesCarte, ['reconnaissance', 'sens', 'formes']);
+    expect(r.typesCarte, ['sens', 'formes']);
+    expect(r.cartesParMot, 1);
+    expect((await depot.lire(anglais.id)).typesCarte, ['sens', 'formes']);
   });
 
   test('US-57 CA-4 : la place d’un mot dans un module suit le nombre de types cochés', () async {

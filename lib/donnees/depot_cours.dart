@@ -76,10 +76,11 @@ class Cours {
   /// Les types de carte choisis pour chaque mot, ou null : tous les types livrés (US-57).
   final List<String>? typesChoisis;
 
-  /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle ; la reconnaissance toujours (US-57 CA-2).
+  /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
+  /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
   List<String> get typesCarte => [
     for (final t in typesCarteMot)
-      if (t.code == 'reconnaissance' || (typesChoisis?.contains(t.code) ?? true)) t.code,
+      if (typesChoisis?.contains(t.code) ?? true) t.code,
   ];
 
   /// Les cartes prévues pour un mot, pour sa place dans un module (US-50 CA-6) : les types cochés, sans les formes,

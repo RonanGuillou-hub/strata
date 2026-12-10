@@ -202,11 +202,14 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     return CadreFiche(
       child: Column(
         children: [
-          for (final (i, l) in lignes.indexed) ...[if (i > 0) const Divider(height: 1, color: CouleursStrata.filet), l],
+          for (final (i, l) in lignes.indexed) ...[
+            if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+            l,
+          ],
           // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
           // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
           if (_modifiable) ...[
-            const Divider(height: 1, color: CouleursStrata.filet),
+            const Divider(height: 1, color: CouleursStrata.filetLeger),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Align(
@@ -491,6 +494,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
         if (!sorti) _confirmerAbandon();
       },
       child: Scaffold(
+        backgroundColor: CouleursStrata.grisClair,
         appBar: AppBar(
           leading: RetourEtAccueil(avantAccueil: _avantAccueil),
           leadingWidth: largeurRetourEtAccueil,
@@ -520,7 +524,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                       ),
                       const SizedBox(height: 20),
                     ],
-                    _cadreNom(module),
+                    BlocChamps(children: [_cadreNom(module)]),
                     const SizedBox(height: 20),
                     // Module validé qu'on révise : sa progression (US-17 CA-10, CA-11 ; maquette de l'écran Module,
                     // A10 et A11).
@@ -599,14 +603,14 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                 child: Text('Aucun mot pour l’instant.', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
               ),
             for (final (i, m) in premiers.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: CouleursStrata.filet),
-              LigneMot(mot: m),
+              if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+              LigneMot(mot: m, prevues: _cours!.cartesParMot),
             ],
             // « Ajouter » en dernière ligne, à droite et plein, comme l'encart des ressources (remarque de
             // l'utilisateur, 9/12) ; « et N autres » à gauche, avec « Tous » : l'écran « Mots » sans la saisie, tous
             // les mots groupés par jour d'ajout (essai d'US-51).
             if (recoit || autres > 0) ...[
-              if (mots.isNotEmpty) const Divider(height: 1, color: CouleursStrata.filet),
+              if (mots.isNotEmpty) const Divider(height: 1, color: CouleursStrata.filetLeger),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
                 child: Row(
@@ -672,7 +676,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     final textes = Theme.of(context).textTheme;
     if (!module.modifiable || _enGeneration) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.only(top: 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

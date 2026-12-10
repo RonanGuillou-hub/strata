@@ -137,6 +137,9 @@ class DepotMots {
     await _base.delete('ressource', where: 'ressource_id = ?', whereArgs: [motId]);
   }
 
+  /// Les cartes prévues pour un mot du module, d'après les types cochés de son cours (US-57 CA-4).
+  Future<int> cartesParMot(int moduleId) async => (await DepotCours(_base).lire(await _coursDe(moduleId))).cartesParMot;
+
   /// Le module a-t-il encore la place des cartes d'un mot (CA-6) ? Ses cartes non rejetées, plus celles prévues
   /// pour ses mots en attente et pour un mot de plus, sous le plafond de cartes par module.
   Future<bool> aDeLaPlace(int moduleId) async {
@@ -145,7 +148,7 @@ class DepotMots {
       await _base.rawQuery("SELECT COUNT(*) FROM carte WHERE module_id = ? AND decision != 'rejetee'", [moduleId]),
     )!;
     final enAttente = (await lister(moduleId)).where((m) => m.enAttente).length;
-    final parMot = (await DepotCours(_base).lire(await _coursDe(moduleId))).cartesParMot; // types cochés (US-57)
+    final parMot = await cartesParMot(moduleId);
     return cartes + (enAttente + 1) * parMot <= plafond;
   }
 

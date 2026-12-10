@@ -149,6 +149,7 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
         if (!sorti) _confirmerAbandon();
       },
       child: Scaffold(
+        backgroundColor: CouleursStrata.grisClair,
         appBar: AppBar(
           leading: RetourEtAccueil(avantAccueil: () async => !_commencee || await _abandonner()),
           leadingWidth: largeurRetourEtAccueil,
@@ -173,64 +174,68 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
               ),
               const SizedBox(height: 20),
               const TitreSection('Carte'),
-              _champ(
-                _question,
-                libelle: 'Question',
-                cle: 'champ-question',
-                erreur: _erreurVide(_question, 'Écrivez la question.'),
-              ),
-              const SizedBox(height: 12),
-              if (!_qcm)
-                _champ(
-                  _reponse,
-                  libelle: 'Réponse',
-                  cle: 'champ-reponse',
-                  erreur: _erreurVide(_reponse, 'Écrivez la réponse.'),
-                )
-              else ...[
-                for (var i = 0; i < 4; i++) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        key: ValueKey('bonne-$i'),
-                        button: true,
-                        inMutuallyExclusiveGroup: true,
-                        checked: _bonne == i,
-                        label: 'Bonne proposition ${i + 1}',
-                        excludeSemantics: true,
-                        child: IconButton(
-                          tooltip: 'Bonne proposition ${i + 1}',
-                          onPressed: () => setState(() => _bonne = i),
-                          icon: Icon(
-                            _bonne == i ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                            color: CouleursStrata.marine,
+              BlocChamps(
+                children: [
+                  _champ(
+                    _question,
+                    libelle: 'Question',
+                    cle: 'champ-question',
+                    erreur: _erreurVide(_question, 'Écrivez la question.'),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!_qcm)
+                    _champ(
+                      _reponse,
+                      libelle: 'Réponse',
+                      cle: 'champ-reponse',
+                      erreur: _erreurVide(_reponse, 'Écrivez la réponse.'),
+                    )
+                  else ...[
+                    for (var i = 0; i < 4; i++) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            key: ValueKey('bonne-$i'),
+                            button: true,
+                            inMutuallyExclusiveGroup: true,
+                            checked: _bonne == i,
+                            label: 'Bonne proposition ${i + 1}',
+                            excludeSemantics: true,
+                            child: IconButton(
+                              tooltip: 'Bonne proposition ${i + 1}',
+                              onPressed: () => setState(() => _bonne = i),
+                              icon: Icon(
+                                _bonne == i ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                                color: CouleursStrata.marine,
+                              ),
+                            ),
                           ),
-                        ),
+                          Expanded(
+                            child: _champ(
+                              _propositions[i],
+                              libelle: 'Proposition ${i + 1}',
+                              cle: 'champ-proposition-$i',
+                              erreur: _erreurProposition(i),
+                              lignes: 1,
+                            ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: _champ(
-                          _propositions[i],
-                          libelle: 'Proposition ${i + 1}',
-                          cle: 'champ-proposition-$i',
-                          erreur: _erreurProposition(i),
-                          lignes: 1,
-                        ),
-                      ),
+                      const SizedBox(height: 10),
                     ],
-                  ),
-                  const SizedBox(height: 10),
+                    if (_erreurBonne case final e?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Text(
+                          e,
+                          key: const ValueKey('erreur-bonne'),
+                          style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.error),
+                        ),
+                      ),
+                  ],
                 ],
-                if (_erreurBonne case final e?)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: Text(
-                      e,
-                      key: const ValueKey('erreur-bonne'),
-                      style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.error),
-                    ),
-                  ),
-              ],
+              ),
               const SizedBox(height: 20),
               const TitreSection('Palier et éclaircissement'),
               CadreFiche(
@@ -263,12 +268,16 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
                 ),
               ),
               const SizedBox(height: 12),
-              _champ(
-                _eclaircissement,
-                libelle: 'Éclaircissement (facultatif)',
-                cle: 'champ-eclaircissement',
-                aide: 'Montré par « En savoir plus » en séance.',
-                lignes: 3,
+              BlocChamps(
+                children: [
+                  _champ(
+                    _eclaircissement,
+                    libelle: 'Éclaircissement (facultatif)',
+                    cle: 'champ-eclaircissement',
+                    aide: 'Montré par « En savoir plus » en séance.',
+                    lignes: 3,
+                  ),
+                ],
               ),
             ],
           ),

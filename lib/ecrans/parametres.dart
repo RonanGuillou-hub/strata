@@ -542,6 +542,7 @@ class VueParametres extends StatelessWidget {
   Widget build(BuildContext context) {
     final cleActuelle = cle;
     return Scaffold(
+      backgroundColor: CouleursStrata.grisClair,
       appBar: AppBar(title: const Text('Paramètres'), actions: const [BoutonSignaler()]),
       body: !charge
           ? const SizedBox.shrink()

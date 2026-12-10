@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/depot_generations.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/ecrans/fiche_module.dart';
@@ -148,7 +149,7 @@ void main() {
     expect(find.text('AUJOURD’HUI'), findsOneWidget);
     expect(find.text('Aucun mot aujourd’hui.'), findsOneWidget);
     expect(find.text('HIER'), findsOneWidget);
-    expect(find.text('En attente'), findsOneWidget, reason: 'un mot d’un autre jour sans cartes');
+    expect(find.text('3 cartes prévues'), findsOneWidget);
   });
 
   testWidgets('US-50 CA-4 : l’en-tête du jour compte les mots en attente ; la poubelle retire après confirmation', (
@@ -158,6 +159,7 @@ void main() {
     await mots.ajouter(semaine1.id, 'bank');
     await ouvrirMots(tester);
     expect(find.text('2 mots en attente'), findsOneWidget);
+    expect(find.text('3 cartes prévues'), findsNWidgets(2), reason: 'aujourd’hui aussi');
     await tester.tap(find.byTooltip('Retirer bank'));
     await tester.pumpAndSettle();
     expect(find.text('Retirer « bank » ?'), findsOneWidget);
@@ -165,6 +167,37 @@ void main() {
     await attendreBase(tester);
     expect(find.text('bank'), findsNothing);
     expect(find.text('1 mot en attente'), findsOneWidget);
+  });
+
+  testWidgets('US-50 CA-4 : une carte au singulier, prévue ou générée ; l’en-tête du jour compte les cartes générées', (
+    tester,
+  ) async {
+    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(typesChoisis: () => ['sens']));
+    final bank = await mots.ajouter(semaine1.id, 'bank');
+    await mots.ajouter(semaine1.id, 'thorough');
+    final generations = DepotGenerations(base);
+    final g = await generations.commencer(moduleId: semaine1.id, serviceIa: 'claude', mot: true);
+    await generations.terminer(
+      g,
+      serviceIa: 'claude-sonnet-5-5',
+      cartes: [
+        CarteGeneree(
+          motId: bank.id,
+          type: 'sens',
+          question: 'q',
+          reponse: 'bank',
+          propositions: const ['bank', 'a', 'b', 'c'],
+          palier: 'simple',
+          eclaircissement: 'e',
+        ),
+      ],
+    );
+    // Validé : le module reçoit encore des mots.
+    await base.update('module', {'etat_preparation': 'valide'}, where: 'module_id = ?', whereArgs: [semaine1.id]);
+    await ouvrirMots(tester);
+    expect(find.text('1 carte prévue'), findsOneWidget);
+    expect(find.text('1 carte'), findsOneWidget);
+    expect(find.text('2 mots · 1 carte'), findsOneWidget);
   });
 
   testWidgets('US-50 CA-5 : un mot déjà dans le cours est refusé sous le champ, avec son module', (tester) async {
@@ -243,7 +276,7 @@ void main() {
       reason: 'trois au plus',
     );
     expect(find.descendant(of: encart, matching: find.text('et 1 autre')), findsOneWidget);
-    expect(find.descendant(of: encart, matching: find.text('En attente')), findsNWidgets(3));
+    expect(find.descendant(of: encart, matching: find.text('3 cartes prévues')), findsNWidgets(3));
     expect(find.text('RESSOURCES'), findsNothing);
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsOneWidget);

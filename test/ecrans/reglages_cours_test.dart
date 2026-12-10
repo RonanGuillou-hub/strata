@@ -133,16 +133,16 @@ void main() {
     expect(dansLigne('Types de cartes', '4 sur 4'), findsOneWidget);
     await ouvrirVoletDe(tester, 'Types de cartes');
     expect(dansVolet('Types de cartes'), findsOneWidget);
-    for (final t in ['Reconnaissance', 'Sens', 'Définition', 'Formes du verbe']) {
+    for (final t in ['Comprendre', 'Choisir', 'Retrouver', 'Formes du verbe']) {
       expect(dansVolet(t), findsOneWidget, reason: t);
     }
     // CA-2 : dans l'ordre de l'échelle.
     final y = [
-      for (final t in ['Reconnaissance', 'Sens', 'Définition', 'Formes du verbe']) tester.getTopLeft(dansVolet(t)).dy,
+      for (final t in ['Comprendre', 'Choisir', 'Retrouver', 'Formes du verbe']) tester.getTopLeft(dansVolet(t)).dy,
     ];
     expect(y, [...y]..sort());
     expect(dansVolet('Un mot aura 3 cartes, 4 pour un verbe irrégulier.'), findsOneWidget);
-    await tester.tap(dansVolet('Définition'));
+    await tester.tap(dansVolet('Retrouver'));
     await attendreBase(tester);
     expect((await depot.lire(anglais.id)).typesCarte, ['reconnaissance', 'sens', 'formes'], reason: 'aussitôt');
     expect(dansVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier.'), findsOneWidget, reason: 'CA-4');
@@ -157,18 +157,25 @@ void main() {
     expect(dansLigne('Types de cartes', '4 sur 4'), findsOneWidget);
   });
 
-  testWidgets('US-57 CA-2 : la reconnaissance reste cochée et grisée', (tester) async {
+  testWidgets('US-57 CA-2 : tout type se décoche, sauf le dernier qui vaut pour tout mot', (tester) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
     await ouvrirVoletDe(tester, 'Types de cartes');
     final cases = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Checkbox));
-    expect(cases, findsNWidgets(4));
-    final premiere = tester.widget<Checkbox>(cases.first);
-    expect(premiere.value, isTrue);
-    expect(premiere.onChanged, isNull);
-    await tester.tap(dansVolet('Reconnaissance'));
+    expect(tester.widgetList<Checkbox>(cases).every((c) => c.onChanged != null), isTrue, reason: 'aucune imposée');
+    await tester.tap(dansVolet('Comprendre'));
     await attendreBase(tester);
-    expect((await depot.lire(anglais.id)).typesCarte.first, 'reconnaissance');
+    await tester.tap(dansVolet('Retrouver'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).typesCarte, ['sens', 'formes']);
+    expect(dansVolet('Un mot aura 1 carte, 2 pour un verbe irrégulier. Il en faut au moins une.'), findsOneWidget);
+    expect(tester.widget<Checkbox>(cases.at(1)).onChanged, isNull, reason: '« Choisir », seul restant');
+    await tester.tap(dansVolet('Choisir'));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).typesCarte, ['sens', 'formes']);
+    await tester.tap(dansVolet('Comprendre'));
+    await attendreBase(tester);
+    expect(tester.widget<Checkbox>(cases.at(1)).onChanged, isNotNull);
   });
 
   testWidgets('US-57 CA-5 : chaque case se lit avec son nom et son état', (tester) async {
@@ -179,7 +186,7 @@ void main() {
     expect(
       tester.getSemantics(find.byKey(const ValueKey('case-sens'))),
       isSemantics(
-        label: 'Sens\nLe sens dans votre langue, quatre mots au choix.',
+        label: 'Choisir\nVous lisez le sens, vous choisissez le mot parmi quatre.',
         hasCheckedState: true,
         isChecked: true,
         isEnabled: true,

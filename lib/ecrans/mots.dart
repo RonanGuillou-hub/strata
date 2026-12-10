@@ -6,7 +6,6 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../donnees/depot_cours.dart';
 import '../donnees/depot_mots.dart';
 import '../regles/generateur.dart';
 import '../regles/generation_mots.dart' show motsParDemande;
@@ -60,6 +59,9 @@ class _EtatMots extends State<EcranMots> {
 
   /// Où va le mot quand le module est plein (CA-6) ; null tant qu'il a de la place.
   Suivant? _plein;
+
+  /// Les cartes prévues pour chaque mot en attente (US-57 CA-4).
+  var _parMot = 0;
   var _occupe = false;
 
   /// Le mot qui vient d'être ajouté, en vert pâle avec « Ajouté » pendant 3 secondes (CA-3).
@@ -86,7 +88,8 @@ class _EtatMots extends State<EcranMots> {
   Future<void> _charger() async {
     final mots = await widget.depot.lister(_moduleId);
     final plein = await widget.depot.aDeLaPlace(_moduleId) ? null : await widget.depot.suivant(_moduleId);
-    if (mounted) setState(() => (_mots = mots, _plein = plein));
+    final parMot = await widget.depot.cartesParMot(_moduleId);
+    if (mounted) setState(() => (_mots = mots, _plein = plein, _parMot = parMot));
   }
 
   int get _enAttente => (_mots ?? const []).where((m) => m.enAttente).length;
@@ -188,6 +191,7 @@ class _EtatMots extends State<EcranMots> {
         }
       },
       child: Scaffold(
+        backgroundColor: CouleursStrata.grisClair,
         appBar: AppBar(
           leading: RetourEtAccueil(avantAccueil: () async => !_motCommence || await _abandonner()),
           leadingWidth: largeurRetourEtAccueil,
@@ -235,8 +239,7 @@ class _EtatMots extends State<EcranMots> {
     );
   }
 
-  Widget _saisie() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _saisie() => BlocChamps(
     children: [
       TextField(
         key: const ValueKey('champ-mot'),
@@ -319,11 +322,11 @@ class _EtatMots extends State<EcranMots> {
               : Column(
                   children: [
                     for (final (i, m) in jours[jour]!.indexed) ...[
-                      if (i > 0) const Divider(height: 1, color: CouleursStrata.filet),
+                      if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
                       LigneMot(
                         mot: m,
                         neuf: m.id == _ajoute,
-                        aujourdhui: jour == aujourdhui,
+                        prevues: _parMot,
                         retirer: m.enAttente ? () => _retirer(m) : null,
                       ),
                     ],
@@ -336,6 +339,10 @@ class _EtatMots extends State<EcranMots> {
   }
 }
 
+String _cartes(int n) => n == 1 ? '1 carte' : '$n cartes';
+
+/// L'en-tête d'un jour : le nombre de ses mots et de leurs cartes générées (remarque de l'utilisateur, 10/12), ou
+/// « en attente » si aucun n'en a.
 class _TeteJour extends StatelessWidget {
   const _TeteJour({required this.titre, required this.mots});
   final String titre;
@@ -344,7 +351,7 @@ class _TeteJour extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = mots.length;
-    final enAttente = n > 0 && mots.every((m) => m.enAttente);
+    final cartes = mots.fold(0, (total, m) => total + m.nbCartes);
     return Padding(
       padding: const EdgeInsets.only(left: 2, right: 2, bottom: 8),
       child: Row(
@@ -354,7 +361,7 @@ class _TeteJour extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                '$n ${n > 1 ? 'mots' : 'mot'}${enAttente ? ' en attente' : ''}',
+                '$n ${n > 1 ? 'mots' : 'mot'}${cartes == 0 ? ' en attente' : ' · ${_cartes(cartes)}'}',
                 style: const TextStyle(fontSize: 13, color: CouleursStrata.texte),
               ),
             ),
@@ -364,23 +371,28 @@ class _TeteJour extends StatelessWidget {
   }
 }
 
-/// La ligne d'un mot (CA-3, CA-4) : le mot et son sens voulu ; « Ajouté » juste après l'ajout, « En attente » pour un
-/// mot d'un autre jour sans cartes, sinon le nombre de ses cartes ; la poubelle d'un mot en attente. Partagée avec
+/// La ligne d'un mot (CA-3, CA-4) : le mot et son sens voulu ; « Ajouté » juste après l'ajout, « 3 cartes prévues »
+/// en ambre pour un mot sans cartes ([prevues]), sinon le nombre de ses cartes, en vert ; la poubelle d'un mot en attente. Partagée avec
 /// l'encart « Mots » de la fiche du module (CA-2), sans poubelle.
 class LigneMot extends StatelessWidget {
-  const LigneMot({super.key, required this.mot, this.neuf = false, this.aujourdhui = false, this.retirer});
+  const LigneMot({super.key, required this.mot, required this.prevues, this.neuf = false, this.retirer});
   final Mot mot;
+  final int prevues;
   final bool neuf;
-  final bool aujourdhui;
   final VoidCallback? retirer;
 
   @override
   Widget build(BuildContext context) {
-    final (IconData, String, Color, Color)? puce = neuf
+    final (icone, texte, fond, encre) = neuf
         ? (Icons.check, 'Ajouté', CouleursStrata.etatVert, CouleursStrata.vertTexte)
         : mot.enAttente
-        ? (aujourdhui ? null : (Icons.hourglass_top, 'En attente', CouleursStrata.etatAmbre, CouleursStrata.marine))
-        : (Icons.style_outlined, '${mot.nbCartes} cartes', CouleursStrata.etatVert, CouleursStrata.marine);
+        ? (
+            Icons.hourglass_top,
+            '${_cartes(prevues)} ${prevues == 1 ? 'prévue' : 'prévues'}',
+            CouleursStrata.ambre,
+            CouleursStrata.marine,
+          )
+        : (Icons.style_outlined, _cartes(mot.nbCartes), CouleursStrata.etatVert, CouleursStrata.marine);
     return AnimatedContainer(
       key: ValueKey('mot-${mot.mot}'),
       duration: const Duration(milliseconds: 300),
@@ -404,22 +416,21 @@ class LigneMot extends StatelessWidget {
               ],
             ),
           ),
-          if (puce case (final icone, final texte, final fond, final encre))
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(12)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icone, size: 16, color: encre),
-                  const SizedBox(width: 4),
-                  Text(
-                    texte,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
-                  ),
-                ],
-              ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icone, size: 16, color: encre),
+                const SizedBox(width: 4),
+                Text(
+                  texte,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+                ),
+              ],
             ),
+          ),
           if (retirer != null)
             IconButton(
               tooltip: 'Retirer ${mot.mot}',
@@ -490,15 +501,14 @@ class _AlertePlein extends StatelessWidget {
 /// la génération des mots est lancée. Rend vrai si elle l'est.
 Future<bool> genererLesMots(BuildContext context, {required Generateur generateur, required int moduleId}) async {
   final n = (await DepotMots(generateur.base).lister(moduleId)).where((m) => m.enAttente).length;
-  final module = (await generateur.base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
-  final parMot = (await DepotCours(generateur.base).lire(module['cours_id']! as int)).cartesParMot; // US-57
+  final prevues = n * await DepotMots(generateur.base).cartesParMot(moduleId); // US-57
   if (n == 0 || !context.mounted) return false;
   final confirme = await showDialog<bool>(
     context: context,
     builder: (contexte) => AlertDialog(
       title: const Text('Générer les cartes ?'),
       content: Text(
-        '${n == 1 ? '1 mot' : '$n mots'} · environ ${n * parMot} cartes à vérifier · '
+        '${n == 1 ? '1 mot' : '$n mots'} · environ ${_cartes(prevues)} à vérifier · '
         '${n > motsParDemande ? 'quelques minutes' : 'moins d’une minute'}.',
       ),
       actions: [

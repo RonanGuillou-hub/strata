@@ -255,6 +255,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       if (!sorti) _retour();
     },
     child: Scaffold(
+      backgroundColor: CouleursStrata.grisClair,
       appBar: AppBar(
         leading: IconButton(tooltip: 'Fermer l’assistant', icon: const Icon(Icons.close), onPressed: _fermer),
         title: const Text('Préparer le module'),
@@ -299,16 +300,20 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   /// B1 : le nom, curseur dans le champ, clavier ouvert ; sa touche passe à l'étape 2 (CA-1, CA-9).
   List<Widget> _etapeNom() => [
     _question('Comment s’appelle ce module ?', aide: 'Par exemple le titre du chapitre du cours.'),
-    TextField(
-      key: const ValueKey('nom-module'),
-      controller: _nom,
-      autofocus: true,
-      enabled: !_enCours,
-      textCapitalization: TextCapitalization.sentences,
-      textInputAction: TextInputAction.next,
-      onSubmitted: (_) => _validerNom(),
-      onChanged: (_) => setState(() => _erreurNom = null),
-      decoration: InputDecoration(labelText: 'Nom du module', errorText: _erreurNom, errorMaxLines: 2),
+    BlocChamps(
+      children: [
+        TextField(
+          key: const ValueKey('nom-module'),
+          controller: _nom,
+          autofocus: true,
+          enabled: !_enCours,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _validerNom(),
+          onChanged: (_) => setState(() => _erreurNom = null),
+          decoration: InputDecoration(labelText: 'Nom du module', errorText: _erreurNom, errorMaxLines: 2),
+        ),
+      ],
     ),
   ];
 

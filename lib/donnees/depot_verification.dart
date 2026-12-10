@@ -181,7 +181,8 @@ class DepotVerification {
           palier: c['palier']! as String,
           palierCorrige: c['palier_corrige'] as String?,
           eclaircissement: c['eclaircissement']! as String,
-          section: c['fichier'] == null
+          // La carte d'un mot n'a pas de section : le nom du mot, affiché avec elle, donnerait la réponse.
+          section: c['fichier'] == null || c['type_ressource'] == 'mot'
               ? null
               : SectionOrigine(
                   titre: c['section_titre'] as String?,

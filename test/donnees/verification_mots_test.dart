@@ -6,6 +6,7 @@ import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_generations.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_mots.dart';
+import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/donnees/depot_verification.dart';
 
 import '../aides/cours_revisable.dart';
@@ -92,5 +93,12 @@ void main() {
       throwsA(isA<DecisionImpossible>()),
       reason: 'cartes validées',
     );
+  });
+
+  test('US-51 CA-2 : la carte d’un mot n’a pas de section d’origine, qui en donnerait la réponse', () async {
+    await genererMot('bank');
+    final [premiere, _] = await aVerifier();
+    expect((await verification.carte(premiere))!.section, isNull);
+    expect((await DepotSeances(base).cartes([premiere])).single.section, isNull);
   });
 }

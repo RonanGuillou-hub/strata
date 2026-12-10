@@ -215,18 +215,17 @@ class _LigneChoix<T> extends StatelessWidget {
   );
 }
 
-/// Une case d'un volet à cases : son code, son libellé, une explication, et figée si elle reste toujours cochée.
+/// Une case d'un volet à cases : son code, son libellé et une explication.
 class CaseVolet {
-  const CaseVolet(this.code, this.libelle, {this.explication, this.figee = false});
+  const CaseVolet(this.code, this.libelle, {this.explication});
   final String code;
   final String libelle;
   final String? explication;
-  final bool figee;
 }
 
 /// Volet à cases de la règle des champs (US-57 CA-1) : chaque case cochée ou décochée est enregistrée aussitôt par
-/// [auChangement], avec les codes cochés dans l'ordre des [cases] ; une case [CaseVolet.figee] reste cochée et grisée
-/// (CA-2) ; [pied] dit, sous les cases, ce que le choix donne (CA-4). Se termine à la fermeture du volet.
+/// [auChangement], avec les codes cochés dans l'ordre des [cases] ; [figee] dit, selon les codes cochés, quelle case
+/// cochée est grisée, parce qu'il en faut au moins une (CA-2) ; [pied] dit, sous les cases, ce que le choix donne (CA-4). Se termine à la fermeture du volet.
 Future<void> ouvrirVoletCases(
   BuildContext context, {
   required String titre,
@@ -234,12 +233,9 @@ Future<void> ouvrirVoletCases(
   required List<String> coches,
   required Future<void> Function(List<String> codes) auChangement,
   String Function(List<String> codes)? pied,
+  String? Function(List<String> codes)? figee,
 }) {
-  var choisis = {
-    ...coches,
-    for (final c in cases)
-      if (c.figee) c.code,
-  };
+  var choisis = {...coches};
   List<String> ordonnes() => [
     for (final c in cases)
       if (choisis.contains(c.code)) c.code,
@@ -267,7 +263,7 @@ Future<void> ouvrirVoletCases(
                         CheckboxListTile(
                           key: ValueKey('case-${c.code}'),
                           value: choisis.contains(c.code),
-                          onChanged: c.figee
+                          onChanged: figee?.call(ordonnes()) == c.code
                               ? null
                               : (oui) {
                                   rafraichir(

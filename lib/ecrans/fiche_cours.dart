@@ -323,19 +323,28 @@ class _EtatFicheCours extends State<EcranFicheCours> {
 
   // ------------------------------------------------------------------------------- types de cartes (US-57)
 
-  static const _explicationsTypes = {
-    'reconnaissance': 'Le mot, puis son sens dans votre langue.',
-    'sens': 'Le sens dans votre langue, quatre mots au choix.',
-    'definition': 'Le mot dans votre langue, puis sa définition.',
-    'formes': 'Les formes d’un verbe irrégulier : went, gone.',
+  /// Ce que l'apprenant fait devant chaque carte, avec un exemple : les noms des types (reconnaissance, définition) ne
+  /// disaient pas ce qui change de l'un à l'autre (remarque de l'utilisateur, 10/12).
+  static const _cartesDuMot = {
+    'reconnaissance': ('Comprendre', 'Vous lisez le mot, vous dites son sens : to wear → porter.'),
+    'sens': ('Choisir', 'Vous lisez le sens, vous choisissez le mot parmi quatre.'),
+    'definition': ('Retrouver', 'Vous lisez le sens, vous retrouvez le mot sans aide : porter → to wear.'),
+    'formes': ('Formes du verbe', 'Vous donnez les formes d’un verbe irrégulier : wore, worn.'),
   };
+
+  /// Le seul type coché qui vaut pour tout mot : il ne se décoche pas (CA-2).
+  static String? _typeFige(List<String> codes) {
+    final pourTous = codes.where((c) => c != 'formes').toList();
+    return pourTous.length == 1 ? pourTous.single : null;
+  }
 
   static String _piedTypes(List<String> codes) {
     final n = codes.where((c) => c != 'formes').length;
     final cartes = n == 1 ? '1 carte' : '$n cartes';
-    return codes.contains('formes')
+    final texte = codes.contains('formes')
         ? 'Un mot aura $cartes, ${n + 1} pour un verbe irrégulier.'
         : 'Un mot aura $cartes.';
+    return n == 1 ? '$texte Il en faut au moins une.' : texte;
   }
 
   String _texteTypes(Cours r) => '${r.typesCarte.length} sur ${typesCarteMot.length}';
@@ -349,8 +358,9 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       titre: 'Types de cartes',
       cases: [
         for (final t in typesCarteMot)
-          CaseVolet(t.code, t.libelle, explication: _explicationsTypes[t.code], figee: t.code == 'reconnaissance'),
+          CaseVolet(t.code, _cartesDuMot[t.code]!.$1, explication: _cartesDuMot[t.code]!.$2),
       ],
+      figee: _typeFige,
       coches: avant.typesCarte,
       pied: _piedTypes,
       auChangement: (codes) =>
@@ -567,6 +577,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         if (!sorti) _confirmerAbandon();
       },
       child: Scaffold(
+        backgroundColor: CouleursStrata.grisClair,
         appBar: AppBar(
           title: Text(_cours?.nom ?? 'Nouveau cours'),
           // Un cours pas encore enregistré n'a pas de maison, comme l'ancien formulaire (US-33 CA-1).
@@ -587,38 +598,42 @@ class _EtatFicheCours extends State<EcranFicheCours> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: _nom,
-                  // Nouveau cours : curseur dans le nom, clavier ouvert (US-38 CA-1) ; pas en modification (US-25 CA-2).
-                  autofocus: widget.cours == null,
-                  enabled: !_enregistrement,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (_) => setState(() => _erreurNom = null),
-                  decoration: InputDecoration(labelText: 'Nom du cours', errorText: _erreurNom, errorMaxLines: 2),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _description,
-                  enabled: !_enregistrement,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next,
-                  minLines: 1,
-                  maxLines: 4,
-                  decoration: const InputDecoration(labelText: 'Description (facultatif)'),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _origine,
-                  enabled: !_enregistrement,
-                  textCapitalization: TextCapitalization.sentences,
-                  // Dernier champ : la touche du clavier enregistre (ENF-05).
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _enregistrer(),
-                  decoration: const InputDecoration(
-                    labelText: 'Origine (facultatif)',
-                    helperText: 'Organisme, site, livre…',
-                  ),
+                BlocChamps(
+                  children: [
+                    TextField(
+                      controller: _nom,
+                      // Nouveau cours : curseur dans le nom, clavier ouvert (US-38 CA-1) ; pas en modification (US-25 CA-2).
+                      autofocus: widget.cours == null,
+                      enabled: !_enregistrement,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      onChanged: (_) => setState(() => _erreurNom = null),
+                      decoration: InputDecoration(labelText: 'Nom du cours', errorText: _erreurNom, errorMaxLines: 2),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _description,
+                      enabled: !_enregistrement,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      minLines: 1,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Description (facultatif)'),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _origine,
+                      enabled: !_enregistrement,
+                      textCapitalization: TextCapitalization.sentences,
+                      // Dernier champ : la touche du clavier enregistre (ENF-05).
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _enregistrer(),
+                      decoration: const InputDecoration(
+                        labelText: 'Origine (facultatif)',
+                        helperText: 'Organisme, site, livre…',
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
                 ..._sectionsReglages(),
