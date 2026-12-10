@@ -383,6 +383,21 @@ En tant qu'apprenant peu habitué à la technique, je veux des fiches qui ne mon
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 10 décembre 2026 (« ergonomie des fiches », variante A de la maquette), ajoutée au sprint 8. Change des mots et des places décrits par d'autres stories, qui restent vraies pour le reste : US-17 CA-10 et CA-11, US-19 CA-10, US-22 (le plafond se règle par « − » et « + » de 5), US-25, US-28 CA-2, US-34 CA-1, US-35 CA-1 à CA-3, US-38 CA-1, US-39, US-42, US-44 CA-6, US-49, US-50 CA-2, US-57, US-59, US-61, US-62 CA-1. Aucun effet sur le coût de l'IA. Essai bon le 10 décembre 2026.
 
+## US-64 Alterner les types de cartes d'un mot à l'autre
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 3. Fiche du module, 10. Fiche du cours · Dépend de : US-53, US-57, US-62
+
+En tant qu'apprenant d'une langue, je veux que mes mots n'aient pas tous tous les types de cartes cochés, afin d'avoir moins de cartes à vérifier, à réviser et à payer tout en variant les exercices.
+
+**Critères d'acceptation**
+1. Étant donné le volet « Types de cartes » d'un cours de langue (US-57), alors il porte, sous les cases, le réglage oui / non « Alterner les types d'un mot à l'autre », sur non au départ, enregistré aussitôt (règle des champs) ; le réglage du cours vaut pour tous ses modules, même ceux qui ont leurs propres types (US-62).
+2. Étant donné l'alternance, alors un mot a, parmi les types cochés seulement, au plus : Comprendre ; une carte parmi Choisir et Retrouver ; un exercice parmi la phrase à trous et la dictée. Les types alternent d'un mot au suivant, sans hasard ; s'il n'y en a qu'un de coché dans une paire, tous les mots l'ont. Formes du verbe, si elle est cochée, s'ajoute pour un verbe irrégulier.
+3. Étant donné un exercice impossible pour un mot (mot introuvable dans sa phrase, pas de voix pour la dictée), alors l'application fabrique l'autre de la paire, s'il est coché ; un mot sans phrase exemple n'a pas d'exercice.
+4. Étant donné l'alternance, alors la consigne ne demande au service d'IA que les cartes retenues pour chaque mot ; les cartes prévues, la place d'un mot dans le module et la phrase sous les cases en tiennent compte.
+5. Étant donné le réglage changé, alors il vaut pour les prochains mots ; les cartes déjà générées ou fabriquées ne changent pas.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 10 décembre 2026 pendant l'essai d'US-53, ajoutée au sprint 9 après elle. Alternance plutôt que tirage au sort : un mot n'aurait eu que « Choisir », ou pas d'exercice, et le hasard répartit mal peu de mots. Coût de l'IA : tous types cochés, deux cartes écrites par mot au lieu de trois. Données : un réglage de plus sur `cours` (schéma 25). Pas de maquette : petite adaptation.
+
 ## US-58 Régler le rythme d'un cours de langue
 Épic A · Version 2 · Taille M
 Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du cours · Dépend de : US-49, US-59
