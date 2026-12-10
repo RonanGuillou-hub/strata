@@ -2,7 +2,7 @@
 // Aucune suppression (RG-14) ; l'archivage est prévu plus tard (V2-04).
 import 'package:sqflite/sqflite.dart';
 
-import 'depot_seances.dart' show serieDuJourDe;
+import 'depot_seances.dart' show resteDuJourDe;
 import 'echelle_mot.dart' show echelonsDesMots;
 
 import '../configuration.dart' as configuration;
@@ -261,7 +261,7 @@ class DepotModules {
       FROM module m WHERE m.cours_id = ? AND m.archive = ? ORDER BY m.rang''',
       [coursId, archives ? 1 : 0],
     );
-    final duJour = (await serieDuJourDe(executeur ?? _base, coursId, _horloge())).parModule;
+    final duJour = (await resteDuJourDe(executeur ?? _base, coursId, _horloge())).parModule;
     final retentions = await retentionsDe(executeur ?? _base, coursId);
     final seuil = await seuilDuCours(executeur ?? _base, coursId);
     return [

@@ -249,6 +249,56 @@ Future<SerieDuJour> serieDuJourDe(
   return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
 }
 
+/// Les cartes du cours [coursId] encore à réviser aujourd'hui, pour les lignes « N à réviser aujourd'hui » du cours et
+/// de ses modules (US-30 CA-1, US-10 CA-10) : la série du jour avant la séance ; ce qui en reste pendant une séance en
+/// pause ; après elle, les seules cartes à revoir encore dues, les nouvelles étant facultatives (US-43).
+Future<SerieDuJour> resteDuJourDe(DatabaseExecutor base, int coursId, DateTime maintenant) async {
+  final seances = await base.query(
+    'seance',
+    where: 'cours_id = ? AND date_jour = ? AND serie IS NOT NULL',
+    whereArgs: [coursId, _jourLocal(maintenant)],
+    orderBy: 'seance_id',
+  );
+  if (seances.isEmpty) return serieDuJourDe(base, coursId, maintenant);
+  Set<int>? enPause;
+  for (final s in seances) {
+    final notees = {
+      for (final r in await base.query(
+        'revision',
+        columns: ['carte_id'],
+        where: 'seance_id = ?',
+        whereArgs: [s['seance_id']],
+      ))
+        r['carte_id']! as int,
+    };
+    final restantes = {...List<int>.from(jsonDecode(s['serie']! as String) as List)}.difference(notees);
+    if (notees.isNotEmpty && (s['date_fin'] != null || restantes.isEmpty)) {
+      final plus = await serieDuJourDe(base, coursId, maintenant, enPlus: true);
+      return SerieDuJour(aRevoir: plus.aRevoir);
+    }
+    enPause = restantes;
+  }
+  final actives = [
+    for (final l in await _lireActives(base, coursId))
+      if (enPause!.contains(l['carte_id']))
+        CarteCandidate(
+          id: l['carte_id']! as int,
+          moduleId: l['module_id']! as int,
+          echeance: _date(l['date_echeance']),
+        ),
+  ];
+  return SerieDuJour(
+    aRevoir: [
+      for (final c in actives)
+        if (!c.nouvelle) c,
+    ],
+    nouvelles: [
+      for (final c in actives)
+        if (c.nouvelle) c,
+    ],
+  );
+}
+
 String _jourLocal(DateTime d) {
   final l = d.toLocal();
   String deux(int n) => n.toString().padLeft(2, '0');

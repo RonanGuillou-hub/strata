@@ -69,6 +69,9 @@ class CoursDuJour {
 
   /// Le cumul des séances terminées aujourd'hui sur ce cours (US-43 CA-5) ; null s'il n'y en a pas.
   final SeanceOuverte? journee;
+
+  /// « N à réviser aujourd'hui » : la somme de ses modules, donc le même compte que leurs lignes (essai du 10/12).
+  int get aReviser => modules.fold(0, (n, m) => n + m.cartesDuJour);
 }
 
 /// Ce que dit la carte du jour, tous cours confondus (US-11) : un bloc par cours à réviser ou à reprendre (CA-10,
@@ -978,7 +981,7 @@ class _EtatListeCours extends State<_ListeCours> {
         Bandeau(
           tuiles: tuilesModules([
             for (final c in w.cours) ...c.modules,
-          ], cartesDuJour: w.cours.fold<int>(0, (n, c) => n + c.serie.taille)),
+          ], cartesDuJour: w.cours.fold<int>(0, (n, c) => n + c.aReviser)),
           reduit: w.bandeauReduit || _remonte,
           basculer: w.basculerBandeau,
         ),
@@ -1010,7 +1013,7 @@ class _EtatListeCours extends State<_ListeCours> {
                             key: ValueKey('cours-${c.cours.id}'),
                             nom: c.cours.nom,
                             modules: c.modules,
-                            cartesDuJour: c.serie.taille,
+                            cartesDuJour: c.aReviser,
                             ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
                             plusActions: w.modifier == null ? null : () => _plusActions(c.cours),
                           ),
