@@ -6,6 +6,7 @@ import '../donnees/depot_verification.dart';
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'composants_carte.dart';
+import 'composants_fiche.dart' show ChoixEnLigne;
 import 'feu_artifice.dart';
 import 'notification.dart';
 import 'titre_barre.dart';
@@ -462,7 +463,7 @@ class _EtatVerification extends State<EcranVerification> {
 /// Une carte ouverte depuis la liste des cartes du module (US-09 CA-2, maquette de l'écran 9, cas A3) : la vue de la
 /// vérification, sans le compteur, avec la décision actuelle en haut ; « Rejeter » et « Accepter » en bas, celle
 /// déjà prise grisée. Changer la décision ferme l'écran en rendant l'annonce de la notification. Module validé
-/// ([lecture]) : ni boutons ni crayon (CA-4).
+/// ([lecture]) : ni boutons ni palier à choisir (CA-4).
 class EcranCarteChoisie extends StatefulWidget {
   const EcranCarteChoisie({
     super.key,
@@ -764,7 +765,7 @@ class _EnTete extends StatelessWidget {
 
 // ---------------------------------------------------------------------------------------------- carte
 
-/// La carte en entier (CA-1) : type, palier et « Corriger » (crayon), question, réponse ou propositions, éclaircissement.
+/// La carte en entier (CA-1) : type, palier à choisir (▾), question, réponse ou propositions, éclaircissement.
 class _VueCarte extends StatelessWidget {
   const _VueCarte({
     super.key,
@@ -777,12 +778,32 @@ class _VueCarte extends StatelessWidget {
   final String module;
   final VoidCallback? corriger;
 
-  /// Sans crayon : la carte d'un module validé, ouverte en lecture depuis la liste des cartes (US-09 CA-4).
+  /// Faux, le palier ne se change pas : la carte d'un module validé, ouverte en lecture depuis la liste des cartes (US-09 CA-4).
   final bool palierModifiable;
+
+  Widget _etiquetteType() => EtiquetteCarte(
+    icone: carte.qcm ? Icons.checklist : Icons.short_text,
+    libelle: carte.qcm ? 'QCM' : 'Question ouverte',
+    fond: CouleursStrata.etatGris,
+  );
+
+  Widget _etiquettePalier() {
+    final (icone, palier, _) = paliersCarte[carte.palierAffiche]!;
+    return Semantics(
+      label: 'Palier : $palier${carte.palierCorrige != null ? ', corrigé' : ''}',
+      excludeSemantics: true,
+      child: EtiquetteCarte(
+        icone: icone,
+        libelle: palier,
+        fond: CouleursStrata.etatBleu,
+        note: carte.palierCorrige != null ? 'corrigé' : null,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final (iconePalier, palier, _) = paliersCarte[carte.palierAffiche]!;
+    final (_, palier, _) = paliersCarte[carte.palierAffiche]!;
     return Material(
       color: CouleursStrata.blanc,
       elevation: 1,
@@ -796,47 +817,22 @@ class _VueCarte extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // « Corriger » : icône seule, fixée à droite (essai du 27/11 : le bouton avec son libellé passait à la
-            // ligne) ; exception à la charte des boutons, comme les cadres de réglages.
+            // Le palier se choisit à droite, en gras avec ▾, comme un réglage (demande de l'utilisateur, 10/12).
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      EtiquetteCarte(
-                        icone: carte.qcm ? Icons.checklist : Icons.short_text,
-                        libelle: carte.qcm ? 'QCM' : 'Question ouverte',
-                        fond: CouleursStrata.etatGris,
-                      ),
-                      Semantics(
-                        label: 'Palier : $palier${carte.palierCorrige != null ? ', corrigé' : ''}',
-                        excludeSemantics: true,
-                        child: EtiquetteCarte(
-                          icone: iconePalier,
-                          libelle: palier,
-                          fond: CouleursStrata.etatBleu,
-                          note: carte.palierCorrige != null ? 'corrigé' : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (palierModifiable) ...[
+                if (!palierModifiable)
+                  Expanded(child: Wrap(spacing: 8, runSpacing: 6, children: [_etiquetteType(), _etiquettePalier()]))
+                else ...[
+                  Flexible(child: _etiquetteType()),
                   const SizedBox(width: 8),
-                  IconButton.filled(
-                    key: const ValueKey('corriger'),
-                    tooltip: 'Corriger le palier',
-                    style: IconButton.styleFrom(
-                      backgroundColor: CouleursStrata.marine,
-                      foregroundColor: CouleursStrata.blanc,
-                      minimumSize: const Size(48, 48),
+                  Flexible(
+                    child: ChoixEnLigne(
+                      key: const ValueKey('corriger'),
+                      libelle: 'Palier',
+                      valeur: palier,
+                      appui: corriger,
                     ),
-                    onPressed: corriger,
-                    icon: const Icon(Icons.edit),
                   ),
                 ],
               ],

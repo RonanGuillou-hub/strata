@@ -201,7 +201,7 @@ void main() {
     String etiquette(String cle) => tester.getSemantics(saisie(cle)).label;
     expect(etiquette('champ-question'), 'Question');
     expect(etiquette('champ-reponse'), 'Réponse');
-    expect(find.bySemanticsLabel('Palier, intermédiaire. Changer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Palier, Intermédiaire'), findsOneWidget);
     await ecrire(tester, 'champ-question', 'Q');
     await ecrire(tester, 'champ-question', '');
     final lu = tester.getSemantics(saisie('champ-question'));

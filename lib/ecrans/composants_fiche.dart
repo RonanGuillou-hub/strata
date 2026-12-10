@@ -379,6 +379,47 @@ class LigneReglage extends StatelessWidget {
   );
 }
 
+/// Un choix posé à droite d'une autre information, sans place pour son libellé (le palier d'une carte à vérifier) : la
+/// valeur en gras et ▾, comme [LigneReglage] ; lu « libellé, valeur ». Sans [appui], il ne réagit pas.
+class ChoixEnLigne extends StatelessWidget {
+  const ChoixEnLigne({super.key, required this.libelle, required this.valeur, required this.appui});
+  final String libelle;
+  final String valeur;
+  final VoidCallback? appui;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    enabled: appui != null,
+    label: '$libelle, $valeur',
+    onTap: appui,
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: appui,
+      borderRadius: BorderRadius.circular(8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                valeur,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.expand_more, color: CouleursStrata.marine),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// Une ligne de réglage d'un nombre (règle des champs) : le libellé à gauche, « − N + » à droite, enregistré à chaque
 /// appui par [auChangement] ; un bouton est grisé à la borne. Le lecteur d'écran lit le libellé et la valeur, puis
 /// les boutons (US-61 CA-7).

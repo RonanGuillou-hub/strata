@@ -144,7 +144,7 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
 
   @override
   Widget build(BuildContext context) {
-    final (iconePalier, libellePalier, _) = paliersCarte[_palier]!;
+    final (_, libellePalier, _) = paliersCarte[_palier]!;
     return PopScope<bool>(
       canPop: !_commencee || _occupe,
       onPopInvokedWithResult: (sorti, _) {
@@ -241,33 +241,8 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
               const SizedBox(height: 20),
               const TitreSection('Palier et éclaircissement'),
               CadreFiche(
-                child: InkWell(
-                  key: const ValueKey('ligne-palier'),
-                  onTap: _choisirPalier,
-                  child: Semantics(
-                    button: true,
-                    label: 'Palier, ${libellePalier.toLowerCase()}. Changer',
-                    excludeSemantics: true,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 52),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: Text('Palier', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
-                            ),
-                            Icon(iconePalier, size: 18, color: CouleursStrata.marine),
-                            const SizedBox(width: 6),
-                            valeurInfo(libellePalier),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.edit, size: 20, color: CouleursStrata.marine),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                key: const ValueKey('ligne-palier'),
+                child: LigneReglage(libelle: 'Palier', valeur: libellePalier, appui: _choisirPalier),
               ),
               const SizedBox(height: 12),
               BlocChamps(
