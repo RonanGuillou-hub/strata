@@ -84,6 +84,12 @@
           "description": "Rythme des mots du cours : rapide, normal ou approfondi ; vide : celui des Paramètres (US-59, version 2, hors cahier des charges)."
         },
         {
+          "nom": "mots_par_jour",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Mots nouveaux par jour d'un cours de langue, de 1 à 30 ; vide : 10 (US-58, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "archive",
           "nature": "Booléen",
           "obligatoire": true,

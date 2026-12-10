@@ -120,7 +120,7 @@ void main() {
     await reviser(c['reconnaissance']!, depuis: 6, intervalle: 6);
     expect(await serie(), [c['reconnaissance'], ...autres], reason: '6 jours : pas encore solide');
     await reviser(c['reconnaissance']!, depuis: 30, intervalle: 7);
-    expect(await serie(), [...autres, c['sens']], reason: 'acquise, même échue');
+    expect(await serie(), [c['sens'], ...autres], reason: 'acquise, même échue');
     final retention = (await retentionsDe(base, coursId))[module]!;
     expect((retention.cartes, retention.retenues), (5, 1));
   });
@@ -139,7 +139,7 @@ void main() {
     await reviser(c['reconnaissance']!, depuis: 3, intervalle: 2);
     expect(await serie(), [c['reconnaissance'], ...autres], reason: 'normal : 7 jours');
     await parametres.reglerRythmeMots(RythmeMots.rapide);
-    expect(await serie(), [...autres, c['sens']], reason: 'rapide : 2 jours, une seule bonne réponse');
+    expect(await serie(), [c['sens'], ...autres], reason: 'rapide : 2 jours, une seule bonne réponse');
     final depot = DepotCours(base);
     final cours = await depot.lire(coursId);
     expect(cours.rythmeMots, isNull);
@@ -148,7 +148,7 @@ void main() {
     await reviser(c['reconnaissance']!, depuis: 20, intervalle: 20);
     expect(await serie(), [c['reconnaissance'], ...autres], reason: 'approfondi : 21 jours');
     await depot.enregistrerReglages(coursId, cours.copie(rythmeMots: () => null));
-    expect(await serie(), [...autres, c['sens']], reason: 'de nouveau celui des Paramètres');
+    expect(await serie(), [c['sens'], ...autres], reason: 'de nouveau celui des Paramètres');
   });
 
   test('US-59 CA-2 : la dernière carte de l’échelle continue de revenir', () async {

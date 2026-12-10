@@ -2,7 +2,7 @@
 // le régler comme cours de langue (US-49).
 import 'package:sqflite/sqflite.dart';
 
-import '../configuration.dart' show plafondCartesMax, seuilDeblocage;
+import '../configuration.dart' show motsParJourDepart, plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
 import 'valeurs_depart.dart' show typesCarteMot;
@@ -19,6 +19,14 @@ const seuilsDeblocage = [0, 30, 50, 70];
 Future<int> seuilDuCours(DatabaseExecutor base, int coursId) async =>
     DepotCours._versCours((await base.query('cours', where: 'cours_id = ?', whereArgs: [coursId])).single)
         .seuilDeblocageDuCours;
+
+/// Les mots nouveaux par jour du cours [coursId] (US-58 CA-2), ou null : pas un cours de langue. Lu sur toute la ligne,
+/// pour une base d'avant la version 23.
+Future<int?> motsParJourDuCours(DatabaseExecutor base, int coursId) async {
+  final l = (await base.query('cours', where: 'cours_id = ?', whereArgs: [coursId])).firstOrNull;
+  final cours = l == null ? null : DepotCours._versCours(l);
+  return cours != null && cours.deLangue ? cours.motsParJour : null;
+}
 
 /// Les cartes par module du cours [coursId] (US-61 CA-5, CA-6) : celles choisies sur sa fiche, sinon 100 pour un
 /// cours de langue et le plafond de Paramètres pour un cours de ressources.
@@ -56,6 +64,7 @@ class Cours {
     this.plafondChoisi,
     this.typesChoisis,
     this.rythmeMots,
+    this.motsChoisis,
   });
 
   final int id;
@@ -89,6 +98,12 @@ class Cours {
 
   /// Le rythme des mots du cours, ou null : celui des Paramètres (US-59 CA-2).
   final RythmeMots? rythmeMots;
+
+  /// Les mots nouveaux par jour choisis sur la fiche, ou null : 10 (US-58 CA-1).
+  final int? motsChoisis;
+
+  /// Les mots nouveaux par jour d'un cours de langue (US-58 CA-1).
+  int get motsParJour => motsChoisis ?? motsParJourDepart;
 
   /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
   /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
@@ -129,6 +144,7 @@ class Cours {
     int? Function()? plafondChoisi,
     List<String>? Function()? typesChoisis,
     RythmeMots? Function()? rythmeMots,
+    int? motsChoisis,
   }) => Cours(
     id: id,
     nom: nom,
@@ -143,6 +159,7 @@ class Cours {
     plafondChoisi: plafondChoisi == null ? this.plafondChoisi : plafondChoisi(),
     typesChoisis: typesChoisis == null ? this.typesChoisis : typesChoisis(),
     rythmeMots: rythmeMots == null ? this.rythmeMots : rythmeMots(),
+    motsChoisis: motsChoisis ?? this.motsChoisis,
   );
 }
 
@@ -234,6 +251,7 @@ class DepotCours {
     'plafond_cartes': reglages.plafondChoisi,
     'types_carte': reglages.typesChoisis?.join(','),
     'rythme_mots': reglages.rythmeMots?.name,
+    'mots_par_jour': reglages.motsChoisis,
   });
 
   Future<Cours> _regler(int id, Map<String, Object?> valeurs) async {
@@ -299,5 +317,6 @@ class DepotCours {
     plafondChoisi: l['plafond_cartes'] as int?,
     typesChoisis: (l['types_carte'] as String?)?.split(','),
     rythmeMots: RythmeMots.deCode(l['rythme_mots']),
+    motsChoisis: l['mots_par_jour'] as int?,
   );
 }

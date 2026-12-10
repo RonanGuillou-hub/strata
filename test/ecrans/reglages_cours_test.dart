@@ -78,6 +78,53 @@ void main() {
     expect((await depot.lire(anglais.id)).rythmeMots, isNull);
   });
 
+  testWidgets('US-58 CA-4 : mots nouveaux par jour, et la charge prévue qui suit', (tester) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    final mots = nombre('Nouveaux mots à réviser par jour');
+    expect(find.descendant(of: mots, matching: find.text('10')), findsOneWidget);
+    expect(find.text('Charge prévue : environ 15 min de révision par jour d’ici 2 mois.'), findsOneWidget);
+    const alerte = 'Plus de 100 cartes par jour : prévoyez une séance de plus.';
+    expect(find.text(alerte), findsNothing);
+    await tester.tap(find.descendant(of: mots, matching: find.byTooltip('Un de plus')));
+    await attendreBase(tester);
+    expect((await depot.lire(anglais.id)).motsParJour, 11);
+    expect(find.text(alerte), findsOneWidget);
+  });
+
+  testWidgets('US-58 CA-1 : « − » grisé à 1, « + » grisé à 30', (tester) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    for (final (n, sens) in [(1, 'moins'), (30, 'plus')]) {
+      await depot.enregistrerReglages(anglais.id, (await depot.lire(anglais.id)).copie(motsChoisis: n));
+      await tester.pumpWidget(const SizedBox());
+      await ouvrirFiche(tester);
+      final b = find.ancestor(
+        of: find.byIcon(sens == 'moins' ? Icons.remove : Icons.add),
+        matching: find.byType(IconButton),
+      );
+      final dans = find.descendant(of: nombre('Nouveaux mots à réviser par jour'), matching: b);
+      expect(tester.widget<IconButton>(dans).onPressed, isNull);
+    }
+  });
+
+  testWidgets('US-58 CA-6 : un cours de ressources n’a pas de « Nouveaux mots à réviser par jour »', (tester) async {
+    await ouvrirFiche(tester);
+    expect(nombre('Nouveaux mots à réviser par jour'), findsNothing);
+    expect(find.byKey(const ValueKey('charge-prevue')), findsNothing);
+  });
+
+  testWidgets('US-58 CA-7 : le réglage se lit avec sa valeur, puis la charge prévue', (tester) async {
+    final semantique = tester.ensureSemantics();
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    final lus = [for (final n in find.semantics.byPredicate((n) => n.label.isNotEmpty).evaluate()) n.label];
+    final i = lus.indexOf('Nouveaux mots à réviser par jour, 10, Parmi ceux que vous avez ajoutés.');
+    final j = lus.indexWhere((l) => l.startsWith('Charge prévue'));
+    expect(i, greaterThanOrEqualTo(0));
+    expect(j, greaterThan(i));
+    semantique.dispose();
+  });
+
   testWidgets('US-59 CA-5 : un cours de ressources n’a pas de « Rythme des mots »', (tester) async {
     await ouvrirFiche(tester);
     expect(ligne('Rythme des mots'), findsNothing);
@@ -115,7 +162,11 @@ void main() {
     await deplier(tester, 'Création des cartes');
     expect(find.descendant(of: nombre('Cartes au plus par module'), matching: find.text('100')), findsOneWidget);
     expect(find.byTooltip('5 de plus'), findsOneWidget);
-    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add)).onPressed, isNull, reason: 'borne');
+    final plus = find.descendant(
+      of: nombre('Cartes au plus par module'),
+      matching: find.widgetWithIcon(IconButton, Icons.add),
+    );
+    expect(tester.widget<IconButton>(plus).onPressed, isNull, reason: 'borne');
   });
 
   testWidgets(

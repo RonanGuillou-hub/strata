@@ -1,8 +1,8 @@
 // Série du jour (US-11, RG-25) : règle pure, sans base ni écran. Les cartes candidates sont lues par
 // DepotSeances ; cette règle les choisit et les ordonne.
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
-import '../configuration.dart' show cartesParSerie, nouvellesParJour;
+import '../configuration.dart' show cartesParSerie, cartesParSerieLangue, nouvellesParJour;
 
 /// Une carte active d'un module débloqué, candidate à la série du jour.
 class CarteCandidate {
@@ -77,6 +77,24 @@ SerieDuJour composerSerie({
   final revoir = aRevoir.take(cartesParSerie).toList();
   final place = min(enPlus ? cartesParSerie : nouvellesParJour, cartesParSerie - revoir.length);
   return SerieDuJour(aRevoir: revoir, nouvelles: nouvelles.take(place).toList());
+}
+
+/// Compose la série du jour d'un cours de langue (US-58 CA-2, CA-3) : toutes les cartes à revoir, puis les cartes
+/// [suivantes] (nouvelles, d'un mot déjà commencé), puis [motsParJour] cartes [nouvelles] au plus, une par mot ; 100
+/// cartes au plus en tout. Une séance de plus ([enPlus]) complète à 20 cartes, sans compter les mots.
+SerieDuJour composerSerieLangue({
+  required List<CarteCandidate> aRevoir,
+  required List<CarteCandidate> suivantes,
+  required List<CarteCandidate> nouvelles,
+  required int motsParJour,
+  bool enPlus = false,
+}) {
+  final revoir = aRevoir.take(cartesParSerieLangue).toList();
+  final place = max(0, (enPlus ? cartesParSerie : cartesParSerieLangue) - revoir.length);
+  return SerieDuJour(
+    aRevoir: revoir,
+    nouvelles: [...suivantes, ...enPlus ? nouvelles : nouvelles.take(motsParJour)].take(place).toList(),
+  );
 }
 
 /// Les cartes nouvelles à tour de rôle entre leurs modules (US-47 CA-6) : une du premier module, une du deuxième, et

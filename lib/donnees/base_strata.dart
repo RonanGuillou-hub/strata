@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 22;
+const versionSchema = 23;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -87,6 +87,8 @@ final migrationsStrata = <int, List<String>>{
   21: ['ALTER TABLE parametres ADD COLUMN rythme_mots TEXT', 'ALTER TABLE cours ADD COLUMN rythme_mots TEXT'],
   // US-62 : les types de carte choisis pour un module ; vide : ceux de son cours.
   22: ['ALTER TABLE module ADD COLUMN types_carte TEXT'],
+  // US-58 : les mots nouveaux par jour d'un cours de langue ; vide : 10.
+  23: ['ALTER TABLE cours ADD COLUMN mots_par_jour INTEGER'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

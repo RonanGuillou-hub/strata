@@ -21,6 +21,18 @@ const plafondCartesMax = 100;
 const cartesParSerie = 20;
 const nouvellesParJour = 10;
 
+/// Cours de langue (US-58) : mots nouveaux par jour au départ et ses bornes ; la série prend toutes les cartes à
+/// revoir, dans la limite de 100 cartes, pour qu'un retour après une absence reste faisable.
+const motsParJourDepart = 10;
+const motsParJourMin = 1;
+const motsParJourMax = 30;
+const cartesParSerieLangue = 100;
+
+/// Charge prévue d'un cours de langue (US-58 CA-4), un ordre de grandeur à recaler à l'essai : un mot nouveau par jour
+/// donne environ 10 cartes à réviser par jour au bout de deux mois, à 8 secondes la carte.
+const revisionsParMotNouveau = 10;
+const secondesParRevision = 8;
+
 /// Service d'IA (DT-07) : modèles appelés pour générer les cartes, réglés par le prototype T-09.
 /// Changeables à la construction (--dart-define), sans toucher au code de la génération.
 const modeleClaude = String.fromEnvironment('STRATA_MODELE_CLAUDE', defaultValue: 'claude-opus-5-5');

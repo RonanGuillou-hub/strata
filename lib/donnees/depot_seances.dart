@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
+import 'depot_cours.dart' show motsParJourDuCours;
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
 import 'depot_verification.dart' show SectionOrigine;
 import 'echelle_mot.dart';
@@ -219,7 +220,8 @@ DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as
 /// en retard à la plus récente, puis les cartes nouvelles à tour de rôle entre les modules, dans leur ordre et celui
 /// de la génération (US-47 CA-6) ; d'un mot, la seule carte de son échelon (US-59). Une carte
 /// déjà révisée aujourd'hui n'y revient pas avant demain (décision du 29/11/2026). [enPlus] : la série d'une séance
-/// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2).
+/// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2). Un cours de langue a son rythme
+/// (US-58 CA-2, CA-3).
 Future<SerieDuJour> serieDuJourDe(
   DatabaseExecutor base,
   int coursId,
@@ -246,7 +248,33 @@ Future<SerieDuJour> serieDuJourDe(
   });
   nouvelles.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
   // À tour de rôle entre les modules débloqués (US-47 CA-6).
-  return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
+  final motsParJour = await motsParJourDuCours(base, coursId);
+  if (motsParJour == null) {
+    return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
+  }
+  // Un mot déjà commencé : sa carte nouvelle est un échelon suivant, qui ne compte pas dans les mots du jour (US-58).
+  final commencees = {
+    for (final l in await base.rawQuery(
+      """
+      SELECT c.carte_id FROM carte c JOIN module m USING (module_id)
+        JOIN ressource r ON r.ressource_id = c.ressource_id JOIN type_ressource t USING (type_ressource_id)
+      WHERE m.cours_id = ? AND t.code = 'mot' AND EXISTS (
+        SELECT 1 FROM carte v WHERE v.ressource_id = c.ressource_id AND v.etat_memorisation <> 'nouvelle')""",
+      [coursId],
+    ))
+      l['carte_id'],
+  };
+  List<CarteCandidate> tour({required bool commence}) => aTourDeRole([
+    for (final (c, _) in nouvelles)
+      if (commencees.contains(c.id) == commence) c,
+  ]);
+  return composerSerieLangue(
+    aRevoir: aRevoir,
+    suivantes: tour(commence: true),
+    nouvelles: tour(commence: false),
+    motsParJour: motsParJour,
+    enPlus: enPlus,
+  );
 }
 
 /// Les cartes du cours [coursId] encore à réviser aujourd'hui, pour les lignes « N à réviser aujourd'hui » du cours et

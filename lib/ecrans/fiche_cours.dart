@@ -6,13 +6,15 @@ import 'navigation.dart';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../configuration.dart' show cartesPourFiabilite, plafondCartesMax, plafondCartesMin;
+import '../configuration.dart'
+    show cartesParSerieLangue, cartesPourFiabilite, motsParJourMax, motsParJourMin, plafondCartesMax, plafondCartesMin;
 import '../donnees/cle_acces.dart' show Fournisseur;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/langues.dart';
 import '../donnees/echelle_mot.dart' show RythmeMots;
 import '../donnees/modeles_ia.dart';
+import '../regles/charge_prevue.dart';
 import '../donnees/valeurs_depart.dart' show typesCarteMot;
 import 'archivage.dart';
 import 'composants_fiche.dart';
@@ -390,7 +392,23 @@ class _EtatFicheCours extends State<EcranFicheCours> {
 
   /// Comment on avance dans le cours : le rythme des mots (US-59) et le passage au module suivant (US-61).
   List<Widget> _lignesApprentissage(Cours r) => [
-    if (r.deLangue) LigneReglage(libelle: 'Rythme des mots', valeur: _texteRythme(r.rythmeMots), appui: _choisirRythme),
+    if (r.deLangue) ...[
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LigneNombre(
+            libelle: 'Nouveaux mots à réviser par jour',
+            aide: 'Parmi ceux que vous avez ajoutés.',
+            valeur: r.motsParJour,
+            min: motsParJourMin,
+            max: motsParJourMax,
+            auChangement: (n) => _regler(r.copie(motsChoisis: n), null),
+          ),
+          _EncadreCharge(ChargePrevue(r.motsParJour)),
+        ],
+      ),
+      LigneReglage(libelle: 'Rythme des mots', valeur: _texteRythme(r.rythmeMots), appui: _choisirRythme),
+    ],
     LigneReglage(
       libelle: 'Passer au module suivant',
       valeur: _texteSeuil(r.seuilDeblocageDuCours),
@@ -490,7 +508,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       BlocRepliable(
         icone: Icons.school_outlined,
         titre: 'Apprentissage',
-        resume: r.deLangue ? 'Rythme des mots, module suivant' : 'Module suivant',
+        resume: r.deLangue ? 'Mots par jour, rythme, module suivant' : 'Module suivant',
         ouvert: true,
         children: [LignesReglages(key: const ValueKey('apprentissage'), lignes: _lignesApprentissage(r))],
       ),
@@ -815,6 +833,50 @@ class _PremierModule extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           const ExcludeSemantics(child: Icon(Icons.arrow_downward, size: 22, color: CouleursStrata.marine)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// La charge prévue sous « Nouveaux mots à réviser par jour » (US-58 CA-4) ; au-delà de la série, elle le dit en ambre (CA-5).
+class _EncadreCharge extends StatelessWidget {
+  const _EncadreCharge(this.charge);
+  final ChargePrevue charge;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Container(
+      key: const ValueKey('charge-prevue'),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: charge.deborde ? CouleursStrata.etatAmbre : CouleursStrata.etatBleu,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(charge.deborde ? Icons.warning_amber : Icons.schedule, size: 20, color: CouleursStrata.marine),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Charge prévue : ${charge.duree} de révision par jour d’ici 2 mois.',
+                  style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                ),
+                if (charge.deborde) ...[
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Plus de $cartesParSerieLangue cartes par jour : prévoyez une séance de plus.',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     ),
