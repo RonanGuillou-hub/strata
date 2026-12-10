@@ -77,6 +77,7 @@ class CarteAVerifier {
     this.approfondissement,
     this.echelon,
     this.mot,
+    this.sujet,
     this.retenue = false,
   });
 
@@ -120,6 +121,9 @@ class CarteAVerifier {
 
   /// Le mot dont vient la carte ; null pour une autre carte.
   final ({int id, String texte})? mot;
+
+  /// Le sujet de grammaire dont vient la carte (US-56) ; null pour une autre carte.
+  final String? sujet;
 
   /// Carte retenue (US-09) : acceptée, et sa prochaine révision est à 21 jours ou plus (RG-34), ou, pour un mot,
   /// remplacée par sa carte suivante (US-59). Les mêmes cartes que « Retenues durablement » sur la fiche du module.
@@ -180,7 +184,7 @@ class DepotVerification {
   Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite, int? echelonsDe}) async {
     final echelons = echelonsDe == null ? const <int, Echelon>{} : await echelonsDesMots(_base, moduleId: echelonsDe);
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.autres_reponses, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte, c.etape,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
              c.ressource_id, COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
@@ -199,8 +203,13 @@ class DepotVerification {
           id: c['carte_id']! as int,
           qcm: c['type'] == 'qcm',
           type: c['type_carte']! as String,
-          question: [c['question']! as String, ?c['phrase'] as String?].join('\n'),
-          reponse: c['reponse']! as String,
+          question: {c['question']! as String, ?c['phrase'] as String?}.join('\n'),
+          // Les autres réponses admises d'une phrase à compléter se vérifient avec elle (US-56 CA-3).
+          reponse: [
+            c['reponse']! as String,
+            if (c['autres_reponses'] case final String autres)
+              'Aussi admis : ${List<String>.from(jsonDecode(autres) as List).join(', ')}',
+          ].join('\n'),
           propositions: c['propositions'] == null
               ? const []
               : List<String>.from(jsonDecode(c['propositions']! as String) as List),
@@ -208,7 +217,7 @@ class DepotVerification {
           palierCorrige: c['palier_corrige'] as String?,
           eclaircissement: c['eclaircissement']! as String,
           // La carte d'un mot n'a pas de section : le nom du mot, affiché avec elle, donnerait la réponse.
-          section: c['fichier'] == null || c['type_ressource'] == 'mot'
+          section: c['fichier'] == null || c['type_ressource'] == 'mot' || c['type_ressource'] == 'sujet'
               ? null
               : SectionOrigine(
                   titre: c['section_titre'] as String?,
@@ -221,6 +230,7 @@ class DepotVerification {
           aLaMain: c['origine'] == 'main',
           approfondissement: c['approfondissement'] as String?,
           echelon: echelons[c['carte_id']],
+          sujet: c['type_ressource'] == 'sujet' ? c['fichier']! as String : null,
           mot: c['type_ressource'] == 'mot' ? (id: c['ressource_id']! as int, texte: c['fichier']! as String) : null,
           retenue:
               c['decision'] == Decision.acceptee.code &&

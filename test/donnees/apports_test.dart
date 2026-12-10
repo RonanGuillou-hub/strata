@@ -120,7 +120,7 @@ void main() {
     final base = await ouvrir();
     addTearDown(base.close);
     final types = {for (final t in await base.query('type_ressource')) t['code']: (t['structure'], t['apport'])};
-    expect(types, {'pdf': (1, 0), 'notebook': (1, 0), 'markdown': (1, 0), 'mot': (0, 1)});
+    expect(types, {'pdf': (1, 0), 'notebook': (1, 0), 'markdown': (1, 0), 'mot': (0, 1), 'sujet': (0, 1)});
     expect(
       [for (final (code, _) in await DepotRessources(base).types()) code],
       ['pdf', 'notebook', 'markdown'],

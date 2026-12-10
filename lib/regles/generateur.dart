@@ -15,6 +15,7 @@ import '../donnees/modeles_ia.dart';
 import '../donnees/service_ia.dart';
 import 'generation.dart';
 import 'generation_mots.dart';
+import 'generation_sujet.dart';
 
 /// Étapes montrées pendant une génération (CA-1).
 enum EtapeGeneration {
@@ -260,10 +261,14 @@ class Generateur {
       ];
       final enAttente = [
         for (final m in (await DepotMots(_base).lister(moduleId)).reversed)
-          if (m.enAttente) m,
+          if (m.enAttente && !m.sujet) m,
+      ];
+      final sujets = [
+        for (final m in (await DepotMots(_base).lister(moduleId)).reversed)
+          if (m.enAttente && m.sujet) m,
       ];
       final dejaAppris = await DepotMots(_base).motsAppris(cours.id);
-      final consigne = await _depot.consigneEnVigueur(mot: true);
+      final consigne = await _depot.consigneEnVigueur(sujet: 'mot');
       final motifs = await _depot.motifs();
       final modele = cours.modele == null
           ? await DepotParametres(_base).modele(cle.fournisseur)
@@ -274,7 +279,7 @@ class Generateur {
         generationId = await _depot.commencer(
           moduleId: moduleId,
           serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
-          mot: true,
+          sujet: 'mot',
         );
         suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: redigeesAvant);
         var redigees = 0;
@@ -318,7 +323,69 @@ class Generateur {
         ecartees += lues.ecartees;
         servis += lues.motsServis.length;
       }
-      suivi.value = GenerationTerminee(cartes: cartes, ecartees: ecartees, motsEnAttente: enAttente.length - servis);
+      // Un appel court par sujet de grammaire (US-56 CA-2) ; un sujet trop vague ne donne aucune carte (CA-7).
+      final aPreciser = <String>[];
+      for (final sujet in sujets) {
+        final consigneSujet = await _depot.consigneEnVigueur(sujet: 'sujet');
+        generationId = await _depot.commencer(
+          moduleId: moduleId,
+          serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
+          sujet: 'sujet',
+        );
+        suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: redigeesAvant);
+        final reponse = await _service.generer(
+          cle: cle.cle,
+          fournisseur: cle.fournisseur,
+          consigne: consigneSujet.contenu,
+          message: messageSujet(
+            langueApprise: cours.langueApprise ?? 'en',
+            langueApprenant: cours.langueApprenant,
+            niveau: cours.niveau,
+            sujet: sujet.mot,
+          ),
+          schema: schemaCartesSujet,
+          modele: modele,
+          // Essai du 10/12 avec Sonnet : aussi juste qu'avec l'effort d'une génération, trois fois moins cher.
+          effort: 'low',
+          annulation: annulation,
+          progression: (recu) {
+            if (annulation.annulee) return;
+            suivi.value = GenerationEnCours(
+              EtapeGeneration.redaction,
+              cartesRedigees: redigeesAvant + compterCartesSujet(recu),
+            );
+          },
+        );
+        if (annulation.annulee) throw const GenerationArretee();
+        final lues = lireCartesSujet(reponse.texte, sujet: sujet);
+        if (lues.precision case final precision?) {
+          await _depot.abandonner(generationId, IssueGeneration.echouee);
+          generationId = null;
+          aPreciser.add('« ${sujet.mot} » : $precision');
+          continue;
+        }
+        await _depot.terminer(
+          generationId,
+          cartes: lues.cartes,
+          serviceIa: reponse.modele,
+          jetonsEntree: reponse.jetonsEntree,
+          jetonsSortie: reponse.jetonsSortie,
+        );
+        generationId = null;
+        redigeesAvant += lues.cartes.length;
+        cartes += lues.cartes.length;
+        ecartees += lues.ecartees;
+      }
+      final terminee = GenerationTerminee(cartes: cartes, ecartees: ecartees, motsEnAttente: enAttente.length - servis);
+      suivi.value = aPreciser.isEmpty
+          ? terminee
+          : GenerationEchoueeEtat(
+              [
+                if (cartes > 0) '${terminee.annonce}.',
+                ...aPreciser,
+                'Retirez ce sujet, puis ajoutez-en un plus précis.',
+              ].join('\n'),
+            );
     } on GenerationArretee {
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.interrompue);
       suivi.value = const GenerationArreteeEtat();

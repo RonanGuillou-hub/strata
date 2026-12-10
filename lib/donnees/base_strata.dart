@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 25;
+const versionSchema = 27;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -99,6 +99,18 @@ final migrationsStrata = <int, List<String>>{
   ],
   // US-64 : alterner les types de cartes d'un mot à l'autre.
   25: ['ALTER TABLE cours ADD COLUMN alterner_types INTEGER NOT NULL DEFAULT 0 CHECK (alterner_types IN (0, 1))'],
+  // US-56 : les sujets de grammaire, leurs types de carte, leur consigne, les autres réponses admises.
+  26: [
+    ...migrationSujetsV26,
+    for (final t in typesCarteSujet)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}')",
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.0', ${_texteSql(consigneSujetV1)}, 'sujet')",
+  ],
+  // Essai d'US-56 : consigne « sujet » 1.1, sans la carte de règle.
+  27: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.1', ${_texteSql(consigneSujetV11)}, 'sujet')",
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

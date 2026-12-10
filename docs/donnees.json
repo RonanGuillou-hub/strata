@@ -649,6 +649,12 @@
           "description": "Explication plus poussée demandée en séance au service d'IA, à partir de la carte et de sa section d'origine ; non vérifiée, vide tant qu'elle n'est pas demandée (US-48, version 2, hors cahier des charges)."
         },
         {
+          "nom": "autres_reponses",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Les autres réponses admises d'une phrase à compléter, liste de textes ; vide pour les autres cartes (US-56, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "decision",
           "nature": "Liste : a_verifier, acceptee, rejetee",
           "obligatoire": true,
@@ -847,7 +853,7 @@
           "nom": "sujet",
           "nature": "Liste",
           "obligatoire": true,
-          "description": "Ce que la consigne fait générer : module (les sections d'un module) ou mot (les mots d'un cours de langue, US-51, version 2, hors cahier des charges)."
+          "description": "Ce que la consigne fait générer : module (les sections d'un module), mot (les mots d'un cours de langue, US-51) ou sujet (un sujet de grammaire, US-56), version 2, hors cahier des charges."
         },
         {
           "nom": "archive",

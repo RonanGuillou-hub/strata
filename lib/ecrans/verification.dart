@@ -838,7 +838,7 @@ class _VueCarte extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            LigneContexte(module: module, section: carte.section),
+            LigneContexte(module: module, section: carte.section, sujet: carte.sujet),
             const SizedBox(height: 6),
             // Les mêmes composants et les mêmes tailles qu'en séance (US-27 CA-3).
             QuestionCarte(carte.question),

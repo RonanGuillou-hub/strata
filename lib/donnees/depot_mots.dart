@@ -10,9 +10,19 @@ import 'schema.dart' show maintenant;
 
 export 'depot_modules.dart' show ModuleFige;
 
-/// Un mot saisi, tel que l'affichent l'écran « Mots » et la fiche du module.
+/// Les cartes d'un sujet de grammaire (US-56 CA-2) : dix phrases à compléter.
+const cartesParSujet = 10;
+
+/// Un mot saisi, ou un sujet de grammaire ([sujet], US-56), tel que l'affichent l'écran « Mots » et la fiche du module.
 class Mot {
-  const Mot({required this.id, required this.mot, this.sens, required this.ajoute, this.nbCartes = 0});
+  const Mot({
+    required this.id,
+    required this.mot,
+    this.sens,
+    required this.ajoute,
+    this.nbCartes = 0,
+    this.sujet = false,
+  });
   final int id;
   final String mot;
 
@@ -22,6 +32,10 @@ class Mot {
   /// Le moment de l'ajout, à l'heure du téléphone : les mots se groupent par jour (CA-4).
   final DateTime ajoute;
   final int nbCartes;
+  final bool sujet;
+
+  /// Les cartes que sa génération doit donner, [parMot] pour un mot.
+  int prevues(int parMot) => sujet ? cartesParSujet : parMot;
 
   bool get enAttente => nbCartes == 0;
 }
@@ -67,14 +81,14 @@ class DepotMots {
 
   final Database _base;
 
-  /// Les mots du module, du plus récent au plus ancien, avec le nombre de leurs cartes.
+  /// Les mots et les sujets de grammaire du module, du plus récent au plus ancien, avec le nombre de leurs cartes.
   Future<List<Mot>> lister(int moduleId) async {
     final lignes = await _base.rawQuery(
       '''
-      SELECT r.ressource_id, r.titre, r.contenu, r.date_creation,
+      SELECT r.ressource_id, r.titre, r.contenu, r.date_creation, t.code,
              (SELECT COUNT(*) FROM carte c WHERE c.ressource_id = r.ressource_id) AS nb_cartes
       FROM ressource r JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
-      WHERE r.module_id = ? AND t.code = 'mot'
+      WHERE r.module_id = ? AND t.code IN ('mot', 'sujet')
       ORDER BY r.date_creation DESC, r.ressource_id DESC''',
       [moduleId],
     );
@@ -86,6 +100,7 @@ class DepotMots {
           sens: _sens(l['titre']! as String, l['contenu']! as String),
           ajoute: DateTime.parse(l['date_creation']! as String).toLocal(),
           nbCartes: l['nb_cartes']! as int,
+          sujet: l['code'] == 'sujet',
         ),
     ];
   }
@@ -111,7 +126,9 @@ class DepotMots {
   /// Ajoute un mot au module (CA-3) : refusé s'il est vide, déjà dans le cours avec le même sens voulu (CA-5 ; un
   /// autre sens voulu en fait une entrée à part, essai d'US-51 : « to gather » rassembler / comprendre), si le module est plein
   /// (CA-6), ou si le module attend la vérification de ses cartes ([ModuleFige], T-17).
-  Future<Mot> ajouter(int moduleId, String mot, {String? sens}) async {
+  ///
+  /// Avec [sujet], un sujet de grammaire (US-56 CA-1), soumis aux mêmes refus.
+  Future<Mot> ajouter(int moduleId, String mot, {String? sens, bool sujet = false}) async {
     final propre = mot.trim();
     if (propre.isEmpty) throw const MotVide();
     final sensPropre = (sens ?? '').trim();
@@ -122,13 +139,14 @@ class DepotMots {
       SELECT m.nom FROM ressource r
       JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       JOIN module m ON m.module_id = r.module_id
-      WHERE m.cours_id = ? AND t.code = 'mot' AND LOWER(TRIM(r.contenu)) = ?
+      WHERE m.cours_id = ? AND t.code = ? AND LOWER(TRIM(r.contenu)) = ?
       LIMIT 1''',
-      [coursId, contenu.toLowerCase()],
+      [coursId, sujet ? 'sujet' : 'mot', contenu.toLowerCase()],
     );
     if (deja.isNotEmpty) throw MotDejaPresent(deja.single['nom']! as String);
-    if (!await aDeLaPlace(moduleId)) throw const ModulePlein();
-    final r = await DepotRessources(_base).ajouterApport(moduleId, codeType: 'mot', titre: propre, contenu: contenu);
+    if (!await aDeLaPlace(moduleId, sujet: sujet)) throw const ModulePlein();
+    final r = await DepotRessources(_base)
+        .ajouterApport(moduleId, codeType: sujet ? 'sujet' : 'mot', titre: propre, contenu: contenu);
     return (await lister(moduleId)).firstWhere((m) => m.id == r.id);
   }
 
@@ -159,8 +177,9 @@ class DepotMots {
   });
 
   /// Le module a-t-il encore la place des cartes d'un mot (CA-6) ? Ses cartes non rejetées, plus celles prévues
-  /// pour ses mots en attente et pour un mot de plus, sous le plafond de cartes par module.
-  Future<bool> aDeLaPlace(int moduleId) async {
+  /// pour ses mots et sujets en attente et pour un mot (ou un [sujet]) de plus, sous le plafond de cartes par module. Un
+  /// module vide a toujours la place d'un sujet.
+  Future<bool> aDeLaPlace(int moduleId, {bool sujet = false}) async {
     final plafond = await plafondDuModule(_base, moduleId); // celui du cours (US-61 CA-6)
     final cartes = Sqflite.firstIntValue(
       await _base.rawQuery(
@@ -168,9 +187,13 @@ class DepotMots {
         [moduleId],
       ),
     )!;
-    final enAttente = (await lister(moduleId)).where((m) => m.enAttente).length;
     final parMot = await cartesParMot(moduleId);
-    return cartes + (enAttente + 1) * parMot <= plafond;
+    final attendues = [
+      for (final m in await lister(moduleId))
+        if (m.enAttente) m.prevues(parMot),
+    ].fold(0, (total, n) => total + n);
+    if (sujet && cartes + attendues == 0) return true;
+    return cartes + attendues + (sujet ? cartesParSujet : parMot) <= plafond;
   }
 
   /// Le module courant (CA-1) : le premier module du cours, dans l'ordre, qui peut recevoir un mot et en a la
@@ -183,11 +206,13 @@ class DepotMots {
   }
 
   /// Où va le mot quand le module [moduleId] est plein (CA-6).
-  Future<Suivant> suivant(int moduleId) async {
+  Future<Suivant> suivant(int moduleId, {bool sujet = false}) async {
     final liste = await DepotModules(_base).lister(await _coursDe(moduleId));
     final i = liste.indexWhere((m) => m.id == moduleId);
     final prochain = i + 1 < liste.length ? liste[i + 1] : null;
-    if (prochain != null && prochain.etatPreparation != EtatPreparation.genere && await aDeLaPlace(prochain.id)) {
+    if (prochain != null &&
+        prochain.etatPreparation != EtatPreparation.genere &&
+        await aDeLaPlace(prochain.id, sujet: sujet)) {
       return Suivant(module: prochain, nom: prochain.nom);
     }
     final pris = {for (final m in liste) m.nom.trim().toLowerCase()};
@@ -199,8 +224,10 @@ class DepotMots {
   }
 
   /// Crée le module suivant, à la fin du cours (CA-6).
-  Future<Module> creerSuivant(int moduleId) async =>
-      DepotModules(_base).creer(coursId: await _coursDe(moduleId), nom: (await suivant(moduleId)).nom);
+  Future<Module> creerSuivant(int moduleId, {bool sujet = false}) async => DepotModules(_base).creer(
+    coursId: await _coursDe(moduleId),
+    nom: (await suivant(moduleId, sujet: sujet)).nom,
+  );
 
   Future<int> _coursDe(int moduleId) async =>
       (await _base.query(

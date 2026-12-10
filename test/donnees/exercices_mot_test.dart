@@ -54,7 +54,7 @@ void main() {
     final m = await DepotMots(base).ajouter(module, mot, sens: sens);
     final depot = DepotGenerations(base);
     await depot.terminer(
-      await depot.commencer(moduleId: module, serviceIa: 'claude', mot: true),
+      await depot.commencer(moduleId: module, serviceIa: 'claude', sujet: 'mot'),
       serviceIa: 'claude',
       cartes: [
         for (final type in types)

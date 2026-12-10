@@ -186,7 +186,7 @@ class ZoneReponseTapee extends StatelessWidget {
       decoration: souligner ? TextDecoration.underline : null,
     );
     if (carte.phrase == null) return _mots(attendue, marque);
-    final morceaux = carte.phrase!.split(trou);
+    final morceaux = carte.phraseSansIndice!.split(trou);
     return TextSpan(
       style: _police,
       children: [

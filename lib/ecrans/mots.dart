@@ -65,6 +65,9 @@ class _EtatMots extends State<EcranMots> {
   var _parMot = 0;
   var _occupe = false;
 
+  /// Ajouter un sujet de grammaire plutôt qu'un mot (US-56 CA-1).
+  var _sujet = false;
+
   /// Le mot qui vient d'être ajouté, en vert pâle avec « Ajouté » pendant 3 secondes (CA-3).
   int? _ajoute;
   Timer? _minuteur;
@@ -88,7 +91,9 @@ class _EtatMots extends State<EcranMots> {
 
   Future<void> _charger() async {
     final mots = await widget.depot.lister(_moduleId);
-    final plein = await widget.depot.aDeLaPlace(_moduleId) ? null : await widget.depot.suivant(_moduleId);
+    final plein = await widget.depot.aDeLaPlace(_moduleId, sujet: _sujet)
+        ? null
+        : await widget.depot.suivant(_moduleId, sujet: _sujet);
     final parMot = await widget.depot.cartesParMot(_moduleId);
     if (mounted) setState(() => (_mots = mots, _plein = plein, _parMot = parMot));
   }
@@ -100,7 +105,7 @@ class _EtatMots extends State<EcranMots> {
     if (_mot.text.trim().isEmpty || _occupe || _plein != null) return;
     setState(() => _occupe = true);
     try {
-      final mot = await widget.depot.ajouter(_moduleId, _mot.text, sens: _sens.text);
+      final mot = await widget.depot.ajouter(_moduleId, _mot.text, sens: _sujet ? null : _sens.text, sujet: _sujet);
       _mot.clear();
       _sens.clear();
       _minuteur?.cancel();
@@ -112,11 +117,7 @@ class _EtatMots extends State<EcranMots> {
       setState(() => (_ajoute = mot.id, _erreur = null));
       _focusMot.requestFocus();
       final n = _enAttente;
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        '${mot.mot}, ajouté, $n ${n > 1 ? 'mots' : 'mot'} en attente',
-        TextDirection.ltr,
-      );
+      SemanticsService.sendAnnouncement(View.of(context), '${mot.mot}, ajouté, $n en attente', TextDirection.ltr);
     } on MotDejaPresent catch (refus) {
       setState(() => _erreur = 'Déjà dans le cours, module ${refus.module}.');
       _focusMot.requestFocus();
@@ -131,7 +132,7 @@ class _EtatMots extends State<EcranMots> {
   Future<void> _continuer() async {
     final plein = _plein;
     if (plein == null) return;
-    final module = plein.module ?? await widget.depot.creerSuivant(_moduleId);
+    final module = plein.module ?? await widget.depot.creerSuivant(_moduleId, sujet: _sujet);
     if (!mounted) return;
     setState(() {
       _moduleId = module.id;
@@ -152,7 +153,7 @@ class _EtatMots extends State<EcranMots> {
       context: context,
       builder: (contexte) => AlertDialog(
         title: Text('Retirer « ${mot.mot} » ?'),
-        content: const Text('Le mot sort du module ; il n’a pas encore de cartes.'),
+        content: Text('${mot.sujet ? 'Le sujet' : 'Le mot'} sort du module ; il n’a pas encore de cartes.'),
         actions: [
           OutlinedButton.icon(
             onPressed: () => Navigator.of(contexte).pop(false),
@@ -175,8 +176,11 @@ class _EtatMots extends State<EcranMots> {
   /// Un mot tapé et pas encore ajouté (CA-8).
   bool get _motCommence => _mot.text.trim().isNotEmpty;
 
-  Future<bool> _abandonner() =>
-      demanderAbandon(context, '« ${_mot.text.trim()} » n’est pas encore ajouté.', titre: 'Abandonner ce mot ?');
+  Future<bool> _abandonner() => demanderAbandon(
+    context,
+    '« ${_mot.text.trim()} » n’est pas encore ajouté.',
+    titre: _sujet ? 'Abandonner ce sujet ?' : 'Abandonner ce mot ?',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -242,6 +246,21 @@ class _EtatMots extends State<EcranMots> {
 
   Widget _saisie() => BlocChamps(
     children: [
+      SegmentedButton<bool>(
+        key: const ValueKey('choix-ajout'),
+        segments: const [
+          ButtonSegment(value: false, icon: Icon(Icons.translate), label: Text('Mot')),
+          ButtonSegment(value: true, icon: Icon(Icons.rule), label: Text('Grammaire')),
+        ],
+        selected: {_sujet},
+        showSelectedIcon: false,
+        onSelectionChanged: (choix) {
+          setState(() => (_sujet = choix.single, _erreur = null));
+          _charger();
+          _focusMot.requestFocus();
+        },
+      ),
+      const SizedBox(height: 14),
       TextField(
         key: const ValueKey('champ-mot'),
         controller: _mot,
@@ -250,30 +269,33 @@ class _EtatMots extends State<EcranMots> {
         autofocus: true,
         autocorrect: false,
         enableSuggestions: false,
-        textInputAction: TextInputAction.next,
+        textInputAction: _sujet ? TextInputAction.done : TextInputAction.next,
         onChanged: (_) {
           if (_erreur != null) setState(() => _erreur = null);
         },
-        onSubmitted: (_) => _focusSens.requestFocus(),
+        onSubmitted: (_) => _sujet ? _ajouter() : _focusSens.requestFocus(),
         decoration: InputDecoration(
-          labelText: 'Mot ou expression en ${widget.langue.toLowerCase()}',
+          labelText: _sujet ? 'Sujet de grammaire' : 'Mot ou expression en ${widget.langue.toLowerCase()}',
+          hintText: _sujet ? 'present perfect ou past simple' : null,
+          helperText: _sujet ? 'Dix phrases à compléter.' : null,
           errorText: _erreur,
           errorMaxLines: 2,
         ),
       ),
       const SizedBox(height: 10),
-      TextField(
-        key: const ValueKey('champ-sens'),
-        controller: _sens,
-        style: styleChamp,
-        focusNode: _focusSens,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _ajouter(),
-        decoration: const InputDecoration(labelText: 'Sens voulu (facultatif)', hintText: 'la rive, pas la banque'),
-      ),
-      const SizedBox(height: 10),
+      if (!_sujet)
+        TextField(
+          key: const ValueKey('champ-sens'),
+          controller: _sens,
+          style: styleChamp,
+          focusNode: _focusSens,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _ajouter(),
+          decoration: const InputDecoration(labelText: 'Sens voulu (facultatif)', hintText: 'la rive, pas la banque'),
+        ),
+      if (!_sujet) const SizedBox(height: 10),
       if (_plein case final plein?)
-        _AlertePlein(nomModule: _nomModule, mot: _mot.text.trim(), suivant: plein, continuer: _continuer)
+        _AlertePlein(nomModule: _nomModule, mot: _mot.text.trim(), sujet: _sujet, suivant: plein, continuer: _continuer)
       else
         Align(
           alignment: Alignment.centerRight,
@@ -342,6 +364,16 @@ class _EtatMots extends State<EcranMots> {
   }
 }
 
+/// « 2 mots », « 1 sujet », « 2 mots, 1 sujet » (US-56).
+String compterMots(List<Mot> mots) {
+  final s = mots.where((m) => m.sujet).length;
+  final n = mots.length - s;
+  return [
+    if (n > 0 || s == 0) '$n ${n > 1 ? 'mots' : 'mot'}',
+    if (s > 0) '$s ${s > 1 ? 'sujets' : 'sujet'}',
+  ].join(', ');
+}
+
 String _cartes(int n) => n == 1 ? '1 carte' : '$n cartes';
 
 /// L'en-tête d'un jour : le nombre de ses mots et de leurs cartes générées (remarque de l'utilisateur, 10/12), ou
@@ -364,7 +396,7 @@ class _TeteJour extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                '$n ${n > 1 ? 'mots' : 'mot'}${cartes == 0 ? ' en attente' : ' · ${_cartes(cartes)}'}',
+                '${compterMots(mots)}${cartes == 0 ? ' en attente' : ' · ${_cartes(cartes)}'}',
                 style: const TextStyle(fontSize: 13, color: CouleursStrata.texte),
               ),
             ),
@@ -387,7 +419,8 @@ class LigneMot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Une ligne grise (US-63 CA-5) : l'ambre reste à la pastille du titre, « 4 mots en attente ».
-    final texte = mot.enAttente ? '${_cartes(prevues)} ${prevues == 1 ? 'prévue' : 'prévues'}' : _cartes(mot.nbCartes);
+    final n = mot.prevues(prevues);
+    final texte = mot.enAttente ? '${_cartes(n)} ${n == 1 ? 'prévue' : 'prévues'}' : _cartes(mot.nbCartes);
     return AnimatedContainer(
       key: ValueKey('mot-${mot.mot}'),
       duration: const Duration(milliseconds: 300),
@@ -396,7 +429,9 @@ class LigneMot extends StatelessWidget {
       padding: EdgeInsets.only(left: 12, right: retirer == null ? 12 : 0, top: 6, bottom: 6),
       child: Row(
         children: [
-          const ExcludeSemantics(child: Icon(Icons.translate, color: CouleursStrata.marine, size: 22)),
+          ExcludeSemantics(
+            child: Icon(mot.sujet ? Icons.rule : Icons.translate, color: CouleursStrata.marine, size: 22),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -443,9 +478,16 @@ class LigneMot extends StatelessWidget {
 
 /// L'alerte d'un module plein, à la place d'« Ajouter » (CA-6, maquette M5).
 class _AlertePlein extends StatelessWidget {
-  const _AlertePlein({required this.nomModule, required this.mot, required this.suivant, required this.continuer});
+  const _AlertePlein({
+    required this.nomModule,
+    required this.mot,
+    required this.suivant,
+    required this.continuer,
+    this.sujet = false,
+  });
   final String nomModule;
   final String mot;
+  final bool sujet;
   final Suivant suivant;
   final VoidCallback continuer;
 
@@ -474,8 +516,8 @@ class _AlertePlein extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 mot.isEmpty
-                    ? 'Il n’a plus la place des cartes d’un mot. Les suivants iront dans le module suivant.'
-                    : 'Il n’a plus la place des cartes d’un mot. « $mot » peut aller dans le module suivant.',
+                    ? 'Il n’a plus la place des cartes d’un ${sujet ? 'sujet' : 'mot'}. Les suivants iront dans le module suivant.'
+                    : 'Il n’a plus la place des cartes d’un ${sujet ? 'sujet' : 'mot'}. « $mot » peut aller dans le module suivant.',
                 style: const TextStyle(fontSize: 14, color: CouleursStrata.dangerFonce),
               ),
               const SizedBox(height: 8),
@@ -498,16 +540,18 @@ class _AlertePlein extends StatelessWidget {
 /// « Générer les cartes ? » (US-51 CA-1) : le nombre de mots en attente du module et de cartes attendues ; confirmé,
 /// la génération des mots est lancée. Rend vrai si elle l'est.
 Future<bool> genererLesMots(BuildContext context, {required Generateur generateur, required int moduleId}) async {
-  final n = (await DepotMots(generateur.base).lister(moduleId)).where((m) => m.enAttente).length;
-  final prevues = n * await DepotMots(generateur.base).cartesParMot(moduleId); // US-57
+  final attente = [...(await DepotMots(generateur.base).lister(moduleId)).where((m) => m.enAttente)];
+  final n = attente.length;
+  final parMot = await DepotMots(generateur.base).cartesParMot(moduleId); // US-57
+  final prevues = attente.fold(0, (total, m) => total + m.prevues(parMot));
   if (n == 0 || !context.mounted) return false;
   final confirme = await showDialog<bool>(
     context: context,
     builder: (contexte) => AlertDialog(
       title: const Text('Générer les cartes ?'),
       content: Text(
-        '${n == 1 ? '1 mot' : '$n mots'} · environ ${_cartes(prevues)} à vérifier · '
-        '${n > motsParDemande ? 'quelques minutes' : 'moins d’une minute'}.',
+        '${compterMots(attente)} · environ ${_cartes(prevues)} à vérifier · '
+        '${n > motsParDemande || attente.where((m) => m.sujet).length > 1 ? 'quelques minutes' : 'moins d’une minute'}.',
       ),
       actions: [
         OutlinedButton.icon(

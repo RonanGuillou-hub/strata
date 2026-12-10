@@ -53,6 +53,8 @@ class CarteGeneree {
     required this.propositions,
     required this.palier,
     required this.eclaircissement,
+    this.phrase,
+    this.autresReponses = const [],
   });
 
   /// La section d'origine d'une carte de module ; null pour une carte d'un mot.
@@ -73,6 +75,10 @@ class CarteGeneree {
   /// Palier proposé : `simple`, `intermediaire` ou `expert` (RG-47).
   final String palier;
   final String eclaircissement;
+
+  /// La phrase à compléter d'un sujet de grammaire, et les autres réponses admises (US-56).
+  final String? phrase;
+  final List<String> autresReponses;
 }
 
 /// Ce que la vérification des autres modules du cours apprend à la génération suivante (RG-09, US-06 CA-1).
@@ -138,16 +144,16 @@ class DepotGenerations {
     ];
   }
 
-  /// La consigne en vigueur : la plus récente des consignes non archivées.
-  /// La consigne en vigueur pour un module ([mot] faux) ou pour des mots (US-51) : la dernière version non archivée.
-  Future<Consigne> consigneEnVigueur({bool mot = false}) async {
+  /// La consigne en vigueur pour un module, des mots (« mot », US-51) ou un sujet de grammaire (« sujet », US-56) : la
+  /// dernière version non archivée.
+  Future<Consigne> consigneEnVigueur({String sujet = 'module'}) async {
     // Le sujet est lu sur la ligne : une base d'avant la version 16 (tests de mise à jour) n'a que des consignes de
     // module.
     final l = (await _base.query(
       'consigne',
       where: 'archive = 0',
       orderBy: 'consigne_id DESC',
-    )).firstWhere((c) => (c['sujet'] ?? 'module') == (mot ? 'mot' : 'module'));
+    )).firstWhere((c) => (c['sujet'] ?? 'module') == sujet);
     return Consigne(
       id: l['consigne_id']! as int,
       numeroVersion: l['numero_version']! as String,
@@ -225,8 +231,8 @@ class DepotGenerations {
   ];
 
   /// Enregistre le lancement d'une génération (issue « en_cours ») et rend son identifiant.
-  Future<int> commencer({required int moduleId, required String serviceIa, bool mot = false}) async {
-    final consigne = await consigneEnVigueur(mot: mot);
+  Future<int> commencer({required int moduleId, required String serviceIa, String sujet = 'module'}) async {
+    final consigne = await consigneEnVigueur(sujet: sujet);
     return _base.insert('generation', {'module_id': moduleId, 'consigne_id': consigne.id, 'service_ia': serviceIa});
   }
 
@@ -267,6 +273,8 @@ class DepotGenerations {
         'propositions': c.propositions == null ? null : jsonEncode(c.propositions),
         'palier': c.palier,
         'eclaircissement': c.eclaircissement,
+        'phrase': ?c.phrase,
+        if (c.autresReponses.isNotEmpty) 'autres_reponses': jsonEncode(c.autresReponses),
       });
     }
     await txn.update(

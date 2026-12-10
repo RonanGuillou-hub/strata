@@ -21,6 +21,8 @@ const paliersCarte = {
 /// carte sans type connu, est une question ouverte ou un QCM.
 (IconData, String) typeDeCarte(String code, {required bool qcm}) => switch (code) {
   'phrase_a_trous' => (Icons.edit, 'Phrase à trous'),
+  'regle' => (Icons.rule, 'Règle'),
+  'phrase_a_completer' => (Icons.rule, 'Phrase à compléter'),
   'dictee' => (Icons.hearing, 'Dictée'),
   _ => qcm ? (Icons.checklist, 'QCM') : (Icons.short_text, 'Question ouverte'),
 };
@@ -351,15 +353,18 @@ class BlocApprofondissement extends StatelessWidget {
 /// module, puis le titre de la section d'origine, ou le nom du fichier si la section n'a pas de titre ; le module
 /// seul pour une carte écrite à la main (US-46 CA-5). Une seule ligne ; la même à la vérification et dans la séance.
 class LigneContexte extends StatelessWidget {
-  const LigneContexte({super.key, required this.module, required this.section});
+  const LigneContexte({super.key, required this.module, required this.section, this.sujet});
   final String module;
+
+  /// Le sujet de grammaire de la carte (US-56).
+  final String? sujet;
   final SectionOrigine? section;
 
   @override
   Widget build(BuildContext context) {
     final texte = switch (section) {
       final s? => '$module · ${s.titre ?? s.fichier}',
-      null => module,
+      null => [module, ?sujet].join(' · '),
     };
     return Semantics(
       label: 'Contexte : $texte',

@@ -323,19 +323,19 @@ Remarque : version 2, hors cahier des charges (idée « Partager vers Strata »,
 Épic A · Version 2 · Taille L
 Exigences : aucune (version 2, hors cahier des charges) · Écrans : 3. Module, 6. Séance · Dépend de : US-51, US-53
 
-En tant qu'apprenant d'une langue, je veux donner un sujet (« present perfect ou past simple »), afin d'apprendre à employer les temps par une règle et des exercices.
+En tant qu'apprenant d'une langue, je veux donner un sujet (« present perfect ou past simple »), afin d'apprendre à employer les temps par des exercices.
 
 **Critères d'acceptation**
 1. Étant donné un module d'un cours de langue, alors je peux y ajouter un sujet de grammaire, écrit en une ligne, à côté des mots.
-2. Étant donné « Générer », alors un sujet donne onze cartes, en un seul appel : une carte « règle » (question ouverte : quand l'employer, comment le former, deux exemples) et dix phrases à compléter, au niveau du cours.
+2. Étant donné « Générer », alors un sujet donne dix cartes, en un seul appel : dix phrases à compléter, au niveau du cours.
 3. Étant donné une phrase à compléter, alors elle montre le verbe à l'infinitif entre parenthèses (« She ___ (live) here since 2019. ») et un seul trou ; je tape la réponse, jugée comme en US-53 (CA-3 à CA-5), avec les autres réponses admises données par la génération.
 4. Étant donné la réponse jugée, alors l'explication du choix s'affiche, en une ou deux lignes (« *since* + date : present perfect »).
 5. Étant donné un sujet qui oppose deux temps, alors les phrases mélangent les deux, et chacune n'admet qu'un des deux.
-6. Étant donné les cartes d'un sujet, alors elles n'ont pas d'échelle : toutes sont disponibles dès leur acceptation, la règle d'abord ; en cartes nouvelles, au plus trois par jour et par cours, en plus des nouveaux mots (US-58), dans la limite de la série.
+6. Étant donné les cartes d'un sujet, alors elles n'ont pas d'échelle : toutes sont disponibles dès leur acceptation ; en cartes nouvelles, au plus trois par jour et par cours, en plus des nouveaux mots (US-58), dans la limite de la série.
 7. Étant donné un sujet trop vague (« la grammaire ») ou hors de la langue apprise, alors la génération le dit et propose de le préciser, sans carte.
-8. Étant donné un essai réel avec le service utilisé, alors trois sujets de temps donnent des règles et des réponses justes, relues avec l'utilisateur ; le coût d'un sujet est relevé.
+8. Étant donné un essai réel avec le service utilisé, alors trois sujets de temps donnent des réponses justes, relues avec l'utilisateur ; le coût d'un sujet est relevé.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, besoin de l'utilisateur : travailler les temps. Pas d'échelle (quatre exercices débloqués un par un auraient pris des semaines), dix phrases plutôt que quatre pour retenir la règle et non les phrases. Un sujet est une ressource de type « sujet », sans texte source : le service d'IA écrit tout, la vérification compte d'autant plus. Consigne « sujet » versionnée, mise à jour du schéma. Coût de l'IA : un appel court par sujet, à la demande, jamais refait. Lexique : sujet de grammaire, phrase à compléter.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, besoin de l'utilisateur : travailler les temps. Pas d'échelle (quatre exercices débloqués un par un auraient pris des semaines), dix phrases plutôt que quatre pour retenir la règle et non les phrases. Un sujet est une ressource de type « sujet », sans texte source : le service d'IA écrit tout, la vérification compte d'autant plus. Consigne « sujet » versionnée, mise à jour du schéma. Coût de l'IA : un appel court par sujet, à la demande, jamais refait. Réalisation (10 décembre 2026) : un choix « Mot / Grammaire » en haut de l'écran d'ajout ; schémas 26 et 27, consignes « sujet » 1.0 puis 1.1. Essai réel avec Sonnet 5.5, niveau B1 : trois sujets justes, un sujet vague refusé ; effort de réflexion bas, aussi juste et trois fois moins cher (environ 1 100 jetons écrits au lieu de 3 000, la règle comprise). À l'essai de l'utilisateur, la carte « règle » est retirée : réciter une règle n'apprend pas à l'employer, et les explications suffisent ; le sujet s'affiche sur ses cartes ; essai bon le 10 décembre. Lexique : sujet de grammaire, phrase à compléter.
 
 ## US-57 Choisir les types de cartes d'un cours de langue
 Épic A · Version 2 · Taille S

@@ -155,3 +155,38 @@ Chaque carte porte aussi un éclaircissement, que l'apprenant ouvre par « En sa
 Si un sens voulu est donné, les autres sens sont cités pour éviter la confusion, sans être développés. D'une carte à l'autre d'un même mot, varie les éclaircissements plutôt que de les répéter. Pas de Markdown.
 
 Écris les mots de la langue apprise tels qu'on les écrit, avec leurs accents et leur casse habituelle ; pas de transcription phonétique.''';
+
+/// Consigne « sujet » 1.0 (US-56) : la règle d'un sujet de grammaire et dix phrases à compléter, en une seule réponse.
+const consigneSujetV1 = r'''Tu prépares des cartes de révision pour un apprenant qui travaille un point de grammaire d'une langue étrangère, surtout ses temps. Il vérifie chaque carte avant de la réviser : tout doit être exact.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL) et un sujet de grammaire.
+
+Si le sujet est trop vague pour une seule règle (« les verbes »), ou n'est pas un point de grammaire de la langue apprise, n'écris aucune carte : « precision » dit pourquoi dans votre langue, en une phrase courte, et propose deux ou trois sujets précis ; « regle » a ses deux textes vides et « phrases » est vide. Sinon « precision » est vide.
+
+« regle » : la question demande la règle dans votre langue, en une phrase (« Quand emploie-t-on le present perfect, et comment le forme-t-on ? »). La réponse, dans votre langue, tient en quatre à sept lignes courtes : quand l'employer, comment le former, puis deux exemples dans la langue apprise, chacun suivi de sa traduction entre guillemets français (« … »). Un sujet qui oppose deux temps dit comment choisir.
+
+« phrases » : exactement dix phrases dans la langue apprise, naturelles, concrètes et variées (affirmatives, négatives, questions, personnes différentes), au vocabulaire du niveau de l'apprenant. Pour chacune :
+- « phrase » : la phrase avec un seul trou, écrit ___, à la place de toute la forme à trouver, suivi du verbe à l'infinitif entre parenthèses : « She ___ (live) here since 2019. ». Les mots que l'apprenant doit placer avec le verbe sont aussi entre parenthèses : « He ___ (not / call) yet. ». Dans une question, le sujet est aussi entre parenthèses, et le trou couvre l'auxiliaire, le sujet et le verbe, pour ne pas souffler le temps : « Where ___ (you / go) last summer? », réponse « did you go ». Pour un sujet sans verbe, les parenthèses donnent le mot à transformer, ou les choix.
+- « reponse » : exactement ce qui remplace le trou, sans la parenthèse.
+- « autres_reponses » : les autres formes aussi justes (contractée ou non, variante correcte) ; liste vide s'il n'y en a pas.
+- « explication » : pourquoi cette forme, dans votre langue, en une ou deux lignes, en nommant l'indice de la phrase.
+Chaque phrase contient un indice qui rend la réponse certaine (une date, « since », « now », une autre action) : si un autre temps serait correct, change la phrase. Un sujet qui oppose deux temps partage les phrases entre eux, mélangées ; chacune n'admet qu'un des deux.
+
+Vérifie chaque réponse en relisant la phrase complétée. Pas de Markdown.''';
+
+/// Consigne « sujet » 1.1 (essai d'US-56, 10/12/2026) : sans la carte de règle, que l'apprenant juge inutile ; les
+/// explications suffisent.
+const consigneSujetV11 = r'''Tu prépares des cartes de révision pour un apprenant qui travaille un point de grammaire d'une langue étrangère, surtout ses temps. Il vérifie chaque carte avant de la réviser : tout doit être exact.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL) et un sujet de grammaire.
+
+Si le sujet est trop vague (« les verbes »), ou n'est pas un point de grammaire de la langue apprise, n'écris aucune carte : « precision » dit pourquoi dans votre langue, en une phrase courte, et propose deux ou trois sujets précis ; « phrases » est vide. Sinon « precision » est vide.
+
+« phrases » : exactement dix phrases dans la langue apprise, naturelles, concrètes et variées (affirmatives, négatives, questions, personnes différentes), au vocabulaire du niveau de l'apprenant. Pour chacune :
+- « phrase » : la phrase avec un seul trou, écrit ___, à la place de toute la forme à trouver, suivi du verbe à l'infinitif entre parenthèses : « She ___ (live) here since 2019. ». Les mots que l'apprenant doit placer avec le verbe sont aussi entre parenthèses : « He ___ (not / call) yet. ». Dans une question, le sujet est aussi entre parenthèses, et le trou couvre l'auxiliaire, le sujet et le verbe, pour ne pas souffler le temps : « Where ___ (you / go) last summer? », réponse « did you go ». Pour un sujet sans verbe, les parenthèses donnent le mot à transformer, ou les choix.
+- « reponse » : exactement ce qui remplace le trou, sans la parenthèse.
+- « autres_reponses » : les autres formes aussi justes (contractée ou non, variante correcte) ; liste vide s'il n'y en a pas.
+- « explication » : pourquoi cette forme, dans votre langue, en une ou deux lignes, en nommant l'indice de la phrase.
+Chaque phrase contient un indice qui rend la réponse certaine (une date, « since », « now », une autre action) : si un autre temps serait correct, change la phrase. Un sujet qui oppose deux temps partage les phrases entre eux, mélangées ; chacune n'admet qu'un des deux.
+
+Vérifie chaque réponse en relisant la phrase complétée. Pas de Markdown.''';

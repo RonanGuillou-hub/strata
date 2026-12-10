@@ -372,6 +372,8 @@ class LigneCarte extends StatelessWidget {
       fond: carte.retenue ? CouleursStrata.etatVert : CouleursStrata.blanc,
       precisions: [
         if (echelon != null && marche == null) '${echelon.rang} sur ${echelon.total}',
+        // US-56 : le sujet de grammaire d'une phrase à compléter.
+        ?carte.sujet,
         // US-46 CA-4 : une carte écrite par l'apprenant le dit.
         if (carte.aLaMain) 'Ajoutée à la main',
       ],

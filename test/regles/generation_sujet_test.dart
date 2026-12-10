@@ -1,0 +1,197 @@
+// US-56 : un sujet de grammaire, de son ajout au module jusqu'à la série du jour. Base en mémoire, faux service d'IA.
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/donnees/base_strata.dart';
+import 'package:strata/donnees/cle_acces.dart';
+import 'package:strata/donnees/consignes.dart';
+import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/depot_modules.dart';
+import 'package:strata/donnees/depot_mots.dart';
+import 'package:strata/donnees/depot_seances.dart';
+import 'package:strata/donnees/depot_verification.dart';
+import 'package:strata/regles/exercices_mot.dart';
+import 'package:strata/regles/generateur.dart';
+import 'package:strata/regles/generation.dart' show GenerationEchouee;
+import 'package:strata/regles/generation_sujet.dart';
+
+import '../aides/cle.dart';
+import '../aides/service_ia.dart';
+
+Map<String, Object> phrase(String p, String r, {List<String> autres = const []}) => {
+  'phrase': p,
+  'reponse': r,
+  'autres_reponses': autres,
+  'explication': 'Explication.',
+};
+
+String reponseDe(List<Map<String, Object>> phrases, {String precision = ''}) =>
+    jsonEncode({'precision': precision, 'phrases': phrases});
+
+final dixPhrases = [
+  phrase('She ___ (live) here since 2019.', 'has lived', autres: ["'s lived"]),
+  for (var i = 2; i <= 10; i++) phrase('They ___ (be) here for $i days.', 'have been'),
+];
+
+void main() {
+  sqfliteFfiInit();
+  var maintenant = DateTime(2026, 12, 10, 12);
+  late Database base;
+  late ServiceIaFactice service;
+  late Generateur generateur;
+  late DepotMots mots;
+  late DepotVerification verification;
+  late DepotSeances seances;
+  late int coursId, module;
+
+  setUp(() async {
+    maintenant = DateTime(2026, 12, 10, 12);
+    base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
+    service = ServiceIaFactice();
+    final depotCle = DepotCle(coffre: CoffreMemoire(), base: base, verificateur: VerificateurFactice());
+    await depotCle.enregistrer('sk-ant-cle-essai-1234');
+    generateur = Generateur(base: base, service: service, depotCle: depotCle);
+    final depot = DepotCours(base);
+    coursId = (await depot.reglerLangueApprise((await depot.creer(nom: 'Anglais')).id, 'en')).id;
+    await depot.reglerNiveau(coursId, 'B1');
+    module = (await DepotModules(base).creer(coursId: coursId, nom: 'Semaine 1')).id;
+    mots = DepotMots(base);
+    verification = DepotVerification(base);
+    seances = DepotSeances(base, horloge: () => maintenant);
+  });
+  tearDown(() => base.close());
+
+  Future<void> generer(String reponse) async {
+    final fin = generateur.lancerMots(module);
+    for (var i = 0; i < 100 && !service.enAttente; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    service.repondre(reponse);
+    await fin;
+  }
+
+  Future<List<Map<String, Object?>>> cartes() =>
+      base.rawQuery('SELECT c.*, t.code FROM carte c JOIN type_carte t USING (type_carte_id) ORDER BY carte_id');
+
+  Future<void> toutAccepter() async {
+    for (final c in await verification.cartes(module)) {
+      await verification.accepter(c.id);
+    }
+    await verification.valider(module);
+  }
+
+  test('US-56 CA-1 : un sujet s’ajoute à côté des mots, en attente, avec dix cartes prévues', () async {
+    await mots.ajouter(module, 'to wear');
+    final s = await mots.ajouter(module, ' present perfect ', sujet: true);
+    expect((s.mot, s.sujet, s.enAttente, s.prevues(4)), ('present perfect', true, true, 10));
+    expect((await mots.lister(module)).map((m) => m.sujet), [true, false]);
+    expect(() => mots.ajouter(module, 'Present perfect', sujet: true), throwsA(isA<MotDejaPresent>()));
+    await mots.retirer(s.id);
+    expect((await mots.lister(module)).single.mot, 'to wear');
+  });
+
+  test('US-56 CA-1 : un module presque plein refuse un sujet ; vide, il en a toujours la place', () async {
+    await mots.ajouter(module, 'un', sujet: true);
+    await mots.ajouter(module, 'deux', sujet: true);
+    final plafond = await plafondDuModule(base, module);
+    expect(await mots.aDeLaPlace(module, sujet: true), 30 <= plafond);
+    await DepotCours(base)
+        .enregistrerReglages(coursId, (await DepotCours(base).lire(coursId)).copie(plafondChoisi: () => 10));
+    final vide = (await DepotModules(base).creer(coursId: coursId, nom: 'Semaine 2')).id;
+    expect(await mots.aDeLaPlace(vide, sujet: true), isTrue);
+    expect(await mots.aDeLaPlace(module, sujet: true), isFalse);
+  });
+
+  test('US-56 CA-2 : un seul appel, la consigne « sujet », dix phrases', () async {
+    final s = await mots.ajouter(module, 'present perfect', sujet: true);
+    await generer(reponseDe(dixPhrases));
+    final appel = service.appels.single;
+    expect(appel.consigne, consigneSujetV11);
+    expect(service.efforts.single, 'low', reason: 'le coût');
+    expect(appel.message, allOf(contains('Niveau : B1'), contains('<sujet>present perfect</sujet>')));
+    final l = await cartes();
+    expect([for (final c in l) c['code']], List.filled(10, 'phrase_a_completer'));
+    expect({for (final c in l) c['ressource_id']}, {s.id});
+    expect((generateur.suivre(module).value! as GenerationTerminee).annonce, '10 cartes générées');
+    expect((await mots.lister(module)).single.enAttente, isFalse);
+  });
+
+  test('US-56 CA-3 : une phrase sans trou unique ou en double est écartée, un trou long est admis', () {
+    final lues = lireCartesSujet(
+      reponseDe([
+        phrase('I ____ (go) home.', 'went'),
+        phrase('I ___ (go) home.', 'went'),
+        phrase('I go home.', 'went'),
+        phrase('___ you ___ ?', 'Did'),
+        phrase('He ___ (run).', ' '),
+      ]),
+      sujet: Mot(id: 1, mot: 's', ajoute: DateTime(2026), sujet: true),
+    );
+    expect([for (final c in lues.cartes) c.phrase], ['I ___ (go) home.']);
+    expect(lues.ecartees, 4);
+  });
+
+  test('US-56 CA-3 : une autre réponse admise compte juste', () async {
+    expect(reponseJuste('Has lived', 'has lived', langue: 'es', autres: ['lived']), isTrue);
+    expect(reponseJuste('lived', 'has lived', langue: 'es', autres: ['lived']), isTrue);
+    expect(reponseJuste('live', 'has lived', langue: 'es', autres: ['lived']), isFalse);
+    expect(reponseJuste('', 'has lived', langue: 'es', autres: ['']), isFalse);
+
+    await mots.ajouter(module, 'present perfect', sujet: true);
+    await generer(reponseDe(dixPhrases));
+    final ligne = (await cartes()).firstWhere((c) => c['reponse'] == 'has lived');
+    final c = (await seances.cartes([ligne['carte_id']! as int])).single;
+    expect(c.autresReponses, ["'s lived"]);
+    expect(c.sujet, 'present perfect');
+    expect((c.saisie, c.ouverte, c.section), (true, false, null));
+    expect(c.texteComplet, 'She has lived here since 2019.', reason: 'la voix ne lit pas la parenthèse');
+    final v = await verification.carte(c.id);
+    expect(v!.sujet, 'present perfect');
+    expect(v.question, 'She ___ (live) here since 2019.', reason: 'une seule fois');
+    expect(v.reponse, "has lived\nAussi admis : 's lived");
+  });
+
+  test('US-56 CA-4 : l’explication de chaque phrase est son éclaircissement', () async {
+    await mots.ajouter(module, 'present perfect', sujet: true);
+    await generer(reponseDe(dixPhrases));
+    expect((await cartes()).last['eclaircissement'], 'Explication.');
+  });
+
+  test('US-56 CA-5 : la consigne demande des phrases mélangées, d’une seule réponse possible', () {
+    expect(consigneSujetV11, contains('mélangées ; chacune n\'admet qu\'un des deux'));
+  });
+
+  test('US-56 CA-6 : trois nouvelles par jour en plus des mots', () async {
+    await mots.ajouter(module, 'present perfect', sujet: true);
+    await generer(reponseDe(dixPhrases));
+    await toutAccepter();
+    final ids = [for (final c in await cartes()) c['carte_id']! as int];
+    var serie = await seances.serieDuJour(coursId);
+    expect([for (final c in serie.nouvelles) c.id], ids.take(3));
+
+    // Une carte déjà commencée aujourd'hui compte dans les trois.
+    final s = await seances.commencer(coursId, serie);
+    final premiere = (await seances.cartes([ids.first])).single;
+    await seances.repondreSaisie(seanceId: s, carte: premiere, saisie: 'x', juste: true, duree: Duration.zero);
+    serie = await seances.serieDePlus(coursId);
+    expect([for (final c in serie.nouvelles) c.id], ids.skip(1).take(2));
+  });
+
+  test('US-56 CA-7 : un sujet trop vague ne donne aucune carte, et dit quoi préciser', () async {
+    await mots.ajouter(module, 'les verbes', sujet: true);
+    await generer(reponseDe([], precision: 'Trop large : essayez « past simple ».'));
+    expect(await cartes(), isEmpty);
+    expect((await mots.lister(module)).single.enAttente, isTrue);
+    expect(
+      (generateur.suivre(module).value! as GenerationEchoueeEtat).message,
+      '« les verbes » : Trop large : essayez « past simple ».\nRetirez ce sujet, puis ajoutez-en un plus précis.',
+    );
+  });
+
+  test('US-56 CA-7 : une réponse illisible ou sans carte est un échec', () {
+    final s = Mot(id: 1, mot: 's', ajoute: DateTime(2026), sujet: true);
+    expect(() => lireCartesSujet('rien', sujet: s), throwsA(isA<GenerationEchouee>()));
+    expect(() => lireCartesSujet(reponseDe([]), sujet: s), throwsA(isA<GenerationEchouee>()));
+  });
+}

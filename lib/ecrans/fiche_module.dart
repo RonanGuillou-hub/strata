@@ -652,14 +652,19 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     final premiers = [...mots.where((m) => m.enAttente), ...mots.where((m) => !m.enAttente)].take(3).toList();
     final autres = mots.length - premiers.length;
     final attente = mots.where((m) => m.enAttente).length;
+    final sujets = mots.where((m) => m.sujet).length;
     return BlocRepliable(
       key: const ValueKey('encart-mots'),
-      icone: Icons.translate,
-      titre: 'Mots',
+      // La grammaire a son icône à elle, partout (essai d'US-56).
+      icone: sujets > 0 && sujets == mots.length ? Icons.rule : Icons.translate,
+      titre: sujets == 0
+          ? 'Mots'
+          : sujets == mots.length
+          ? 'Grammaire'
+          : 'Mots et grammaire',
       resume: switch (mots.length) {
         0 => 'Aucun',
-        1 => '1 mot',
-        final n => '$n mots',
+        _ => compterMots(mots),
       },
       // Le nombre de mots qui attendent leurs cartes, en ambre (US-63 CA-5).
       aFaire: attente == 0 ? null : '$attente en attente',
@@ -1139,7 +1144,10 @@ class _Informations extends StatelessWidget {
       if (infos.validation != null) ('Validé le', valeurInfo(dateEnClair(infos.validation!))),
       if (infos.premiereMaitrise != null) ('Maîtrisé le', valeurInfo(dateEnClair(infos.premiereMaitrise!))),
       ('Cartes', valeurInfo(cartes)),
-      if (mots case final liste?) ('Mots', valeurInfo(_texteMots(liste))),
+      if (mots case final liste?) ...[
+        ('Mots', valeurInfo(_texteMots([...liste.where((m) => !m.sujet)]))),
+        if (liste.any((m) => m.sujet)) ('Grammaire', valeurInfo(_texteMots([...liste.where((m) => m.sujet)]))),
+      ],
       // La fiabilité des cartes (US-10 CA-9) ; une fois le module révisé, elle n'apprend plus rien (US-17 CA-13).
       if (m.fiabilite case final f? when !m.retention.revise) ('Gardées à la vérification', valeurInfo(f.texte)),
     ];

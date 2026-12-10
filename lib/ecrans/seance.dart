@@ -142,7 +142,12 @@ class _EtatSeance extends State<EcranSeance> {
     final saisie = _texte.text.trim();
     if (_choix != null || _enregistrement || saisie.isEmpty) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    final juste = reponseJuste(saisie, _carte.reponse, langue: widget.cours.langueApprise ?? '');
+    final juste = reponseJuste(
+      saisie,
+      _carte.reponse,
+      langue: widget.cours.langueApprise ?? '',
+      autres: _carte.autresReponses,
+    );
     _dureeReponse = widget.depot.maintenant.difference(_debutCarte);
     setState(() {
       _choix = saisie;
@@ -905,7 +910,13 @@ class VueCarteSeance extends StatelessWidget {
             const SizedBox(height: 6),
             // La traduction d'une dictée ne se donne qu'après la réponse.
             _avecEcoute(
-              QuestionCarte(carte.dictee ? 'Écrivez ce que vous entendez.' : carte.question),
+              QuestionCarte(
+                carte.dictee
+                    ? 'Écrivez ce que vous entendez.'
+                    : carte.aCompleter
+                    ? _enTete(carte.sujet) ?? 'Complétez la phrase.'
+                    : carte.question,
+              ),
               ecoute.question,
             ),
             const SizedBox(height: 12),
@@ -955,6 +966,9 @@ class VueCarteSeance extends StatelessWidget {
       ),
     );
   }
+
+  /// Le sujet d'une phrase à compléter, en tête de la carte (essai d'US-56).
+  String? _enTete(String? sujet) => sujet == null || sujet.isEmpty ? null : sujet[0].toUpperCase() + sujet.substring(1);
 
   /// [contenu] avec, à sa droite, le haut-parleur qui lit [texte] : sans libellé, un bouton entier prenait trop de
   /// place (essai du 10/12). Le lecteur d'écran lit « Écouter » (US-52 CA-4).

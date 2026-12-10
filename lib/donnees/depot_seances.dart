@@ -6,7 +6,7 @@ import 'dart:math';
 
 import 'package:sqflite/sqflite.dart';
 
-import '../configuration.dart' show essaiExercices;
+import '../configuration.dart' show essaiExercices, grammaireParJour;
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
 import 'depot_cours.dart' show motsParJourDuCours;
@@ -34,6 +34,8 @@ class CarteDeSeance {
     required this.qcm,
     this.type = '',
     this.phrase,
+    this.autresReponses = const [],
+    this.sujet,
     this.module = '',
     this.reponse = '',
     this.propositions = const [],
@@ -53,12 +55,22 @@ class CarteDeSeance {
   /// La phrase à compléter, son mot remplacé par `___` (US-53) ; null pour un autre type.
   final String? phrase;
 
-  /// La réponse se tape : phrase à trous ou dictée (US-53).
-  bool get saisie => type == 'phrase_a_trous' || dictee;
+  /// Les autres réponses admises d'une phrase à compléter (US-56 CA-3).
+  final List<String> autresReponses;
+
+  /// Le sujet de grammaire de la carte (US-56) ; null pour une autre carte.
+  final String? sujet;
+
+  /// La réponse se tape : phrase à trous ou dictée (US-53), phrase à compléter (US-56).
+  bool get saisie => type == 'phrase_a_trous' || aCompleter || dictee;
+  bool get aCompleter => type == 'phrase_a_completer';
   bool get dictee => type == 'dictee';
 
   /// La phrase entière d'un exercice, celle que la voix lit.
-  String get texteComplet => phrase?.replaceFirst(trou, reponse) ?? reponse;
+  String get texteComplet => phraseSansIndice?.replaceFirst(trou, reponse) ?? reponse;
+
+  /// La phrase sans le verbe entre parenthèses d'une phrase à compléter : celle de la correction.
+  String? get phraseSansIndice => phrase?.replaceFirst(_indice, trou);
 
   /// Une question ouverte, que l'apprenant note lui-même.
   bool get ouverte => !qcm && !saisie;
@@ -98,6 +110,9 @@ class CarteDeSeance {
           approfondissement: approfondissement,
         );
 }
+
+/// Le verbe à l'infinitif qui suit le trou : « ___ (live) ».
+final _indice = RegExp(trou + r'\s*\([^)]*\)');
 
 /// La séance du jour d'un cours, en cours ou terminée (US-15) : sa série, enregistrée au lancement, et ce qui en a
 /// déjà été noté. « Reprendre » continue cette séance à la première carte non notée (CA-6).
@@ -287,13 +302,37 @@ Future<SerieDuJour> serieDuJourDe(
     ))
       l['carte_id'],
   };
+  // Les cartes d'un sujet de grammaire, à part des mots : quelques-unes par jour, celles
+  // déjà commencées aujourd'hui comprises (US-56 CA-6).
+  final duSujet = {
+    for (final l in await base.rawQuery(
+      """
+      SELECT c.carte_id FROM carte c JOIN module m USING (module_id)
+        JOIN ressource r ON r.ressource_id = c.ressource_id JOIN type_ressource t USING (type_ressource_id)
+      WHERE m.cours_id = ? AND t.code = 'sujet'""",
+      [coursId],
+    ))
+      l['carte_id']! as int,
+  };
+  final commenceesCeJour = {
+    for (final l in await base.rawQuery(
+      'SELECT r.carte_id, MIN(s.date_jour) AS premier FROM revision r JOIN seance s USING (seance_id) '
+      'WHERE s.cours_id = ? GROUP BY r.carte_id',
+      [coursId],
+    ))
+      if (l['premier'] == _jourLocal(maintenant)) l['carte_id']! as int,
+  }.intersection(duSujet).length;
   List<CarteCandidate> tour({required bool commence}) => aTourDeRole([
     for (final (c, _) in nouvelles)
-      if (commencees.contains(c.id) == commence) c,
+      if (!duSujet.contains(c.id) && commencees.contains(c.id) == commence) c,
   ]);
   return composerSerieLangue(
     aRevoir: aRevoir,
     suivantes: tour(commence: true),
+    grammaire: aTourDeRole([
+      for (final (c, _) in nouvelles)
+        if (duSujet.contains(c.id)) c,
+    ]).take(max(0, grammaireParJour - commenceesCeJour)).toList(),
     nouvelles: tour(commence: false),
     motsParJour: motsParJour,
     enPlus: enPlus,
@@ -639,7 +678,7 @@ class DepotSeances {
   Future<List<CarteDeSeance>> cartes(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.autres_reponses, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c
@@ -657,6 +696,10 @@ class DepotSeances {
           qcm: l['type'] == 'qcm',
           type: l['type_carte']! as String,
           phrase: l['phrase'] as String?,
+          sujet: l['type_ressource'] == 'sujet' ? l['fichier']! as String : null,
+          autresReponses: l['autres_reponses'] == null
+              ? const []
+              : List<String>.from(jsonDecode(l['autres_reponses']! as String) as List),
           module: l['module']! as String,
           reponse: l['reponse']! as String,
           propositions: l['propositions'] == null
@@ -666,7 +709,7 @@ class DepotSeances {
           eclaircissement: l['eclaircissement']! as String,
           // Ni une carte écrite à la main (US-46 CA-5), ni celle d'un mot n'ont de section d'origine : le nom du mot,
           // affiché avec elle, donnerait la réponse.
-          section: l['fichier'] == null || l['type_ressource'] == 'mot'
+          section: l['fichier'] == null || l['type_ressource'] == 'mot' || l['type_ressource'] == 'sujet'
               ? null
               : SectionOrigine(
                   titre: l['section_titre'] as String?,

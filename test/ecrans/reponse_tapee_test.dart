@@ -57,7 +57,7 @@ void main() {
     final m = await DepotMots(base).ajouter(module, 'to wear');
     final generations = DepotGenerations(base);
     await generations.terminer(
-      await generations.commencer(moduleId: module, serviceIa: 'claude', mot: true),
+      await generations.commencer(moduleId: module, serviceIa: 'claude', sujet: 'mot'),
       serviceIa: 'claude',
       cartes: [
         CarteGeneree(

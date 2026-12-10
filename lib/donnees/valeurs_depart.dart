@@ -48,6 +48,14 @@ const List<TypeCarteMot> exercicesMot = [
   (code: 'dictee', libelle: 'Dictée', jugePar: 'application', poids: 2, formeReponse: 'saisie', echelon: 7),
 ];
 
+/// Les cartes d'un sujet de grammaire (US-56) : ses phrases à compléter, sans échelle. La règle n'est plus générée
+/// depuis la version 27 ; son type reste pour les cartes déjà là. Posées par la
+/// mise à jour du schéma version 26.
+const List<({String code, String libelle, String jugePar, int poids, String formeReponse})> typesCarteSujet = [
+  (code: 'regle', libelle: 'Règle', jugePar: 'apprenant', poids: 1, formeReponse: 'ouverte'),
+  (code: 'phrase_a_completer', libelle: 'Phrase à compléter', jugePar: 'application', poids: 2, formeReponse: 'saisie'),
+];
+
 /// Tous les types de carte d'un mot, dans l'ordre de l'échelle.
 const List<TypeCarteMot> typesDuMot = [...typesCarteMot, ...exercicesMot];
 

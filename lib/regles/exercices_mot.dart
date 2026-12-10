@@ -107,10 +107,10 @@ Set<String> _variantes(String texte, String langue) {
   };
 }
 
-/// La réponse tapée est-elle juste (CA-3) ?
-bool reponseJuste(String saisie, String attendue, {required String langue}) {
+/// La réponse tapée est-elle juste (CA-3) ? [autres] : les autres réponses admises (US-56 CA-3).
+bool reponseJuste(String saisie, String attendue, {required String langue, List<String> autres = const []}) {
   final tapee = _variantes(saisie, langue);
-  return !tapee.contains('') && tapee.intersection(_variantes(attendue, langue)).isNotEmpty;
+  return !tapee.contains('') && [attendue, ...autres].any((a) => tapee.intersection(_variantes(a, langue)).isNotEmpty);
 }
 
 typedef MotCompare = ({String mot, bool differe});

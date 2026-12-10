@@ -334,6 +334,27 @@ const _colonnesTypeCarteV23 =
     'type_carte_id, code, libelle, juge_par, poids, forme_reponse, echelon, archive, date_archivage, date_creation, '
     'date_modification';
 
+/// Mise à jour du schéma version 26 (US-56) : les sujets de grammaire. La table consigne est refaite pour accepter la
+/// consigne « sujet » (SQLite ne change pas une contrainte), toutes ses lignes recopiées.
+final migrationSujetsV26 = <String>[
+  '''CREATE TABLE consigne_v26 (
+  consigne_id INTEGER PRIMARY KEY,
+  numero_version TEXT NOT NULL UNIQUE,
+  contenu TEXT NOT NULL,
+  ${_liste('sujet', ['module', 'mot', 'sujet'], defaut: 'module')},
+  $_archivage,
+  $_suivi
+)''',
+  'INSERT INTO consigne_v26 ($_colonnesConsigne) SELECT $_colonnesConsigne FROM consigne',
+  'DROP TABLE consigne',
+  'ALTER TABLE consigne_v26 RENAME TO consigne',
+  "INSERT OR IGNORE INTO type_ressource (code, libelle, structure, apport) VALUES ('sujet', 'Sujet de grammaire', 0, 1)",
+  'ALTER TABLE carte ADD COLUMN autres_reponses TEXT',
+];
+
+const _colonnesConsigne =
+    'consigne_id, numero_version, contenu, sujet, archive, date_archivage, date_creation, date_modification';
+
 /// Mise à jour du schéma version 24 (US-53) : les exercices d'un mot, cartes d'origine « exercice » fabriquées par
 /// l'application (une ressource, pas de génération), avec la phrase à compléter ; deux façons de répondre de plus
 /// (« saisie » : réponse tapée ; « ordre » : phrase à reconstruire, US-54). SQLite ne change pas une contrainte : les
