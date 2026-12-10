@@ -11,6 +11,7 @@ import 'package:sqflite/sqflite.dart';
 import 'depot_generations.dart' show MotifRejet;
 import 'depot_modules.dart' show ajusterDeblocage, rouvrirApresApport;
 import 'schema.dart' show maintenant, paliers;
+import '../regles/repetition_espacee.dart' show MemoireCarte;
 import 'echelle_mot.dart';
 
 export 'echelle_mot.dart' show Echelon;
@@ -73,6 +74,7 @@ class CarteAVerifier {
     this.aLaMain = false,
     this.approfondissement,
     this.echelon,
+    this.retenue = false,
   });
 
   final int id;
@@ -109,6 +111,10 @@ class CarteAVerifier {
   /// Sa place dans l'échelle de son mot (US-59 CA-3) ; null pour une carte qui ne vient pas d'un mot, ou rejetée. Lue
   /// seulement pour la liste des cartes d'un module.
   final Echelon? echelon;
+
+  /// Carte retenue (US-09) : acceptée, et sa prochaine révision est à 21 jours ou plus (RG-34), ou, pour un mot,
+  /// remplacée par sa carte suivante (US-59). Les mêmes cartes que « Retenues durablement » sur la fiche du module.
+  final bool retenue;
 }
 
 /// Où en est la vérification d'un module (CA-4).
@@ -166,6 +172,7 @@ class DepotVerification {
     final echelons = echelonsDe == null ? const <int, Echelon>{} : await echelonsDesMots(_base, moduleId: echelonsDe);
     final lignes = await _base.rawQuery('''
       SELECT c.carte_id, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+             c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte, c.etape,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
       FROM carte c
@@ -204,6 +211,9 @@ class DepotVerification {
           aLaMain: c['origine'] == 'main',
           approfondissement: c['approfondissement'] as String?,
           echelon: echelons[c['carte_id']],
+          retenue:
+              c['decision'] == Decision.acceptee.code &&
+              (MemoireCarte.deLigne(c).retenueDurablement || (echelons[c['carte_id']]?.acquise ?? false)),
         ),
     ];
   }

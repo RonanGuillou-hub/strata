@@ -151,8 +151,7 @@ void main() {
     expect(find.text('Carte ajoutée au module'), findsOneWidget);
     final premiere = find.byType(LigneCarte).first;
     expect(find.descendant(of: premiere, matching: find.text('Que veut dire « thorough » ?')), findsOneWidget);
-    expect(find.descendant(of: premiere, matching: find.text('Ajoutée à la main')), findsOneWidget);
-    expect(find.descendant(of: premiere, matching: find.byKey(const ValueKey('decision-acceptee'))), findsOneWidget);
+    expect(find.descendant(of: premiere, matching: find.textContaining('Ajoutée à la main')), findsOneWidget);
     final c = (await base.query('carte', where: "origine = 'main'")).single;
     expect((c['decision'], c['reponse']), ('acceptee', 'Minutieux'));
   });

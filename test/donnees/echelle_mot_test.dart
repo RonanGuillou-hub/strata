@@ -158,6 +158,7 @@ void main() {
     expect(await serie(), [c['sens'], ...autres]);
     final cartes = await verification.cartes(module);
     CarteAVerifier de(String type) => cartes.firstWhere((x) => x.id == c[type]);
+    expect((de('reconnaissance').retenue, de('sens').retenue), (true, true), reason: 'acquise ; 30 jours');
     expect((de('reconnaissance').echelon!.acquise, de('sens').echelon!.acquise), (true, false));
   });
 
@@ -181,6 +182,14 @@ void main() {
     expect(cartes.firstWhere((x) => x.id == c['reconnaissance']).echelon, isNull);
     final e = cartes.firstWhere((x) => x.id == c['sens']).echelon!;
     expect((e.rang, e.total), (1, 2));
+  });
+
+  test('US-09 CA-1 : une carte est « retenue » à 21 jours, comme sur la fiche du module', () async {
+    await reviser(autres[0], depuis: 30, intervalle: 21);
+    await reviser(autres[1], depuis: 30, intervalle: 20);
+    final cartes = await verification.cartes(module);
+    expect([for (final c in cartes) c.retenue], [true, false, false]);
+    expect((await retentionsDe(base, coursId))[module]!.retenues, 1);
   });
 
   test('US-59 CA-5 : les cartes d’une même ressource qui n’est pas un mot sont toutes actives', () async {

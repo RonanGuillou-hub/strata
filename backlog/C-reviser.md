@@ -284,7 +284,7 @@ En tant qu'apprenant d'une langue, je veux ne voir qu'une carte d'un mot à la f
 **Critères d'acceptation**
 1. Étant donné les cartes acceptées d'un mot, alors une seule est active à la fois (échelle du mot), dans l'ordre : reconnaissance, sens, définition, formes, phrase à trous, dictée, phrase à reconstruire, parmi les types cochés (US-57 ; le premier échelon est le premier type coché) ; les autres attendent leur échelon, hors de la série du jour.
 2. Étant donné la carte active d'un mot que FSRS ne reprogramme pas avant l'écart du « Rythme des mots » (Rapide 2 jours, Normal 7 jours, Approfondi 21 jours), alors la carte de l'échelon suivant devient active au plus tôt le lendemain, en carte nouvelle hors du quota (US-58), et la précédente est acquise : elle n'est plus proposée et compte comme retenue dans la rétention du module. La dernière carte de l'échelle continue de revenir. Le rythme se règle dans Paramètres, section « Cours de langue » (Normal au départ), et sur la fiche d'un cours de langue, section « Progression » (« Celui des paramètres » au départ) ; un choix vaut aussitôt, aussi pour les mots déjà appris.
-3. Étant donné la liste des cartes du module (écran 9), alors chaque carte d'un mot montre son échelon (« 2 sur 5 ») et, si elle est acquise, l'étiquette « Acquise ».
+3. Étant donné la liste des cartes du module (écran 9), alors chaque carte d'un mot montre son échelon (« 2 sur 5 ») ; une carte acquise y est marquée comme retenue (US-09 CA-1).
 4. Étant donné un mot dont une carte est rejetée à la vérification, alors l'échelle saute cet échelon.
 5. Étant donné un cours qui n'est pas de langue, alors rien ne change.
 

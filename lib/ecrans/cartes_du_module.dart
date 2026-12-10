@@ -317,8 +317,8 @@ class BoutonFiltre extends StatelessWidget {
   }
 }
 
-/// Une carte de l'écran 9 (US-09 CA-1) : ses étiquettes de type et de palier, sa décision à droite, sa question sur
-/// deux lignes. Un appui l'ouvre.
+/// Une carte de l'écran 9 (US-09 CA-1) : sa question sur deux lignes, une ligne discrète (type, palier, échelon), sa
+/// décision à droite si elle n'est pas acceptée ; fond vert si elle est retenue. Un appui l'ouvre.
 class LigneCarte extends StatelessWidget {
   const LigneCarte({super.key, required this.carte, required this.ouvrir});
   final CarteAVerifier carte;
@@ -334,50 +334,35 @@ class LigneCarte extends StatelessWidget {
       Decision.rejetee => 'rejetée${carte.motif == null ? '' : ', ${carte.motif!.toLowerCase()}'}',
     };
     final echelon = carte.echelon;
-    final etiquettes = [
-      if (echelon != null)
-        EtiquetteCarte(
-          key: const ValueKey('echelon'),
-          icone: Icons.stairs_outlined,
-          libelle: '${echelon.rang} sur ${echelon.total}',
-          fond: CouleursStrata.etatGris,
-        ),
-      if (echelon?.acquise ?? false)
-        const EtiquetteCarte(
-          key: ValueKey('acquise'),
-          icone: Icons.done_all,
-          libelle: 'Acquise',
-          fond: CouleursStrata.etatVert,
-        ),
-      // US-46 CA-4 : une carte écrite par l'apprenant le dit, sous sa question.
-      if (carte.aLaMain)
-        const EtiquetteCarte(
-          key: ValueKey('ajoutee-a-la-main'),
-          icone: Icons.edit_note,
-          libelle: 'Ajoutée à la main',
-          fond: CouleursStrata.etatGris,
-        ),
-    ];
-    final lueEchelon = echelon == null
-        ? ''
-        : ', échelon ${echelon.rang} sur ${echelon.total}${echelon.acquise ? ', acquise' : ''}';
+    final lueEchelon = echelon == null ? '' : ', échelon ${echelon.rang} sur ${echelon.total}';
     return CadreLigneCarte(
       qcm: carte.qcm,
       palier: carte.palierAffiche,
       question: carte.question,
-      droite: _EtiquetteDecision(carte: carte),
+      // Acceptée est l'état ordinaire : rien à dire. Seules « À vérifier » et « Rejetée » ont leur étiquette.
+      droite: carte.retenue
+          ? const Icon(Icons.check_circle, key: ValueKey('retenue'), size: 24, color: CouleursStrata.vertFonce)
+          : carte.decision == Decision.acceptee
+          ? null
+          : _EtiquetteDecision(carte: carte),
       lecture:
-          '$type, ${palier.toLowerCase()}, $decision$lueEchelon${carte.aLaMain ? ', ajoutée à la main' : ''} : '
+          '$type, ${palier.toLowerCase()}, $decision${carte.retenue ? ', retenue' : ''}$lueEchelon${carte.aLaMain ? ', ajoutée à la main' : ''} : '
           '${carte.question}',
       ouvrir: ouvrir,
-      dessous: etiquettes.isEmpty ? null : Wrap(spacing: 6, runSpacing: 6, children: etiquettes),
+      // Retenue : le fond vert, et une coche pour ne pas s'en remettre à la seule couleur (demande du 10/12).
+      fond: carte.retenue ? CouleursStrata.etatVert : CouleursStrata.blanc,
+      precisions: [
+        if (echelon != null) '${echelon.rang} sur ${echelon.total}',
+        // US-46 CA-4 : une carte écrite par l'apprenant le dit.
+        if (carte.aLaMain) 'Ajoutée à la main',
+      ],
     );
   }
 }
 
-/// Le cadre commun des lignes de carte (écran 9, séance revue d'US-31) : un [rang] s'il y en a un, les étiquettes de
-/// type et de palier, une étiquette à [droite], la question sur deux lignes, puis une ligne [dessous] s'il y en a
-/// une. Le lecteur d'écran dit [lecture] ; un appui ouvre la carte.
+/// Le cadre commun des lignes de carte (écran 9, séance revue d'US-31) : un [rang] s'il y en a un, la question sur
+/// deux lignes, une étiquette à [droite] s'il y en a une, une ligne discrète (type, palier, [precisions]), puis une
+/// ligne [dessous] s'il y en a une. Le lecteur d'écran dit [lecture] ; un appui ouvre la carte.
 class CadreLigneCarte extends StatelessWidget {
   const CadreLigneCarte({
     super.key,
@@ -389,26 +374,32 @@ class CadreLigneCarte extends StatelessWidget {
     required this.ouvrir,
     this.rang,
     this.dessous,
+    this.precisions = const [],
+    this.fond = CouleursStrata.blanc,
   });
   final bool qcm;
   final String palier;
   final String question;
-  final Widget droite;
+  final Widget? droite;
   final String lecture;
   final VoidCallback ouvrir;
   final int? rang;
   final Widget? dessous;
 
+  /// Suite de la ligne discrète, après le type et le palier : l'échelon, « Ajoutée à la main ».
+  final List<String> precisions;
+  final Color fond;
+
   @override
   Widget build(BuildContext context) {
-    final (iconePalier, libellePalier, _) = paliersCarte[palier]!;
+    final (_, libellePalier, _) = paliersCarte[palier]!;
     return Semantics(
       button: true,
       label: lecture,
       onTap: ouvrir,
       excludeSemantics: true,
       child: Material(
-        color: CouleursStrata.blanc,
+        color: fond,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: CouleursStrata.filet),
@@ -426,7 +417,7 @@ class CadreLigneCarte extends StatelessWidget {
                   children: [
                     if (rang case final r?)
                       Padding(
-                        padding: const EdgeInsets.only(top: 5, right: 8),
+                        padding: const EdgeInsets.only(top: 3, right: 8),
                         child: Text(
                           '$r',
                           style: const TextStyle(
@@ -438,30 +429,25 @@ class CadreLigneCarte extends StatelessWidget {
                         ),
                       ),
                     Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          EtiquetteCarte(
-                            icone: qcm ? Icons.checklist : Icons.short_text,
-                            libelle: qcm ? 'QCM' : 'Ouverte',
-                            fond: CouleursStrata.etatGris,
-                          ),
-                          EtiquetteCarte(icone: iconePalier, libelle: libellePalier, fond: CouleursStrata.etatBleu),
-                        ],
+                      child: Text(
+                        question,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontSize: 16,
+                          height: 21 / 16,
+                          fontWeight: FontWeight.w700,
+                          color: CouleursStrata.marine,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    droite,
+                    if (droite case final d?) ...[const SizedBox(width: 8), d],
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Text(
-                  question,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontSize: 16, height: 21 / 16, color: CouleursStrata.marine),
+                  [qcm ? 'QCM' : 'Question ouverte', libellePalier, ...precisions].join(' · '),
+                  style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
                 ),
                 if (dessous case final d?) ...[const SizedBox(height: 6), d],
               ],
