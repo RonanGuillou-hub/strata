@@ -517,7 +517,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         BlocRepliable(
           icone: Icons.translate,
           titre: 'Langue',
-          resume: '${nomLangue(r.langueApprise!)} · ${r.niveau}',
+          resume: 'Langue apprise, votre langue, niveau',
           // Tant que le cours n'a pas de module, la langue reste à choisir.
           ouvert: modules != null && modules.isEmpty,
           children: [LignesReglages(lignes: _lignesLangue(r))],
@@ -527,7 +527,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       BlocRepliable(
         icone: Icons.edit_outlined,
         titre: 'Nom et description',
-        resume: [cours.nom, if (cours.description case final d? when d.isNotEmpty) d].join(' · '),
+        resume: 'Nom, description, origine',
         ouvert: _erreurNom != null,
         children: [
           Padding(
@@ -541,7 +541,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         icone: Icons.auto_awesome,
         titre: 'Création des cartes',
         resume: r.deLangue
-            ? 'Types de cartes, intelligence artificielle'
+            ? 'Types de cartes, intelligence artificielle, nombre de cartes'
             : 'Intelligence artificielle, nombre de cartes',
         children: [LignesReglages(key: const ValueKey('creation'), lignes: _lignesCreation(r))],
       ),

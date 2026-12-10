@@ -100,7 +100,7 @@ void main() {
 
   testWidgets('US-34 CA-1 : une section « Mes données », pastille ambre tant que jamais sauvegardé', (tester) async {
     await ouvrir(tester);
-    expect(find.text('MES DONNÉES'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bloc-Mes données')), findsOneWidget);
     expect(dansCadre(find.textContaining('sans la clé d’accès')), findsOneWidget);
     expect(find.byKey(const ValueKey('pastille-ambre')), findsOneWidget);
     expect(find.text('Jamais sauvegardées'), findsOneWidget);

@@ -51,8 +51,9 @@ class PastilleAFaire extends StatelessWidget {
   );
 }
 
-/// Un bloc replié en bas d'une fiche (US-63 CA-1) : une icône, un titre et un [resume] de ce qu'il contient ; un appui
-/// le déplie ou le replie. [ouvert] l'ouvre d'office, et le rouvre quand il devient vrai (une erreur à montrer).
+/// Un bloc repliable d'une fiche ou des Paramètres (US-63 CA-1) : une icône, un titre et, replié, un [resume] (un bloc
+/// de réglages dit ce qu'on y règle, jamais les valeurs ; un bloc de suivi donne son chiffre) ; un appui le déplie ou
+/// le replie. [ouvert] l'ouvre d'office, et le rouvre quand il devient vrai (une erreur à montrer).
 class BlocRepliable extends StatefulWidget {
   const BlocRepliable({
     super.key,
@@ -62,8 +63,12 @@ class BlocRepliable extends StatefulWidget {
     required this.children,
     this.ouvert = false,
     this.aFaire,
+    this.fin,
   });
   final IconData icone;
+
+  /// Une pastille à côté du titre, ou dessous faute de place, visible même replié (la sauvegarde, CA-4).
+  final ({Widget pastille, String lue})? fin;
 
   /// La pastille ambre de ce qui est à faire, à droite du titre, visible même replié (US-63 CA-5).
   final String? aFaire;
@@ -104,7 +109,7 @@ class _EtatBlocRepliable extends State<BlocRepliable> with AutomaticKeepAliveCli
           Semantics(
             button: true,
             expanded: _ouvert,
-            label: [widget.titre, ?widget.aFaire, widget.resume].join(', '),
+            label: [widget.titre, ?widget.aFaire, ?widget.fin?.lue, if (!_ouvert) widget.resume].join(', '),
             excludeSemantics: true,
             onTap: () => setState(() => _ouvert = !_ouvert),
             child: InkWell(
@@ -123,20 +128,34 @@ class _EtatBlocRepliable extends State<BlocRepliable> with AutomaticKeepAliveCli
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              widget.titre,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: CouleursStrata.texte,
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: [
+                                  Text(
+                                    widget.titre,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: CouleursStrata.texte,
+                                    ),
+                                  ),
+                                  ?widget.fin?.pastille,
+                                ],
                               ),
                             ),
-                            Text(
-                              widget.resume,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
-                            ),
+                            // Ouvert, le résumé répéterait ce qu'on voit dessous (demande de l'utilisateur, 10/12).
+                            if (!_ouvert)
+                              Text(
+                                widget.resume,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+                              ),
                           ],
                         ),
                       ),

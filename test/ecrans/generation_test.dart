@@ -190,7 +190,7 @@ void main() {
 
       expect(find.text('3 à vérifier'), findsOneWidget, reason: 'pastille, à côté de « Cartes »');
       await deplier(tester, 'Informations');
-      expect(find.text('Généré'), findsNWidgets(2), reason: 'résumé et étiquette');
+      expect(find.text('Généré'), findsOneWidget, reason: 'l’étiquette ; pas de résumé déplié (US-63)');
       expect(find.text('Généré le'), findsOneWidget);
       expect(find.textContaining('On ne peut plus les changer'), findsOneWidget);
       expect(bouton('Vérifier'), findsOneWidget);

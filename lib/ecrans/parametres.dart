@@ -543,17 +543,15 @@ class VueParametres extends StatelessWidget {
                 const LigneVersionDisponible(),
                 // Sans clé, c'est ce qu'il y a à faire : en tête, ouvert (US-63 CA-4).
                 if (cle == null) ...[
-                  const TitreSection('Création des cartes', fin: PastilleAFaire('Clé à ajouter')),
-                  CadreFiche(
-                    child: Column(
-                      children: [
-                        _saisieCle(context),
-                        const Divider(height: 1, color: CouleursStrata.filetLeger),
-                        _lignePlafond(),
-                      ],
-                    ),
+                  BlocRepliable(
+                    icone: Icons.auto_awesome,
+                    titre: 'Création des cartes',
+                    resume: 'Clé d’accès, nombre de cartes',
+                    aFaire: 'Clé à ajouter',
+                    ouvert: true,
+                    children: [_saisieCle(context), _lignePlafond()],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                 ],
                 // Pendant qu'on remplace la clé, le reste est estompé et ne réagit pas (US-22 CA-5).
                 _Estompe(
@@ -561,31 +559,50 @@ class VueParametres extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const TitreSection('Apprentissage'),
-                      CadreReglages(
-                        key: const ValueKey('cadre-apprentissage'),
-                        lignes: [
-                          if (rappel case final r?)
-                            _LigneRappel(
-                              heure: r.heure,
-                              bloque: r.bloque,
-                              basculer: basculerRappel,
-                              changerHeure: changerHeureRappel,
-                              ouvrirReglages: ouvrirReglagesAndroid,
-                            ),
-                          LigneReglage(
-                            libelle: 'Rythme des mots',
-                            valeur: rythme.libelle,
-                            appui: choisirRythme,
-                            aide: 'Pour les cours de langue.',
+                      BlocRepliable(
+                        icone: Icons.school_outlined,
+                        titre: 'Apprentissage',
+                        resume: rappel == null ? 'Rythme des mots' : 'Rappel du matin, rythme des mots',
+                        ouvert: true,
+                        children: [
+                          LignesReglages(
+                            key: const ValueKey('cadre-apprentissage'),
+                            lignes: [
+                              if (rappel case final r?)
+                                _LigneRappel(
+                                  heure: r.heure,
+                                  bloque: r.bloque,
+                                  basculer: basculerRappel,
+                                  changerHeure: changerHeureRappel,
+                                  ouvrirReglages: ouvrirReglagesAndroid,
+                                ),
+                              LigneReglage(
+                                libelle: 'Rythme des mots',
+                                valeur: rythme.libelle,
+                                appui: choisirRythme,
+                                aide: 'Pour les cours de langue.',
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
                       if (sauvegarde case final etat?) ...[
-                        TitreSection('Mes données', fin: _PastilleSauvegarde(etat: etat)),
-                        _CadreSauvegarde(enCours: sauvegardeEnCours, sauvegarder: sauvegarder, restaurer: restaurer),
-                        const SizedBox(height: 20),
+                        BlocRepliable(
+                          icone: Icons.save_outlined,
+                          titre: 'Mes données',
+                          resume: 'Sauvegarder, restaurer',
+                          fin: (pastille: _PastilleSauvegarde(etat: etat), lue: etat.texte),
+                          ouvert: true,
+                          children: [
+                            _CadreSauvegarde(
+                              enCours: sauvegardeEnCours,
+                              sauvegarder: sauvegarder,
+                              restaurer: restaurer,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                       ],
                     ],
                   ),
@@ -594,10 +611,11 @@ class VueParametres extends StatelessWidget {
                   BlocRepliable(
                     icone: Icons.auto_awesome,
                     titre: 'Création des cartes',
-                    resume: switch (c.etat) {
-                      EtatCle.refusee => 'Clé refusée : à remplacer',
-                      EtatCle.nonVerifiee => 'Clé pas encore vérifiée',
-                      _ => [?modele == null ? null : nomModele(modele!), '$plafond cartes au plus'].join(', '),
+                    resume: 'Clé d’accès, intelligence artificielle, nombre de cartes',
+                    aFaire: switch (c.etat) {
+                      EtatCle.refusee => 'Clé refusée',
+                      EtatCle.nonVerifiee => 'Clé non vérifiée',
+                      _ => null,
                     },
                     ouvert: cleOuverte || c.etat == EtatCle.refusee,
                     children: [
@@ -1061,7 +1079,7 @@ class _CadreSauvegarde extends StatelessWidget {
   final VoidCallback? restaurer;
 
   @override
-  Widget build(BuildContext context) => CadreFiche(
+  Widget build(BuildContext context) => KeyedSubtree(
     key: const ValueKey('cadre-sauvegarde'),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),

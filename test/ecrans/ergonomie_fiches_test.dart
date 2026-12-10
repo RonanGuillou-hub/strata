@@ -121,8 +121,11 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await modules.creer(coursId: cours.id, nom: 'Semaine 1');
     await montrer(tester, EcranFicheCours(cours: cours, depotCours: depot, depotModules: modules));
-    expect(find.text('Anglais · ${cours.niveau}'), findsOneWidget);
+    const resume = 'Langue apprise, votre langue, niveau';
+    expect(find.text(resume), findsOneWidget, reason: 'ce qu’on y règle, pas les valeurs');
     expect(find.text('Langue apprise'), findsNothing);
+    await deplier(tester, 'Langue');
+    expect(find.text(resume), findsNothing, reason: 'le résumé seulement replié');
   });
 
   testWidgets('US-63 CA-3 : la progression en une phrase, sans repère de seuil', (tester) async {
@@ -170,26 +173,43 @@ void main() {
       ),
     );
     final hauteurs = [
-      for (final f in [
-        find.text('APPRENTISSAGE'),
-        find.text('MES DONNÉES'),
-        bloc('Création des cartes'),
-        bloc('À propos'),
-      ])
+      for (final f in [bloc('Apprentissage'), bloc('Mes données'), bloc('Création des cartes'), bloc('À propos')])
         y(tester, f),
     ];
     expect(hauteurs, [...hauteurs]..sort());
     expect(find.byKey(const ValueKey('cadre-cle')), findsNothing);
+    expect(find.text('Clé d’accès, intelligence artificielle, nombre de cartes'), findsOneWidget);
     final pastille = find.byKey(const ValueKey('pastille-verte'));
-    expect(y(tester, pastille), greaterThanOrEqualTo(y(tester, find.text('MES DONNÉES')) - 12));
+    expect(y(tester, pastille), greaterThanOrEqualTo(y(tester, bloc('Mes données')) - 12));
     expect(y(tester, pastille), lessThan(y(tester, find.byKey(const ValueKey('cadre-sauvegarde')))));
+    // Tous se replient ; la pastille de la sauvegarde reste visible (demande de l'utilisateur, 10/12).
+    for (final t in ['Apprentissage', 'Mes données']) {
+      await tester.tap(bloc(t));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const ValueKey('cadre-apprentissage')), findsNothing);
+    expect(find.byKey(const ValueKey('cadre-sauvegarde')), findsNothing);
+    expect(find.text('Sauvegarder, restaurer'), findsOneWidget);
+    expect(pastille, findsOneWidget);
+  });
+
+  testWidgets('US-63 CA-4 : une clé refusée se voit même bloc replié', (tester) async {
+    await montrer(
+      tester,
+      parametres(
+        cle: const CleEnregistree(fournisseur: Fournisseur.claude, derniers: 'AB12', etat: EtatCle.refusee),
+      ),
+    );
+    await tester.tap(bloc('Création des cartes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clé refusée'), findsOneWidget);
   });
 
   testWidgets('US-63 CA-4 : Paramètres sans clé, « Clé à ajouter » en tête et ouvert', (tester) async {
     await montrer(tester, parametres(ambre: true));
     expect(find.text('Clé à ajouter'), findsOneWidget);
-    expect(y(tester, find.byType(TextField)), lessThan(y(tester, find.text('APPRENTISSAGE'))));
-    expect(bloc('Création des cartes'), findsNothing);
+    expect(y(tester, find.byType(TextField)), lessThan(y(tester, bloc('Apprentissage'))));
+    expect(bloc('Création des cartes'), findsOneWidget);
     expect(find.byKey(const ValueKey('pastille-ambre')), findsOneWidget);
   });
 

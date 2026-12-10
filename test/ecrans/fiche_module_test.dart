@@ -214,7 +214,7 @@ void main() {
       await ouvrir(tester);
       expect(find.text('En préparation'), findsOneWidget, reason: 'résumé du bloc replié (US-63 CA-1)');
       await deplier(tester, 'Informations');
-      expect(find.text('En préparation'), findsNWidgets(2));
+      expect(find.text('En préparation'), findsOneWidget);
       expect(find.text('Débloqué'), findsOneWidget);
       expect(find.text('Créé le'), findsOneWidget);
       expect(find.text('Débloqué le'), findsOneWidget, reason: 'premier module, débloqué dès sa création (RG-50)');
