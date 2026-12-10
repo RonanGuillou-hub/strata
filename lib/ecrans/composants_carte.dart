@@ -17,6 +17,14 @@ const paliersCarte = {
   'expert': (Icons.signal_cellular_alt, 'Expert', 'Raisonner sur un cas, repérer un piège.'),
 };
 
+/// L'icône et le nom d'un type de carte, d'après son code (`type_carte`) ; un type de mot jugé par l'apprenant, ou une
+/// carte sans type connu, est une question ouverte ou un QCM.
+(IconData, String) typeDeCarte(String code, {required bool qcm}) => switch (code) {
+  'phrase_a_trous' => (Icons.edit, 'Phrase à trous'),
+  'dictee' => (Icons.hearing, 'Dictée'),
+  _ => qcm ? (Icons.checklist, 'QCM') : (Icons.short_text, 'Question ouverte'),
+};
+
 /// La question d'une carte, à la même taille en séance et à la vérification (US-27 CA-3) : 18, marine.
 class QuestionCarte extends StatelessWidget {
   const QuestionCarte(this.question, {super.key});

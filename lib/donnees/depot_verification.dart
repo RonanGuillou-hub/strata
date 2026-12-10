@@ -13,6 +13,7 @@ import 'depot_modules.dart' show ajusterDeblocage, rouvrirApresApport;
 import 'schema.dart' show maintenant, paliers;
 import '../regles/repetition_espacee.dart' show MemoireCarte;
 import 'echelle_mot.dart';
+import 'exercices_mot.dart';
 
 export 'echelle_mot.dart' show Echelon;
 
@@ -62,6 +63,7 @@ class CarteAVerifier {
   const CarteAVerifier({
     required this.id,
     required this.qcm,
+    this.type = '',
     required this.question,
     required this.reponse,
     required this.propositions,
@@ -84,6 +86,9 @@ class CarteAVerifier {
   final Decision decision;
   final String? motif;
   final bool qcm;
+
+  /// Le code du type de carte (`type_carte`).
+  final String type;
   final String question;
   final String reponse;
 
@@ -175,7 +180,7 @@ class DepotVerification {
   Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite, int? echelonsDe}) async {
     final echelons = echelonsDe == null ? const <int, Echelon>{} : await echelonsDesMots(_base, moduleId: echelonsDe);
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte, c.etape,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
              c.ressource_id, COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
@@ -193,7 +198,8 @@ class DepotVerification {
         CarteAVerifier(
           id: c['carte_id']! as int,
           qcm: c['type'] == 'qcm',
-          question: c['question']! as String,
+          type: c['type_carte']! as String,
+          question: [c['question']! as String, ?c['phrase'] as String?].join('\n'),
           reponse: c['reponse']! as String,
           propositions: c['propositions'] == null
               ? const []
@@ -378,6 +384,13 @@ class DepotVerification {
       'date_modification = $maintenant WHERE carte_id = ?',
       [id],
     );
+    // Les exercices de son mot, jamais révisés, seront fabriqués de nouveau quand il sera décidé (US-53 CA-8).
+    await txn.rawDelete(
+      "DELETE FROM carte WHERE origine = 'exercice' AND etat_memorisation = 'nouvelle' "
+      'AND ressource_id = (SELECT ressource_id FROM carte WHERE carte_id = ?) '
+      'AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.carte_id = carte.carte_id)',
+      [id],
+    );
     return id;
   });
 
@@ -402,6 +415,7 @@ class DepotVerification {
       'WHERE module_id = ?',
       [moduleId],
     );
+    await fabriquerExercices(txn, moduleId: moduleId);
     await ajusterDeblocage(txn, etat.single['cours_id']! as int);
     return etat.single['acceptees']! as int;
   });
@@ -430,6 +444,8 @@ class DepotVerification {
           [carteId],
         )).single;
         if (m['etat_preparation'] == 'valide') {
+          // La dernière carte d'un mot décidée, ses exercices sont fabriqués (US-53 CA-8).
+          await fabriquerExercices(txn, moduleId: m['module_id']! as int);
           await rouvrirApresApport(txn, m['module_id']! as int);
           await ajusterDeblocage(txn, m['cours_id']! as int);
         }

@@ -165,7 +165,7 @@ class DepotGenerations {
   Future<LeconsDuCours> lecons(int moduleId) async {
     const duCours =
         'FROM carte c JOIN module m USING (module_id) '
-        'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ?';
+        'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? AND c.origine <> \'exercice\'';
     const recentes = 'ORDER BY c.date_decision DESC, c.carte_id DESC';
     final args = [moduleId, moduleId];
     final compte = (await _base.rawQuery(
@@ -175,7 +175,7 @@ class DepotGenerations {
     final rejets = await _base.rawQuery(
       'SELECT c.question, c.reponse, r.libelle FROM carte c JOIN module m USING (module_id) '
       'JOIN motif_rejet r USING (motif_rejet_id) '
-      'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? '
+      'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? AND c.origine <> \'exercice\' '
       "AND c.decision = 'rejetee' $recentes LIMIT $leconsRejetsMax",
       args,
     );
@@ -218,7 +218,7 @@ class DepotGenerations {
   Future<List<String>> questionsDuCours(int moduleId) async => [
     for (final l in await _base.rawQuery(
       'SELECT c.question FROM carte c JOIN module m USING (module_id) '
-      'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? ORDER BY c.carte_id',
+      'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? AND c.origine <> \'exercice\' ORDER BY c.carte_id',
       [moduleId, moduleId],
     ))
       l['question']! as String,

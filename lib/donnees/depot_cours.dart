@@ -5,8 +5,9 @@ import 'package:sqflite/sqflite.dart';
 import '../configuration.dart' show motsParJourDepart, plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
-import 'valeurs_depart.dart' show typesCarteMot;
+import 'valeurs_depart.dart' show exercicesMot, typesDuMot;
 import 'echelle_mot.dart' show RythmeMots;
+import 'exercices_mot.dart';
 import 'langues.dart';
 import 'schema.dart' show maintenant;
 
@@ -105,16 +106,17 @@ class Cours {
   /// Les mots nouveaux par jour d'un cours de langue (US-58 CA-1).
   int get motsParJour => motsChoisis ?? motsParJourDepart;
 
-  /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
+  /// Les types de carte cochés pour chaque mot, exercices compris (US-53), dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
   /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
   List<String> get typesCarte => [
-    for (final t in typesCarteMot)
+    for (final t in typesDuMot)
       if (typesChoisis?.contains(t.code) ?? true) t.code,
   ];
 
   /// Les cartes prévues pour un mot, pour sa place dans un module (US-50 CA-6) : les types cochés, sans les formes,
   /// qui ne viennent qu'avec un verbe irrégulier.
-  int get cartesParMot => typesCarte.where((c) => c != 'formes').length;
+  /// Ni les exercices, que l'application fabrique (US-53 CA-8).
+  int get cartesParMot => typesCarte.where((c) => c != 'formes' && !exercicesMot.any((e) => e.code == c)).length;
 
   /// La rétention qu'un module doit atteindre pour débloquer le suivant (US-61) : 0 (dès ses cartes acceptées) pour
   /// un cours de langue, 50 % pour un cours de ressources, sauf choix sur la fiche.
@@ -258,6 +260,8 @@ class DepotCours {
     await _base.transaction((txn) async {
       await txn.update('cours', valeurs, where: 'cours_id = ?', whereArgs: [id]);
       await txn.rawUpdate('UPDATE cours SET date_modification = $maintenant WHERE cours_id = ?', [id]);
+      // Un exercice coché vaut aussi pour les mots déjà acceptés : il ne coûte rien (US-53 CA-8).
+      await fabriquerExercices(txn, coursId: id);
       await ajusterDeblocage(txn, id);
     });
     return lire(id);

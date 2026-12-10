@@ -342,7 +342,7 @@ class LigneCarte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (_, palier, _) = paliersCarte[carte.palierAffiche]!;
-    final type = carte.qcm ? 'QCM' : 'Question ouverte';
+    final type = typeDeCarte(carte.type, qcm: carte.qcm).$2;
     final decision = switch (carte.decision) {
       Decision.aVerifier => 'à vérifier',
       Decision.acceptee => 'acceptée',
@@ -352,6 +352,7 @@ class LigneCarte extends StatelessWidget {
     final lueEchelon = echelon == null ? '' : ', échelon ${echelon.rang} sur ${echelon.total}';
     return CadreLigneCarte(
       qcm: carte.qcm,
+      type: carte.type,
       palier: carte.palierAffiche,
       question: carte.question,
       // Acceptée est l'état ordinaire : rien à dire. Seules « À vérifier » et « Rejetée » ont leur étiquette.
@@ -385,6 +386,7 @@ class CadreLigneCarte extends StatelessWidget {
   const CadreLigneCarte({
     super.key,
     required this.qcm,
+    this.type = '',
     required this.palier,
     required this.question,
     required this.droite,
@@ -397,6 +399,9 @@ class CadreLigneCarte extends StatelessWidget {
     this.marche,
   });
   final bool qcm;
+
+  /// Le code du type de carte.
+  final String type;
   final String palier;
   final String question;
   final Widget? droite;
@@ -483,7 +488,7 @@ class CadreLigneCarte extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    [qcm ? 'QCM' : 'Question ouverte', libellePalier, ...precisions].join(' · '),
+                    [typeDeCarte(type, qcm: qcm).$2, libellePalier, ...precisions].join(' · '),
                     style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
                   ),
                   if (dessous case final d?) ...[const SizedBox(height: 6), d],

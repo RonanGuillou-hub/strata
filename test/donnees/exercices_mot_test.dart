@@ -1,0 +1,246 @@
+// US-53 : les exercices des mots dans la base, leur réponse tapée et « Compter juste ».
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/donnees/base_strata.dart';
+import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/depot_generations.dart';
+import 'package:strata/donnees/depot_mots.dart';
+import 'package:strata/donnees/depot_seances.dart';
+import 'package:strata/donnees/depot_verification.dart';
+import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
+
+import '../aides/cours_revisable.dart';
+
+const reponses = {
+  'reconnaissance': 'porter\nShe wears a red hat.\n« Elle porte un chapeau rouge. »',
+  'sens': 'to wear',
+  'definition': 'to wear\nto have clothes on\nHe wore a tie yesterday.\n« Il portait une cravate hier. »',
+  'formes': 'wore, worn\nI have worn it twice.\n« Je l’ai porté deux fois. »',
+};
+
+void main() {
+  sqfliteFfiInit();
+  var maintenant = DateTime(2026, 12, 11, 9);
+  late Database base;
+  late DepotVerification verification;
+  late DepotSeances seances;
+  late DepotCours depotCours;
+  late int cours;
+  late int module;
+
+  Future<void> preparer(Database b) async {
+    base = b;
+    maintenant = DateTime(2026, 12, 11, 9);
+    verification = DepotVerification(base);
+    seances = DepotSeances(base, horloge: () => maintenant, fsrs: RepetitionEspacee(flou: false));
+    depotCours = DepotCours(base);
+    cours = (await depotCours.reglerLangueApprise((await depotCours.creer(nom: 'Anglais')).id, 'en')).id;
+    module = await creerModuleValide(base, cours, 'Semaine 1');
+  }
+
+  setUp(() async => preparer(await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath)));
+  tearDown(() => base.close());
+
+  /// Génère les cartes d'un mot dans le module ; rend leurs identifiants, dans l'ordre des [types].
+  Future<List<int>> generer({
+    String mot = 'to wear',
+    List<String> types = const ['reconnaissance', 'definition'],
+  }) async {
+    final m = await DepotMots(base).ajouter(module, mot);
+    final depot = DepotGenerations(base);
+    await depot.terminer(
+      await depot.commencer(moduleId: module, serviceIa: 'claude', mot: true),
+      serviceIa: 'claude',
+      cartes: [
+        for (final type in types)
+          CarteGeneree(
+            motId: m.id,
+            type: type,
+            question: '$mot $type',
+            reponse: reponses[type]!,
+            palier: 'simple',
+            propositions: type == 'sens' ? ['to wear', 'a', 'b', 'c'] : null,
+            eclaircissement: 'éclaircissement $type',
+          ),
+      ],
+    );
+    return [
+      for (final l in await base.query('carte', where: 'ressource_id = ?', whereArgs: [m.id], orderBy: 'carte_id'))
+        l['carte_id']! as int,
+    ];
+  }
+
+  Future<List<Map<String, Object?>>> exercices() => base.rawQuery(
+    "SELECT c.*, t.code FROM carte c JOIN type_carte t USING (type_carte_id) WHERE c.origine = 'exercice' ORDER BY t.echelon",
+  );
+
+  Future<void> accepter(List<int> ids) async {
+    for (final id in ids) {
+      await verification.accepter(id);
+    }
+  }
+
+  test(
+    'US-53 CA-8 : la dernière carte d’un mot acceptée, ses deux exercices sont prêts, sans rien à vérifier',
+    () async {
+      final ids = await generer(types: ['reconnaissance', 'definition', 'formes']);
+      await accepter(ids.take(2).toList());
+      expect(await exercices(), isEmpty, reason: 'une carte reste à vérifier');
+      await accepter([ids.last]);
+      final e = await exercices();
+      expect([for (final l in e) l['code']], ['phrase_a_trous', 'dictee']);
+      expect(
+        (e[0]['question'], e[0]['phrase'], e[0]['reponse'], e[0]['eclaircissement']),
+        ('Il portait une cravate hier.', 'He ___ a tie yesterday.', 'wore', 'éclaircissement definition'),
+      );
+      expect(
+        (e[1]['question'], e[1]['phrase'], e[1]['reponse']),
+        ('Elle porte un chapeau rouge.', null, 'She wears a red hat.'),
+      );
+      for (final l in e) {
+        expect((l['decision'], l['generation_id'], l['ressource_id'] != null), ('acceptee', null, true));
+      }
+      expect((await verification.premiereGenerationAVerifier(module)), isNull);
+    },
+  );
+
+  test(
+    'US-53 CA-8 : un exercice par type coché, une seule fois ; cocher plus tard vaut pour les mots acceptés',
+    () async {
+      await depotCours.enregistrerReglages(
+        cours,
+        (await depotCours.lire(cours)).copie(typesChoisis: () => ['reconnaissance', 'definition']),
+      );
+      await accepter(await generer());
+      expect(await exercices(), isEmpty);
+      await DepotMots(base).reglerTypes(module, ['reconnaissance', 'dictee']);
+      expect([for (final l in await exercices()) l['code']], ['dictee']);
+      await DepotMots(base).reglerTypes(module, null);
+      await depotCours.enregistrerReglages(cours, (await depotCours.lire(cours)).copie(typesChoisis: () => null));
+      expect(await exercices(), hasLength(2));
+    },
+  );
+
+  test('US-53 CA-9 : sans phrase exemple, ou sans le mot dedans, pas d’exercice', () async {
+    await accepter(await generer(types: ['sens']));
+    expect(await exercices(), isEmpty);
+    await accepter(await generer(mot: 'to put on', types: ['reconnaissance']));
+    expect([for (final l in await exercices()) l['code']], ['dictee'], reason: '« put on » n’est pas dans la phrase');
+  });
+
+  test('US-53 CA-8 : les exercices suivent l’échelle, hors du plafond du module et de la fiabilité', () async {
+    await accepter(await generer(types: ['reconnaissance', 'definition', 'formes']));
+    final liste = [
+      for (final c in await verification.cartes(module))
+        if (c.mot != null) c,
+    ];
+    expect(
+      {for (final c in liste) c.type: c.echelon!.rang},
+      {'reconnaissance': 1, 'definition': 2, 'formes': 3, 'phrase_a_trous': 4, 'dictee': 5},
+    );
+    expect((await depotCours.lire(cours)).cartesParMot, 3);
+    expect((await depotCours.lire(cours)).typesCarte, hasLength(6));
+    expect((await DepotMots(base).cartesParMot(module)), 3);
+  });
+
+  test('US-53 CA-10 : à la mise à jour, les mots déjà acceptés reçoivent leurs exercices, sans rien perdre', () async {
+    await base.close();
+    final dossier = Directory.systemTemp.createTempSync('strata_exercices_');
+    addTearDown(() => dossier.deleteSync(recursive: true));
+    final chemin = p.join(dossier.path, 'strata.db');
+    final v24 = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: chemin);
+    await preparer(v24);
+    await accepter(await generer(types: ['reconnaissance', 'definition', 'formes']));
+    await base.update('carte', {'etat_memorisation': 'revision', 'stabilite': 9.5}, where: 'carte_id = 1');
+    await base.delete('carte', where: "origine = 'exercice'");
+    final s = await base.insert('seance', {'cours_id': cours, 'date_jour': '2026-12-10', 'nb_cartes_prevues': 1});
+    await base.insert('revision', {'carte_id': 1, 'seance_id': s, 'resultat': 'bien', 'duree_secondes': 3});
+    final avant = await base.query('carte', orderBy: 'carte_id');
+    // Une base de la version 23 : mêmes colonnes, sans la phrase ni les types d'exercice.
+    await base.execute('PRAGMA foreign_keys = OFF');
+    await base.execute('ALTER TABLE carte DROP COLUMN phrase');
+    await base.delete('type_carte', where: "code IN ('phrase_a_trous', 'dictee')");
+    await base.execute('PRAGMA user_version = 23');
+    await base.close();
+    base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: chemin);
+    expect(await base.getVersion(), versionSchema);
+    expect([for (final l in await exercices()) l['code']], ['phrase_a_trous', 'dictee']);
+    final apres = await base.query('carte', where: "origine <> 'exercice'", orderBy: 'carte_id');
+    expect(apres, avant);
+    expect((await base.query('revision')).single['carte_id'], 1);
+    expect(await base.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+    await base.close();
+    base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: chemin);
+    expect(await exercices(), hasLength(2), reason: 'une seule fois');
+  });
+
+  /// Une séance dont la série ne contient que la phrase à trous du mot.
+  Future<(int, CarteDeSeance)> seance() async {
+    await accepter(await generer());
+    final id = (await exercices()).first['carte_id']! as int;
+    final s = await base.insert('seance', {
+      'cours_id': cours,
+      'date_jour': '2026-12-11',
+      'nb_cartes_prevues': 1,
+      'serie': '[$id]',
+    });
+    return (s, (await seances.cartes([id])).single);
+  }
+
+  test('US-53 CA-5 : une réponse tapée est notée comme un QCM, et gardée', () async {
+    final (s, carte) = await seance();
+    expect((carte.saisie, carte.dictee, carte.ouverte, carte.phrase), (true, false, false, 'She ___ a red hat.'));
+    final v = await seances.repondreSaisie(
+      seanceId: s,
+      carte: carte,
+      saisie: 'wears',
+      juste: true,
+      duree: const Duration(seconds: 9),
+    );
+    expect(v.juste, isTrue);
+    final r = (await base.query('revision')).single;
+    expect((r['resultat'], r['reponse_choisie'], r['duree_secondes']), ('bien', 'wears', 9));
+    final poids = await base.query('type_carte', where: "code = 'phrase_a_trous'");
+    expect((poids.single['poids'], poids.single['juge_par']), (2, 'application'));
+  });
+
+  test('US-53 CA-4 : « Compter juste » remplace la réponse fausse par une juste, une seule fois', () async {
+    final (s, carte) = await seance();
+    Future<Verdict?> rattraper() =>
+        seances.compterJuste(seanceId: s, carte: carte, saisie: 'weers', duree: const Duration(seconds: 5));
+    expect(await rattraper(), isNull, reason: 'rien à rattraper');
+    await base.update(
+      'carte',
+      {
+        'etat_memorisation': 'revision',
+        'stabilite': 12.0,
+        'difficulte': 5.0,
+        'date_revision': DateTime(2026, 12, 1).toUtc().toIso8601String(),
+        'date_echeance': DateTime(2026, 12, 11).toUtc().toIso8601String(),
+      },
+      where: 'carte_id = ?',
+      whereArgs: [carte.id],
+    );
+    final faux = await seances.repondreSaisie(
+      seanceId: s,
+      carte: carte,
+      saisie: 'weers',
+      juste: false,
+      duree: const Duration(seconds: 5),
+    );
+    expect(faux.juste, isFalse);
+    final juste = await rattraper();
+    expect(juste!.juste, isTrue);
+    expect(
+      juste.echeance.isAfter(maintenant.add(const Duration(days: 10))),
+      isTrue,
+      reason: 'mémoire d’avant l’erreur',
+    );
+    expect([for (final r in await base.query('revision')) r['resultat']], ['bien']);
+    expect((await base.query('seance')).single['nb_cartes_revisees'], 1);
+    expect(await rattraper(), isNull);
+  });
+}

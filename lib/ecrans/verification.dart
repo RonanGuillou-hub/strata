@@ -782,8 +782,8 @@ class _VueCarte extends StatelessWidget {
   final bool palierModifiable;
 
   Widget _etiquetteType() => EtiquetteCarte(
-    icone: carte.qcm ? Icons.checklist : Icons.short_text,
-    libelle: carte.qcm ? 'QCM' : 'Question ouverte',
+    icone: typeDeCarte(carte.type, qcm: carte.qcm).$1,
+    libelle: typeDeCarte(carte.type, qcm: carte.qcm).$2,
     fond: CouleursStrata.etatGris,
   );
 

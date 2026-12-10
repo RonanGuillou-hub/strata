@@ -283,7 +283,10 @@ class Generateur {
             niveau: cours.niveau,
             mots: lot,
             dejaAppris: dejaAppris,
-            types: cours.typesCarte,
+            types: [
+              for (final c in cours.typesCarte)
+                if (codesCarteMot.contains(c)) c,
+            ], // sans les exercices (US-53)
           ),
           schema: schemaCartesMots,
           modele: modele,

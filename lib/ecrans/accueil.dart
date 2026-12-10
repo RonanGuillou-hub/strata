@@ -620,6 +620,8 @@ class VueAccueil extends StatelessWidget {
       child: Scaffold(
         backgroundColor: vide ? CouleursStrata.blanc : CouleursStrata.grisClair,
         extendBodyBehindAppBar: vide,
+        // Rien ne se tape ici : le clavier d'un autre écran, en se fermant, ne doit pas pousser le menu (essai d'US-53).
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           // L'onglet Cours dit le total des modules et des cartes (US-30 CA-4).

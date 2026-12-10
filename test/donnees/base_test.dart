@@ -134,7 +134,9 @@ void main() {
     final cartes = await base.query('type_carte', orderBy: 'code');
     expect(cartes.map((c) => [c['code'], c['juge_par'], c['poids']]), [
       ['definition', 'apprenant', 1],
+      ['dictee', 'application', 2],
       ['formes', 'apprenant', 1],
+      ['phrase_a_trous', 'application', 2],
       ['qcm', 'application', 2],
       ['question_ouverte', 'apprenant', 1],
       ['reconnaissance', 'apprenant', 1],

@@ -76,3 +76,8 @@ const leconsPaliersMax = 20;
 const objectifSeances = 30;
 const seuilFiabilite = 80;
 const cartesPourFiabilite = 50;
+
+/// Construction d'essai seulement (US-53) : `--dart-define=STRATA_ESSAI_EXERCICES=true` met les exercices d'un mot en
+/// tête de son échelle, la phrase à trous d'abord, même si le mot a déjà été révisé dans la journée. Sinon il faut des
+/// jours pour en voir un.
+const essaiExercices = bool.fromEnvironment('STRATA_ESSAI_EXERCICES');

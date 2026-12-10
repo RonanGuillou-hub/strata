@@ -2,7 +2,7 @@
 // (US-62).
 import 'package:material_ui/material_ui.dart';
 
-import '../donnees/valeurs_depart.dart' show typesCarteMot;
+import '../donnees/valeurs_depart.dart' show exercicesMot, typesDuMot;
 import 'volet.dart';
 
 /// Ce que l'apprenant fait devant chaque carte, avec un exemple : les noms des types (reconnaissance, définition) ne
@@ -12,25 +12,38 @@ const _cartesDuMot = {
   'sens': ('Choisir', 'Vous lisez le sens, vous choisissez le mot parmi quatre.'),
   'definition': ('Retrouver', 'Vous lisez le sens, vous retrouvez le mot sans aide : porter → to wear.'),
   'formes': ('Formes du verbe', 'Vous donnez les formes d’un verbe irrégulier : wore, worn.'),
+  'phrase_a_trous': ('Phrase à trous', 'Vous complétez une phrase en tapant le mot.'),
+  'dictee': ('Dictée', 'Vous écoutez une phrase, vous la tapez.'),
 };
+
+/// Les types qui valent pour tout mot : ni les formes d'un verbe irrégulier, ni les exercices, qui ne se fabriquent pas
+/// pour tous (US-53 CA-9).
+Iterable<String> _pourTous(List<String> codes) =>
+    codes.where((c) => c != 'formes' && !exercicesMot.any((e) => e.code == c));
 
 /// Le seul type coché qui vaut pour tout mot : il ne se décoche pas (US-57 CA-2).
 String? _typeFige(List<String> codes) {
-  final pourTous = codes.where((c) => c != 'formes').toList();
+  final pourTous = _pourTous(codes).toList();
   return pourTous.length == 1 ? pourTous.single : null;
 }
 
 String _pied(List<String> codes) {
-  final n = codes.where((c) => c != 'formes').length;
+  final n = _pourTous(codes).length;
+  final exercices = codes.where((c) => exercicesMot.any((e) => e.code == c)).length;
   final cartes = n == 1 ? '1 carte' : '$n cartes';
-  final texte = codes.contains('formes')
+  final mot = codes.contains('formes')
       ? 'Un mot aura $cartes, ${n + 1} pour un verbe irrégulier.'
       : 'Un mot aura $cartes.';
-  return n == 1 ? '$texte Il en faut au moins une.' : texte;
+  final texte = n == 1 ? '$mot Il en faut au moins une.' : mot;
+  return switch (exercices) {
+    0 => texte,
+    1 => '$texte Et un exercice, sans vérification.',
+    _ => '$texte Et $exercices exercices, sans vérification.',
+  };
 }
 
-/// « 2 sur 4 ».
-String texteTypes(List<String> codes) => '${codes.length} sur ${typesCarteMot.length}';
+/// « 2 sur 6 ».
+String texteTypes(List<String> codes) => '${codes.length} sur ${typesDuMot.length}';
 
 /// Le volet à cases des types de cartes, [coches] au départ ; chaque case est enregistrée par [auChangement] (règle
 /// des champs).
@@ -42,7 +55,7 @@ Future<void> ouvrirVoletTypes(
   context,
   titre: 'Types de cartes',
   cases: [
-    for (final t in typesCarteMot) CaseVolet(t.code, _cartesDuMot[t.code]!.$1, explication: _cartesDuMot[t.code]!.$2),
+    for (final t in typesDuMot) CaseVolet(t.code, _cartesDuMot[t.code]!.$1, explication: _cartesDuMot[t.code]!.$2),
   ],
   figee: _typeFige,
   coches: coches,

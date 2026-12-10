@@ -34,6 +34,23 @@ const List<TypeCarteMot> typesCarteMot = [
   (code: 'formes', libelle: 'Formes du verbe', jugePar: 'apprenant', poids: 1, formeReponse: 'ouverte', echelon: 4),
 ];
 
+/// Les exercices d'un mot (US-53), à la suite de l'échelle : fabriqués par l'application, jamais demandés au service
+/// d'IA. L'échelon 6 est gardé pour la phrase à reconstruire (US-54). Posés par la mise à jour du schéma version 24.
+const List<TypeCarteMot> exercicesMot = [
+  (
+    code: 'phrase_a_trous',
+    libelle: 'Phrase à trous',
+    jugePar: 'application',
+    poids: 2,
+    formeReponse: 'saisie',
+    echelon: 5,
+  ),
+  (code: 'dictee', libelle: 'Dictée', jugePar: 'application', poids: 2, formeReponse: 'saisie', echelon: 7),
+];
+
+/// Tous les types de carte d'un mot, dans l'ordre de l'échelle.
+const List<TypeCarteMot> typesDuMot = [...typesCarteMot, ...exercicesMot];
+
 /// Motifs de rejet (RG-18), version 1 du schéma ; règles (RG-09) et définition de « fausse » affinées par T-09
 /// (mise à jour version 2, consignes.dart).
 const motifsRejet = [

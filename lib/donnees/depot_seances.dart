@@ -6,11 +6,14 @@ import 'dart:math';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../configuration.dart' show essaiExercices;
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
 import 'depot_cours.dart' show motsParJourDuCours;
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
 import 'depot_verification.dart' show SectionOrigine;
+import 'exercices_mot.dart' show sansDicteeMuette;
+import '../regles/exercices_mot.dart' show trou;
 import 'echelle_mot.dart';
 
 export '../regles/serie_du_jour.dart' show CarteCandidate, SerieDuJour;
@@ -30,6 +33,7 @@ class CarteDeSeance {
     required this.question,
     required this.qcm,
     this.type = '',
+    this.phrase,
     this.module = '',
     this.reponse = '',
     this.propositions = const [],
@@ -45,6 +49,19 @@ class CarteDeSeance {
 
   /// Le code du type de carte (`type_carte`), pour savoir ce que « Écouter » lit (US-52).
   final String type;
+
+  /// La phrase à compléter, son mot remplacé par `___` (US-53) ; null pour un autre type.
+  final String? phrase;
+
+  /// La réponse se tape : phrase à trous ou dictée (US-53).
+  bool get saisie => type == 'phrase_a_trous' || dictee;
+  bool get dictee => type == 'dictee';
+
+  /// La phrase entière d'un exercice, celle que la voix lit.
+  String get texteComplet => phrase?.replaceFirst(trou, reponse) ?? reponse;
+
+  /// Une question ouverte, que l'apprenant note lui-même.
+  bool get ouverte => !qcm && !saisie;
 
   /// Le nom du module de la carte, pour la ligne de contexte (US-12 CA-9).
   final String module;
@@ -71,6 +88,7 @@ class CarteDeSeance {
           question: question,
           qcm: qcm,
           type: type,
+          phrase: phrase,
           module: module,
           reponse: reponse,
           propositions: [...propositions]..shuffle(hasard),
@@ -203,11 +221,11 @@ const _cartesActives = '''
 /// Les mêmes, une seule par mot dans un cours de langue : celle de son échelon (US-59 CA-1). Avec [maintenant], un mot
 /// dont une carte a été révisée aujourd'hui n'en donne pas d'autre : l'échelon suivant attend demain (CA-2).
 Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int coursId, {DateTime? maintenant}) async {
-  final lignes = await base.rawQuery(_cartesActives, [coursId]);
+  final lignes = await base.rawQuery('$_cartesActives $sansDicteeMuette', [coursId]);
   final echelons = await echelonsDesMots(base, coursId: coursId);
   if (echelons.isEmpty) return lignes;
   final motsDuJour = {
-    if (maintenant != null)
+    if (maintenant != null && !essaiExercices)
       for (final l in lignes)
         if (echelons.containsKey(l['carte_id']) && revueAujourdhui(_date(l['date_revision']), maintenant))
           l['ressource_id'],
@@ -338,6 +356,9 @@ String _jourLocal(DateTime d) {
   return '${l.year}-${deux(l.month)}-${deux(l.day)}';
 }
 
+/// Ce qu'une réponse change dans une carte.
+const _memoireCarte = ['etat_memorisation', 'date_echeance', 'date_revision', 'stabilite', 'difficulte', 'etape'];
+
 class DepotSeances {
   /// [horloge] donne l'instant présent : l'heure du téléphone, ou une heure fixe dans les tests. [fsrs] calcule
   /// la prochaine révision (T-08) ; les tests peuvent lui enlever son léger hasard.
@@ -360,7 +381,8 @@ class DepotSeances {
   Future<SerieDuJour> serieDePlus(int coursId) => serieDuJourDe(_base, coursId, _horloge(), enPlus: true);
 
   /// Le cours a-t-il des cartes actives dans un module débloqué (même si aucune n'est à réviser aujourd'hui) ?
-  Future<bool> revisable(int coursId) async => (await _base.rawQuery('$_cartesActives LIMIT 1', [coursId])).isNotEmpty;
+  Future<bool> revisable(int coursId) async =>
+      (await _base.rawQuery('$_cartesActives $sansDicteeMuette LIMIT 1', [coursId])).isNotEmpty;
 
   /// La prochaine révision prévue après aujourd'hui, ou null s'il n'y en a pas (US-11 CA-6).
   Future<ProchaineRevision?> prochaineRevision(int coursId) async {
@@ -617,7 +639,7 @@ class DepotSeances {
   Future<List<CarteDeSeance>> cartes(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, t.code AS type_carte, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c
@@ -634,6 +656,7 @@ class DepotSeances {
           question: l['question']! as String,
           qcm: l['type'] == 'qcm',
           type: l['type_carte']! as String,
+          phrase: l['phrase'] as String?,
           module: l['module']! as String,
           reponse: l['reponse']! as String,
           propositions: l['propositions'] == null
@@ -666,6 +689,70 @@ class DepotSeances {
     required Duration duree,
   }) => _noter(seanceId, carte, Note.deQcm(juste: choix == carte.reponse), choix, duree);
 
+  /// Ce qu'il faut pour revenir sur la dernière réponse tapée, refusée : « Compter juste » (US-53 CA-4).
+  ({int seanceId, int carteId, Map<String, Object?> carte, List<Map<String, Object?>> modules, int journal})? _refusee;
+
+  /// Enregistre la réponse tapée [saisie] (US-53 CA-5), jugée [juste] ou non par l'application, notée comme un QCM.
+  Future<Verdict> repondreSaisie({
+    required int seanceId,
+    required CarteDeSeance carte,
+    required String saisie,
+    required bool juste,
+    required Duration duree,
+  }) async {
+    _refusee = juste
+        ? null
+        : (
+            seanceId: seanceId,
+            carteId: carte.id,
+            carte: (await _base.query('carte', where: 'carte_id = ?', whereArgs: [carte.id])).single,
+            modules: await _base.rawQuery(
+              'SELECT * FROM module WHERE cours_id = (SELECT cours_id FROM seance WHERE seance_id = ?)',
+              [seanceId],
+            ),
+            journal: Sqflite.firstIntValue(
+              await _base.rawQuery('SELECT COALESCE(MAX(changement_etat_id), 0) FROM changement_etat'),
+            )!,
+          );
+    return _noter(seanceId, carte, Note.deQcm(juste: juste), saisie, duree);
+  }
+
+  /// « Compter juste » (US-53 CA-4) : la dernière réponse tapée, refusée, devient juste. Sa révision, la mémoire de la
+  /// carte et les états des modules reviennent à ce qu'ils étaient, puis la réponse est notée juste, d'un seul coup.
+  /// Null si ce n'est pas la dernière réponse refusée : une carte ne se rattrape qu'une fois.
+  Future<Verdict?> compterJuste({
+    required int seanceId,
+    required CarteDeSeance carte,
+    required String saisie,
+    required Duration duree,
+  }) async {
+    final avant = _refusee;
+    if (avant == null || avant.seanceId != seanceId || avant.carteId != carte.id) return null;
+    _refusee = null;
+    return _base.transaction((txn) async {
+      await txn.rawDelete(
+        'DELETE FROM revision WHERE revision_id = '
+        '(SELECT MAX(revision_id) FROM revision WHERE carte_id = ? AND seance_id = ?)',
+        [carte.id, seanceId],
+      );
+      await txn.rawUpdate('UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees - 1 WHERE seance_id = ?', [
+        seanceId,
+      ]);
+      await txn.delete('changement_etat', where: 'changement_etat_id > ?', whereArgs: [avant.journal]);
+      // Seulement la mémoire : un approfondissement a pu arriver entre-temps (US-48).
+      await txn.update(
+        'carte',
+        {for (final c in _memoireCarte) c: avant.carte[c]},
+        where: 'carte_id = ?',
+        whereArgs: [carte.id],
+      );
+      for (final m in avant.modules) {
+        await txn.update('module', m, where: 'module_id = ?', whereArgs: [m['module_id']]);
+      }
+      return _noterDans(txn, seanceId, carte, Note.deQcm(juste: true), saisie, duree);
+    });
+  }
+
   /// Enregistre le niveau [etoiles] (1 à 4) que l'apprenant donne à la question ouverte [carte] (US-13 CA-3) :
   /// ★ → « à revoir », ★★ → « difficile », ★★★ → « bien », ★★★★ → « facile » (RG-28). Pas de réponse choisie.
   Future<Verdict> repondreOuverte({
@@ -679,45 +766,54 @@ class DepotSeances {
   /// durée (RG-31) ; qui l'a jugée se lit sur le type de la carte. Tout ou rien. Une carte notée « à revoir » est
   /// fausse, les autres justes (US-13 CA-7).
   Future<Verdict> _noter(int seanceId, CarteDeSeance carte, Note note, String? choix, Duration duree) =>
-      _base.transaction((txn) async {
-        final ligne = (await txn.query('carte', where: 'carte_id = ?', whereArgs: [carte.id])).single;
-        var memoire = _fsrs.reviser(MemoireCarte.deLigne(ligne), note, le: _horloge());
-        // Une carte juste revient au plus tôt dans 2 jours (T-08 CA-6).
-        if (note != Note.aRevoir) memoire = memoire.auPlusTot(_horloge().add(plancherCarteJuste));
-        await txn.update('carte', memoire.versLigne(), where: 'carte_id = ?', whereArgs: [carte.id]);
-        await txn.insert('revision', {
-          'carte_id': carte.id,
-          'seance_id': seanceId,
-          'resultat': note.code,
-          'reponse_choisie': choix,
-          'duree_secondes': duree.inSeconds,
-          // L'heure du dépôt, comme FSRS : « Arrêtée à 8 h 12 » (US-15 CA-8) se lit sur la dernière révision.
-          'date_creation': _horloge().toUtc().toIso8601String(),
-        });
-        // Dès la première carte notée, la séance compte pour C1 (US-15 CA-5, RG-33).
-        await txn.rawUpdate(
-          'UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees + 1, comptee = 1 WHERE seance_id = ?',
-          [seanceId],
-        );
-        // La rétention du module est recalculée, son état et le déblocage du suivant avec (US-17 CA-3, RG-36).
-        final cours = await txn.query('seance', columns: ['cours_id'], where: 'seance_id = ?', whereArgs: [seanceId]);
-        final dernier =
-            (await txn.rawQuery('SELECT COALESCE(MAX(changement_etat_id), 0) AS n FROM changement_etat')).single['n']!
-                as int;
-        await ajusterDeblocage(txn, cours.single['cours_id']! as int, seanceId: seanceId, quand: _horloge());
-        // Ce que cette carte a changé : les lignes du journal écrites à l'instant (US-20 CA-1, CA-2).
-        final nouveaux = await txn.rawQuery(
-          '''SELECT m.nom, j.nouvel_etat FROM changement_etat j JOIN module m ON m.module_id = j.module_id
+      _base.transaction((txn) => _noterDans(txn, seanceId, carte, note, choix, duree));
+
+  Future<Verdict> _noterDans(
+    Transaction txn,
+    int seanceId,
+    CarteDeSeance carte,
+    Note note,
+    String? choix,
+    Duration duree,
+  ) async {
+    final ligne = (await txn.query('carte', where: 'carte_id = ?', whereArgs: [carte.id])).single;
+    var memoire = _fsrs.reviser(MemoireCarte.deLigne(ligne), note, le: _horloge());
+    // Une carte juste revient au plus tôt dans 2 jours (T-08 CA-6).
+    if (note != Note.aRevoir) memoire = memoire.auPlusTot(_horloge().add(plancherCarteJuste));
+    await txn.update('carte', memoire.versLigne(), where: 'carte_id = ?', whereArgs: [carte.id]);
+    await txn.insert('revision', {
+      'carte_id': carte.id,
+      'seance_id': seanceId,
+      'resultat': note.code,
+      'reponse_choisie': choix,
+      'duree_secondes': duree.inSeconds,
+      // L'heure du dépôt, comme FSRS : « Arrêtée à 8 h 12 » (US-15 CA-8) se lit sur la dernière révision.
+      'date_creation': _horloge().toUtc().toIso8601String(),
+    });
+    // Dès la première carte notée, la séance compte pour C1 (US-15 CA-5, RG-33).
+    await txn.rawUpdate(
+      'UPDATE seance SET nb_cartes_revisees = nb_cartes_revisees + 1, comptee = 1 WHERE seance_id = ?',
+      [seanceId],
+    );
+    // La rétention du module est recalculée, son état et le déblocage du suivant avec (US-17 CA-3, RG-36).
+    final cours = await txn.query('seance', columns: ['cours_id'], where: 'seance_id = ?', whereArgs: [seanceId]);
+    final dernier =
+        (await txn.rawQuery('SELECT COALESCE(MAX(changement_etat_id), 0) AS n FROM changement_etat')).single['n']!
+            as int;
+    await ajusterDeblocage(txn, cours.single['cours_id']! as int, seanceId: seanceId, quand: _horloge());
+    // Ce que cette carte a changé : les lignes du journal écrites à l'instant (US-20 CA-1, CA-2).
+    final nouveaux = await txn.rawQuery(
+      '''SELECT m.nom, j.nouvel_etat FROM changement_etat j JOIN module m ON m.module_id = j.module_id
              WHERE j.changement_etat_id > ? ORDER BY j.changement_etat_id''',
-          [dernier],
-        );
-        return Verdict(
-          juste: note != Note.aRevoir,
-          echeance: memoire.dateEcheance!,
-          changements: [
-            for (final l in nouveaux)
-              ChangementEtat(module: l['nom']! as String, etat: EtatProgression.deCode(l['nouvel_etat']! as String)),
-          ],
-        );
-      });
+      [dernier],
+    );
+    return Verdict(
+      juste: note != Note.aRevoir,
+      echeance: memoire.dateEcheance!,
+      changements: [
+        for (final l in nouveaux)
+          ChangementEtat(module: l['nom']! as String, etat: EtatProgression.deCode(l['nouvel_etat']! as String)),
+      ],
+    );
+  }
 }

@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import 'depot_modules.dart';
 import 'depot_cours.dart' show coursPourModule, plafondDuModule;
 import 'depot_ressources.dart';
+import 'exercices_mot.dart';
 import 'schema.dart' show maintenant;
 
 export 'depot_modules.dart' show ModuleFige;
@@ -148,17 +149,24 @@ class DepotMots {
           ?.split(',');
 
   /// Choisit les types de cartes du module (US-62 CA-1) ; null : de nouveau ceux de son cours.
-  Future<void> reglerTypes(int moduleId, List<String>? codes) => _base.rawUpdate(
-    'UPDATE module SET types_carte = ?, date_modification = $maintenant WHERE module_id = ?',
-    [codes?.join(','), moduleId],
-  );
+  Future<void> reglerTypes(int moduleId, List<String>? codes) => _base.transaction((txn) async {
+    await txn.rawUpdate('UPDATE module SET types_carte = ?, date_modification = $maintenant WHERE module_id = ?', [
+      codes?.join(','),
+      moduleId,
+    ]);
+    // Un exercice coché vaut aussi pour les mots déjà acceptés : il ne coûte rien (US-53 CA-8).
+    await fabriquerExercices(txn, moduleId: moduleId);
+  });
 
   /// Le module a-t-il encore la place des cartes d'un mot (CA-6) ? Ses cartes non rejetées, plus celles prévues
   /// pour ses mots en attente et pour un mot de plus, sous le plafond de cartes par module.
   Future<bool> aDeLaPlace(int moduleId) async {
     final plafond = await plafondDuModule(_base, moduleId); // celui du cours (US-61 CA-6)
     final cartes = Sqflite.firstIntValue(
-      await _base.rawQuery("SELECT COUNT(*) FROM carte WHERE module_id = ? AND decision != 'rejetee'", [moduleId]),
+      await _base.rawQuery(
+        "SELECT COUNT(*) FROM carte WHERE module_id = ? AND decision != 'rejetee' AND origine != 'exercice'",
+        [moduleId],
+      ),
     )!;
     final enAttente = (await lister(moduleId)).where((m) => m.enAttente).length;
     final parMot = await cartesParMot(moduleId);
