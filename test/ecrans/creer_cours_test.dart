@@ -84,7 +84,7 @@ void main() {
     expect(titre('Nouveau cours'), findsOneWidget);
   });
 
-  testWidgets('US-38 CA-1 : (ENF-05) la touche du clavier passe au champ suivant, puis enregistre sur l’origine', (
+  testWidgets('US-38 CA-1 : (ENF-05) la touche du clavier passe au champ suivant, puis enregistre sur la description', (
     tester,
   ) async {
     await lancer(tester);
@@ -93,9 +93,6 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await tester.pump();
     expect(aLeCurseur(tester, 'Description (facultatif)'), isTrue);
-    await tester.testTextInput.receiveAction(TextInputAction.next);
-    await tester.pump();
-    expect(aLeCurseur(tester, 'Origine (facultatif)'), isTrue);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await attendreBase(tester);
     expect((await depot.lister()).map((c) => c.nom), ['Python']);
@@ -108,16 +105,17 @@ void main() {
     await ouvrirNouveauCours(tester);
     await tester.enterText(champ('Nom du cours'), 'Python');
     await tester.enterText(champ('Description (facultatif)'), 'Bases du langage');
-    await tester.enterText(champ('Origine (facultatif)'), 'Un cours écrit');
+    expect(champ('Origine (facultatif)'), findsNothing, reason: 'sur la fiche, ensuite (US-63 CA-6)');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));
     await attendreBase(tester);
 
     final cours = (await depot.lister()).single;
-    expect([cours.nom, cours.description, cours.origine], ['Python', 'Bases du langage', 'Un cours écrit']);
+    expect([cours.nom, cours.description], ['Python', 'Bases du langage']);
     expect(find.text('Cours créé'), findsOneWidget);
     expect(find.byType(EcranFicheCours), findsOneWidget);
     expect(titre('Python'), findsOneWidget);
+    await deplier(tester, 'Informations');
     final infos = find.byKey(const ValueKey('informations'));
     expect(find.descendant(of: infos, matching: find.text('Créé le')), findsOneWidget);
     expect(find.descendant(of: infos, matching: find.text('Aucun')), findsOneWidget);
@@ -173,7 +171,10 @@ void main() {
       findsNothing,
       reason: 'sans bouton',
     );
-    expect(tester.getTopLeft(encart).dy, greaterThan(tester.getTopLeft(find.byKey(const ValueKey('informations'))).dy));
+    expect(
+      tester.getTopLeft(encart).dy,
+      greaterThan(tester.getTopLeft(find.byKey(const ValueKey('bloc-Informations'))).dy),
+    );
     expect(find.widgetWithText(FilledButton, 'Ajouter module'), findsOneWidget);
     expect(bouton('Modules'), findsNothing);
   });
@@ -194,6 +195,7 @@ void main() {
 
     expect(find.byType(EcranFicheCours), findsOneWidget, reason: 'retour sur la fiche du cours');
     expect(find.byKey(const ValueKey('premier-module')), findsNothing);
+    await deplier(tester, 'Informations');
     final infos = find.byKey(const ValueKey('informations'));
     expect(find.descendant(of: infos, matching: find.text('1, aucun validé')), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, '1 module'), findsOneWidget);

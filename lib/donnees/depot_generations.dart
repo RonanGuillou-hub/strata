@@ -45,7 +45,8 @@ class MotifRejet {
 /// Une carte produite par le service d'IA, contrôlée, rattachée à sa section, prête à enregistrer.
 class CarteGeneree {
   const CarteGeneree({
-    required this.section,
+    this.section,
+    this.motId,
     required this.type,
     required this.question,
     required this.reponse,
@@ -54,9 +55,14 @@ class CarteGeneree {
     required this.eclaircissement,
   });
 
-  final SectionDuModule section;
+  /// La section d'origine d'une carte de module ; null pour une carte d'un mot.
+  final SectionDuModule? section;
 
-  /// Code du type de carte : `qcm` ou `question_ouverte` (RG-01).
+  /// Le mot (sa ressource) d'une carte d'un cours de langue (US-51) ; null pour une carte de module.
+  final int? motId;
+
+  /// Code du type de carte : `qcm` ou `question_ouverte` (RG-01) ; pour un mot, `reconnaissance`, `sens`,
+  /// `definition` ou `formes` (US-51).
   final String type;
   final String question;
   final String reponse;
@@ -133,8 +139,15 @@ class DepotGenerations {
   }
 
   /// La consigne en vigueur : la plus récente des consignes non archivées.
-  Future<Consigne> consigneEnVigueur() async {
-    final l = (await _base.query('consigne', where: 'archive = 0', orderBy: 'consigne_id DESC', limit: 1)).single;
+  /// La consigne en vigueur pour un module ([mot] faux) ou pour des mots (US-51) : la dernière version non archivée.
+  Future<Consigne> consigneEnVigueur({bool mot = false}) async {
+    // Le sujet est lu sur la ligne : une base d'avant la version 16 (tests de mise à jour) n'a que des consignes de
+    // module.
+    final l = (await _base.query(
+      'consigne',
+      where: 'archive = 0',
+      orderBy: 'consigne_id DESC',
+    )).firstWhere((c) => (c['sujet'] ?? 'module') == (mot ? 'mot' : 'module'));
     return Consigne(
       id: l['consigne_id']! as int,
       numeroVersion: l['numero_version']! as String,
@@ -212,8 +225,8 @@ class DepotGenerations {
   ];
 
   /// Enregistre le lancement d'une génération (issue « en_cours ») et rend son identifiant.
-  Future<int> commencer({required int moduleId, required String serviceIa}) async {
-    final consigne = await consigneEnVigueur();
+  Future<int> commencer({required int moduleId, required String serviceIa, bool mot = false}) async {
+    final consigne = await consigneEnVigueur(mot: mot);
     return _base.insert('generation', {'module_id': moduleId, 'consigne_id': consigne.id, 'service_ia': serviceIa});
   }
 
@@ -245,8 +258,8 @@ class DepotGenerations {
     for (final c in cartes) {
       await txn.insert('carte', {
         'module_id': g['module_id'],
-        'ressource_id': c.section.ressourceId,
-        'section_id': c.section.id,
+        'ressource_id': c.section?.ressourceId ?? c.motId,
+        'section_id': c.section?.id,
         'generation_id': generationId,
         'type_carte_id': types[c.type],
         'question': c.question,
@@ -272,7 +285,9 @@ class DepotGenerations {
       whereArgs: [generationId],
     );
     await txn.rawUpdate(
-      "UPDATE module SET etat_preparation = 'genere', date_modification = $maintenant WHERE module_id = ?",
+      // Un module déjà validé qui reçoit les cartes de nouveaux mots le reste (US-51 CA-4).
+      "UPDATE module SET etat_preparation = 'genere', date_modification = $maintenant "
+      "WHERE module_id = ? AND etat_preparation = 'en_preparation'",
       [g['module_id']],
     );
     // Généré, le module rejoint les modules figés en tête du cours (décision du 27/11/2026).

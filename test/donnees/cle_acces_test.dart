@@ -45,9 +45,15 @@ void main() {
   test('US-21 CA-1 : le fournisseur se reconnaît au début de la clé : « sk-ant- » Claude, « mstrl_ » Mistral', () {
     expect(fournisseurDeCle(cleClaude), Fournisseur.claude);
     expect(fournisseurDeCle(cleMistral), Fournisseur.mistral);
-    for (final autre in ['sk-proj-essai', 'AIzaEssai', 'essai', 'MSTRL_essai']) {
+    expect(fournisseurDeCle('essaiEssaiEssaiEssaiEssaiEssai12'), Fournisseur.mistral, reason: '32 caractères');
+    for (final autre in ['essaiEssaiEssaiEssaiEssaiEssai1', 'sk-proj-essai', 'AIzaEssai', 'essai', 'MSTRL_essai']) {
       expect(fournisseurDeCle(autre), isNull, reason: autre);
     }
+  });
+
+  test('US-21 CA-1 : une clé copiée avec un retour à la ligne ou une espace est enregistrée sans', () async {
+    await depot.enregistrer(' essaiEssaiEssai\nEssaiEssaiEssai12 ');
+    expect((await depot.pourAppeler())!.cle, 'essaiEssaiEssaiEssaiEssaiEssai12');
   });
 
   test('US-21 CA-3 : une clé sans préfixe connu est refusée tout de suite, sans appeler de service', () async {
@@ -90,13 +96,15 @@ void main() {
     'US-21 CA-2 : la clé relue ne montre que ses 4 derniers caractères, avec l’état et la date de vérification',
     () async {
       expect(await depot.lire(), isNull, reason: 'aucune clé au départ');
+      final avant = DateTime.now().millisecondsSinceEpoch;
       await depot.enregistrer(cleClaude);
+      final apres = DateTime.now().millisecondsSinceEpoch;
       final relue = (await depot.lire())!;
       expect(relue.derniers, 'AB12');
       expect(relue.masquee, '•••• •••• AB12');
       expect(relue.etat, EtatCle.verifiee);
       expect(relue.verifieeLe, isNotNull);
-      expect(relue.verifieeLe!.difference(DateTime.now()).inMinutes.abs(), lessThan(1));
+      expect(relue.verifieeLe!.millisecondsSinceEpoch, inInclusiveRange(avant, apres));
     },
   );
 
@@ -105,7 +113,9 @@ void main() {
     service.reponse = ReponseService.refusee;
     await expectLater(
       depot.enregistrer(cleMistral),
-      throwsA(isA<CleRefusee>().having((r) => r.toString(), 'message', 'Mistral refuse cette clé.')),
+      throwsA(
+        isA<CleRefusee>().having((r) => r.toString(), 'message', startsWith('Mistral refuse cette clé. Vérifiez')),
+      ),
     );
     expect((await depot.lire())!.derniers, 'AB12');
     expect(await cleVerifiee(), 1);

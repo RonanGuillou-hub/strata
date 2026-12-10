@@ -7,10 +7,14 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../donnees/cle_acces.dart';
+import '../donnees/depot_cours.dart';
 import '../donnees/depot_generations.dart';
+import '../donnees/depot_mots.dart';
 import '../donnees/depot_parametres.dart';
+import '../donnees/modeles_ia.dart';
 import '../donnees/service_ia.dart';
 import 'generation.dart';
+import 'generation_mots.dart';
 
 /// Étapes montrées pendant une génération (CA-1).
 enum EtapeGeneration {
@@ -36,8 +40,11 @@ class GenerationEnCours extends EtatGeneration {
 }
 
 class GenerationTerminee extends EtatGeneration {
-  const GenerationTerminee({required this.cartes, required this.ecartees, this.doublons = 0});
+  const GenerationTerminee({required this.cartes, required this.ecartees, this.doublons = 0, this.motsEnAttente = 0});
   final int cartes;
+
+  /// Mots restés en attente, sans carte gardée (US-51 CA-5) : ils seront repris à la génération suivante.
+  final int motsEnAttente;
 
   /// Cartes écartées par les contrôles automatiques (US-05 CA-8).
   final int ecartees;
@@ -50,6 +57,10 @@ class GenerationTerminee extends EtatGeneration {
   String get annonce {
     final generees = cartes == 1 ? '1 carte générée' : '$cartes cartes générées';
     final total = ecartees + doublons;
+    if (motsEnAttente > 0) {
+      final attente = motsEnAttente == 1 ? '1 mot reste en attente' : '$motsEnAttente mots restent en attente';
+      return '$generees, $attente';
+    }
     if (total == 0) return generees;
     final ecart = '$total ${total == 1 ? 'écartée' : 'écartées'}';
     if (doublons == 0) return '$generees, $ecart';
@@ -97,6 +108,9 @@ class Generateur {
       _depot = DepotGenerations(base);
 
   final Database _base;
+
+  /// La base, pour les écrans qui comptent ce qu'ils vont envoyer (mots en attente, US-51).
+  Database get base => _base;
   final ServiceIa _service;
   final DepotCle _depotCle;
 
@@ -148,12 +162,17 @@ class Generateur {
     final annulation = _annulations[moduleId] = Annulation();
     int? generationId;
     try {
-      final nom = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single['nom']! as String;
+      final ligneModule = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+      final nom = ligneModule['nom']! as String;
       final sections = await _depot.sections(moduleId);
       final consigne = await _depot.consigneEnVigueur();
       final motifs = await _depot.motifs();
-      final plafond = await DepotParametres(_base).plafondCartes();
-      final modele = await DepotParametres(_base).modele(cle.fournisseur);
+      final plafond = await plafondDuModule(_base, moduleId); // celui du cours (US-61 CA-6)
+      // Le modèle du cours, dans la gamme de la clé, passe avant celui des Paramètres (US-49 CA-4).
+      final gamme = (await DepotCours(_base).lire(ligneModule['cours_id']! as int)).modele;
+      final modele = gamme == null
+          ? await DepotParametres(_base).modele(cle.fournisseur)
+          : modelesProposes[cle.fournisseur]![gamme.index].id;
       final lecons = texteLecons(await _depot.lecons(moduleId));
       final questionsDuCours = await _depot.questionsDuCours(moduleId);
       generationId = await _depot.commencer(
@@ -205,6 +224,108 @@ class Generateur {
       suivi.value = GenerationEchoueeEtat(e.message);
     } catch (e, pile) {
       debugPrint('US-05 génération : erreur inattendue : $e\n$pile');
+      _causes[moduleId] = derniereCause = CauseEchec.reponse;
+      if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
+      suivi.value = const GenerationEchoueeEtat('La génération a échoué. Relancez-la.');
+    } finally {
+      _annulations.remove(moduleId);
+    }
+  }
+
+  /// Lance la génération des cartes des mots en attente d'un module d'un cours de langue (US-51), par lots de
+  /// [motsParDemande] mots, les plus anciens d'abord ; se termine quand elle est finie, quelle qu'en soit l'issue.
+  /// Les lots déjà reçus sont gardés si un lot suivant échoue ; les mots sans carte restent en attente (CA-5).
+  Future<void> lancerMots(int moduleId) async {
+    if (enCours(moduleId)) return;
+    final suivi = _suivi(moduleId);
+    _causes.remove(moduleId);
+    suivi.value = const GenerationEnCours(EtapeGeneration.preparation);
+
+    final cle = await _depotCle.pourAppeler();
+    if (cle == null) {
+      suivi.value = const GenerationEchoueeEtat(
+        'Aucune clé d’accès au service d’IA n’est enregistrée. Ajoutez-la dans les Paramètres.',
+        versParametres: true,
+      );
+      return;
+    }
+    final annulation = _annulations[moduleId] = Annulation();
+    int? generationId;
+    try {
+      final cours = await coursPourModule(_base, moduleId); // avec les types de cartes du module (US-62)
+      final enAttente = [
+        for (final m in (await DepotMots(_base).lister(moduleId)).reversed)
+          if (m.enAttente) m,
+      ];
+      final dejaAppris = await DepotMots(_base).motsAppris(cours.id);
+      final consigne = await _depot.consigneEnVigueur(mot: true);
+      final motifs = await _depot.motifs();
+      final modele = cours.modele == null
+          ? await DepotParametres(_base).modele(cle.fournisseur)
+          : modelesProposes[cle.fournisseur]![cours.modele!.index].id;
+      var cartes = 0, ecartees = 0, servis = 0, redigeesAvant = 0;
+      for (var debut = 0; debut < enAttente.length; debut += motsParDemande) {
+        final lot = enAttente.skip(debut).take(motsParDemande).toList();
+        generationId = await _depot.commencer(
+          moduleId: moduleId,
+          serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
+          mot: true,
+        );
+        suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: redigeesAvant);
+        var redigees = 0;
+        final reponse = await _service.generer(
+          cle: cle.cle,
+          fournisseur: cle.fournisseur,
+          consigne: consigneSysteme(consigne.contenu, motifs),
+          message: messageMots(
+            langueApprise: cours.langueApprise ?? 'en',
+            langueApprenant: cours.langueApprenant,
+            niveau: cours.niveau,
+            mots: lot,
+            dejaAppris: dejaAppris,
+            types: cours.typesCarte,
+          ),
+          schema: schemaCartesMots,
+          modele: modele,
+          annulation: annulation,
+          progression: (recu) {
+            final n = compterCartesRedigees(recu);
+            if (n != redigees && !annulation.annulee) {
+              redigees = n;
+              suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: redigeesAvant + n);
+            }
+          },
+        );
+        if (annulation.annulee) throw const GenerationArretee();
+        suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigeesAvant + redigees);
+        final lues = lireCartesMots(reponse.texte, mots: lot, types: cours.typesCarte);
+        await _depot.terminer(
+          generationId,
+          cartes: lues.cartes,
+          serviceIa: reponse.modele,
+          jetonsEntree: reponse.jetonsEntree,
+          jetonsSortie: reponse.jetonsSortie,
+        );
+        generationId = null;
+        redigeesAvant += redigees;
+        cartes += lues.cartes.length;
+        ecartees += lues.ecartees;
+        servis += lues.motsServis.length;
+      }
+      suivi.value = GenerationTerminee(cartes: cartes, ecartees: ecartees, motsEnAttente: enAttente.length - servis);
+    } on GenerationArretee {
+      if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.interrompue);
+      suivi.value = const GenerationArreteeEtat();
+    } on ErreurServiceIa catch (e) {
+      _causes[moduleId] = derniereCause = CauseEchec.de(e);
+      if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
+      suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService || e is ModeleRefuse);
+    } on GenerationEchouee catch (e) {
+      _causes[moduleId] = derniereCause = CauseEchec.reponse;
+      if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
+      suivi.value = GenerationEchoueeEtat(e.message);
+    } catch (e, pile) {
+      debugPrint('US-51 génération des mots : erreur inattendue : $e\n$pile');
       _causes[moduleId] = derniereCause = CauseEchec.reponse;
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
       suivi.value = const GenerationEchoueeEtat('La génération a échoué. Relancez-la.');

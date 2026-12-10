@@ -120,6 +120,24 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
         await widget.depotModules.renommer(module.id, nom);
       }
       await _charger();
+      // Un cours de langue : l'étape 2 est l'écran « Mots » (US-50 CA-2, US-49 CA-7), qui remplace l'assistant ;
+      // son « Générer » lance la génération des mots (US-51), suivie sur la ligne du module.
+      final cours = await DepotCours(widget.depotModules.base).lire(widget.coursId);
+      if (cours.deLangue && mounted) {
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => EcranMots(
+              moduleId: _module!.id,
+              nomModule: _module!.nom,
+              nomCours: cours.nom,
+              langue: nomLangue(cours.langueApprise!),
+              depot: DepotMots(widget.depotModules.base),
+              generateur: widget.generateur,
+            ),
+          ),
+        );
+        return;
+      }
       if (mounted) setState(() => _etape = 2);
     } on NomDejaPris catch (refus) {
       if (mounted) {
@@ -136,7 +154,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
 
   Future<void> _versGeneration() async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    _plafond = await DepotParametres(widget.depotModules.base).plafondCartes();
+    _plafond = await plafondDuModule(widget.depotModules.base, _module!.id); // celui du cours (US-61 CA-6)
     if (mounted) setState(() => _etape = 3);
   }
 
@@ -237,6 +255,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
       if (!sorti) _retour();
     },
     child: Scaffold(
+      backgroundColor: CouleursStrata.grisClair,
       appBar: AppBar(
         leading: IconButton(tooltip: 'Fermer l’assistant', icon: const Icon(Icons.close), onPressed: _fermer),
         title: const Text('Préparer le module'),
@@ -281,16 +300,21 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   /// B1 : le nom, curseur dans le champ, clavier ouvert ; sa touche passe à l'étape 2 (CA-1, CA-9).
   List<Widget> _etapeNom() => [
     _question('Comment s’appelle ce module ?', aide: 'Par exemple le titre du chapitre du cours.'),
-    TextField(
-      key: const ValueKey('nom-module'),
-      controller: _nom,
-      autofocus: true,
-      enabled: !_enCours,
-      textCapitalization: TextCapitalization.sentences,
-      textInputAction: TextInputAction.next,
-      onSubmitted: (_) => _validerNom(),
-      onChanged: (_) => setState(() => _erreurNom = null),
-      decoration: InputDecoration(labelText: 'Nom du module', errorText: _erreurNom, errorMaxLines: 2),
+    BlocChamps(
+      children: [
+        TextField(
+          key: const ValueKey('nom-module'),
+          controller: _nom,
+          style: styleChamp,
+          autofocus: true,
+          enabled: !_enCours,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => _validerNom(),
+          onChanged: (_) => setState(() => _erreurNom = null),
+          decoration: InputDecoration(labelText: 'Nom du module', errorText: _erreurNom, errorMaxLines: 2),
+        ),
+      ],
     ),
   ];
 

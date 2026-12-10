@@ -15,6 +15,25 @@ const typesCarte = [
   {'code': 'question_ouverte', 'libelle': 'Question ouverte', 'juge_par': 'apprenant', 'poids': 1},
 ];
 
+/// Un type de carte d'un mot (US-51) : poids 2 si l'application juge (RG-35) ; l'échelon donne sa place dans
+/// l'échelle du mot (US-59).
+typedef TypeCarteMot = ({String code, String libelle, String jugePar, int poids, String formeReponse, int echelon});
+
+/// Les types de carte d'un mot, posés par la mise à jour du schéma version 16 (US-51), dans l'ordre de l'échelle.
+const List<TypeCarteMot> typesCarteMot = [
+  (
+    code: 'reconnaissance',
+    libelle: 'Reconnaissance',
+    jugePar: 'apprenant',
+    poids: 1,
+    formeReponse: 'ouverte',
+    echelon: 1,
+  ),
+  (code: 'sens', libelle: 'Sens', jugePar: 'application', poids: 2, formeReponse: 'qcm', echelon: 2),
+  (code: 'definition', libelle: 'Définition', jugePar: 'apprenant', poids: 1, formeReponse: 'ouverte', echelon: 3),
+  (code: 'formes', libelle: 'Formes du verbe', jugePar: 'apprenant', poids: 1, formeReponse: 'ouverte', echelon: 4),
+];
+
 /// Motifs de rejet (RG-18), version 1 du schéma ; règles (RG-09) et définition de « fausse » affinées par T-09
 /// (mise à jour version 2, consignes.dart).
 const motifsRejet = [

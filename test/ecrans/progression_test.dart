@@ -80,25 +80,23 @@ void main() {
     expect(find.byType(LigneModule), findsOneWidget);
   });
 
-  testWidgets('US-17 CA-10 : le bloc « Progression » montre la rétention, la réglette, les cartes vues et retenues', (
+  testWidgets('US-17 CA-10 : le bloc « Progression » montre ce qui est retenu, la jauge, les cartes vues et retenues', (
     tester,
   ) async {
     await reviser(toutes: true);
     await ouvrirFiche(tester);
     final bloc = find.byKey(const ValueKey('progression'));
-    expect(find.descendant(of: bloc, matching: find.text('75 %  de rétention', findRichText: true)), findsOneWidget);
-    expect(find.descendant(of: bloc, matching: find.text('3 sur 3')), findsOneWidget);
-    expect(find.descendant(of: bloc, matching: find.text('2')), findsOneWidget);
-    expect(find.text('50 % déblocage'), findsOneWidget);
-    expect(find.text('80 % maîtrise'), findsOneWidget);
-    expect(find.bySemanticsLabel('Rétention 75 %, cartes vues 100 %, seuils 50 % et 80 %'), findsOneWidget);
+    expect(find.descendant(of: bloc, matching: find.text('75 %  retenu', findRichText: true)), findsOneWidget);
+    expect(find.descendant(of: bloc, matching: find.text('2 cartes retenues sur 3, 3 déjà vues')), findsOneWidget);
+    expect(find.textContaining('déblocage'), findsNothing, reason: 'sans les repères des seuils (US-63 CA-3)');
+    expect(find.bySemanticsLabel(RegExp('^Retenu 75.%, cartes vues 100.%')), findsOneWidget);
     final reglette = tester.getSize(find.byKey(const ValueKey('reglette')));
     expect(
       tester.getSize(find.byKey(const ValueKey('reglette-remplie'))).width,
       moreOrLessEquals(reglette.width * .75),
     );
     // Sous le nom, avant les informations et les ressources (maquette, A10).
-    expect(tester.getTopLeft(bloc).dy, lessThan(tester.getTopLeft(find.text('INFORMATIONS')).dy));
+    expect(tester.getTopLeft(bloc).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('bloc-Informations'))).dy));
     expect(find.textContaining('Maîtrisé depuis'), findsNothing);
   });
 
@@ -116,20 +114,21 @@ void main() {
     await ouvrirFiche(tester);
     final bloc = find.byKey(const ValueKey('progression'));
     expect(find.descendant(of: bloc, matching: find.text('Pas encore révisé')), findsOneWidget);
-    expect(find.text('La rétention s’affichera après la première séance.'), findsOneWidget);
-    expect(find.textContaining('de rétention', findRichText: true), findsNothing);
+    expect(find.text('Ce que vous retenez s’affichera après la première séance.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('retention')), findsNothing);
   });
 
   testWidgets('US-17 CA-13 : dès la première carte révisée, la fiabilité des cartes disparaît de la fiche', (
     tester,
   ) async {
     await ouvrirFiche(tester);
-    expect(find.byKey(const ValueKey('fiabilite')), findsOneWidget, reason: 'pas encore révisé');
+    await deplier(tester, 'Informations');
+    expect(find.text('Gardées à la vérification'), findsOneWidget, reason: 'pas encore révisé');
     await reviser();
     await tester.pumpWidget(const SizedBox());
     await ouvrirFiche(tester);
-    expect(find.byKey(const ValueKey('fiabilite')), findsNothing);
-    expect(find.text('Fiabilité des cartes'.toUpperCase()), findsNothing);
+    await deplier(tester, 'Informations');
+    expect(find.text('Gardées à la vérification'), findsNothing);
   });
 
   testWidgets('US-17 CA-7 : un module « sans carte » n’a pas de bloc « Progression »', (tester) async {
@@ -174,22 +173,18 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Rétention 0 %, cartes vues 50 %')), findsOneWidget);
     });
 
-    testWidgets('US-28 CA-2 : la réglette montre les deux parts, avec la légende « Vues » et « Retenues »', (
-      tester,
-    ) async {
+    testWidgets('US-28 CA-2 : la jauge montre les deux parts, et une phrase les dit', (tester) async {
       await voirLeQcm();
       await ouvrirFiche(tester);
       final reglette = tester.getSize(find.byKey(const ValueKey('reglette')));
       expect(tester.getSize(find.byKey(const ValueKey('reglette-vues'))).width, moreOrLessEquals(reglette.width / 2));
       expect(tester.getSize(find.byKey(const ValueKey('reglette-remplie'))).width, 0);
-      final legende = find.byKey(const ValueKey('legende-reglette'));
-      expect(find.descendant(of: legende, matching: find.text('Vues 50 %')), findsOneWidget);
-      expect(find.descendant(of: legende, matching: find.text('Retenues 0 %')), findsOneWidget);
-      expect(find.bySemanticsLabel('Rétention 0 %, cartes vues 50 %, seuils 50 % et 80 %'), findsOneWidget);
+      expect(find.textContaining('0 carte retenue sur '), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Retenu 0.%, cartes vues 50.%')), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('progression')),
-          matching: find.text('0 %  de rétention', findRichText: true),
+          matching: find.text('0 %  retenu', findRichText: true),
         ),
         findsOneWidget,
         reason: 'CA-3 : la rétention seule',

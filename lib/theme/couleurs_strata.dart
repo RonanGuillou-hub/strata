@@ -18,6 +18,10 @@ abstract final class CouleursStrata {
   /// Filets et bordures.
   static const filet = Color(0xFFD0D0D0);
 
+  /// Trait entre deux lignes d'un même bloc (informations, réglages, mots, ressources) : à peine visible, plus léger
+  /// que le contour du bloc (demande de l'utilisateur, 10/12/2026).
+  static const filetLeger = Color(0xFFECECEC);
+
   /// Gris moyen : bande d'un module en préparation (3,4:1 sur blanc, au-dessus des 3:1 voulus pour un élément
   /// graphique, ENF-05 ; le filet n'atteignait que 1,5:1). Maquette de la ligne de module, version 12 (26/11/2026).
   static const grisMoyen = Color(0xFF8C8C8C);

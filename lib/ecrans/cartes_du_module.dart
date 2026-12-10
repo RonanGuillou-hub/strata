@@ -128,7 +128,8 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
         if (!(widget.lecture && f == FiltreCartes.aVerifier)) f,
     ];
     final aVerifier = cartes?.where(FiltreCartes.aVerifier.garde).length ?? 0;
-    final visibles = cartes?.where(_filtre.garde).toList() ?? const [];
+    final visibles = cartes?.where(_filtre.garde).toList() ?? const <CarteAVerifier>[];
+    final groupes = grouperParMot(visibles);
     return Scaffold(
       appBar: AppBar(
         leading: const RetourEtAccueil(),
@@ -192,9 +193,19 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
                               // La dernière carte s'arrête au-dessus de la barre de navigation d'Android (essai du 1/12).
                               // Et sous le « + » flottant (US-46 CA-1).
                               padding: EdgeInsets.fromLTRB(12, 4, 12, 88 + MediaQuery.viewPaddingOf(context).bottom),
-                              itemCount: visibles.length,
+                              itemCount: groupes.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
-                              itemBuilder: (_, i) => LigneCarte(carte: visibles[i], ouvrir: () => _ouvrir(visibles[i])),
+                              itemBuilder: (_, i) => switch (groupes[i]) {
+                                [final c] when c.mot == null => LigneCarte(carte: c, ouvrir: () => _ouvrir(c)),
+                                final groupe => GroupeDuMot(
+                                  cartes: groupe,
+                                  toutes: [
+                                    for (final c in cartes)
+                                      if (c.mot?.id == groupe.first.mot!.id) c,
+                                  ],
+                                  ouvrir: _ouvrir,
+                                ),
+                              },
                             ),
                     ),
                   ],
@@ -317,11 +328,15 @@ class BoutonFiltre extends StatelessWidget {
   }
 }
 
-/// Une carte de l'écran 9 (US-09 CA-1) : ses étiquettes de type et de palier, sa décision à droite, sa question sur
-/// deux lignes. Un appui l'ouvre.
+/// Une carte de l'écran 9 (US-09 CA-1) : sa question sur deux lignes, une ligne discrète (type, palier, échelon), sa
+/// décision à droite si elle n'est pas acceptée ; fond vert si elle est retenue. Un appui l'ouvre.
 class LigneCarte extends StatelessWidget {
-  const LigneCarte({super.key, required this.carte, required this.ouvrir});
+  const LigneCarte({super.key, required this.carte, required this.ouvrir, this.marche});
   final CarteAVerifier carte;
+
+  /// Dans le cadre d'un mot ([GroupeDuMot]) : la marche de la carte, à sa gauche, qui remplace son échelon écrit et sa
+  /// coche.
+  final Widget? marche;
   final VoidCallback ouvrir;
 
   @override
@@ -333,34 +348,39 @@ class LigneCarte extends StatelessWidget {
       Decision.acceptee => 'acceptée',
       Decision.rejetee => 'rejetée${carte.motif == null ? '' : ', ${carte.motif!.toLowerCase()}'}',
     };
+    final echelon = carte.echelon;
+    final lueEchelon = echelon == null ? '' : ', échelon ${echelon.rang} sur ${echelon.total}';
     return CadreLigneCarte(
       qcm: carte.qcm,
       palier: carte.palierAffiche,
       question: carte.question,
-      droite: _EtiquetteDecision(carte: carte),
+      // Acceptée est l'état ordinaire : rien à dire. Seules « À vérifier » et « Rejetée » ont leur étiquette.
+      marche: marche,
+      droite: carte.retenue && marche != null
+          ? null
+          : carte.retenue
+          ? const Icon(Icons.check_circle, key: ValueKey('retenue'), size: 24, color: CouleursStrata.vertFonce)
+          : carte.decision == Decision.acceptee
+          ? null
+          : _EtiquetteDecision(carte: carte),
       lecture:
-          '$type, ${palier.toLowerCase()}, $decision${carte.aLaMain ? ', ajoutée à la main' : ''} : '
+          '$type, ${palier.toLowerCase()}, $decision${carte.retenue ? ', retenue' : ''}$lueEchelon${carte.aLaMain ? ', ajoutée à la main' : ''} : '
           '${carte.question}',
       ouvrir: ouvrir,
-      // US-46 CA-4 : une carte écrite par l'apprenant le dit, sous sa question.
-      dessous: carte.aLaMain
-          ? const Align(
-              alignment: Alignment.centerLeft,
-              child: EtiquetteCarte(
-                key: ValueKey('ajoutee-a-la-main'),
-                icone: Icons.edit_note,
-                libelle: 'Ajoutée à la main',
-                fond: CouleursStrata.etatGris,
-              ),
-            )
-          : null,
+      // Retenue : le fond vert, et une coche pour ne pas s'en remettre à la seule couleur (demande du 10/12).
+      fond: carte.retenue ? CouleursStrata.etatVert : CouleursStrata.blanc,
+      precisions: [
+        if (echelon != null && marche == null) '${echelon.rang} sur ${echelon.total}',
+        // US-46 CA-4 : une carte écrite par l'apprenant le dit.
+        if (carte.aLaMain) 'Ajoutée à la main',
+      ],
     );
   }
 }
 
-/// Le cadre commun des lignes de carte (écran 9, séance revue d'US-31) : un [rang] s'il y en a un, les étiquettes de
-/// type et de palier, une étiquette à [droite], la question sur deux lignes, puis une ligne [dessous] s'il y en a
-/// une. Le lecteur d'écran dit [lecture] ; un appui ouvre la carte.
+/// Le cadre commun des lignes de carte (écran 9, séance revue d'US-31) : un [rang] s'il y en a un, la question sur
+/// deux lignes, une étiquette à [droite] s'il y en a une, une ligne discrète (type, palier, [precisions]), puis une
+/// ligne [dessous] s'il y en a une. Le lecteur d'écran dit [lecture] ; un appui ouvre la carte.
 class CadreLigneCarte extends StatelessWidget {
   const CadreLigneCarte({
     super.key,
@@ -372,85 +392,238 @@ class CadreLigneCarte extends StatelessWidget {
     required this.ouvrir,
     this.rang,
     this.dessous,
+    this.precisions = const [],
+    this.fond = CouleursStrata.blanc,
+    this.marche,
   });
   final bool qcm;
   final String palier;
   final String question;
-  final Widget droite;
+  final Widget? droite;
   final String lecture;
   final VoidCallback ouvrir;
   final int? rang;
   final Widget? dessous;
 
+  /// Suite de la ligne discrète, après le type et le palier : l'échelon, « Ajoutée à la main ».
+  final List<String> precisions;
+  final Color fond;
+
+  /// Dans le cadre d'un mot : la marche, à gauche, sur toute la hauteur ; la ligne n'a pas de cadre à elle.
+  final Widget? marche;
+
+  Widget _aCote(Widget contenu) => marche == null
+      ? contenu
+      : IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              marche!,
+              Expanded(child: contenu),
+            ],
+          ),
+        );
+
   @override
   Widget build(BuildContext context) {
-    final (iconePalier, libellePalier, _) = paliersCarte[palier]!;
+    final (_, libellePalier, _) = paliersCarte[palier]!;
     return Semantics(
       button: true,
       label: lecture,
       onTap: ouvrir,
       excludeSemantics: true,
       child: Material(
-        color: CouleursStrata.blanc,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: CouleursStrata.filet),
-        ),
+        color: fond,
+        shape: marche != null
+            ? null
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: CouleursStrata.filet),
+              ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: marche != null ? null : BorderRadius.circular(12),
           onTap: ouvrir,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (rang case final r?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5, right: 8),
+          child: _aCote(
+            Padding(
+              padding: EdgeInsets.fromLTRB(marche == null ? 12 : 0, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (rang case final r?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3, right: 8),
+                          child: Text(
+                            '$r',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: CouleursStrata.texteSecondaire,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      Expanded(
                         child: Text(
-                          '$r',
-                          style: const TextStyle(
-                            fontSize: 12,
+                          question,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontSize: 16,
+                            height: 21 / 16,
                             fontWeight: FontWeight.w700,
-                            color: CouleursStrata.texteSecondaire,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            color: CouleursStrata.marine,
                           ),
                         ),
                       ),
-                    Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          EtiquetteCarte(
-                            icone: qcm ? Icons.checklist : Icons.short_text,
-                            libelle: qcm ? 'QCM' : 'Ouverte',
-                            fond: CouleursStrata.etatGris,
-                          ),
-                          EtiquetteCarte(icone: iconePalier, libelle: libellePalier, fond: CouleursStrata.etatBleu),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    droite,
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  question,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontSize: 16, height: 21 / 16, color: CouleursStrata.marine),
-                ),
-                if (dessous case final d?) ...[const SizedBox(height: 6), d],
-              ],
+                      if (droite case final d?) ...[const SizedBox(width: 8), d],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    [qcm ? 'QCM' : 'Question ouverte', libellePalier, ...precisions].join(' · '),
+                    style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+                  ),
+                  if (dessous case final d?) ...[const SizedBox(height: 6), d],
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Les cartes de la liste, celles d'un même mot ensemble, de la première marche à la dernière (demande du 10/12), à la
+/// place de la première d'entre elles ; les autres, seules.
+List<List<CarteAVerifier>> grouperParMot(List<CarteAVerifier> cartes) {
+  final groupes = <List<CarteAVerifier>>[];
+  final parMot = <int, List<CarteAVerifier>>{};
+  for (final c in cartes) {
+    if (c.mot case final mot? when parMot.containsKey(mot.id)) {
+      parMot[mot.id]!.add(c);
+    } else {
+      final groupe = [c];
+      groupes.add(groupe);
+      if (c.mot case final mot?) parMot[mot.id] = groupe;
+    }
+  }
+  // Une carte rejetée n'a pas de marche : après les autres.
+  int marche(CarteAVerifier c) => c.echelon?.rang ?? 99;
+  for (final g in groupes) {
+    g.sort((a, b) => marche(a) != marche(b) ? marche(a) - marche(b) : a.id - b.id);
+  }
+  return groupes;
+}
+
+/// Les cartes d'un même mot dans un seul cadre : le mot en tête et ce qui en est retenu, puis ses cartes reliées par
+/// un fil, marche par marche.
+class GroupeDuMot extends StatelessWidget {
+  const GroupeDuMot({super.key, required this.cartes, required this.toutes, required this.ouvrir});
+
+  /// Les cartes du mot que garde le filtre, dans l'ordre des marches.
+  final List<CarteAVerifier> cartes;
+
+  /// Toutes les cartes du mot, pour le compte des retenues.
+  final List<CarteAVerifier> toutes;
+  final void Function(CarteAVerifier carte) ouvrir;
+
+  @override
+  Widget build(BuildContext context) {
+    final utiles = toutes.where((c) => c.decision != Decision.rejetee);
+    final retenues = utiles.where((c) => c.retenue).length;
+    final fini = retenues > 0 && retenues == utiles.length;
+    return Material(
+      key: ValueKey('mot-${cartes.first.mot!.id}'),
+      color: CouleursStrata.blanc,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: CouleursStrata.filet),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: fini ? CouleursStrata.etatVert : CouleursStrata.etatBleu,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      cartes.first.mot!.texte,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (retenues > 0)
+                    Text(
+                      '$retenues sur ${utiles.length} ${retenues > 1 ? 'retenues' : 'retenue'}',
+                      style: const TextStyle(fontSize: 13, color: CouleursStrata.texte),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          for (final (i, c) in cartes.indexed)
+            LigneCarte(
+              carte: c,
+              ouvrir: () => ouvrir(c),
+              marche: _Marche(carte: c, premiere: i == 0, derniere: i == cartes.length - 1),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// La marche d'une carte de mot : son numéro dans un rond, sur le fil qui relie les cartes du mot ; coche verte une
+/// fois retenue, marine plein pour celle qu'on révise en ce moment, contour pour celles qui attendent.
+class _Marche extends StatelessWidget {
+  const _Marche({required this.carte, required this.premiere, required this.derniere});
+  final CarteAVerifier carte;
+  final bool premiere;
+  final bool derniere;
+
+  @override
+  Widget build(BuildContext context) {
+    final rang = carte.echelon?.rang;
+    final plein = carte.retenue ? CouleursStrata.vertFonce : CouleursStrata.marine;
+    final rempli = carte.retenue || (carte.echelon?.active ?? false);
+    Widget fil(bool visible) => Container(width: 2, color: visible ? CouleursStrata.filet : Colors.transparent);
+    return SizedBox(
+      width: 44,
+      child: Column(
+        children: [
+          SizedBox(height: 10, child: fil(!premiere)),
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: rempli ? plein : CouleursStrata.blanc,
+              border: Border.all(color: rang == null ? CouleursStrata.grisMoyen : plein, width: 1.5),
+            ),
+            child: carte.retenue
+                ? const Icon(Icons.check, key: ValueKey('retenue'), size: 18, color: CouleursStrata.blanc)
+                : Text(
+                    rang == null ? '–' : '$rang',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                      color: rempli ? CouleursStrata.blanc : CouleursStrata.marine,
+                    ),
+                  ),
+          ),
+          Expanded(child: fil(!derniere)),
+        ],
       ),
     );
   }

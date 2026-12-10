@@ -53,7 +53,7 @@ void main() {
   String reponse(String texte) => jsonEncode({'approfondissement': texte});
 
   test('US-48 CA-3 : le schéma 13 donne à chaque carte un approfondissement, vide au départ', () async {
-    expect(versionSchema, 13);
+    expect(versionSchema, greaterThanOrEqualTo(13));
     expect(await enregistre(cartes.first), isNull);
   });
 

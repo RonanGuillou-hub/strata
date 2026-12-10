@@ -7,6 +7,7 @@ import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/cle_acces.dart';
 import 'package:strata/donnees/consignes.dart';
 import 'package:strata/donnees/depot_cours.dart';
+import 'package:strata/donnees/langues.dart';
 import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/donnees/depot_ressources.dart';
@@ -275,6 +276,16 @@ void main() {
 
   test('US-39 CA-3 : la génération utilise le modèle choisi dans Paramètres', () async {
     await DepotParametres(base).reglerModele(Fournisseur.claude, 'claude-haiku-5-5');
+    final fin = generateur.lancer(module);
+    await jusquAuService();
+    expect(service.modeles.single, 'claude-haiku-5-5');
+    service.echouer(const ServiceIndisponible());
+    await fin;
+  });
+
+  test('US-49 CA-5 : le modèle du cours passe avant celui des Paramètres, dans la gamme de la clé', () async {
+    await DepotParametres(base).reglerModele(Fournisseur.claude, 'claude-opus-5-5');
+    await DepotCours(base).reglerModele(coursId, GammeModele.economique);
     final fin = generateur.lancer(module);
     await jusquAuService();
     expect(service.modeles.single, 'claude-haiku-5-5');

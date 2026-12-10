@@ -162,11 +162,17 @@ void main() {
     expect(find.bySemanticsLabel('Carte 2 sur 3, 1 acceptée'), findsOneWidget);
   });
 
-  testWidgets('US-07 CA-8 : « Corriger » ouvre les paliers ; le palier choisi est enregistré à part', (tester) async {
+  testWidgets('US-07 CA-8 : le palier, en gras avec ▾, ouvre les paliers ; le palier choisi est enregistré à part', (
+    tester,
+  ) async {
     await ouvrir(tester);
-    // Icône seule (crayon) marine, fixée à droite sur la ligne du type et du palier (essai du 27/11).
-    final corriger = find.byTooltip('Corriger le palier');
-    expect(find.descendant(of: corriger, matching: find.byIcon(Icons.edit)), findsOneWidget);
+    // Comme un réglage : la valeur en gras et ▾, à droite sur la ligne du type (demande du 10/12), sans crayon.
+    final corriger = find.byKey(const ValueKey('corriger'));
+    expect(find.descendant(of: corriger, matching: find.text('Intermédiaire')), findsOneWidget);
+    expect(find.descendant(of: corriger, matching: find.byIcon(Icons.expand_more)), findsOneWidget);
+    expect(find.byIcon(Icons.edit), findsNothing);
+    expect(find.bySemanticsLabel('Palier, Intermédiaire'), findsOneWidget);
+    expect(tester.getSize(corriger).height, greaterThanOrEqualTo(48));
     expect(
       tester.getBottomLeft(corriger).dy,
       lessThan(tester.getTopLeft(find.text(qcm)).dy),
@@ -185,7 +191,6 @@ void main() {
     final l = (await base.query('carte', where: 'question = ?', whereArgs: [qcm])).single;
     expect((l['palier'], l['palier_corrige']), ('intermediaire', 'simple'));
     expect(find.text('Simple'), findsOneWidget);
-    expect(find.text('corrigé'), findsOneWidget);
     expect(find.text(qcm), findsOneWidget, reason: 'corriger le palier ne décide pas de la carte');
   });
 
@@ -372,7 +377,9 @@ void main() {
         ),
       );
       await attendreBase(tester);
-      expect(find.text('3 à vérifier'), findsOneWidget);
+      expect(find.text('3 à vérifier'), findsOneWidget, reason: 'pastille de « Cartes »');
+      await deplier(tester, 'Informations');
+      expect(find.text('3 à vérifier'), findsNWidgets(2));
 
       await tester.tap(bouton('Vérifier'));
       await attendreBase(tester);
@@ -461,6 +468,8 @@ void main() {
     (tester) async {
       await toutDecider(rejets: 1);
       await ouvrirFiche(tester);
+      expect(find.text('À valider'), findsOneWidget, reason: 'pastille de « Cartes » (US-63 CA-5)');
+      await deplier(tester, 'Informations');
       expect(find.text('3 vérifiées sur 3'), findsOneWidget, reason: 'tout vérifié : pas « Aucune »');
       await tester.tap(bouton('Vérifier'));
       await attendreBase(tester);
@@ -474,7 +483,8 @@ void main() {
       expect(await etat(), 'valide');
       expect(find.byType(EcranVerification), findsNothing, reason: 'retour à la fiche');
       expect(find.text('Module validé : 2 cartes actives'), findsOneWidget);
-      expect(find.text('FIABILITÉ DES CARTES'), findsOneWidget);
+      await deplier(tester, 'Informations');
+      expect(find.text('Gardées à la vérification'), findsOneWidget);
       expect(find.text('2 sur 3 · 67\u00a0%'), findsOneWidget);
       expect(find.text('2 actives'), findsOneWidget);
       expect(bouton('Vérifier'), findsNothing);
@@ -495,6 +505,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: bouton('Valider')));
     await attendreBase(tester);
     expect(find.text('Module validé, sans carte'), findsOneWidget);
+    await deplier(tester, 'Informations');
     expect(find.text('Aucune (sans carte)'), findsOneWidget);
     expect(find.text('0 sur 3 · 0\u00a0%'), findsOneWidget);
   });
@@ -604,7 +615,7 @@ void main() {
 
     testWidgets('US-27 CA-3 : la carte a les composants et la taille de question de la séance', (tester) async {
       await ouvrir(tester);
-      expect(find.byType(EtiquetteCarte), findsNWidgets(2));
+      expect(find.byType(EtiquetteCarte), findsOneWidget);
       expect(find.byType(QuestionCarte), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const ValueKey('question'))).style?.fontSize, 18);
       expect(find.byType(PropositionQcm), findsWidgets);

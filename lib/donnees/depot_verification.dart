@@ -11,6 +11,10 @@ import 'package:sqflite/sqflite.dart';
 import 'depot_generations.dart' show MotifRejet;
 import 'depot_modules.dart' show ajusterDeblocage, rouvrirApresApport;
 import 'schema.dart' show maintenant, paliers;
+import '../regles/repetition_espacee.dart' show MemoireCarte;
+import 'echelle_mot.dart';
+
+export 'echelle_mot.dart' show Echelon;
 
 export 'depot_generations.dart' show MotifRejet;
 
@@ -69,6 +73,9 @@ class CarteAVerifier {
     this.motif,
     this.aLaMain = false,
     this.approfondissement,
+    this.echelon,
+    this.mot,
+    this.retenue = false,
   });
 
   final int id;
@@ -101,15 +108,36 @@ class CarteAVerifier {
 
   /// L'approfondissement demandé en séance au service d'IA (US-48 CA-6) ; null tant qu'il n'y en a pas.
   final String? approfondissement;
+
+  /// Sa place dans l'échelle de son mot (US-59 CA-3) ; null pour une carte qui ne vient pas d'un mot, ou rejetée. Lue
+  /// seulement pour la liste des cartes d'un module.
+  final Echelon? echelon;
+
+  /// Le mot dont vient la carte ; null pour une autre carte.
+  final ({int id, String texte})? mot;
+
+  /// Carte retenue (US-09) : acceptée, et sa prochaine révision est à 21 jours ou plus (RG-34), ou, pour un mot,
+  /// remplacée par sa carte suivante (US-59). Les mêmes cartes que « Retenues durablement » sur la fiche du module.
+  final bool retenue;
 }
 
 /// Où en est la vérification d'un module (CA-4).
 class Avancement {
-  const Avancement({required this.total, required this.acceptees, required this.rejetees, this.moduleValide = false});
+  const Avancement({
+    required this.total,
+    required this.acceptees,
+    required this.rejetees,
+    this.moduleValide = false,
+    this.apports = false,
+  });
   final int total;
 
   /// Le module est validé : ses décisions sont définitives, plus d'annulation ni de validation (US-08 CA-3).
   final bool moduleValide;
+
+  /// Les cartes de nouveaux mots d'un module validé (US-51 CA-4) : le compte ne porte que sur elles ; l'annulation
+  /// reste possible sur elles, et la fin se passe de « Valider ».
+  final bool apports;
   final int acceptees;
   final int rejetees;
   int get verifiees => acceptees + rejetees;
@@ -135,7 +163,7 @@ class DepotVerification {
   }
 
   /// Toutes les cartes du module, dans l'ordre de la génération, avec leur décision (US-09 CA-1).
-  Future<List<CarteAVerifier>> cartes(int moduleId) => _lire('c.module_id = ?', [moduleId]);
+  Future<List<CarteAVerifier>> cartes(int moduleId) => _lire('c.module_id = ?', [moduleId], echelonsDe: moduleId);
 
   /// Une carte, avec sa décision (US-09 CA-2) ; null si elle n'existe pas.
   Future<CarteAVerifier?> carte(int carteId) async {
@@ -144,11 +172,13 @@ class DepotVerification {
   }
 
   /// Les cartes qui répondent à [condition], dans l'ordre de la génération, au plus [limite].
-  Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite}) async {
+  Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite, int? echelonsDe}) async {
+    final echelons = echelonsDe == null ? const <int, Echelon>{} : await echelonsDesMots(_base, moduleId: echelonsDe);
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+             c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte, c.etape,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
-             COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
+             c.ressource_id, COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
       FROM carte c
         JOIN type_carte t USING (type_carte_id)
         LEFT JOIN ressource r ON r.ressource_id = c.ressource_id
@@ -171,7 +201,8 @@ class DepotVerification {
           palier: c['palier']! as String,
           palierCorrige: c['palier_corrige'] as String?,
           eclaircissement: c['eclaircissement']! as String,
-          section: c['fichier'] == null
+          // La carte d'un mot n'a pas de section : le nom du mot, affiché avec elle, donnerait la réponse.
+          section: c['fichier'] == null || c['type_ressource'] == 'mot'
               ? null
               : SectionOrigine(
                   titre: c['section_titre'] as String?,
@@ -183,19 +214,25 @@ class DepotVerification {
           motif: c['motif'] as String?,
           aLaMain: c['origine'] == 'main',
           approfondissement: c['approfondissement'] as String?,
+          echelon: echelons[c['carte_id']],
+          mot: c['type_ressource'] == 'mot' ? (id: c['ressource_id']! as int, texte: c['fichier']! as String) : null,
+          retenue:
+              c['decision'] == Decision.acceptee.code &&
+              (MemoireCarte.deLigne(c).retenueDurablement || (echelons[c['carte_id']]?.acquise ?? false)),
         ),
     ];
   }
 
-  /// Cartes du module, acceptées et rejetées (CA-4).
-  Future<Avancement> avancement(int moduleId) async {
+  /// Cartes du module, acceptées et rejetées (CA-4) ; avec [depuis], seulement celles des générations à partir de
+  /// celle-là : les cartes de nouveaux mots d'un module validé (US-51 CA-4, [premiereGenerationAVerifier]).
+  Future<Avancement> avancement(int moduleId, {int? depuis}) async {
     final l = (await _base.rawQuery(
       '''
       SELECT COUNT(*) AS total,
              COALESCE(SUM(decision = 'acceptee'), 0) AS acceptees,
              COALESCE(SUM(decision = 'rejetee'), 0) AS rejetees,
              (SELECT etat_preparation = 'valide' FROM module WHERE module_id = ?) AS valide
-      FROM carte WHERE module_id = ?''',
+      FROM carte WHERE module_id = ? ${depuis == null ? '' : 'AND generation_id >= $depuis'}''',
       [moduleId, moduleId],
     )).single;
     return Avancement(
@@ -203,8 +240,20 @@ class DepotVerification {
       acceptees: l['acceptees']! as int,
       rejetees: l['rejetees']! as int,
       moduleValide: l['valide'] == 1,
+      apports: l['valide'] == 1 && depuis != null,
     );
   }
+
+  /// La première génération dont des cartes restent à vérifier dans un module validé (US-51 CA-4) ; null pour un
+  /// module généré, ou s'il ne reste rien à vérifier.
+  Future<int?> premiereGenerationAVerifier(int moduleId) async =>
+      (await _base.rawQuery(
+            '''
+    SELECT MIN(c.generation_id) AS g FROM carte c JOIN module m USING (module_id)
+    WHERE c.module_id = ? AND c.decision = 'a_verifier' AND m.etat_preparation = 'valide' ''',
+            [moduleId],
+          )).single['g']
+          as int?;
 
   /// Les motifs de rejet en vigueur, dans leur ordre (CA-3, RG-18).
   Future<List<MotifRejet>> motifs() async => [
@@ -296,7 +345,9 @@ class DepotVerification {
       '''
       UPDATE carte SET palier_corrige = CASE WHEN palier = ? THEN NULL ELSE ? END, date_modification = $maintenant
       WHERE carte_id = ?
-        AND (SELECT etat_preparation FROM module m WHERE m.module_id = carte.module_id) = 'genere' ''',
+        AND ((SELECT etat_preparation FROM module m WHERE m.module_id = carte.module_id) = 'genere'
+          OR ((SELECT etat_preparation FROM module m WHERE m.module_id = carte.module_id) = 'valide'
+            AND decision = 'a_verifier'))''',
       [palier, palier, carteId],
     );
     if (n == 0) throw const DecisionImpossible('Le palier de cette carte ne peut plus changer.');
@@ -306,14 +357,19 @@ class DepotVerification {
   /// motif de rejet effacé (CA-2) ; sa correction de palier, indépendante de la décision, est gardée. Répétée, elle
   /// remonte d'une décision à chaque fois. Refusée pour un module validé (CA-3, RG-20) ou sans décision. Rend
   /// l'identifiant de la carte remise à vérifier.
-  Future<int> annulerDerniere(int moduleId) => _base.transaction((txn) async {
+  /// Dans un module validé, seulement sur les cartes des générations à partir de [depuis] (cartes de nouveaux mots,
+  /// US-51 CA-4), jamais révisées.
+  Future<int> annulerDerniere(int moduleId, {int? depuis}) => _base.transaction((txn) async {
     final derniere = await txn.rawQuery(
       '''
       SELECT c.carte_id FROM carte c JOIN module m USING (module_id)
-      WHERE c.module_id = ? AND c.decision <> 'a_verifier' AND m.etat_preparation = 'genere'
+      WHERE c.module_id = ? AND c.decision <> 'a_verifier'
+        AND (m.etat_preparation = 'genere'
+          OR (m.etat_preparation = 'valide' AND c.generation_id >= ? AND c.etat_memorisation = 'nouvelle'
+              AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.carte_id = c.carte_id)))
       ORDER BY c.date_decision DESC, c.carte_id DESC
       LIMIT 1''',
-      [moduleId],
+      [moduleId, depuis ?? 1 << 62],
     );
     if (derniere.isEmpty) throw const DecisionImpossible('Aucune décision à annuler.');
     final id = derniere.single['carte_id']! as int;
@@ -351,16 +407,31 @@ class DepotVerification {
   });
 
   /// Une décision ne porte que sur une carte d'un module généré (RG-20) : encore à vérifier à la vérification
-  /// (RG-19), ou déjà décidée quand on la change depuis la liste des cartes ([changer], US-09 CA-2).
-  Future<void> _decider(int carteId, Map<String, Object?> valeurs, {bool changer = false}) async {
-    final colonnes = valeurs.keys.map((c) => '$c = ?').join(', ');
-    final n = await _base.rawUpdate(
-      '''
-      UPDATE carte SET $colonnes, date_decision = $maintenant, date_modification = $maintenant
-      WHERE carte_id = ? ${changer ? '' : "AND decision = 'a_verifier'"}
-        AND (SELECT etat_preparation FROM module m WHERE m.module_id = carte.module_id) = 'genere' ''',
-      [...valeurs.values, carteId],
-    );
-    if (n == 0) throw const DecisionImpossible('Cette carte n’est plus à vérifier.');
-  }
+  /// (RG-19), ou déjà décidée quand on la change depuis la liste des cartes ([changer], US-09 CA-2). Dans un module
+  /// validé, seulement sur une carte encore à vérifier, celle d'un nouveau mot (US-51 CA-4) : acceptée, elle entre
+  /// aussitôt en révision, et le déblocage est ajusté (un cours « dès ses cartes acceptées », US-61).
+  Future<void> _decider(int carteId, Map<String, Object?> valeurs, {bool changer = false}) =>
+      _base.transaction((txn) async {
+        final colonnes = valeurs.keys.map((c) => '$c = ?').join(', ');
+        final n = await txn.rawUpdate(
+          '''
+          UPDATE carte SET $colonnes, date_decision = $maintenant, date_modification = $maintenant
+          WHERE carte_id = ? AND (
+            ((SELECT etat_preparation FROM module m WHERE m.module_id = carte.module_id) = 'genere'
+              ${changer ? '' : "AND decision = 'a_verifier'"})
+            OR ((SELECT etat_preparation FROM module m WHERE m.module_id = carte.module_id) = 'valide'
+              AND decision = 'a_verifier'))''',
+          [...valeurs.values, carteId],
+        );
+        if (n == 0) throw const DecisionImpossible('Cette carte n’est plus à vérifier.');
+        final m = (await txn.rawQuery(
+          'SELECT m.module_id, m.cours_id, m.etat_preparation FROM carte c JOIN module m USING (module_id) '
+          'WHERE c.carte_id = ?',
+          [carteId],
+        )).single;
+        if (m['etat_preparation'] == 'valide') {
+          await rouvrirApresApport(txn, m['module_id']! as int);
+          await ajusterDeblocage(txn, m['cours_id']! as int);
+        }
+      });
 }

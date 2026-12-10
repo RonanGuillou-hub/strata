@@ -8,6 +8,10 @@ const policeTitres = 'Didact Gothic';
 /// Police du texte, conçue pour la lisibilité.
 const policeTexte = 'Atkinson Hyperlegible';
 
+/// Ce qui est saisi dans un champ, et le nom d'un module qu'on ne renomme plus : en gras, plus grand que son libellé,
+/// le même dans tous les formulaires (remarque de l'utilisateur, 10/12/2026).
+const styleChamp = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: CouleursStrata.texte);
+
 /// Thème clair de Strata. Les polices sont incluses dans l'application (ENF-01).
 ThemeData themeStrata() {
   const schema = ColorScheme(
@@ -33,6 +37,8 @@ ThemeData themeStrata() {
 
   return base.copyWith(
     scaffoldBackgroundColor: CouleursStrata.blanc,
+    // L'exemple d'un champ vide reste léger : seul ce qui est saisi est en gras.
+    inputDecorationTheme: const InputDecorationThemeData(hintStyle: TextStyle(fontWeight: FontWeight.w400)),
     textTheme: textes.copyWith(
       displayLarge: titre(textes.displayLarge),
       displayMedium: titre(textes.displayMedium),

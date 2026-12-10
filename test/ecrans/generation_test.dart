@@ -153,7 +153,7 @@ void main() {
     final semantique = tester.ensureSemantics();
     await lancer(tester);
 
-    expect(find.text('Génération des cartes'), findsOneWidget);
+    expect(find.text('Création des cartes'), findsOneWidget);
     expect(find.text('Préparation des 2 sections'), findsOneWidget);
     expect(find.text('Rédaction des cartes…'), findsOneWidget);
     expect(find.text('Contrôles automatiques'), findsOneWidget);
@@ -188,10 +188,11 @@ void main() {
       await attendreQue(tester, () => find.text('3 cartes générées, 1 écartée').evaluate().isNotEmpty);
       await attendreBase(tester);
 
-      expect(find.text('Généré'), findsOneWidget);
-      expect(find.text('3 à vérifier'), findsOneWidget);
+      expect(find.text('3 à vérifier'), findsOneWidget, reason: 'pastille, à côté de « Cartes »');
+      await deplier(tester, 'Informations');
+      expect(find.text('Généré'), findsOneWidget, reason: 'l’étiquette ; pas de résumé déplié (US-63)');
       expect(find.text('Généré le'), findsOneWidget);
-      expect(find.text('Ressources figées depuis la génération.'), findsOneWidget);
+      expect(find.textContaining('On ne peut plus les changer'), findsOneWidget);
       expect(bouton('Vérifier'), findsOneWidget);
       expect(bouton('Générer'), findsNothing);
       expect(bouton('Ajouter'), findsNothing);
@@ -208,7 +209,7 @@ void main() {
     await tester.tap(bouton('Arrêter'));
     await attendreQue(tester, () => find.text('Génération arrêtée').evaluate().isNotEmpty);
     await attendreBase(tester);
-    expect(find.text('Génération des cartes'), findsNothing);
+    expect(find.text('Création des cartes'), findsNothing);
     expect(bouton('Générer'), findsOneWidget);
     expect(find.text('En préparation'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
@@ -253,7 +254,7 @@ void main() {
 
     // On revient sur la fiche : l'étape en cours est là.
     navigateur.currentState!.push(MaterialPageRoute<void>(builder: (_) => fiche()));
-    await attendreQue(tester, () => find.text('Génération des cartes').evaluate().isNotEmpty);
+    await attendreQue(tester, () => find.text('Création des cartes').evaluate().isNotEmpty);
     await tester.pump(const Duration(milliseconds: 400));
 
     service.repondre(reponse(2));

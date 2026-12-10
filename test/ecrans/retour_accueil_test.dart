@@ -72,6 +72,9 @@ void main() {
     await attendreBase(tester);
     await tester.binding.handlePopRoute();
     await attendreBase(tester);
+    await deplier(tester, 'Informations');
+    await tester.ensureVisible(find.byTooltip('Modifier le cours'));
+    await tester.pump();
     await toucher(tester, find.byTooltip('Modifier le cours'));
     expect(find.byType(EcranFicheCours), findsOneWidget);
     maisonApresFleche(tester, 'fiche du cours');
@@ -131,6 +134,7 @@ void main() {
     await ongletCours(tester);
     await toucher(tester, find.text('Python'));
     await toucher(tester, find.text('Bases'));
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Bases du langage');
     await tester.pump();
 
@@ -152,6 +156,7 @@ void main() {
     await ongletCours(tester);
     await toucher(tester, find.byTooltip('Plus d’actions pour Python'));
     await toucher(tester, find.text('Modifier'));
+    await deplier(tester, 'Nom et description');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du cours'), 'Python 3');
     await tester.pump();
     await toucher(tester, maison);

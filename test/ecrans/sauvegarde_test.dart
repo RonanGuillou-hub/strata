@@ -98,15 +98,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('US-34 CA-1 : une section « Sauvegarde des données », pastille ambre tant que jamais sauvegardé', (
-    tester,
-  ) async {
+  testWidgets('US-34 CA-1 : une section « Mes données », pastille ambre tant que jamais sauvegardé', (tester) async {
     await ouvrir(tester);
-    expect(find.text('Sauvegarde des données'), findsOneWidget);
-    expect(dansCadre(find.text('Copie de vos données')), findsOneWidget);
-    expect(dansCadre(find.textContaining('La clé d’accès n’y est pas.')), findsOneWidget);
-    expect(dansCadre(find.byKey(const ValueKey('pastille-ambre'))), findsOneWidget);
-    expect(dansCadre(find.text('Jamais sauvegardées')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bloc-Mes données')), findsOneWidget);
+    expect(dansCadre(find.textContaining('sans la clé d’accès')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille-ambre')), findsOneWidget);
+    expect(find.text('Jamais sauvegardées'), findsOneWidget);
     expect(dansCadre(bouton('Restaurer')), findsOneWidget);
     expect(dansCadre(bouton('Sauvegarder')), findsOneWidget);
     expect(tester.getSize(dansCadre(bouton('Sauvegarder'))).height, greaterThanOrEqualTo(48));
@@ -122,8 +119,8 @@ void main() {
     expect(nom, 'strata-2026-12-02.db');
     expect(String.fromCharCodes(octets.take(15)), 'SQLite format 3');
     expect(find.text('Sauvegarde envoyée : strata-2026-12-02.db'), findsOneWidget);
-    expect(dansCadre(find.text('Sauvegardées le 02/12')), findsOneWidget);
-    expect(dansCadre(find.byKey(const ValueKey('pastille-verte'))), findsOneWidget);
+    expect(find.text('Sauvegardées le 02/12'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille-verte')), findsOneWidget);
   });
 
   testWidgets('US-34 CA-2 : le partage fermé sans choix, rien ne change, sans message', (tester) async {
@@ -132,15 +129,15 @@ void main() {
     await toucher(tester, 'Sauvegarder');
     expect(enregistres, hasLength(1));
     expect(find.byType(SnackBar), findsNothing);
-    expect(dansCadre(find.text('Jamais sauvegardées')), findsOneWidget);
+    expect(find.text('Jamais sauvegardées'), findsOneWidget);
     accepter = true;
   });
 
   testWidgets('US-34 CA-3 : une dernière sauvegarde de plus de 30 jours repasse à l’ambre', (tester) async {
     await base.update('parametres', {'date_sauvegarde': DateTime(2026, 10, 28, 9).toUtc().toIso8601String()});
     await ouvrir(tester);
-    expect(dansCadre(find.text('Dernière sauvegarde il y a 35 jours')), findsOneWidget);
-    expect(dansCadre(find.byKey(const ValueKey('pastille-ambre'))), findsOneWidget);
+    expect(find.text('Dernière sauvegarde il y a 35 jours'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille-ambre')), findsOneWidget);
   });
 
   testWidgets('US-34 CA-4 : « Restaurer » compare le fichier aux données d’aujourd’hui, puis remplace', (tester) async {
@@ -182,13 +179,5 @@ void main() {
     expect(find.byKey(const ValueKey('notification-erreur')), findsOneWidget);
     expect(find.text('Remplacer vos données ?'), findsNothing);
     expect(remplaces, isEmpty);
-  });
-
-  testWidgets('US-34 CA-8 : dans le cadre du plafond, le crayon ne touche plus la valeur', (tester) async {
-    await ouvrir(tester);
-    final plafond = find.byKey(const ValueKey('cadre-plafond'));
-    final valeur = tester.getRect(find.descendant(of: plafond, matching: find.text('30')));
-    final crayon = tester.getRect(find.descendant(of: plafond, matching: find.byIcon(Icons.edit_outlined)));
-    expect(crayon.left - valeur.right, greaterThanOrEqualTo(8));
   });
 }

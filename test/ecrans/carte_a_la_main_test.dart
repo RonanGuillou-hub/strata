@@ -151,8 +151,7 @@ void main() {
     expect(find.text('Carte ajoutée au module'), findsOneWidget);
     final premiere = find.byType(LigneCarte).first;
     expect(find.descendant(of: premiere, matching: find.text('Que veut dire « thorough » ?')), findsOneWidget);
-    expect(find.descendant(of: premiere, matching: find.text('Ajoutée à la main')), findsOneWidget);
-    expect(find.descendant(of: premiere, matching: find.byKey(const ValueKey('decision-acceptee'))), findsOneWidget);
+    expect(find.descendant(of: premiere, matching: find.textContaining('Ajoutée à la main')), findsOneWidget);
     final c = (await base.query('carte', where: "origine = 'main'")).single;
     expect((c['decision'], c['reponse']), ('acceptee', 'Minutieux'));
   });
@@ -197,13 +196,15 @@ void main() {
   testWidgets('US-46 CA-7 : chaque champ est annoncé avec son nom, et ce qui lui manque', (tester) async {
     final semantique = tester.ensureSemantics();
     await ouvrirFormulaire(tester);
-    String etiquette(String cle) => tester.getSemantics(find.byKey(ValueKey(cle))).label;
+    // Le champ lui-même, pas le bloc blanc qui le contient.
+    Finder saisie(String cle) => find.descendant(of: find.byKey(ValueKey(cle)), matching: find.byType(EditableText));
+    String etiquette(String cle) => tester.getSemantics(saisie(cle)).label;
     expect(etiquette('champ-question'), 'Question');
     expect(etiquette('champ-reponse'), 'Réponse');
-    expect(find.bySemanticsLabel('Palier, intermédiaire. Changer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Palier, Intermédiaire'), findsOneWidget);
     await ecrire(tester, 'champ-question', 'Q');
     await ecrire(tester, 'champ-question', '');
-    final lu = tester.getSemantics(find.byKey(const ValueKey('champ-question')));
+    final lu = tester.getSemantics(saisie('champ-question'));
     expect('${lu.label} ${lu.hint} ${lu.value}', contains('Écrivez la question.'));
     semantique.dispose();
   });

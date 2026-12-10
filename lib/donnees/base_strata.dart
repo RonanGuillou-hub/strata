@@ -11,7 +11,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 13;
+const versionSchema = 23;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -46,6 +46,49 @@ final migrationsStrata = <int, List<String>>{
   12: migrationApportsV12,
   // US-48 : l'approfondissement d'une carte, demandé en séance au service d'IA ; vide tant qu'il n'y en a pas.
   13: ['ALTER TABLE carte ADD COLUMN approfondissement TEXT'],
+  // US-49 : un cours de langue (langue apprise, votre langue, niveau) et la gamme du modèle de chaque cours ; vides
+  // tant qu'on garde les valeurs par défaut. `cours.langue` reste la langue du contenu, repérée à la génération.
+  14: [
+    'ALTER TABLE cours ADD COLUMN langue_apprise TEXT',
+    'ALTER TABLE cours ADD COLUMN langue_apprenant TEXT',
+    'ALTER TABLE cours ADD COLUMN niveau TEXT',
+    'ALTER TABLE cours ADD COLUMN modele TEXT',
+  ],
+  // US-61 : le seuil de déblocage et les cartes par module de chaque cours ; vides : selon le type du cours.
+  15: ['ALTER TABLE cours ADD COLUMN seuil_deblocage INTEGER', 'ALTER TABLE cours ADD COLUMN plafond_cartes INTEGER'],
+  // US-51 : les types de carte d'un mot, avec leur façon de répondre et leur échelon (échelle du mot, US-59) ; la
+  // consigne « mot », à part de celle des modules.
+  16: [
+    "ALTER TABLE type_carte ADD COLUMN forme_reponse TEXT NOT NULL DEFAULT 'ouverte' "
+        "CHECK (forme_reponse IN ('qcm', 'ouverte'))",
+    'ALTER TABLE type_carte ADD COLUMN echelon INTEGER',
+    "UPDATE type_carte SET forme_reponse = 'qcm' WHERE code = 'qcm'",
+    for (final t in typesCarteMot)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
+    "ALTER TABLE consigne ADD COLUMN sujet TEXT NOT NULL DEFAULT 'module' CHECK (sujet IN ('module', 'mot'))",
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.0', ${_texteSql(consigneMotV1)}, 'mot')",
+  ],
+  // Essai d'US-51 : consigne « mot » 1.1, l'éclaircissement devient une phrase exemple et sa traduction.
+  17: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.1', ${_texteSql(consigneMotV11)}, 'mot')",
+  ],
+  // Consigne « mot » 1.2 : phrases vivantes, réemploi des mots appris, mots qui vont avec, moyen de s'en souvenir.
+  18: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.2', ${_texteSql(consigneMotV12)}, 'mot')",
+  ],
+  // Consigne « mot » 1.3 : la phrase exemple et sa traduction dans la réponse, un « En savoir plus » plus large.
+  19: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.3', ${_texteSql(consigneMotV13)}, 'mot')",
+  ],
+  // US-57 : les types de carte choisis pour un cours de langue ; vide : tous.
+  20: ['ALTER TABLE cours ADD COLUMN types_carte TEXT'],
+  // US-59 : le rythme des mots, celui des Paramètres (vide : normal) et celui d'un cours (vide : celui des Paramètres).
+  21: ['ALTER TABLE parametres ADD COLUMN rythme_mots TEXT', 'ALTER TABLE cours ADD COLUMN rythme_mots TEXT'],
+  // US-62 : les types de carte choisis pour un module ; vide : ceux de son cours.
+  22: ['ALTER TABLE module ADD COLUMN types_carte TEXT'],
+  // US-58 : les mots nouveaux par jour d'un cours de langue ; vide : 10.
+  23: ['ALTER TABLE cours ADD COLUMN mots_par_jour INTEGER'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

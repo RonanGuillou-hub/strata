@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_verification.dart';
 import '../theme/couleurs_strata.dart';
+import '../theme/theme_strata.dart';
 import 'composants_carte.dart';
 import 'composants_fiche.dart';
 import 'signalement.dart';
@@ -133,36 +134,30 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
   }) => TextField(
     key: ValueKey(cle),
     controller: c,
+    style: styleChamp,
     minLines: lignes,
     maxLines: null,
     textCapitalization: TextCapitalization.sentences,
     onChanged: (_) => setState(() => _touches.add(c)),
-    decoration: InputDecoration(
-      labelText: libelle,
-      helperText: aide,
-      errorText: erreur,
-      filled: true,
-      fillColor: CouleursStrata.blanc,
-      border: const OutlineInputBorder(),
-    ),
+    decoration: InputDecoration(labelText: libelle, helperText: aide, errorText: erreur),
   );
 
   @override
   Widget build(BuildContext context) {
-    final (iconePalier, libellePalier, _) = paliersCarte[_palier]!;
+    final (_, libellePalier, _) = paliersCarte[_palier]!;
     return PopScope<bool>(
       canPop: !_commencee || _occupe,
       onPopInvokedWithResult: (sorti, _) {
         if (!sorti) _confirmerAbandon();
       },
       child: Scaffold(
+        backgroundColor: CouleursStrata.grisClair,
         appBar: AppBar(
           leading: RetourEtAccueil(avantAccueil: () async => !_commencee || await _abandonner()),
           leadingWidth: largeurRetourEtAccueil,
           title: TitreModule('Nouvelle carte · ${widget.nomModule}', nomCours: widget.nomCours),
           actions: const [BoutonSignaler()],
         ),
-        backgroundColor: CouleursStrata.grisClair,
         body: SafeArea(
           bottom: false,
           child: ListView(
@@ -181,102 +176,85 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
               ),
               const SizedBox(height: 20),
               const TitreSection('Carte'),
-              _champ(
-                _question,
-                libelle: 'Question',
-                cle: 'champ-question',
-                erreur: _erreurVide(_question, 'Écrivez la question.'),
-              ),
-              const SizedBox(height: 12),
-              if (!_qcm)
-                _champ(
-                  _reponse,
-                  libelle: 'Réponse',
-                  cle: 'champ-reponse',
-                  erreur: _erreurVide(_reponse, 'Écrivez la réponse.'),
-                )
-              else ...[
-                for (var i = 0; i < 4; i++) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        key: ValueKey('bonne-$i'),
-                        button: true,
-                        inMutuallyExclusiveGroup: true,
-                        checked: _bonne == i,
-                        label: 'Bonne proposition ${i + 1}',
-                        excludeSemantics: true,
-                        child: IconButton(
-                          tooltip: 'Bonne proposition ${i + 1}',
-                          onPressed: () => setState(() => _bonne = i),
-                          icon: Icon(
-                            _bonne == i ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                            color: CouleursStrata.marine,
+              BlocChamps(
+                children: [
+                  _champ(
+                    _question,
+                    libelle: 'Question',
+                    cle: 'champ-question',
+                    erreur: _erreurVide(_question, 'Écrivez la question.'),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!_qcm)
+                    _champ(
+                      _reponse,
+                      libelle: 'Réponse',
+                      cle: 'champ-reponse',
+                      erreur: _erreurVide(_reponse, 'Écrivez la réponse.'),
+                    )
+                  else ...[
+                    for (var i = 0; i < 4; i++) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            key: ValueKey('bonne-$i'),
+                            button: true,
+                            inMutuallyExclusiveGroup: true,
+                            checked: _bonne == i,
+                            label: 'Bonne proposition ${i + 1}',
+                            excludeSemantics: true,
+                            child: IconButton(
+                              tooltip: 'Bonne proposition ${i + 1}',
+                              onPressed: () => setState(() => _bonne = i),
+                              icon: Icon(
+                                _bonne == i ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                                color: CouleursStrata.marine,
+                              ),
+                            ),
                           ),
-                        ),
+                          Expanded(
+                            child: _champ(
+                              _propositions[i],
+                              libelle: 'Proposition ${i + 1}',
+                              cle: 'champ-proposition-$i',
+                              erreur: _erreurProposition(i),
+                              lignes: 1,
+                            ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: _champ(
-                          _propositions[i],
-                          libelle: 'Proposition ${i + 1}',
-                          cle: 'champ-proposition-$i',
-                          erreur: _erreurProposition(i),
-                          lignes: 1,
-                        ),
-                      ),
+                      const SizedBox(height: 10),
                     ],
-                  ),
-                  const SizedBox(height: 10),
+                    if (_erreurBonne case final e?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Text(
+                          e,
+                          key: const ValueKey('erreur-bonne'),
+                          style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.error),
+                        ),
+                      ),
+                  ],
                 ],
-                if (_erreurBonne case final e?)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: Text(
-                      e,
-                      key: const ValueKey('erreur-bonne'),
-                      style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.error),
-                    ),
-                  ),
-              ],
+              ),
               const SizedBox(height: 20),
               const TitreSection('Palier et éclaircissement'),
               CadreFiche(
-                child: InkWell(
-                  key: const ValueKey('ligne-palier'),
-                  onTap: _choisirPalier,
-                  child: Semantics(
-                    button: true,
-                    label: 'Palier, ${libellePalier.toLowerCase()}. Changer',
-                    excludeSemantics: true,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 52),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: Text('Palier', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
-                            ),
-                            Icon(iconePalier, size: 18, color: CouleursStrata.marine),
-                            const SizedBox(width: 6),
-                            valeurInfo(libellePalier),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.edit, size: 20, color: CouleursStrata.marine),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                key: const ValueKey('ligne-palier'),
+                child: LigneReglage(libelle: 'Palier', valeur: libellePalier, appui: _choisirPalier),
               ),
               const SizedBox(height: 12),
-              _champ(
-                _eclaircissement,
-                libelle: 'Éclaircissement (facultatif)',
-                cle: 'champ-eclaircissement',
-                aide: 'Montré par « En savoir plus » en séance.',
-                lignes: 3,
+              BlocChamps(
+                children: [
+                  _champ(
+                    _eclaircissement,
+                    libelle: 'Éclaircissement (facultatif)',
+                    cle: 'champ-eclaircissement',
+                    aide: 'Montré par « En savoir plus » en séance.',
+                    lignes: 3,
+                  ),
+                ],
               ),
             ],
           ),

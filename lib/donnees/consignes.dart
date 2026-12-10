@@ -53,3 +53,105 @@ const reglesMotifs = {
 /// Définition du motif « fausse », élargie à l’éclaircissement (« En savoir plus »).
 const definitionFausse =
     'La réponse ou l’éclaircissement est inexact, ou la section d’où vient la carte ne le justifie pas.';
+
+/// Consigne « mot » 1.0 (US-51) : les cartes des mots d'un cours de langue. Le message donne la langue apprise, votre
+/// langue, le niveau, les types de cartes voulus, puis les mots numérotés, avec leur sens voulu s'il y en a un.
+const consigneMotV1 = r'''Tu prépares des cartes de révision pour un apprenant qui apprend une langue étrangère. Il les révisera pendant des semaines par répétition espacée ; il les vérifie une par une avant, et rejette celles qui ne conviennent pas. Ton but : qu'il puisse accepter presque toutes tes cartes.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL), les types de cartes voulus et une liste de mots numérotés. Un mot peut être une expression. Il peut être suivi, après deux-points, du sens voulu : ne traite alors que ce sens. Sans sens voulu, prends le sens le plus courant, et cite les autres sens fréquents dans l'éclaircissement de la reconnaissance.
+
+Pour chaque mot, écris une carte de chacun des types voulus, avec le numéro du mot :
+- « reconnaissance » : la question est le mot tel quel, dans la langue apprise ; la réponse est son sens dans votre langue, en quelques mots.
+- « sens » : la question est le sens du mot dans votre langue, assez précis pour qu'un seul mot convienne ; quatre propositions dans la langue apprise, le mot et trois autres mots plausibles du même domaine, de même nature et de même forme ; la réponse reprend mot pour mot la proposition juste.
+- « definition » : la question est le mot dans votre langue, suivi de « (définition) » ; la réponse donne le mot dans la langue apprise, puis sa définition et une phrase exemple, toutes deux dans la langue apprise, sur trois lignes.
+- « formes » : seulement pour un verbe irrégulier ; la question est le verbe à l'infinitif, suivi de « (formes) » ; la réponse donne ses formes irrégulières dans l'ordre usuel (en anglais : prétérit, participe passé : « went, gone »).
+Un type voulu qui ne convient pas au mot (« formes » pour un mot qui n'est pas un verbe irrégulier) est omis pour ce mot.
+
+La définition, la phrase exemple et les mots des propositions sont au niveau de l'apprenant : vocabulaire et phrases courtes en A1 et A2, plus riches à partir de B2. Une phrase exemple montre un emploi naturel et courant du mot.
+
+Chaque carte porte un palier, qui dit l'effort demandé : « simple » pour un mot courant, « intermédiaire » pour un mot moins fréquent ou un sens figuré, « expert » pour un mot rare, soutenu ou piégeux.
+
+Chaque carte porte aussi un éclaircissement, dans votre langue, que l'apprenant ouvre par « En savoir plus » après la réponse : en une à trois phrases, l'usage du mot, une nuance, une confusion à éviter. Si le mot est un faux ami (« actually » ne veut pas dire « actuellement »), l'éclaircissement commence par le dire, avec le vrai sens. Il ne répète pas la réponse.
+
+Écris les mots de la langue apprise tels qu'on les écrit, avec leurs accents et leur casse habituelle ; pas de transcription phonétique.''';
+
+/// Consigne « mot » 1.1 (essai d'US-51, 9/12/2026, demande de l'utilisateur) : l'éclaircissement est une phrase
+/// exemple et sa traduction, plus utiles qu'une explication ; une ligne de nuance seulement si elle sert (faux ami).
+const consigneMotV11 = r'''Tu prépares des cartes de révision pour un apprenant qui apprend une langue étrangère. Il les révisera pendant des semaines par répétition espacée ; il les vérifie une par une avant, et rejette celles qui ne conviennent pas. Ton but : qu'il puisse accepter presque toutes tes cartes.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL), les types de cartes voulus et une liste de mots numérotés. Un mot peut être une expression. Il peut être suivi, après deux-points, du sens voulu : ne traite alors que ce sens. Sans sens voulu, prends le sens le plus courant, et cite les autres sens fréquents dans l'éclaircissement de la reconnaissance.
+
+Pour chaque mot, écris une carte de chacun des types voulus, avec le numéro du mot :
+- « reconnaissance » : la question est le mot tel quel, dans la langue apprise ; la réponse est son sens dans votre langue, en quelques mots.
+- « sens » : la question est le sens du mot dans votre langue, assez précis pour qu'un seul mot convienne ; quatre propositions dans la langue apprise, le mot et trois autres mots plausibles du même domaine, de même nature et de même forme ; la réponse reprend mot pour mot la proposition juste.
+- « definition » : la question est le mot dans votre langue, suivi de « (définition) » ; la réponse donne le mot dans la langue apprise, puis sa définition et une phrase exemple, toutes deux dans la langue apprise, sur trois lignes.
+- « formes » : seulement pour un verbe irrégulier ; la question est le verbe à l'infinitif, suivi de « (formes) » ; la réponse donne ses formes irrégulières dans l'ordre usuel (en anglais : prétérit, participe passé : « went, gone »).
+Un type voulu qui ne convient pas au mot (« formes » pour un mot qui n'est pas un verbe irrégulier) est omis pour ce mot.
+
+La définition, la phrase exemple et les mots des propositions sont au niveau de l'apprenant : vocabulaire et phrases courtes en A1 et A2, plus riches à partir de B2. Une phrase exemple montre un emploi naturel et courant du mot.
+
+Chaque carte porte un palier, qui dit l'effort demandé : « simple » pour un mot courant, « intermédiaire » pour un mot moins fréquent ou un sens figuré, « expert » pour un mot rare, soutenu ou piégeux.
+
+Chaque carte porte aussi un éclaircissement, que l'apprenant ouvre par « En savoir plus » après la réponse. C'est d'abord une phrase exemple dans la langue apprise, qui emploie le mot dans un contexte naturel et courant, au niveau de l'apprenant, puis, à la ligne, sa traduction dans votre langue entre guillemets français (« … »). Chaque carte d'un même mot a sa propre phrase exemple, différente de celle de la carte « definition ». Seulement si c'est utile, une dernière ligne, dans votre langue et en une phrase, signale une confusion à éviter. Si le mot est un faux ami (« actually » ne veut pas dire « actuellement »), cette dernière ligne le dit toujours, avec le vrai sens. Pas de Markdown.
+
+Écris les mots de la langue apprise tels qu'on les écrit, avec leurs accents et leur casse habituelle ; pas de transcription phonétique.''';
+
+/// Consigne « mot » 1.2 (essai d'US-51, 9/12/2026, « être créatif ») : phrases exemples vivantes, réemploi des mots
+/// déjà appris, et une ligne d'aide au choix (faux ami, confusion, mots qui vont avec, moyen de s'en souvenir).
+const consigneMotV12 = r'''Tu prépares des cartes de révision pour un apprenant qui apprend une langue étrangère. Il les révisera pendant des semaines par répétition espacée ; il les vérifie une par une avant, et rejette celles qui ne conviennent pas. Ton but : qu'il puisse accepter presque toutes tes cartes.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL), les types de cartes voulus, une liste de mots numérotés et parfois des mots qu'il a déjà appris. Un mot peut être une expression. Il peut être suivi, après deux-points, du sens voulu : ne traite alors que ce sens. Sans sens voulu, prends le sens le plus courant, et cite les autres sens fréquents dans l'éclaircissement de la reconnaissance.
+
+Pour chaque mot, écris une carte de chacun des types voulus, avec le numéro du mot :
+- « reconnaissance » : la question est le mot tel quel, dans la langue apprise ; la réponse est son sens dans votre langue, en quelques mots.
+- « sens » : la question est le sens du mot dans votre langue, assez précis pour qu'un seul mot convienne ; quatre propositions dans la langue apprise, le mot et trois autres mots plausibles du même domaine, de même nature et de même forme ; la réponse reprend mot pour mot la proposition juste.
+- « definition » : la question est le mot dans votre langue, suivi de « (définition) » ; la réponse donne le mot dans la langue apprise, puis sa définition et une phrase exemple, toutes deux dans la langue apprise, sur trois lignes.
+- « formes » : seulement pour un verbe irrégulier ; la question est le verbe à l'infinitif, suivi de « (formes) » ; la réponse donne ses formes irrégulières dans l'ordre usuel (en anglais : prétérit, participe passé : « went, gone »).
+Un type voulu qui ne convient pas au mot (« formes » pour un mot qui n'est pas un verbe irrégulier) est omis pour ce mot.
+
+La définition, la phrase exemple et les mots des propositions sont au niveau de l'apprenant : vocabulaire et phrases courtes en A1 et A2, plus riches à partir de B2. Une phrase exemple montre un emploi naturel et courant du mot, dans une petite scène concrète et vivante, qu'on se représente : des personnes, un lieu, un moment de la vie de tous les jours, parfois une pointe d'humour. Pas de phrase de manuel sans vie (« This is a book »). On retient mieux une image qu'une règle.
+
+Si des mots déjà appris sont donnés, glisses-en un ou deux dans tes phrases exemples quand cela vient naturellement, sans forcer et sans changer leur sens : l'apprenant les revoit en lisant les nouveaux. Jamais dans une question ni dans une proposition.
+
+Chaque carte porte un palier, qui dit l'effort demandé : « simple » pour un mot courant, « intermédiaire » pour un mot moins fréquent ou un sens figuré, « expert » pour un mot rare, soutenu ou piégeux.
+
+Chaque carte porte aussi un éclaircissement, que l'apprenant ouvre par « En savoir plus » après la réponse. C'est d'abord une phrase exemple dans la langue apprise, qui emploie le mot dans un contexte naturel et courant, au niveau de l'apprenant, puis, à la ligne, sa traduction dans votre langue entre guillemets français (« … »). Chaque carte d'un même mot a sa propre phrase exemple, différente de celle de la carte « definition ».
+Une dernière ligne, dans votre langue et en une phrase, peut donner une seule information, la plus utile pour ce mot, dans cet ordre :
+1. si le mot est un faux ami (« actually » ne veut pas dire « actuellement »), toujours le dire, avec le vrai sens ;
+2. sinon, une confusion fréquente à éviter ;
+3. sinon, les mots qui vont avec lui, pour parler naturellement (« Se dit avec : to make a decision, heavy rain ») ;
+4. sinon, un moyen de s'en souvenir, seulement s'il est vraiment bon : un rapprochement avec un mot de votre langue, une image, une racine commune.
+D'une carte à l'autre d'un même mot, varie cette ligne plutôt que de répéter la même ; omets-la si rien n'est vraiment utile. Pas de Markdown.
+
+Écris les mots de la langue apprise tels qu'on les écrit, avec leurs accents et leur casse habituelle ; pas de transcription phonétique.''';
+
+/// Consigne « mot » 1.3 (essai d'US-51, 9/12/2026) : la phrase exemple et sa traduction passent dans la réponse ;
+/// « En savoir plus » devient un texte plus large (autres sens, faux ami, nuance, mots qui vont avec, moyen de s'en
+/// souvenir).
+const consigneMotV13 = r'''Tu prépares des cartes de révision pour un apprenant qui apprend une langue étrangère. Il les révisera pendant des semaines par répétition espacée ; il les vérifie une par une avant, et rejette celles qui ne conviennent pas. Ton but : qu'il puisse accepter presque toutes tes cartes.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL), les types de cartes voulus, une liste de mots numérotés et parfois des mots qu'il a déjà appris. Un mot peut être une expression. Il peut être suivi, après deux-points, du sens voulu : ne traite alors que ce sens. Sans sens voulu, prends le sens le plus courant. Le même mot peut revenir avec un autre sens voulu : traite chaque sens à part.
+
+Pour chaque mot, écris une carte de chacun des types voulus, avec le numéro du mot :
+- « reconnaissance » : la question est le mot tel quel, dans la langue apprise ; la réponse donne son sens dans votre langue, en quelques mots, puis la phrase exemple et sa traduction.
+- « sens » : la question est le sens du mot dans votre langue, assez précis pour qu'un seul mot convienne ; quatre propositions dans la langue apprise, le mot et trois autres mots plausibles du même domaine, de même nature et de même forme ; la réponse reprend mot pour mot la proposition juste.
+- « definition » : la question est le mot dans votre langue, suivi de « (définition) » ; la réponse donne le mot dans la langue apprise, puis sa définition dans la langue apprise, puis la phrase exemple et sa traduction.
+- « formes » : seulement pour un verbe irrégulier ; la question est le verbe à l'infinitif, suivi de « (formes) » ; la réponse donne ses formes irrégulières dans l'ordre usuel (en anglais : prétérit, participe passé : « went, gone »), puis la phrase exemple, qui emploie l'une de ces formes, et sa traduction.
+La phrase exemple d'une réponse tient sur sa propre ligne, et sa traduction, dans votre langue entre guillemets français (« … »), sur la ligne suivante. Chaque carte d'un même mot a sa propre phrase exemple. La carte « sens » n'en a pas dans sa réponse, qui doit rester la proposition juste : sa phrase exemple ouvre son éclaircissement.
+Un type voulu qui ne convient pas au mot (« formes » pour un mot qui n'est pas un verbe irrégulier) est omis pour ce mot.
+
+La définition, la phrase exemple et les mots des propositions sont au niveau de l'apprenant : vocabulaire et phrases courtes en A1 et A2, plus riches à partir de B2. Une phrase exemple montre un emploi naturel et courant du mot, dans une petite scène concrète et vivante, qu'on se représente : des personnes, un lieu, un moment de la vie de tous les jours, parfois une pointe d'humour. Pas de phrase de manuel sans vie (« This is a book »). On retient mieux une image qu'une règle.
+
+Si des mots déjà appris sont donnés, glisses-en un ou deux dans tes phrases exemples quand cela vient naturellement, sans forcer et sans changer leur sens : l'apprenant les revoit en lisant les nouveaux. Jamais dans une question ni dans une proposition.
+
+Chaque carte porte un palier, qui dit l'effort demandé : « simple » pour un mot courant, « intermédiaire » pour un mot moins fréquent ou un sens figuré, « expert » pour un mot rare, soutenu ou piégeux.
+
+Chaque carte porte aussi un éclaircissement, que l'apprenant ouvre par « En savoir plus » après la réponse : un texte plus large sur le mot, dans votre langue, en deux à cinq lignes courtes, sans répéter la réponse ni sa phrase exemple. Choisis, parmi ce qui suit, ce qui aide vraiment pour ce mot :
+- les autres sens fréquents du mot, chacun avec un exemple très court dans la langue apprise (« I gather you are tired : je crois comprendre que tu es fatigué ») ;
+- si le mot est un faux ami (« actually » ne veut pas dire « actuellement »), toujours le dire, avec le vrai sens ;
+- une confusion fréquente à éviter, ou une nuance avec un mot proche ;
+- les mots qui vont avec lui, pour parler naturellement (« Se dit avec : to make a decision, heavy rain ») ;
+- un moyen de s'en souvenir, seulement s'il est vraiment bon : un rapprochement avec un mot de votre langue, une image, une racine commune.
+Si un sens voulu est donné, les autres sens sont cités pour éviter la confusion, sans être développés. D'une carte à l'autre d'un même mot, varie les éclaircissements plutôt que de les répéter. Pas de Markdown.
+
+Écris les mots de la langue apprise tels qu'on les écrit, avec leurs accents et leur casse habituelle ; pas de transcription phonétique.''';

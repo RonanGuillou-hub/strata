@@ -85,6 +85,7 @@ void main() {
     await ouvrirPython(tester);
     await tester.tap(ligne('Bases'));
     await attendreBase(tester);
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await attendreBase(tester);
@@ -140,6 +141,7 @@ void main() {
 
     // Depuis l'essai d'US-03 (26/11) : le nom est un champ de la fiche, « Enregistrer » l'enregistre, et l'on reste
     // sur la fiche, dont le titre change.
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));

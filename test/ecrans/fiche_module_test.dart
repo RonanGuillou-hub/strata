@@ -212,7 +212,8 @@ void main() {
     'US-03 CA-10 : la fiche montre le bloc « Informations » en étiquettes d’état, et la liste des ressources',
     (tester) async {
       await ouvrir(tester);
-      expect(find.text('INFORMATIONS'), findsOneWidget);
+      expect(find.text('En préparation'), findsOneWidget, reason: 'résumé du bloc replié (US-63 CA-1)');
+      await deplier(tester, 'Informations');
       expect(find.text('En préparation'), findsOneWidget);
       expect(find.text('Débloqué'), findsOneWidget);
       expect(find.text('Créé le'), findsOneWidget);
@@ -223,9 +224,14 @@ void main() {
         reason: 'mois accentués compris (décembre)',
       );
       expect(find.text('Aucune'), findsOneWidget, reason: 'aucune carte');
-      expect(find.text('RESSOURCES'), findsOneWidget);
       // Une étiquette d'état n'est pas un bouton.
-      expect(find.ancestor(of: find.text('En préparation'), matching: find.byType(ButtonStyleButton)), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.text('En préparation').last,
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        ),
+        findsNothing,
+      );
     },
   );
 
@@ -253,6 +259,7 @@ void main() {
       expect(tester.getCenter(bouton('Ajouter')).dx, greaterThan(400), reason: 'à droite');
       expect(find.descendant(of: barre(), matching: bouton('Ajouter')), findsNothing);
 
+      await deplier(tester, 'Réglages du module');
       await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Préparer les données');
       await tester.pump();
       expect(find.descendant(of: barre(), matching: bouton('Annuler')), findsOneWidget);
@@ -287,9 +294,11 @@ void main() {
     'US-03 CA-15 : le nom d’un module en préparation est un champ directement modifiable, sans curseur d’office',
     (tester) async {
       await ouvrir(tester);
+      await deplier(tester, 'Réglages du module');
       final champ = tester.widget<TextField>(find.widgetWithText(TextField, 'Nom du module'));
       expect(champ.controller!.text, 'Preprocessing');
       expect(champ.autofocus, isFalse, reason: 'on vient surtout pour les ressources : pas de clavier à l’ouverture');
+      await deplier(tester, 'Informations');
       // Pas de crayon pour le nom : le seul crayon de la fiche est celui du cours (US-25 CA-7).
       expect(
         find.byIcon(Icons.edit_outlined),
@@ -307,6 +316,7 @@ void main() {
     tester,
   ) async {
     await ouvrir(tester);
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));
@@ -316,6 +326,7 @@ void main() {
     expect(find.descendant(of: find.byType(AppBar), matching: find.text('Les bases')), findsOneWidget);
     expect(barre(), findsNothing, reason: 'la barre revient à l’action du moment');
 
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Fonctions');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await attendreBase(tester);
@@ -327,11 +338,13 @@ void main() {
   ) async {
     await modules.creer(coursId: module.coursId, nom: 'Fonctions');
     await ouvrir(tester);
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'fonctions');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));
     await attendreBase(tester);
     expect(find.text('Un module porte déjà ce nom dans ce cours.'), findsOneWidget);
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), '   ');
     await tester.pump();
     await tester.tap(bouton('Enregistrer'));
@@ -342,6 +355,7 @@ void main() {
 
   testWidgets('US-03 CA-17 : quitter avec un nom modifié demande « Abandonner les modifications ? »', (tester) async {
     await ouvrir(tester);
+    await deplier(tester, 'Réglages du module');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Brouillon');
     await tester.pump();
     await tester.tap(find.byType(BackButton)); // bouton retour de material_ui

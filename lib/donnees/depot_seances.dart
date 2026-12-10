@@ -8,8 +8,10 @@ import 'package:sqflite/sqflite.dart';
 
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
+import 'depot_cours.dart' show motsParJourDuCours;
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
 import 'depot_verification.dart' show SectionOrigine;
+import 'echelle_mot.dart';
 
 export '../regles/serie_du_jour.dart' show CarteCandidate, SerieDuJour;
 export 'depot_verification.dart' show SectionOrigine;
@@ -187,26 +189,46 @@ class ChangementEtat {
 /// bloqué, seules les cartes déjà vues restent : celles d'un module bloqué à la main, qui continuent de revenir
 /// (US-47 CA-4) ; un module bloqué par la règle n'en a pas, le déblocage étant définitif.
 const _cartesActives = '''
-  SELECT c.carte_id, c.module_id, c.etat_memorisation, c.date_echeance, c.date_revision, m.rang
+  SELECT c.carte_id, c.module_id, c.ressource_id, c.etat_memorisation, c.date_echeance, c.date_revision, m.rang
   FROM carte c JOIN module m ON m.module_id = c.module_id
   WHERE m.cours_id = ? AND m.archive = 0 AND m.etat_preparation = 'valide'
     AND (m.etat_progression <> 'bloque' OR c.etat_memorisation <> 'nouvelle')
     AND c.decision = 'acceptee' ''';
 
+/// Les mêmes, une seule par mot dans un cours de langue : celle de son échelon (US-59 CA-1). Avec [maintenant], un mot
+/// dont une carte a été révisée aujourd'hui n'en donne pas d'autre : l'échelon suivant attend demain (CA-2).
+Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int coursId, {DateTime? maintenant}) async {
+  final lignes = await base.rawQuery(_cartesActives, [coursId]);
+  final echelons = await echelonsDesMots(base, coursId: coursId);
+  if (echelons.isEmpty) return lignes;
+  final motsDuJour = {
+    if (maintenant != null)
+      for (final l in lignes)
+        if (echelons.containsKey(l['carte_id']) && revueAujourdhui(_date(l['date_revision']), maintenant))
+          l['ressource_id'],
+  };
+  return [
+    for (final l in lignes)
+      if (echelons[l['carte_id']] case final e when e == null || (e.active && !motsDuJour.contains(l['ressource_id'])))
+        l,
+  ];
+}
+
 DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as String);
 
 /// Compose la série du jour du cours [coursId] à l'instant [maintenant] (RG-25) : les cartes à revoir, de la plus
 /// en retard à la plus récente, puis les cartes nouvelles à tour de rôle entre les modules, dans leur ordre et celui
-/// de la génération (US-47 CA-6). Une carte
+/// de la génération (US-47 CA-6) ; d'un mot, la seule carte de son échelon (US-59). Une carte
 /// déjà révisée aujourd'hui n'y revient pas avant demain (décision du 29/11/2026). [enPlus] : la série d'une séance
-/// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2).
+/// de plus, sans plafond de cartes nouvelles autre que les 20 cartes (US-43 CA-2). Un cours de langue a son rythme
+/// (US-58 CA-2, CA-3).
 Future<SerieDuJour> serieDuJourDe(
   DatabaseExecutor base,
   int coursId,
   DateTime maintenant, {
   bool enPlus = false,
 }) async {
-  final lignes = await base.rawQuery(_cartesActives, [coursId]);
+  final lignes = await _lireActives(base, coursId, maintenant: maintenant);
   final aRevoir = <CarteCandidate>[];
   final nouvelles = <(CarteCandidate, int)>[];
   for (final l in lignes) {
@@ -226,7 +248,83 @@ Future<SerieDuJour> serieDuJourDe(
   });
   nouvelles.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
   // À tour de rôle entre les modules débloqués (US-47 CA-6).
-  return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
+  final motsParJour = await motsParJourDuCours(base, coursId);
+  if (motsParJour == null) {
+    return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
+  }
+  // Un mot déjà commencé : sa carte nouvelle est un échelon suivant, qui ne compte pas dans les mots du jour (US-58).
+  final commencees = {
+    for (final l in await base.rawQuery(
+      """
+      SELECT c.carte_id FROM carte c JOIN module m USING (module_id)
+        JOIN ressource r ON r.ressource_id = c.ressource_id JOIN type_ressource t USING (type_ressource_id)
+      WHERE m.cours_id = ? AND t.code = 'mot' AND EXISTS (
+        SELECT 1 FROM carte v WHERE v.ressource_id = c.ressource_id AND v.etat_memorisation <> 'nouvelle')""",
+      [coursId],
+    ))
+      l['carte_id'],
+  };
+  List<CarteCandidate> tour({required bool commence}) => aTourDeRole([
+    for (final (c, _) in nouvelles)
+      if (commencees.contains(c.id) == commence) c,
+  ]);
+  return composerSerieLangue(
+    aRevoir: aRevoir,
+    suivantes: tour(commence: true),
+    nouvelles: tour(commence: false),
+    motsParJour: motsParJour,
+    enPlus: enPlus,
+  );
+}
+
+/// Les cartes du cours [coursId] encore à réviser aujourd'hui, pour les lignes « N à réviser aujourd'hui » du cours et
+/// de ses modules (US-30 CA-1, US-10 CA-10) : la série du jour avant la séance ; ce qui en reste pendant une séance en
+/// pause ; après elle, les seules cartes à revoir encore dues, les nouvelles étant facultatives (US-43).
+Future<SerieDuJour> resteDuJourDe(DatabaseExecutor base, int coursId, DateTime maintenant) async {
+  final seances = await base.query(
+    'seance',
+    where: 'cours_id = ? AND date_jour = ? AND serie IS NOT NULL',
+    whereArgs: [coursId, _jourLocal(maintenant)],
+    orderBy: 'seance_id',
+  );
+  if (seances.isEmpty) return serieDuJourDe(base, coursId, maintenant);
+  Set<int>? enPause;
+  for (final s in seances) {
+    final notees = {
+      for (final r in await base.query(
+        'revision',
+        columns: ['carte_id'],
+        where: 'seance_id = ?',
+        whereArgs: [s['seance_id']],
+      ))
+        r['carte_id']! as int,
+    };
+    final restantes = {...List<int>.from(jsonDecode(s['serie']! as String) as List)}.difference(notees);
+    if (notees.isNotEmpty && (s['date_fin'] != null || restantes.isEmpty)) {
+      final plus = await serieDuJourDe(base, coursId, maintenant, enPlus: true);
+      return SerieDuJour(aRevoir: plus.aRevoir);
+    }
+    enPause = restantes;
+  }
+  final actives = [
+    for (final l in await _lireActives(base, coursId))
+      if (enPause!.contains(l['carte_id']))
+        CarteCandidate(
+          id: l['carte_id']! as int,
+          moduleId: l['module_id']! as int,
+          echeance: _date(l['date_echeance']),
+        ),
+  ];
+  return SerieDuJour(
+    aRevoir: [
+      for (final c in actives)
+        if (!c.nouvelle) c,
+    ],
+    nouvelles: [
+      for (final c in actives)
+        if (c.nouvelle) c,
+    ],
+  );
 }
 
 String _jourLocal(DateTime d) {
@@ -263,7 +361,7 @@ class DepotSeances {
   Future<ProchaineRevision?> prochaineRevision(int coursId) async {
     final demain = finDuJour(_horloge());
     final dates = [
-      for (final l in await _base.rawQuery(_cartesActives, [coursId]))
+      for (final l in await _lireActives(_base, coursId))
         if (l['date_echeance'] != null && l['etat_memorisation'] != 'nouvelle')
           (_date(l['date_echeance'])!.toLocal()).isBefore(demain) ? demain : _date(l['date_echeance'])!.toLocal(),
     ];
@@ -514,7 +612,7 @@ class DepotSeances {
   Future<List<CarteDeSeance>> cartes(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, m.nom AS module, t.code AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, c.question, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c
@@ -537,8 +635,9 @@ class DepotSeances {
               : List<String>.from(jsonDecode(l['propositions']! as String) as List),
           palier: (l['palier_corrige'] ?? l['palier'])! as String,
           eclaircissement: l['eclaircissement']! as String,
-          // Une carte écrite à la main n'a pas de section d'origine (US-46 CA-5).
-          section: l['fichier'] == null
+          // Ni une carte écrite à la main (US-46 CA-5), ni celle d'un mot n'ont de section d'origine : le nom du mot,
+          // affiché avec elle, donnerait la réponse.
+          section: l['fichier'] == null || l['type_ressource'] == 'mot'
               ? null
               : SectionOrigine(
                   titre: l['section_titre'] as String?,

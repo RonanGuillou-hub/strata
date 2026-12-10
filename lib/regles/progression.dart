@@ -7,9 +7,12 @@ import 'repetition_espacee.dart' show EtatMemorisation, MemoireCarte;
 /// Une carte active d'un module, pour la rétention : son poids (2 pour un QCM, 1 pour une question ouverte, RG-35,
 /// lu dans `type_carte`) et sa mémoire.
 class CarteSuivie {
-  const CarteSuivie({required this.poids, required this.memoire});
+  const CarteSuivie({required this.poids, required this.memoire, this.acquise = false});
   final int poids;
   final MemoireCarte memoire;
+
+  /// Carte d'un mot remplacée par celle de l'échelon suivant : elle compte comme retenue (US-59 CA-2).
+  final bool acquise;
 }
 
 /// Rétention d'un module (RG-35) : la part pondérée de ses cartes actives retenues durablement (RG-34), cartes
@@ -27,7 +30,7 @@ class Retention {
         vues++;
         vu += c.poids;
       }
-      if (c.memoire.retenueDurablement) {
+      if (c.acquise || c.memoire.retenueDurablement) {
         retenues++;
         retenu += c.poids;
       }

@@ -50,20 +50,22 @@ void main() {
 
   Finder ligne(int i) => find.byType(LigneCarte).at(i);
 
-  testWidgets('US-09 CA-1 : chaque carte, dans l’ordre, avec ses étiquettes, sa question et sa décision', (
-    tester,
-  ) async {
-    await afficher(tester);
-    expect(find.byType(LigneCarte), findsNWidgets(3));
-    expect(find.descendant(of: ligne(0), matching: find.byKey(const ValueKey('decision-acceptee'))), findsOneWidget);
-    expect(find.descendant(of: ligne(1), matching: find.text('En double')), findsOneWidget);
-    final rejetee = find.descendant(of: ligne(1), matching: find.byKey(const ValueKey('decision-rejetee')));
-    expect((tester.widget<Container>(rejetee).decoration! as BoxDecoration).color, CouleursStrata.etatRouge);
-    final aVerifier = find.descendant(of: ligne(2), matching: find.byKey(const ValueKey('decision-aVerifier')));
-    expect((tester.widget<Container>(aVerifier).decoration! as BoxDecoration).color, CouleursStrata.ambre);
-    expect(find.descendant(of: ligne(0), matching: find.text('QCM')), findsOneWidget);
-    expect(find.descendant(of: ligne(0), matching: find.text(cartes[0].question)), findsOneWidget);
-  });
+  testWidgets(
+    'US-09 CA-1 : chaque carte, dans l’ordre, avec sa question, son type et sa décision si elle n’est pas acceptée',
+    (tester) async {
+      await afficher(tester);
+      expect(find.byType(LigneCarte), findsNWidgets(3));
+      expect(find.descendant(of: ligne(0), matching: find.byKey(const ValueKey('decision-acceptee'))), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('acceptée')), findsOneWidget);
+      expect(find.descendant(of: ligne(1), matching: find.text('En double')), findsOneWidget);
+      final rejetee = find.descendant(of: ligne(1), matching: find.byKey(const ValueKey('decision-rejetee')));
+      expect((tester.widget<Container>(rejetee).decoration! as BoxDecoration).color, CouleursStrata.etatRouge);
+      final aVerifier = find.descendant(of: ligne(2), matching: find.byKey(const ValueKey('decision-aVerifier')));
+      expect((tester.widget<Container>(aVerifier).decoration! as BoxDecoration).color, CouleursStrata.ambre);
+      expect(find.descendant(of: ligne(0), matching: find.textContaining('QCM · ')), findsOneWidget);
+      expect(find.descendant(of: ligne(0), matching: find.text(cartes[0].question)), findsOneWidget);
+    },
+  );
 
   testWidgets('US-09 CA-5 : filtres en icônes avec leur nombre, 48 dp, dits au lecteur d’écran', (tester) async {
     await afficher(tester);

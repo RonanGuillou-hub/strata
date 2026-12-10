@@ -1,11 +1,71 @@
-// Accès aux cours (table cours) pour les écrans : les lister, en créer un (US-01, EF-01), en modifier un (US-25).
+// Accès aux cours (table cours) pour les écrans : les lister, en créer un (US-01, EF-01), en modifier un (US-25),
+// le régler comme cours de langue (US-49).
 import 'package:sqflite/sqflite.dart';
 
+import '../configuration.dart' show motsParJourDepart, plafondCartesMax, seuilDeblocage;
+import 'depot_modules.dart' show ajusterDeblocage;
+import 'depot_parametres.dart';
+import 'valeurs_depart.dart' show typesCarteMot;
+import 'echelle_mot.dart' show RythmeMots;
+import 'langues.dart';
 import 'schema.dart' show maintenant;
+
+/// Les seuils de déblocage proposés sur la fiche du cours (US-61 CA-1), en pour cent ; 0 : dès ses cartes acceptées.
+const seuilsDeblocage = [0, 30, 50, 70];
+
+/// Le seuil de déblocage du cours [coursId] : le seuil choisi, sinon 0 pour un cours de langue et 50 pour un cours
+/// de ressources (US-61 CA-2). Lu sur toute la ligne : une base d'avant la version 15 (mise à jour, tests) n'a pas
+/// encore la colonne, et garde 50 %.
+Future<int> seuilDuCours(DatabaseExecutor base, int coursId) async =>
+    DepotCours._versCours((await base.query('cours', where: 'cours_id = ?', whereArgs: [coursId])).single)
+        .seuilDeblocageDuCours;
+
+/// Les mots nouveaux par jour du cours [coursId] (US-58 CA-2), ou null : pas un cours de langue. Lu sur toute la ligne,
+/// pour une base d'avant la version 23.
+Future<int?> motsParJourDuCours(DatabaseExecutor base, int coursId) async {
+  final l = (await base.query('cours', where: 'cours_id = ?', whereArgs: [coursId])).firstOrNull;
+  final cours = l == null ? null : DepotCours._versCours(l);
+  return cours != null && cours.deLangue ? cours.motsParJour : null;
+}
+
+/// Les cartes par module du cours [coursId] (US-61 CA-5, CA-6) : celles choisies sur sa fiche, sinon 100 pour un
+/// cours de langue et le plafond de Paramètres pour un cours de ressources.
+Future<int> plafondDuCours(Database base, int coursId) async =>
+    (await DepotCours(base).lire(coursId)).plafondCartes(await DepotParametres(base).plafondCartes());
+
+/// Le cours du module [moduleId], avec les types de cartes de ce module s'il en a choisi (US-62) : ce que suivent sa
+/// génération et les cartes prévues pour ses mots.
+Future<Cours> coursPourModule(Database base, int moduleId) async {
+  final m = (await base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+  final cours = await DepotCours(base).lire(m['cours_id']! as int);
+  final choisis = (m['types_carte'] as String?)?.split(',');
+  return choisis == null ? cours : cours.copie(typesChoisis: () => choisis);
+}
+
+/// Les cartes par module du cours du module [moduleId].
+Future<int> plafondDuModule(Database base, int moduleId) async {
+  final l = await base.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [moduleId]);
+  return plafondDuCours(base, l.single['cours_id']! as int);
+}
 
 /// Un cours, tel que l'affichent les écrans.
 class Cours {
-  const Cours({required this.id, required this.nom, this.description, this.origine, this.creation});
+  const Cours({
+    required this.id,
+    required this.nom,
+    this.description,
+    this.origine,
+    this.creation,
+    this.langueApprise,
+    this.langueApprenant = langueApprenantDefaut,
+    this.niveau = niveauDefaut,
+    this.modele,
+    this.seuilChoisi,
+    this.plafondChoisi,
+    this.typesChoisis,
+    this.rythmeMots,
+    this.motsChoisis,
+  });
 
   final int id;
   final String nom;
@@ -14,6 +74,93 @@ class Cours {
 
   /// Date de création (bloc « Informations » de la fiche du cours, US-25 CA-2).
   final DateTime? creation;
+
+  /// La langue que le cours sert à apprendre (code ISO 639-1), ou null : pas un cours de langue (US-49 CA-1).
+  final String? langueApprise;
+
+  /// Votre langue, celle des traductions et des éclaircissements (US-49 CA-2).
+  final String langueApprenant;
+
+  /// Le niveau du CECRL, de A1 à C2 (US-49 CA-2).
+  final String niveau;
+
+  /// La gamme du modèle de la génération, ou null : celui des Paramètres (US-49 CA-5).
+  final GammeModele? modele;
+
+  /// Le seuil de déblocage choisi sur la fiche, ou null : selon le type du cours (US-61 CA-2).
+  final int? seuilChoisi;
+
+  /// Les cartes par module choisies sur la fiche, ou null : selon le type du cours (US-61 CA-5).
+  final int? plafondChoisi;
+
+  /// Les types de carte choisis pour chaque mot, ou null : tous les types livrés (US-57).
+  final List<String>? typesChoisis;
+
+  /// Le rythme des mots du cours, ou null : celui des Paramètres (US-59 CA-2).
+  final RythmeMots? rythmeMots;
+
+  /// Les mots nouveaux par jour choisis sur la fiche, ou null : 10 (US-58 CA-1).
+  final int? motsChoisis;
+
+  /// Les mots nouveaux par jour d'un cours de langue (US-58 CA-1).
+  int get motsParJour => motsChoisis ?? motsParJourDepart;
+
+  /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
+  /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
+  List<String> get typesCarte => [
+    for (final t in typesCarteMot)
+      if (typesChoisis?.contains(t.code) ?? true) t.code,
+  ];
+
+  /// Les cartes prévues pour un mot, pour sa place dans un module (US-50 CA-6) : les types cochés, sans les formes,
+  /// qui ne viennent qu'avec un verbe irrégulier.
+  int get cartesParMot => typesCarte.where((c) => c != 'formes').length;
+
+  /// La rétention qu'un module doit atteindre pour débloquer le suivant (US-61) : 0 (dès ses cartes acceptées) pour
+  /// un cours de langue, 50 % pour un cours de ressources, sauf choix sur la fiche.
+  int get seuilDeblocageDuCours => seuilChoisi ?? (deLangue ? 0 : seuilDeblocage);
+
+  /// Les cartes par module : le choix de la fiche, sinon 100 pour un cours de langue, sinon [plafondParametres].
+  int plafondCartes(int plafondParametres) => plafondChoisi ?? (deLangue ? plafondCartesMax : plafondParametres);
+
+  /// Le type de cours (US-49 CA-1) : « Langue » s'il a une langue apprise, sans colonne de plus.
+  bool get deLangue => langueApprise != null;
+
+  /// Les mêmes réglages, avec une autre langue apprise ; apprendre la langue qui était la vôtre remet votre langue
+  /// au français (US-49 CA-3).
+  Cours avecLangueApprise(String? code) => copie(
+    langueApprise: () => code,
+    langueApprenant: code != null && langueApprenant == code ? langueApprenantDefaut : langueApprenant,
+  );
+
+  /// Une copie dont seuls les réglages donnés changent ; [langueApprise] et [modele] sont passés par une fonction,
+  /// pour pouvoir les remettre à null.
+  Cours copie({
+    String? Function()? langueApprise,
+    String? langueApprenant,
+    String? niveau,
+    GammeModele? Function()? modele,
+    int? Function()? seuilChoisi,
+    int? Function()? plafondChoisi,
+    List<String>? Function()? typesChoisis,
+    RythmeMots? Function()? rythmeMots,
+    int? motsChoisis,
+  }) => Cours(
+    id: id,
+    nom: nom,
+    description: description,
+    origine: origine,
+    creation: creation,
+    langueApprise: langueApprise == null ? this.langueApprise : langueApprise(),
+    langueApprenant: langueApprenant ?? this.langueApprenant,
+    niveau: niveau ?? this.niveau,
+    modele: modele == null ? this.modele : modele(),
+    seuilChoisi: seuilChoisi == null ? this.seuilChoisi : seuilChoisi(),
+    plafondChoisi: plafondChoisi == null ? this.plafondChoisi : plafondChoisi(),
+    typesChoisis: typesChoisis == null ? this.typesChoisis : typesChoisis(),
+    rythmeMots: rythmeMots == null ? this.rythmeMots : rythmeMots(),
+    motsChoisis: motsChoisis ?? this.motsChoisis,
+  );
 }
 
 /// Refus : un autre cours porte déjà ce nom, aux majuscules et aux espaces près (US-01 CA-4).
@@ -77,6 +224,52 @@ class DepotCours {
     return lire(id);
   }
 
+  /// Règle la langue apprise (US-49 CA-1) ; null : plus un cours de langue, votre langue et le niveau gardés
+  /// (CA-2). Apprendre la langue qui était la vôtre remet votre langue au français.
+  Future<Cours> reglerLangueApprise(int id, String? code) async =>
+      enregistrerReglages(id, (await lire(id)).avecLangueApprise(code));
+
+  /// Règle votre langue (US-49 CA-2).
+  Future<Cours> reglerLangueApprenant(int id, String code) => _regler(id, {'langue_apprenant': code});
+
+  /// Règle le niveau du CECRL (US-49 CA-2) ; il vaut pour les prochaines cartes (CA-5).
+  Future<Cours> reglerNiveau(int id, String code) => _regler(id, {'niveau': code});
+
+  /// Règle la gamme du modèle ; null : celui des Paramètres (US-49 CA-4).
+  Future<Cours> reglerModele(int id, GammeModele? gamme) => _regler(id, {'modele': gamme?.name});
+
+  /// Enregistre d'un coup les réglages de [reglages] sur le cours [id] (langue, modèle, seuil de déblocage, cartes
+  /// par module) : un choix de la fiche, « Annuler » de la notification, ou les choix d'un nouveau cours à sa
+  /// création (US-49 CA-6). Le déblocage est ajusté aussitôt : un seuil baissé débloque les modules qui y ont droit
+  /// (US-61 CA-3).
+  Future<Cours> enregistrerReglages(int id, Cours reglages) => _regler(id, {
+    'langue_apprise': reglages.langueApprise,
+    'langue_apprenant': reglages.langueApprenant,
+    'niveau': reglages.niveau,
+    'modele': reglages.modele?.name,
+    'seuil_deblocage': reglages.seuilChoisi,
+    'plafond_cartes': reglages.plafondChoisi,
+    'types_carte': reglages.typesChoisis?.join(','),
+    'rythme_mots': reglages.rythmeMots?.name,
+    'mots_par_jour': reglages.motsChoisis,
+  });
+
+  Future<Cours> _regler(int id, Map<String, Object?> valeurs) async {
+    await _base.transaction((txn) async {
+      await txn.update('cours', valeurs, where: 'cours_id = ?', whereArgs: [id]);
+      await txn.rawUpdate('UPDATE cours SET date_modification = $maintenant WHERE cours_id = ?', [id]);
+      await ajusterDeblocage(txn, id);
+    });
+    return lire(id);
+  }
+
+  /// Le plafond de cartes par module de Paramètres : les cartes par module d'un cours de ressources qui n'en a pas
+  /// choisi (US-61 CA-5).
+  Future<int> plafondParametres() => DepotParametres(_base).plafondCartes();
+
+  /// Le rythme des mots de Paramètres, que suit un cours de langue qui n'en a pas choisi (US-59 CA-2).
+  Future<RythmeMots> rythmeParametres() => DepotParametres(_base).rythmeMots();
+
   /// Les cours archivés (US-36 CA-3), par ordre alphabétique.
   Future<List<Cours>> listerArchives() async {
     final lignes = await _base.query('cours', where: 'archive = 1');
@@ -116,5 +309,14 @@ class DepotCours {
     description: l['description'] as String?,
     origine: l['origine'] as String?,
     creation: l['date_creation'] == null ? null : DateTime.parse(l['date_creation']! as String),
+    langueApprise: l['langue_apprise'] as String?,
+    langueApprenant: l['langue_apprenant'] as String? ?? langueApprenantDefaut,
+    niveau: l['niveau'] as String? ?? niveauDefaut,
+    modele: GammeModele.values.where((g) => g.name == l['modele']).firstOrNull,
+    seuilChoisi: l['seuil_deblocage'] as int?,
+    plafondChoisi: l['plafond_cartes'] as int?,
+    typesChoisis: (l['types_carte'] as String?)?.split(','),
+    rythmeMots: RythmeMots.deCode(l['rythme_mots']),
+    motsChoisis: l['mots_par_jour'] as int?,
   );
 }

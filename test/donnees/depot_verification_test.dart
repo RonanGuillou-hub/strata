@@ -121,9 +121,11 @@ void main() {
   });
 
   test('US-07 CA-2 : un module validé ne se vérifie plus (RG-20) ; ses paliers ne changent plus (RG-47)', () async {
+    // Seules les cartes encore à vérifier d'un module validé, celles de nouveaux mots, se décident (US-51 CA-4).
     final carte = (await depot.prochaine(module))!;
+    await depot.accepter(carte.id);
     await base.update('module', {'etat_preparation': 'valide'}, where: 'module_id = ?', whereArgs: [module]);
-    await expectLater(depot.accepter(carte.id), throwsA(isA<DecisionImpossible>()));
+    await expectLater(depot.rejeter(carte.id, 'fausse', changer: true), throwsA(isA<DecisionImpossible>()));
     await expectLater(depot.corrigerPalier(carte.id, 'expert'), throwsA(isA<DecisionImpossible>()));
   });
 

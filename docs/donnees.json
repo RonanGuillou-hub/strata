@@ -36,6 +36,60 @@
           "description": "Langue du contenu, repérée à la première génération."
         },
         {
+          "nom": "langue_apprise",
+          "nature": "Code de langue",
+          "obligatoire": false,
+          "description": "Langue que le cours sert à apprendre, réglée sur sa fiche ; vide : ce n'est pas un cours de langue (US-49, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "langue_apprenant",
+          "nature": "Code de langue",
+          "obligatoire": false,
+          "description": "Votre langue, celle des traductions, définitions et éclaircissements ; vide : le français (US-49, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "niveau",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Niveau du CECRL, de A1 à C2, qui règle la difficulté des phrases générées ; vide : B1 (US-49, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "modele",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Gamme du modèle du service d'IA pour les générations du cours (qualite, equilibre, economique) ; vide : celui des Paramètres (US-49, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "seuil_deblocage",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Rétention, en pour cent, qu'un module doit atteindre pour débloquer le suivant (0, 30, 50 ou 70 ; 0 : dès ses cartes acceptées) ; vide : 0 pour un cours de langue, 50 sinon (US-61, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "plafond_cartes",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Cartes par module du cours, de 5 à 100 ; vide : 100 pour un cours de langue, le plafond des Paramètres sinon (US-61, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "types_carte",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Types de carte écrits pour chaque mot d'un cours de langue, codes séparés par des virgules (au moins un) ; vide : tous les types livrés (US-57, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "rythme_mots",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Rythme des mots du cours : rapide, normal ou approfondi ; vide : celui des Paramètres (US-59, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "mots_par_jour",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Mots nouveaux par jour d'un cours de langue, de 1 à 30 ; vide : 10 (US-58, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "archive",
           "nature": "Booléen",
           "obligatoire": true,
@@ -164,6 +218,12 @@
             "bloque",
             "debloque"
           ]
+        },
+        {
+          "nom": "types_carte",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Types de carte écrits pour chaque mot du module, codes séparés par des virgules ; vide : ceux de son cours (US-62, version 2, hors cahier des charges)."
         }
       ]
     },
@@ -346,7 +406,7 @@
           "nom": "code",
           "nature": "Texte",
           "obligatoire": true,
-          "description": "Code du type : qcm, question_ouverte ; plus tard phrase_a_trous, definition, code…"
+          "description": "Code du type : qcm, question_ouverte ; pour un mot (US-51) : reconnaissance, sens, definition, formes ; plus tard phrase_a_trous, dictée…"
         },
         {
           "nom": "libelle",
@@ -369,6 +429,18 @@
           "nature": "Entier",
           "obligatoire": true,
           "description": "Poids de la carte dans la rétention."
+        },
+        {
+          "nom": "forme_reponse",
+          "nature": "Liste",
+          "obligatoire": true,
+          "description": "Façon de répondre, qui dit comment l'écran présente la carte : qcm ou ouverte (US-51, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "echelon",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Place du type dans l'échelle du mot (1 reconnaissance, 2 sens, 3 définition, 4 formes) ; vide pour qcm et question_ouverte (US-51, US-59, version 2, hors cahier des charges)."
         },
         {
           "nom": "archive",
@@ -759,6 +831,12 @@
           "description": "Texte de la consigne."
         },
         {
+          "nom": "sujet",
+          "nature": "Liste",
+          "obligatoire": true,
+          "description": "Ce que la consigne fait générer : module (les sections d'un module) ou mot (les mots d'un cours de langue, US-51, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "archive",
           "nature": "Booléen",
           "obligatoire": true,
@@ -1038,6 +1116,12 @@
           "nature": "Texte",
           "obligatoire": false,
           "description": "Modèle choisi pour Mistral (US-39, version 2, hors cahier des charges) ; vide : celui fixé à la construction."
+        },
+        {
+          "nom": "rythme_mots",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Rythme des mots des cours de langue : rapide, normal ou approfondi ; vide : normal (US-59, version 2, hors cahier des charges)."
         }
       ]
     }
