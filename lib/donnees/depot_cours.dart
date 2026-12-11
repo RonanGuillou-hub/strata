@@ -6,7 +6,7 @@ import '../regles/alternance.dart';
 import '../configuration.dart' show motsParJourDepart, plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
-import 'valeurs_depart.dart' show exercicesMot, typesDuMot;
+import 'valeurs_depart.dart' show exercicesMot, typesDeDepart, typesDuMot;
 import 'echelle_mot.dart' show RythmeMots;
 import 'exercices_mot.dart';
 import 'langues.dart';
@@ -115,7 +115,7 @@ class Cours {
   /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
   List<String> get typesCarte => [
     for (final t in typesDuMot)
-      if (typesChoisis?.contains(t.code) ?? true) t.code,
+      if ((typesChoisis ?? typesDeDepart).contains(t.code)) t.code,
   ];
 
   /// Les cartes prévues pour un mot, pour sa place dans un module (US-50 CA-6) : les types cochés, sans les formes,

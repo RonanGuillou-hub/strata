@@ -6,7 +6,8 @@ import '../regles/alternance.dart';
 import '../regles/exercices_mot.dart';
 import 'depot_modules.dart' show rouvrirApresApport;
 import 'schema.dart' show maintenant;
-import 'valeurs_depart.dart' show exercicesMot;
+import 'valeurs_depart.dart' show exercicesMot, typesDeDepart;
+import 'ecoute.dart';
 import 'voix.dart';
 
 /// De quelles cartes du mot vient la phrase de chaque exercice, de préférence à une autre : les exercices d'un mot
@@ -15,22 +16,32 @@ const _sources = {
   'phrase_a_trous': ['definition', 'formes', 'reconnaissance'],
   'phrase_a_reconstruire': ['formes', 'definition', 'reconnaissance'],
   'dictee': ['reconnaissance', 'formes', 'definition'],
+  'lecture': ['definition', 'formes', 'reconnaissance'],
 };
 
-/// Écarte d'une requête, sur `carte c JOIN module m`, les dictées des langues sans voix sur ce téléphone (US-53 CA-2) :
-/// elles ne sont ni proposées, ni attendues pour maîtriser un module.
-String get sansDicteeMuette => languesSansVoix.isEmpty
-    ? ''
-    : "AND NOT (c.type_carte_id = (SELECT type_carte_id FROM type_carte WHERE code = 'dictee') AND m.cours_id IN "
-          "(SELECT cours_id FROM cours WHERE langue_apprise IN (${languesSansVoix.map((l) => "'$l'").join(', ')})))";
+/// Écarte d'une requête, sur `carte c JOIN module m`, les dictées des langues sans voix sur ce téléphone (US-53 CA-2), et
+/// les lectures à voix haute de celles qu'il ne reconnaît pas, ou toutes sans micro (US-65 CA-7) : elles ne sont ni proposées, ni attendues pour maîtriser un module.
+String get sansExerciceImpossible => [
+  if (languesSansVoix.isNotEmpty) _sans('dictee', languesSansVoix),
+  if (ecouteImpossible) _sans('lecture') else if (languesSansEcoute.isNotEmpty) _sans('lecture', languesSansEcoute),
+].join(' ');
 
-/// Vérifie, au lancement, la voix de chaque langue apprise ; sans attendre plus d'une seconde et demie.
+String _sans(String type, [Set<String>? langues]) {
+  final deCesLangues = langues == null
+      ? ''
+      : " AND m.cours_id IN (SELECT cours_id FROM cours WHERE langue_apprise IN (${langues.map((l) => "'$l'").join(', ')}))";
+  return "AND NOT (c.type_carte_id = (SELECT type_carte_id FROM type_carte WHERE code = '$type')$deCesLangues)";
+}
+
+/// Vérifie, au lancement, la voix de chaque langue apprise et la reconnaissance vocale ; sans attendre plus d'une seconde et demie.
 Future<void> verifierVoix(Database base) async {
   final langues = await base.rawQuery(
     'SELECT DISTINCT langue_apprise AS l FROM cours WHERE langue_apprise IS NOT NULL',
   );
-  await Future.wait([for (final l in langues) const Voix().disponible(l['l']! as String)])
-      .timeout(const Duration(milliseconds: 1500), onTimeout: () => const []);
+  await Future.wait([
+    for (final l in langues) const Voix().disponible(l['l']! as String),
+    if (langues.isNotEmpty) const Ecoute().disponible(),
+  ]).timeout(const Duration(milliseconds: 1500), onTimeout: () => const []);
 }
 
 /// Fabrique les exercices qui manquent aux mots des modules validés d'un cours de langue, du module [moduleId] ou du
@@ -73,7 +84,7 @@ Future<int> fabriquerExercices(DatabaseExecutor base, {int? moduleId, int? cours
     ];
     final choisis = [
       for (final e in exercicesMot)
-        if (coches?.contains(e.code) ?? true) e,
+        if ((coches ?? typesDeDepart).contains(e.code)) e,
     ];
     // Un seul exercice si les types alternent : l'autre seulement si le premier est impossible (US-64 CA-3).
     final seul = mot['alterner_types'] == 1;
@@ -81,7 +92,9 @@ Future<int> fabriquerExercices(DatabaseExecutor base, {int? moduleId, int? cours
       if (exercicesMot.any((e) => cartes.containsKey(e.code))) continue;
       final prefere = typesAlternes([for (final e in choisis) e.code], mot['ressource_id']! as int);
       final muet = languesSansVoix.contains(mot['langue_apprise']);
-      int rang(String code) => muet && code == 'dictee' ? 2 : (prefere.contains(code) ? 0 : 1);
+      final sourd = ecouteImpossible || languesSansEcoute.contains(mot['langue_apprise']);
+      int rang(String code) =>
+          (muet && code == 'dictee') || (sourd && code == 'lecture') ? 2 : (prefere.contains(code) ? 0 : 1);
       choisis.sort((a, b) => rang(a.code) - rang(b.code));
     }
     var fabriques = 0;

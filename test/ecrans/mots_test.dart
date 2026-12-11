@@ -307,9 +307,9 @@ void main() {
     ]);
     await tester.tapAt(const Offset(20, 40));
     await attendreBase(tester);
-    expect(dansTypes('6 sur 7'), findsOneWidget);
+    expect(dansTypes('6 sur 8'), findsOneWidget);
     expect(find.text('2 cartes prévues'), findsOneWidget, reason: 'CA-3');
-    expect(find.text('Types de cartes : 6 sur 7, pour les prochaines cartes.'), findsOneWidget);
+    expect(find.text('Types de cartes : 6 sur 8, pour les prochaines cartes.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await attendreBase(tester);
     expect(await mots.typesChoisis(semaine1.id), isNull);
@@ -327,7 +327,7 @@ void main() {
     ]);
     await ouvrirFicheModule(tester);
     await deplier(tester, 'Réglages du module');
-    expect(dansTypes('6 sur 7'), findsOneWidget);
+    expect(dansTypes('6 sur 8'), findsOneWidget);
     await tester.ensureVisible(ligneTypes());
     await tester.tap(ligneTypes());
     await tester.pumpAndSettle();

@@ -137,6 +137,7 @@ void main() {
       ['definition', 'apprenant', 1],
       ['dictee', 'application', 2],
       ['formes', 'apprenant', 1],
+      ['lecture', 'application', 2],
       ['phrase_a_completer', 'application', 2],
       ['phrase_a_reconstruire', 'application', 2],
       ['phrase_a_trous', 'application', 2],

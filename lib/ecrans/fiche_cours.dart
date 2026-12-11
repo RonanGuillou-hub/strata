@@ -16,7 +16,7 @@ import '../donnees/voix.dart';
 import '../donnees/echelle_mot.dart' show RythmeMots;
 import '../donnees/modeles_ia.dart';
 import '../regles/charge_prevue.dart';
-import '../donnees/valeurs_depart.dart' show typesDuMot;
+import '../donnees/valeurs_depart.dart' show typesDeDepart;
 import 'archivage.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
@@ -376,7 +376,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       context,
       coches: avant.typesCarte,
       auChangement: (codes) =>
-          _regler(_reglages.copie(typesChoisis: () => codes.length == typesDuMot.length ? null : codes), null),
+          _regler(_reglages.copie(typesChoisis: () => codes.join() == typesDeDepart.join() ? null : codes), null),
       alternes: avant.alternerTypes,
       auAlterner: (oui) => _regler(_reglages.copie(alternerTypes: oui), null),
     );

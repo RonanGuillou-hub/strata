@@ -1,10 +1,11 @@
 // L'alternance des types de cartes (US-64) : règle pure. Un mot n'a qu'une carte par groupe, et d'un mot au suivant
 // une autre, pour varier en faisant moins de cartes.
 
-/// Les groupes : choisir ou retrouver le mot ; compléter une phrase, la reconstruire ou l'écrire sous la dictée.
+/// Les groupes : choisir ou retrouver le mot ; compléter une phrase, la reconstruire l'écrire sous la dictée ou la
+/// lire à voix haute.
 const groupesAlternes = [
   ['sens', 'definition'],
-  ['phrase_a_trous', 'phrase_a_reconstruire', 'dictee'],
+  ['phrase_a_trous', 'phrase_a_reconstruire', 'dictee', 'lecture'],
 ];
 
 /// Les types du mot [motId] parmi les types [coches], s'ils alternent : un seul de chaque groupe. Les deux groupes ne

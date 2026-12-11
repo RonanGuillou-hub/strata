@@ -48,7 +48,7 @@ void main() {
       expect(await seance(), containsAll([for (final t in typesDuMot) t.code]));
       expect({for (final l in essai) l['code']}, contains('phrase_a_completer'));
       final trous = essai.where((l) => l['code'] == 'phrase_a_trous').length;
-      expect(trous, 7, reason: 'sans alternance, chaque mot a tous ses exercices');
+      expect(trous, 8, reason: 'sans alternance, chaque mot a tous ses exercices');
 
       final alternes = await lire(nomTypesAlternes);
       final exercices = [
@@ -56,7 +56,10 @@ void main() {
           if (l['origine'] == 'exercice') l['code'],
       ];
       expect(exercices, hasLength(6), reason: 'un seul exercice par mot');
-      expect(exercices.toSet(), {for (final e in exercicesMot) e.code});
+      expect(exercices.toSet(), {
+        for (final e in exercicesMot)
+          if (e.code != 'lecture') e.code, // pas coché au départ
+      });
       expect(
         {
           for (final l in alternes)

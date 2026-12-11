@@ -951,6 +951,8 @@ const ceQuiEstEnvoye = [
   'Pour « Approfondir » : la carte, son éclaircissement et le texte de sa section.',
   'Vos sauvegardes, quand vous les faites.',
   'Les rapports de plantage et la vérification des mises à jour, sans contenu.',
+  'Quand vous lisez une phrase à voix haute : votre voix, si le service vocal de votre téléphone passe par internet. '
+      'L’enregistrement de Strata reste sur le téléphone et s’efface à la carte suivante.',
 ];
 
 /// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page

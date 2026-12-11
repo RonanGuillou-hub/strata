@@ -310,18 +310,21 @@ Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécri
 
 ## US-65 Lire une phrase à voix haute
 Épic C · Version 2 · Taille L
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-52, US-53
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 10. Fiche du cours · Dépend de : US-52, US-53, US-57, US-59
 
-En tant qu'apprenant d'une langue, je veux lire une phrase à voix haute et voir ce que le téléphone a compris, afin de savoir si on me comprend quand je parle.
+En tant qu'apprenant d'une langue, je veux lire une phrase à voix haute, voir ce que le téléphone a compris et recommencer, afin d'améliorer ma prononciation.
 
 **Critères d'acceptation**
-1. Avant la maquette et l'écran, en une demi-journée au plus : étant donné dix phrases lues, la moitié avec une faute voulue (*ship* pour *sheep*), alors la reconnaissance d'Android et celle d'un service d'IA sont comparées sur les fautes repérées, les fautes signalées à tort, le coût et l'usage sans connexion ; l'utilisateur choisit.
-2. Étant donné une phrase d'une carte, en séance, dans un cours de langue, alors je touche le micro, je lis la phrase, et Strata écrit ce qu'il a compris.
-3. Étant donné le texte compris, alors les mots différents de la phrase sont marqués, sans la couleur seule ; je peux réécouter la phrase et recommencer.
-4. Étant donné un texte compris différent, alors Strata dit « Compris : … », pas « mauvaise prononciation » : il peut s'être trompé. « Compter juste » comme pour une réponse tapée (US-53 CA-4).
-5. Étant donné le premier appui sur le micro, alors Android demande l'autorisation ; refusée, ou sans reconnaissance pour cette langue, l'exercice n'est pas proposé et la séance continue.
+1. Avant la maquette et l'écran, en une demi-journée au plus : étant donné dix phrases lues, la moitié avec une faute voulue, alors la reconnaissance d'Android et celle d'un service d'IA sont comparées ; l'utilisateur choisit. *Fait le 11 décembre 2026, voir la remarque.*
+2. Étant donné un cours de langue, alors « À voix haute » est un type de cartes de plus, non coché au départ ; coché, l'application fabrique l'exercice des mots acceptés, sans appel au service d'IA (comme US-53 CA-8) ; il prend le dernier échelon, après la dictée.
+3. Étant donné une phrase lue après « Lire », alors elle reçoit d'une à cinq étoiles selon la part de ses mots compris par le téléphone (cinq : tous ; quatre : 80 % ; trois : 60 % ; deux : 40 %) ; dès quatre, la carte est juste. J'ai trois essais, le meilleur compte ; sans en réussir un, la carte est fausse, et « Compter juste » la rattrape (US-53 CA-4).
+4. Étant donné une lecture, alors les mots de la phrase qui n'ont pas été compris sont marqués, sans la couleur seule, au-dessus de ce que le téléphone a compris.
+5. Étant donné une case d'essai, alors son haut-parleur fait réentendre ma lecture ; l'enregistrement s'efface à la carte suivante.
+6. Étant donné « Passer », avant la première lecture, alors ni cette carte ni les autres à voix haute de la séance ne sont notées.
+7. Étant donné un silence ou une coupure, alors l'essai ne compte pas ; sans micro autorisé ou sans reconnaissance pour la langue, l'exercice n'est pas proposé et la séance continue.
+8. Étant donné le lecteur d'écran, alors chaque essai se lit avec ses étoiles, « Essai 1, 3 étoiles sur 5, s'écouter ».
 
-Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 10 décembre 2026, pour le sprint 10). Limite connue : une reconnaissance vocale cherche la phrase la plus probable et corrige d'elle-même une prononciation approximative ; elle dit si l'on est compris, pas si chaque son est juste, et une IA plus puissante peut corriger davantage. Pistes à comparer : Android (gratuit, sans connexion si la langue est installée) ; un service d'IA qui accepte le son (Claude n'en reçoit pas ; Mistral a un modèle pour cela, à vérifier) ; un service d'évaluation de la prononciation, son par son (un compte de plus). Coût : aucun avec Android ; avec l'IA, un appel par phrase lue, à éviter sauf gain net. Le son n'est pas enregistré. Ordre : essai de CA-1, choix de l'utilisateur, maquette, code. Si aucune reconnaissance ne repère assez les fautes, la story s'arrête à CA-1 : un exercice qui accepte les fautes n'apprend rien (décision à prendre avec l'utilisateur). Prise au sprint 10 à sa demande (11 décembre 2026). Nouvelle autorisation, le micro, et selon la solution la voix sort du téléphone : le dire dans « À propos » et la notice des testeurs. Lexique : reconnaissance vocale.
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 10 décembre 2026, pour le sprint 10). Essai de CA-1 : sur cinq fautes voulues, Android en a repéré deux et Mistral (Voxtral Transcribe 3) une ; une note d'étoiles demandée à Mistral a été écartée, car il donne quatre étoiles à un silence. Décision de l'utilisateur : une note imparfaite suffit pour s'entraîner ; Strata compte les mots compris par Android, réussie dès quatre étoiles. L'exercice dit si l'on est compris, pas si chaque son est juste. Maquette : variante B, plus un haut-parleur par essai et des étoiles sans contour bleu ; après essai, « Lire » en grand bouton rond sous les essais, « Passer » à côté de « Pause », sans étoiles dans le cadre vert. Aucun coût d'IA. Nouvelle autorisation, le micro ; la voix peut passer par le service vocal d'Android, hors du téléphone : à dire dans la notice des testeurs et « À propos ». Schéma 33 (un type de carte). Lexique : reconnaissance vocale.
 
 ## US-70 Proposer une séance de plus même s'il reste un autre cours à réviser
 Épic C · Version 2 · Taille S

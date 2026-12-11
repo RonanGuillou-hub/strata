@@ -6,16 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_parametres.dart' show ReglageVoix;
 import '../donnees/depot_seances.dart';
+import '../donnees/ecoute.dart';
 import '../donnees/voix.dart';
 import '../regles/approfondisseur.dart';
 import '../regles/ecoute.dart';
 import '../regles/exercices_mot.dart' show ordreJuste, reponseJuste;
+import '../regles/lecture.dart' show comparerLecture, etoilesReussite;
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'changements.dart';
 import 'composants_carte.dart';
 import 'feu_artifice.dart';
+import 'lecture.dart';
 import 'notification.dart';
 import 'phrase_a_reconstruire.dart';
 import 'reponse_tapee.dart';
@@ -102,7 +105,8 @@ class _EtatSeance extends State<EcranSeance> {
   final _aExpliquer = <int>{};
 
   /// La carte affichée a reçu une réponse fausse, que l'IA peut expliquer (US-68 CA-1).
-  bool get _fausse => !_carte.ouverte && _choix != null && _resultats.length > _index && !_resultats[_index];
+  bool get _fausse =>
+      !_carte.ouverte && !_carte.aVoixHaute && _choix != null && _resultats.length > _index && !_resultats[_index];
 
   /// Le téléphone a une voix pour la langue apprise : « Écouter » apparaît (US-52 CA-1, CA-3).
   static const _voix = Voix();
@@ -111,9 +115,102 @@ class _EtatSeance extends State<EcranSeance> {
   /// La voix et la vitesse de Paramètres (US-69).
   var _reglageVoix = const ReglageVoix();
 
+  // ---------------------------------------------------------------------------- lecture à voix haute (US-65)
+
+  final _lecture = ControleurLecture();
+
+  /// « Lire » ou « Relire » : dès quatre étoiles, la carte est juste ; après le troisième essai, fausse (CA-3).
+  Future<void> _lire() async {
+    if (_enregistrement) return;
+    if (_voixPresente) _voix.arreter();
+    final carte = _carte;
+    final essai = await _lecture.lire(carte.reponse, langue: widget.cours.langueApprise ?? '');
+    if (!mounted || carte.id != _cartes!.elementAtOrNull(_index)?.id) return;
+    if (_lecture.echec case EchecEcoute.micro || EchecEcoute.langue) {
+      final micro = _lecture.echec == EchecEcoute.micro;
+      await _passerLectures();
+      if (!mounted) return;
+      signaler(
+        context,
+        micro
+            ? 'Sans micro, pas de lecture à voix haute.'
+            : 'Votre téléphone ne reconnaît pas cette langue : pas de lecture à voix haute.',
+        nature: NatureNotification.avertissement,
+        icone: Icons.mic_off_outlined,
+      );
+      return;
+    }
+    if (essai == null || _choix != null) return;
+    if (_lecture.reussi || _lecture.fini) await _noterLecture();
+  }
+
+  Future<void> _noterLecture({bool rattrapable = true}) async {
+    final (:texte, :resultat, son: _) = _lecture.meilleur!;
+    final juste = resultat.etoiles >= etoilesReussite;
+    _dureeReponse = widget.depot.maintenant.difference(_debutCarte);
+    setState(() {
+      _choix = texte;
+      _juste = juste;
+      _rattrapable = !juste && rattrapable;
+      _enregistrement = true;
+    });
+    final verdict = await widget.depot.repondreSaisie(
+      seanceId: widget.seance.id,
+      carte: _carte,
+      saisie: texte,
+      juste: juste,
+      duree: _dureeReponse,
+    );
+    await _terminerSiDerniere();
+    if (!mounted) return;
+    setState(() {
+      _enregistrement = false;
+      _resultats.add(verdict.juste);
+    });
+    final n = resultat.etoiles;
+    _annoncer(verdict, '$n ${n > 1 ? 'étoiles' : 'étoile'}');
+  }
+
+  /// « Suivante » sans avoir réussi : la carte est fausse.
+  Future<void> _abandonnerLecture() async {
+    if (_enregistrement || _choix != null) return;
+    await _noterLecture(rattrapable: false);
+    if (mounted) _passer();
+  }
+
+  /// « Passer » (CA-6) : ni cette carte, ni les autres à lire à voix haute de la séance ne sont notées.
+  Future<void> _passerLectures() async {
+    if (_enregistrement) return;
+    final cartes = [
+      for (final (i, c) in _cartes!.indexed)
+        if (i < _index || !c.aVoixHaute) c,
+    ];
+    setState(() => _enregistrement = true);
+    await widget.depot.reduire(widget.seance.id, [for (final c in cartes) c.id]);
+    if (cartes.isNotEmpty && _index >= cartes.length) await widget.depot.terminer(widget.seance.id);
+    if (!mounted) return;
+    _enregistrement = false;
+    if (_index >= cartes.length) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _cartes = cartes;
+      _nouvelleCarte();
+    });
+    _lireDictee();
+  }
+
+  Future<void> _rejouer(String son) async {
+    if (_voixPresente) _voix.arreter();
+    final lit = await const Ecoute().rejouer(son);
+    if (!lit && mounted) signaler(context, 'Lecture impossible.', nature: NatureNotification.erreur);
+  }
+
   @override
   void initState() {
     super.initState();
+    _lecture.addListener(() => mounted ? setState(() {}) : null);
     if (widget.cours.langueApprise case final langue?) {
       _voix.disponible(langue).then((oui) async {
         _reglageVoix = await widget.depot.reglageVoix();
@@ -135,6 +232,7 @@ class _EtatSeance extends State<EcranSeance> {
   @override
   void dispose() {
     if (_voixPresente) _voix.arreter();
+    _lecture.dispose();
     _texte.dispose();
     _foyer.dispose();
     super.dispose();
@@ -352,15 +450,20 @@ class _EtatSeance extends State<EcranSeance> {
     }
     setState(() {
       _index++;
-      _choix = null;
-      _texte.clear();
-      _placees.clear();
-      _rattrapable = false;
-      _revelee = false;
-      _sectionOuverte = false;
-      _debutCarte = widget.depot.maintenant;
+      _nouvelleCarte();
     });
     _lireDictee();
+  }
+
+  void _nouvelleCarte() {
+    _choix = null;
+    _texte.clear();
+    _placees.clear();
+    _lecture.vider();
+    _rattrapable = false;
+    _revelee = false;
+    _sectionOuverte = false;
+    _debutCarte = widget.depot.maintenant;
   }
 
   /// « Pause » ou le retour d'Android : la feuille « Faire une pause ? » (US-15 CA-3, maquette de la séance, cas S6).
@@ -370,6 +473,7 @@ class _EtatSeance extends State<EcranSeance> {
     // le clavier, et la place de celui-ci resterait prise sur l'accueil (essai d'US-53).
     if (_pauseDemandee) return;
     _pauseDemandee = true;
+    _lecture.annuler();
     _foyer.unfocus();
     for (var i = 0; i < 10 && View.of(context).viewInsets.bottom > 0; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -468,7 +572,7 @@ class _EtatSeance extends State<EcranSeance> {
                 _Bandeau(
                   nomCours: widget.cours.nom,
                   numero: _index + 1,
-                  total: widget.seance.serie.length,
+                  total: cartes?.length ?? widget.seance.serie.length,
                   resultats: _resultats,
                 ),
                 Expanded(
@@ -500,6 +604,10 @@ class _EtatSeance extends State<EcranSeance> {
                                 foyer: _foyer,
                                 verifier: _verifier,
                                 compterJuste: _rattrapable ? _compterJuste : null,
+                                lecture: _lecture,
+                                rejouer: _rejouer,
+                                lire: _choix == null && !_enregistrement && !_lecture.fini ? _lire : null,
+                                relire: _choix != null && !_enregistrement && !_lecture.fini ? _lire : null,
                               ),
                               if (repondu && _carte.section != null) ...[
                                 const SizedBox(height: 10),
@@ -588,6 +696,20 @@ class _EtatSeance extends State<EcranSeance> {
         onPressed: _reveler,
         icon: const Icon(Icons.visibility),
         label: const Text('Révéler'),
+      );
+    }
+    if (cartes != null && _carte.aVoixHaute && (!repondu || _lecture.etape != EtapeLecture.attente)) {
+      // « Lire » est dans la carte ; ici, « Passer » avant la première lecture, « Suivante » ensuite.
+      final aPasser = _lecture.essais.isEmpty;
+      return OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+        onPressed: _enregistrement || _lecture.etape != EtapeLecture.attente
+            ? null
+            : aPasser
+            ? _passerLectures
+            : _abandonnerLecture,
+        icon: Icon(aPasser ? Icons.skip_next : Icons.arrow_forward),
+        label: Text(aPasser ? 'Passer' : 'Suivante'),
       );
     }
     if (repondu) {
@@ -896,8 +1018,18 @@ class VueCarteSeance extends StatelessWidget {
     this.foyer,
     this.verifier,
     this.compterJuste,
+    this.lecture,
+    this.rejouer,
+    this.lire,
+    this.relire,
   });
   final CarteDeSeance carte;
+
+  /// La lecture à voix haute de la carte (US-65), et ses gestes ; null dans la séance revue.
+  final ControleurLecture? lecture;
+  final ValueChanged<String>? rejouer;
+  final VoidCallback? lire;
+  final VoidCallback? relire;
 
   /// La proposition choisie, ou la réponse tapée (US-53).
   final String? choix;
@@ -949,6 +1081,14 @@ class VueCarteSeance extends StatelessWidget {
     final ecoute = texteAEcouter(type: carte.type, question: carte.question, reponse: carte.reponse);
     final (iconePalier, palier, _) = paliersCarte[carte.palier]!;
     final approfondi = approfondissement ?? carte.approfondissement;
+    // Séance revue : la langue n'est pas connue ici ; l'anglais ajoute seulement ses contractions et ses nombres.
+    final motsLus = !carte.aVoixHaute
+        ? null
+        : lecture != null
+        ? lecture!.essais.lastOrNull?.resultat
+        : choix == null
+        ? null
+        : comparerLecture(carte.reponse, choix!, langue: 'en');
     return Material(
       key: const ValueKey('carte-seance'),
       color: CouleursStrata.blanc,
@@ -991,21 +1131,45 @@ class VueCarteSeance extends StatelessWidget {
             LigneContexte(module: carte.module, section: carte.section),
             const SizedBox(height: 6),
             // La traduction d'une dictée ne se donne qu'après la réponse.
-            _avecEcoute(
-              QuestionCarte(
-                carte.dictee
-                    ? 'Écrivez ce que vous entendez.'
-                    : carte.aCompleter
-                    ? _enTete(carte.sujet) ?? 'Complétez la phrase.'
-                    : carte.question,
+            if (carte.aVoixHaute)
+              PhraseALire(
+                carte: carte,
+                mots: motsLus?.attendue,
+                ecouter: ecouter == null || (lecture != null && lecture!.etape != EtapeLecture.attente)
+                    ? null
+                    : () => ecouter!(carte.reponse),
+              )
+            else
+              _avecEcoute(
+                QuestionCarte(
+                  carte.dictee
+                      ? 'Écrivez ce que vous entendez.'
+                      : carte.aCompleter
+                      ? _enTete(carte.sujet) ?? 'Complétez la phrase.'
+                      : carte.question,
+                ),
+                ecoute.question,
               ),
-              ecoute.question,
-            ),
             const SizedBox(height: 12),
             if (carte.qcm) ...[
               // Jamais avant la réponse : le son la donnerait (US-52 CA-2).
               _avecEcoute(const RubriqueCarte('Propositions'), repondu ? ecoute.reponse : null),
               for (final p in carte.propositions) _proposition(p),
+            ] else if (carte.aVoixHaute) ...[
+              if (lecture case final l?)
+                ZoneLecture(
+                  controleur: l,
+                  rejouer: rejouer ?? (_) {},
+                  lire: lire,
+                  relire: relire,
+                  compterJuste: compterJuste,
+                )
+              else if (motsLus case final m?) ...[
+                RubriqueCarte('Compris : ${m.compris} ${m.compris > 1 ? 'mots' : 'mot'} sur ${m.total}'),
+                EtoilesLecture(m.etoiles),
+                const SizedBox(height: 4),
+                Text.rich(motsMarques(m.comprise), style: const TextStyle(fontSize: 16, height: 1.5)),
+              ],
             ] else if (carte.aReconstruire)
               ZonePhraseAReconstruire(
                 carte: carte,

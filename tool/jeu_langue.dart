@@ -28,7 +28,7 @@ typedef MotJeu = ({
   List<(String, String)> exemples,
 });
 
-/// Un mot par échelon, dans l'ordre de l'échelle : le premier mot est révisé en reconnaissance, le dernier en dictée.
+/// Un mot par échelon, dans l'ordre de l'échelle : le premier mot est révisé en reconnaissance, le dernier à voix haute.
 const _motsEssai = <MotJeu>[
   (
     mot: 'to borrow',
@@ -108,6 +108,17 @@ const _motsEssai = <MotJeu>[
     exemples: [
       ('The street is too narrow for a bus.', 'La rue est trop étroite pour un bus.'),
       ('We walked along a narrow path.', 'Nous avons marché sur un sentier étroit.'),
+    ],
+  ),
+  (
+    mot: 'hill',
+    sens: 'colline',
+    autres: ['valley', 'river', 'field'],
+    definition: 'a raised area of land, lower than a mountain',
+    formes: null,
+    exemples: [
+      ('We climbed the hill before sunset.', 'Nous avons gravi la colline avant le coucher du soleil.'),
+      ('The farmer has forty sheep on the hill.', 'Le fermier a quarante moutons sur la colline.'),
     ],
   ),
 ];
@@ -218,7 +229,7 @@ Future<void> ajouterLangue(Database base, {required DateTime maintenant, List<St
 }
 
 Future<void> _seanceEssai(Database base, DateTime maintenant, List<String> enTete) async {
-  final cours = await _creerCours(base, nomSeanceEssai, alterner: false);
+  final cours = await _creerCours(base, nomSeanceEssai, alterner: false, types: [for (final t in typesDuMot) t.code]);
   final module = (await DepotModules(base).creer(coursId: cours.id, nom: 'Semaine 1')).id;
   final mots = [for (final m in _motsEssai) (await DepotMots(base).ajouter(module, m.mot)).id];
   final sujet = (await DepotMots(base).ajouter(module, _sujet, sujet: true)).id;
@@ -315,10 +326,13 @@ Future<void> _typesAlternes(Database base) async {
   await depot.ajouter(module, 'to whisper'); // en attente de génération
 }
 
-Future<Cours> _creerCours(Database base, String nom, {required bool alterner}) async {
+Future<Cours> _creerCours(Database base, String nom, {required bool alterner, List<String>? types}) async {
   final depot = DepotCours(base);
   final c = await depot.creer(nom: nom, description: 'Jeu d’essai, fabriqué sans service d’IA.');
-  return depot.enregistrerReglages(c.id, c.copie(langueApprise: () => 'en', niveau: 'B1', alternerTypes: alterner));
+  return depot.enregistrerReglages(
+    c.id,
+    c.copie(langueApprise: () => 'en', niveau: 'B1', alternerTypes: alterner, typesChoisis: () => types),
+  );
 }
 
 /// Les cartes d'un mot, telles que le service d'IA les écrirait (consigne « mot ») ; les exercices n'en sont pas.
