@@ -246,16 +246,10 @@ class _EtatMots extends State<EcranMots> {
 
   Widget _saisie() => BlocChamps(
     children: [
-      SegmentedButton<bool>(
-        key: const ValueKey('choix-ajout'),
-        segments: const [
-          ButtonSegment(value: false, icon: Icon(Icons.translate), label: Text('Mot')),
-          ButtonSegment(value: true, icon: Icon(Icons.rule), label: Text('Grammaire')),
-        ],
-        selected: {_sujet},
-        showSelectedIcon: false,
-        onSelectionChanged: (choix) {
-          setState(() => (_sujet = choix.single, _erreur = null));
+      ChoixMotGrammaire(
+        sujet: _sujet,
+        choisir: (sujet) {
+          setState(() => (_sujet = sujet, _erreur = null));
           _charger();
           _focusMot.requestFocus();
         },

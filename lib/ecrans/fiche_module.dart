@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'navigation.dart';
@@ -518,6 +519,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     if (_generation case final GenerationEnCours etat) ...[
                       _Avancement(
                         etat: etat,
+                        ecoule: () => widget.generateur?.ecoule(widget.module.id) ?? Duration.zero,
                         sections: _deLangue
                             ? 0
                             : (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections),
@@ -1276,7 +1278,10 @@ class _LigneRessource extends StatelessWidget {
 /// Avancement de la génération, en tête de la fiche (état A8) : les trois étapes, la courante avec son rouet,
 /// et le nombre de cartes déjà rédigées (US-05 CA-1).
 class _Avancement extends StatelessWidget {
-  const _Avancement({required this.etat, required this.sections, this.aide = _aideFiche});
+  const _Avancement({required this.etat, required this.sections, required this.ecoule, this.aide = _aideFiche});
+
+  /// Depuis quand la génération est lancée (US-56 CA-10).
+  final Duration Function() ecoule;
   final GenerationEnCours etat;
   final int sections;
 
@@ -1292,6 +1297,10 @@ class _Avancement extends StatelessWidget {
     String libelle(EtapeGeneration e) => switch (e) {
       // Un module de mots n'a pas de section.
       EtapeGeneration.preparation => sections == 0 ? 'Préparation des mots' : 'Préparation des ${_sections(sections)}',
+      EtapeGeneration.redaction when e == etat.etape && etat.sujet != null =>
+        etat.cartesRedigees == 0
+            ? '« ${etat.sujet} » : l’IA réfléchit…'
+            : '« ${etat.sujet} » : ${etat.cartesRedigees == 1 ? '1 carte' : '${etat.cartesRedigees} cartes'} sur $cartesParSujet',
       EtapeGeneration.redaction when e == etat.etape =>
         'Rédaction des cartes…${etat.cartesRedigees > 0 ? ' ${etat.cartesRedigees}' : ''}',
       _ => e.libelle,
@@ -1316,7 +1325,12 @@ class _Avancement extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Création des cartes', style: Theme.of(context).textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(child: Text('Création des cartes', style: Theme.of(context).textTheme.titleMedium)),
+                _TempsEcoule(ecoule),
+              ],
+            ),
             const SizedBox(height: 10),
             for (final e in EtapeGeneration.values)
               Padding(
@@ -1346,6 +1360,42 @@ class _Avancement extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Le temps écoulé depuis le lancement, à la seconde (US-56 CA-10) ; hors des annonces du lecteur d'écran.
+class _TempsEcoule extends StatefulWidget {
+  const _TempsEcoule(this.ecoule);
+  final Duration Function() ecoule;
+
+  @override
+  State<_TempsEcoule> createState() => _EtatTempsEcoule();
+}
+
+class _EtatTempsEcoule extends State<_TempsEcoule> {
+  late final _minuteur = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+
+  @override
+  void initState() {
+    super.initState();
+    _minuteur;
+  }
+
+  @override
+  void dispose() {
+    _minuteur.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final duree = dureeEnClair(widget.ecoule());
+    return Text(
+      duree,
+      key: const ValueKey('temps-ecoule'),
+      semanticsLabel: 'Temps écoulé : $duree',
+      style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
     );
   }
 }

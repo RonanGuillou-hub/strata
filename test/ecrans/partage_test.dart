@@ -94,6 +94,48 @@ void main() {
     expect((await mots.lister(semaine1)).single.phrase, isNull);
   });
 
+  testWidgets('US-55 CA-6 : « Mot / Grammaire » : un mot par défaut, changé en sujet de grammaire', (tester) async {
+    await partager(tester, 'reported speech');
+    expect(find.text('Mot ou expression'), findsOneWidget);
+    await tester.tap(find.text('Grammaire'));
+    await attendreBase(tester);
+    expect(find.text('Sujet de grammaire'), findsOneWidget);
+    expect(tape(tester), 'reported speech');
+    await tester.tap(bouton());
+    await attendreBase(tester);
+    expect(fermes, ['« reported speech » ajouté à Semaine 1']);
+    expect((await mots.lister(semaine1)).single.sujet, isTrue);
+  });
+
+  testWidgets('US-55 CA-6 : « seem vs look » s’ouvre sur « Grammaire », et se change en mot', (tester) async {
+    await partager(tester, 'seem vs look');
+    expect(find.text('Sujet de grammaire'), findsOneWidget);
+    expect(tape(tester), 'seem vs look');
+    expect(find.text('La phrase'), findsNothing);
+    await tester.tap(find.text('Mot'));
+    await attendreBase(tester);
+    expect(find.text('Mot ou expression'), findsOneWidget);
+    await tester.tap(bouton());
+    await attendreBase(tester);
+    expect((await mots.lister(semaine1)).single.sujet, isFalse);
+  });
+
+  testWidgets('US-55 CA-6 : un sujet long remplit le champ ; changé en mot, ses mots se touchent', (tester) async {
+    await partager(tester, 'present perfect vs past simple');
+    expect(tape(tester), 'present perfect vs past simple');
+    await tester.tap(find.text('Mot'));
+    await attendreBase(tester);
+    expect(tape(tester), '');
+    expect(find.bySemanticsLabel('perfect'), findsOneWidget, reason: 'un mot de la phrase, à toucher');
+    await tester.tap(find.text('Grammaire'));
+    await attendreBase(tester);
+    expect(tape(tester), 'present perfect vs past simple');
+    await tester.tap(bouton());
+    await attendreBase(tester);
+    final m = (await mots.lister(semaine1)).single;
+    expect((m.mot, m.sujet, m.phrase), ('present perfect vs past simple', true, null));
+  });
+
   testWidgets('US-55 CA-2 : le cours et le module du dernier mot sont proposés, et se changent', (tester) async {
     final semaine2 = (await DepotModules(base).creer(coursId: anglais, nom: 'Semaine 2')).id;
     await mots.ajouter(semaine2, 'bank');

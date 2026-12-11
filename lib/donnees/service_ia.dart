@@ -109,7 +109,7 @@ abstract interface class ServiceIa {
     /// Le modèle choisi dans Paramètres (US-39) ; null : celui fixé à la construction.
     String? modele,
 
-    /// L'effort de Claude et le plafond de jetons écrits, pour une demande courte (US-48) ; null : ceux d'une
+    /// L'effort de Claude ou de Mistral Large et le plafond de jetons écrits, pour une demande courte (US-48) ; null : ceux d'une
     /// génération.
     String? effort,
     int? maxJetons,
@@ -155,8 +155,19 @@ class ServiceIaHttp implements ServiceIa {
         effort: effort ?? effortClaude,
         maxJetons: maxJetons ?? 64000,
       ),
-      Fournisseur.mistral => _demandeMistral(cle, consigne, message, schema, choisi, maxJetons: maxJetons ?? 32000),
+      Fournisseur.mistral => _demandeMistral(
+        cle,
+        consigne,
+        message,
+        schema,
+        choisi,
+        effort: effort,
+        maxJetons: maxJetons ?? 32000,
+      ),
     };
+    // Le journal dit la durée, les relances et les jetons d'un appel, jamais son contenu.
+    final chrono = Stopwatch()..start();
+    String secondes(Duration d) => '${(d.inMilliseconds / 1000).toStringAsFixed(1)} s';
     for (var essai = 1; ; essai++) {
       if (annulation?.annulee ?? false) throw const GenerationArretee();
       final client = _client();
@@ -176,7 +187,9 @@ class ServiceIaHttp implements ServiceIa {
         if (statut == 429 || statut >= 500) {
           await reponse.stream.drain<void>();
           if (essai >= essais) throw const ServiceIndisponible();
-          await _attendre(_delai(reponse.headers['retry-after'], essai));
+          final delai = _delai(reponse.headers['retry-after'], essai);
+          _journal('Service d’IA : $choisi occupé ($statut), essai ${essai + 1} dans ${delai.inSeconds} s');
+          await _attendre(delai);
           continue;
         }
         if (statut != 200) {
@@ -190,7 +203,17 @@ class ServiceIaHttp implements ServiceIa {
           _journal('US-05 service d’IA : statut $statut : $corps');
           throw const ServiceIndisponible();
         }
-        return await _lireFlux(reponse.stream, fournisseur, choisi, progression, annulation);
+        Duration? premier;
+        final lue = await _lireFlux(reponse.stream, fournisseur, choisi, (recu) {
+          premier ??= chrono.elapsed;
+          progression?.call(recu);
+        }, annulation);
+        _journal(
+          'Service d’IA : ${lue.modele}, ${secondes(chrono.elapsed)}, premier texte à '
+          '${premier == null ? '?' : secondes(premier!)}, essai $essai, '
+          '${lue.jetonsEntree ?? '?'} jetons lus, ${lue.jetonsSortie ?? '?'} écrits',
+        );
+        return lue;
       } finally {
         client.close();
       }
@@ -237,6 +260,7 @@ class ServiceIaHttp implements ServiceIa {
     String message,
     Map<String, Object> schema,
     String modele, {
+    required String? effort,
     required int maxJetons,
   }) =>
       () => http.Request('POST', Uri.parse('https://api.mistral.ai/v1/chat/completions'))
@@ -244,6 +268,9 @@ class ServiceIaHttp implements ServiceIa {
         ..body = jsonEncode({
           'model': modele,
           'max_tokens': maxJetons,
+          // Large réfléchit toujours, au plus fort si on ne dit rien : lent et cher pour une demande courte. Les autres
+          // modèles n'ont pas les mêmes valeurs : rien ne leur est envoyé.
+          if (effort != null && modele.startsWith('mistral-large')) 'reasoning_effort': effort,
           'stream': true,
           'messages': [
             {'role': 'system', 'content': consigne},

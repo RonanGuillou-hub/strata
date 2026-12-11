@@ -333,7 +333,14 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
     final ressources = _ressources ?? const <Ressource>[];
     final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
     if (_generation case final GenerationEnCours etat) {
-      return [_Avancement(etat: etat, sections: _nbSections, aide: _Avancement.aideAssistant)];
+      return [
+        _Avancement(
+          etat: etat,
+          sections: _nbSections,
+          ecoule: () => widget.generateur?.ecoule(_idModule) ?? Duration.zero,
+          aide: _Avancement.aideAssistant,
+        ),
+      ];
     }
     return [
       if (_generation case final GenerationEchoueeEtat erreur) ...[

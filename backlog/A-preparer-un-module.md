@@ -284,6 +284,7 @@ En tant qu'apprenant d'une langue, je veux saisir mes mots du jour dans un modul
 7. Étant donné le clavier fermé et au moins un mot en attente, alors « Générer », seul bouton plein, est dans la barre du bas et ouvre la confirmation d'US-51 ; sans mot en attente, pas de bouton.
 8. Étant donné le retour d'Android, alors il ferme le clavier, puis l'écran ; un mot tapé et pas encore ajouté fait demander « Abandonner ce mot ? ».
 9. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom et, s'il est refusé, pourquoi ; un ajout est annoncé (« bank, ajouté, 3 mots en attente »).
+10. Étant donné la liste des modules d'un cours de langue, alors la ligne d'un module compte ses mots à la place de ses ressources et de ses sections (ses sujets de grammaire s'il n'a pas de mot) ; le lecteur d'écran dit les deux.
 
 Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Maquette validée le 9 décembre 2026 (version 4, https://claude.ai/artifact/439xaNJi9NJxvoCCMNTds3, écrans E1, E4, M1 à M7, F1, F2) ; décisions de l'utilisateur : écran « Mots » dédié, pas de bouton sur la carte du jour, « Générer » sur cet écran, sens voulu dans un second champ toujours visible, mots groupés par jour d'ajout. Le sens voulu dit lequel des sens du mot on apprend (« la rive, pas la banque ») ; la traduction, c'est le service d'IA qui l'écrit. Un mot est une ressource de type « mot » : titre = le mot, contenu = le mot et son sens voulu ; il entre dans un module validé grâce à T-17 CA-3. La saisie marche sans connexion. Correction automatique du clavier coupée sur le mot. Taille L et non M (9 décembre 2026) : écran nouveau, encart de la fiche, volet du cours, module courant et création du module suivant. Pas de génération ici (US-51) : CA-7 se code avec US-51, et d'ici là le « Générer » par sections de la fiche est retiré pour un cours de langue. Place d'un mot : 3 cartes (reconnaissance, sens, définition, `cartesParMot`), remplacées par les types cochés avec US-57 ; le plafond est celui de Paramètres, le même pour tous les modules (30 cartes : 10 mots), jusqu'à US-61 (cartes par module du cours, 100 pour un cours de langue). Essai du 9 décembre 2026 (remarques de l'utilisateur) : « Ajouter » plein au lieu de « Mots » dans l'encart, nombre de mots sous « Cartes », champs de l'écran « Mots » de la même forme que ceux des fiches (et ceux de la carte écrite à la main, US-46, unifiés du même coup). Pour essayer CA-6 : un module au plafond de 5. Lexique : sens voulu, module courant.
 
@@ -316,6 +317,7 @@ En tant qu'apprenant d'une langue, je veux envoyer à Strata un mot lu dans une 
 3. Étant donné « Ajouter », alors le mot entre en attente dans le module, comme une saisie (US-50), avec sa phrase ; la génération reprend cette phrase comme exemple d'une des cartes, d'où l'application tire les exercices (US-53).
 4. Étant donné aucun cours de langue, alors la feuille le dit et propose d'en régler un (US-49).
 5. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom.
+6. Étant donné un texte partagé, alors je choisis « Mot » ou « Grammaire », comme à la saisie (US-56) ; « Mot » par défaut, « Grammaire » si le texte oppose deux formes (« seem vs look »), reconnu par l'application, sans appel à l'IA.
 
 Remarque : version 2, hors cahier des charges (idée « Partager vers Strata », T-16, 7 décembre 2026). Android : filtre d'intention `ACTION_SEND` de type texte. La phrase est gardée dans le contenu de la ressource « mot » (deuxième ligne). Maquette validée le 10 décembre 2026 (variante A), terminée le même jour : « Strata » aussi dans le menu de sélection d'Android (`PROCESS_TEXT`) ; après « Ajouter », retour à l'application d'origine ; un module plein ou à vérifier n'est pas proposé. Consigne « mot » 1.4 (schéma 28). Coût de l'IA : quelques dizaines de jetons par génération, aucun appel de plus.
 
@@ -334,8 +336,10 @@ En tant qu'apprenant d'une langue, je veux donner un sujet (« present perfect o
 6. Étant donné les cartes d'un sujet, alors elles n'ont pas d'échelle : toutes sont disponibles dès leur acceptation ; en cartes nouvelles, au plus trois par jour et par cours, en plus des nouveaux mots (US-58), dans la limite de la série.
 7. Étant donné un sujet trop vague (« la grammaire ») ou hors de la langue apprise, alors la génération le dit et propose de le préciser, sans carte.
 8. Étant donné un essai réel avec le service utilisé, alors trois sujets de temps donnent des réponses justes, relues avec l'utilisateur ; le coût d'un sujet est relevé.
+9. Étant donné un sujet qui oppose des mots (« seem vs look »), alors chaque phrase donne tous ces mots entre parenthèses, sans souffler la réponse (« It ___ (seem / look) to me that he is lying. »), et n'en admet qu'un.
+10. Étant donné une génération en cours (mots, sujets ou ressources), alors la fiche montre le temps écoulé ; pour un sujet, elle dit lequel (« « seem vs look » : l’IA réfléchit… », puis « 4 cartes sur 10 »). À la fin, le bandeau dit le temps pris (« 12 cartes générées en 3 min 10 s »).
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, besoin de l'utilisateur : travailler les temps. Pas d'échelle (quatre exercices débloqués un par un auraient pris des semaines), dix phrases plutôt que quatre pour retenir la règle et non les phrases. Un sujet est une ressource de type « sujet », sans texte source : le service d'IA écrit tout, la vérification compte d'autant plus. Consigne « sujet » versionnée, mise à jour du schéma. Coût de l'IA : un appel court par sujet, à la demande, jamais refait. Réalisation (10 décembre 2026) : un choix « Mot / Grammaire » en haut de l'écran d'ajout ; schémas 26 et 27, consignes « sujet » 1.0 puis 1.1. Essai réel avec Sonnet 5.5, niveau B1 : trois sujets justes, un sujet vague refusé ; effort de réflexion bas, aussi juste et trois fois moins cher (environ 1 100 jetons écrits au lieu de 3 000, la règle comprise). À l'essai de l'utilisateur, la carte « règle » est retirée : réciter une règle n'apprend pas à l'employer, et les explications suffisent ; le sujet s'affiche sur ses cartes ; essai bon le 10 décembre. Lexique : sujet de grammaire, phrase à compléter.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, besoin de l'utilisateur : travailler les temps. Pas d'échelle (quatre exercices débloqués un par un auraient pris des semaines), dix phrases plutôt que quatre pour retenir la règle et non les phrases. Un sujet est une ressource de type « sujet », sans texte source : le service d'IA écrit tout, la vérification compte d'autant plus. Consigne « sujet » versionnée, mise à jour du schéma. Coût de l'IA : un appel court par sujet, à la demande, jamais refait. Réalisation (10 décembre 2026) : un choix « Mot / Grammaire » en haut de l'écran d'ajout ; schémas 26 et 27, consignes « sujet » 1.0 puis 1.1. Essai réel avec Sonnet 5.5, niveau B1 : trois sujets justes, un sujet vague refusé ; effort de réflexion bas, aussi juste et trois fois moins cher (environ 1 100 jetons écrits au lieu de 3 000, la règle comprise). À l'essai de l'utilisateur, la carte « règle » est retirée : réciter une règle n'apprend pas à l'employer, et les explications suffisent ; le sujet s'affiche sur ses cartes ; essai bon le 10 décembre. CA-9 (11 décembre 2026) : consigne « sujet » 1.2, schéma 29 ; aucun appel de plus, une centaine de jetons d'entrée par sujet. Effort réduit transmis aussi à Mistral Large, qui réfléchissait au maximum (lent et cher). Lexique : sujet de grammaire, phrase à compléter.
 
 ## US-57 Choisir les types de cartes d'un cours de langue
 Épic A · Version 2 · Taille S
@@ -398,6 +402,38 @@ En tant qu'apprenant d'une langue, je veux que mes mots n'aient pas tous tous le
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 10 décembre 2026 pendant l'essai d'US-53, ajoutée au sprint 9 après elle. Alternance plutôt que tirage au sort : un mot n'aurait eu que « Choisir », ou pas d'exercice, et le hasard répartit mal peu de mots. Coût de l'IA : tous types cochés, deux cartes écrites par mot au lieu de trois. Données : un réglage de plus sur `cours` (schéma 25). Pas de maquette : petite adaptation. Faite : les deux paires ne changent pas ensemble d'un mot à l'autre ; explication du réglage précisée à l'essai. Essai bon le 10 décembre 2026.
 
+## US-66 Varier les exercices d'un sujet de grammaire
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 3. Module, 6. Séance · Dépend de : US-56
+
+En tant qu'apprenant d'une langue, je veux des exercices variés sur un sujet qui oppose deux mots (« seem vs look »), afin de sentir la nuance entre les deux plutôt que de seulement compléter des phrases.
+
+**Critères d'acceptation**
+1. Étant donné un sujet qui oppose des mots, quand ses cartes sont générées, alors il donne dix cartes en un seul appel : cinq phrases à compléter (US-56 CA-9), trois QCM et deux traductions à écrire.
+2. Étant donné un QCM du sujet, alors il demande quelle phrase est correcte, parmi quatre phrases proches ; une seule l'est, et l'explication dit pourquoi les autres ne vont pas.
+3. Étant donné une traduction, alors elle montre une phrase dans ma langue ; je dis ou j'écris la mienne, je vois une réponse possible et je me note, car plusieurs réponses sont souvent justes (question ouverte).
+4. Étant donné un sujet de temps ou un autre sujet de grammaire, alors il garde dix phrases à compléter (US-56 CA-2).
+5. Étant donné ces cartes, alors elles suivent les mêmes règles que les phrases à compléter : vérifiées avant d'être révisées, sans échelle, trois nouvelles par jour et par cours au plus (US-56 CA-6), le sujet affiché sur la carte.
+6. Étant donné une carte mal formée (QCM sans quatre propositions ou sans bonne réponse parmi elles), alors elle est écartée, et le bandeau de fin le dit (US-05 CA-8).
+7. Étant donné un essai réel avec Sonnet 5.5, alors trois sujets (« seem vs look », « say vs tell », « for vs since ») donnent des cartes justes, relues avec l'utilisateur ; le coût d'un sujet est relevé et comparé à celui d'US-56.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 11 décembre 2026, pour le sprint 10 : les phrases à compléter seules sont trop pauvres quand il faut choisir entre deux mots). La carte « règle », retirée à l'essai d'US-56, ne revient pas. QCM et question ouverte existent déjà : pas d'écran nouveau, pas de maquette. Consigne « sujet » nouvelle version, mise à jour du schéma. Coût de l'IA : toujours un seul appel par sujet, une réponse un peu plus longue (les quatre phrases de chaque QCM) ; à mesurer (CA-7). À essayer aussi avec Mistral, que l'utilisateur emploie.
+
+## US-67 Continuer une génération hors de l'écran
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Module · Dépend de : US-05, US-51
+
+En tant qu'apprenant, je veux changer d'application pendant que mes cartes se créent, afin de ne pas attendre devant Strata plusieurs minutes.
+
+**Critères d'acceptation**
+1. Étant donné une génération en cours, quand je passe à une autre application ou que j'éteins l'écran, alors elle continue jusqu'à sa fin.
+2. Étant donné Strata hors de l'écran, alors une notification discrète, sans son, dit « Strata crée vos cartes… » ; la toucher ouvre Strata.
+3. Étant donné la génération finie, échouée ou arrêtée, alors la notification disparaît.
+4. Étant donné une génération coupée malgré tout pendant que Strata n'était plus à l'écran, alors le message le dit et propose de la relancer, au lieu d'accuser la connexion à internet.
+5. Étant donné la notification, alors une barre y montre l'avancement : elle défile sans valeur tant que l'IA réfléchit, puis suit les cartes rédigées (« 4 cartes sur 10 ») ; pour des ressources, dont le nombre de cartes n'est pas connu d'avance, elle dit seulement « 4 cartes ».
+
+Remarque : version 2, hors cahier des charges (défaut signalé par l'utilisateur le 11 décembre 2026 : « Pas de connexion à internet » en changeant d'application). Android ferme les connexions d'une application qui quitte l'écran, sauf si elle lui déclare un travail en cours : service au premier plan de type `dataSync`, six heures par jour au plus. Retirer Strata des applications récentes perd la génération (US-05 CA-7). « Approfondir » n'est pas couvert : réponse courte, pendant une séance. Pas de relance automatique : l'appel coupé a pu être facturé. Aucun effet sur le coût de l'IA, sinon moins d'appels perdus. Pour essayer : lancer une génération avec Mistral Large, passer deux minutes dans une autre application, puis recommencer écran éteint. Lexique : service au premier plan.
+
 ## US-58 Régler le rythme d'un cours de langue
 Épic A · Version 2 · Taille M
 Exigences : aucune (version 2, hors cahier des charges) · Écran : 10. Fiche du cours · Dépend de : US-49, US-59
@@ -414,4 +450,3 @@ En tant qu'apprenant d'une langue, je veux régler combien de mots j'apprends pa
 7. Étant donné le lecteur d'écran, alors le réglage se lit avec sa valeur, et la charge prévue est lue après lui.
 
 Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 ; l'apprenant travaille aujourd'hui 10 mots par jour en 15 minutes). Réécrite le 10 décembre 2026, d'accord avec l'utilisateur : « Cartes par série » supprimée (20 cartes ne suffisaient pas à 10 mots par jour), vérification des cartes hors de la charge prévue. Charge prévue : environ 10 révisions par jour pour un mot nouveau par jour après deux mois, à 8 secondes la carte ; ordre de grandeur, dans `configuration.dart`, à recaler à l'usage. Données : `cours.mots_par_jour`, schéma 23. Rétention visée par FSRS inchangée (90 %). Aucun effet sur le coût de l'IA. Pour essayer CA-5 : 11 mots par jour ou plus. Essai bon le 10 décembre 2026.
-

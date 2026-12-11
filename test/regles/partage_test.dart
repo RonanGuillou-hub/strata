@@ -16,6 +16,27 @@ void main() {
     expect(estUnMot(''), isFalse);
   });
 
+  test('US-55 CA-6 : un texte qui oppose deux formes est un sujet de grammaire ; un mot ou une phrase, non', () {
+    for (final t in [
+      'seem vs look',
+      'Seem VS. look',
+      'present perfect versus past simple',
+      'difference between say and tell',
+    ]) {
+      expect(estUnSujet(t), isTrue, reason: t);
+    }
+    for (final t in [
+      '',
+      'lawyer',
+      'trick or treat',
+      'She left.',
+      'vs',
+      'The match was Lyon vs Paris and nobody came to see it at all',
+    ]) {
+      expect(estUnSujet(t), isFalse, reason: t);
+    }
+  });
+
   test('US-55 CA-2 : toucher un mot le choisit, le voisin s’y ajoute, un mot choisi au bord se retire', () {
     var c = toucherMot(null, 3);
     expect(c, (debut: 3, fin: 3));

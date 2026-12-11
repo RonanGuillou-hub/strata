@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Rappel du matin (US-35) : reprogrammé après un redémarrage du téléphone. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Une génération continue quand Strata n'est plus à l'écran (US-67). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
@@ -49,6 +52,11 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
+        <!-- US-67 : garde la connexion pendant une génération, avec sa notification. -->
+        <service
+            android:name=".TravailService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"/>
         <!-- Rappel du matin (US-35) : notifications programmées, reprogrammées au redémarrage, et leurs boutons. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">

@@ -20,6 +20,7 @@ import '../donnees/partage.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
+import '../donnees/travail.dart';
 import '../donnees/signalement.dart';
 import '../regles/approfondisseur.dart';
 import '../regles/generateur.dart';
@@ -192,7 +193,12 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
   late final _service = widget.serviceIa ?? ServiceIaHttp();
-  late final _generateur = Generateur(base: widget.depotModules.base, service: _service, depotCle: widget.depotCle);
+  late final _generateur = Generateur(
+    base: widget.depotModules.base,
+    service: _service,
+    depotCle: widget.depotCle,
+    travail: TravailAndroid(),
+  );
 
   /// L'approfondissement d'une carte en séance (US-48), par le même service et la même clé que la génération.
   late final _approfondisseur = Approfondisseur(

@@ -34,7 +34,13 @@ class _EtatPartage extends State<EcranPartage> {
   late final String _texte = nettoyerPartage(widget.texte);
   late final bool _unMot = _texte.isEmpty || estUnMot(_texte);
   late final List<String> _mots = _unMot ? const [] : _texte.split(' ');
-  late final _mot = TextEditingController(text: _unMot ? _texte : '');
+
+  /// Le texte ressemble à un sujet de grammaire (« seem vs look ») : « Grammaire » est choisi d'avance (CA-6).
+  late final bool _ressembleASujet = estUnSujet(_texte);
+
+  /// Ajouter un sujet de grammaire plutôt qu'un mot (CA-6).
+  late bool _sujet = _ressembleASujet;
+  late final _mot = TextEditingController(text: _unMot || _sujet ? _texte : '');
   late final _depot = DepotMots(widget.depotModules.base);
   Choisis? _choisis;
 
@@ -76,7 +82,7 @@ class _EtatPartage extends State<EcranPartage> {
 
   /// Le cours choisi, avec le module [moduleId] s'il peut encore recevoir un mot, sinon son module courant.
   Future<void> _prendre(Cours cours, [int? moduleId]) async {
-    final modules = await _depot.modulesOuverts(cours.id);
+    final modules = await _depot.modulesOuverts(cours.id, sujet: _sujet);
     final nouveau = await _depot.nomNouveauModule(cours.id);
     if (!mounted) return;
     setState(() {
@@ -86,6 +92,16 @@ class _EtatPartage extends State<EcranPartage> {
       _module = modules.where((m) => m.id == moduleId).firstOrNull ?? modules.firstOrNull;
       _erreur = null;
     });
+  }
+
+  /// « Mot » ou « Grammaire » (CA-6) : les modules qui ont la place changent ; un sujet reconnu remplit le champ.
+  Future<void> _choisirType(bool sujet) async {
+    setState(() => (_sujet = sujet, _choisis = null));
+    if (_ressembleASujet && !_unMot) {
+      if (sujet && _mot.text.isEmpty) _mot.text = _texte;
+      if (!sujet && _mot.text == _texte) _mot.clear();
+    }
+    await _prendre(_choisi!, _module?.id);
   }
 
   Future<void> _choisirCours() async {
@@ -131,7 +147,8 @@ class _EtatPartage extends State<EcranPartage> {
       final mot = await _depot.ajouter(
         module.id,
         _mot.text,
-        phrase: _unMot ? null : phraseAutour(_mots, _choisis?.debut ?? 0),
+        sujet: _sujet,
+        phrase: _unMot || _sujet ? null : phraseAutour(_mots, _choisis?.debut ?? 0),
       );
       if (mounted) Navigator.of(context).pop('« ${mot.mot} » ajouté à ${module.nom}');
     } on MotDejaPresent catch (refus) {
@@ -152,10 +169,10 @@ class _EtatPartage extends State<EcranPartage> {
     backgroundColor: CouleursStrata.grisClair,
     appBar: AppBar(
       leading: CloseButton(onPressed: () => Navigator.of(context).pop()),
-      title: const TitreBarre(
-        'Ajouter un mot',
+      title: TitreBarre(
+        _sujet ? 'Ajouter un sujet' : 'Ajouter un mot',
         sousTitre: 'Depuis une autre application',
-        lecture: 'Ajouter un mot, depuis une autre application',
+        lecture: 'Ajouter ${_sujet ? 'un sujet' : 'un mot'}, depuis une autre application',
       ),
     ),
     body: SafeArea(
@@ -183,7 +200,11 @@ class _EtatPartage extends State<EcranPartage> {
   );
 
   List<Widget> _champs() => [
-    if (_mots.isNotEmpty) ...[
+    BlocChamps(
+      children: [ChoixMotGrammaire(sujet: _sujet, choisir: _choisirType)],
+    ),
+    const SizedBox(height: 14),
+    if (_mots.isNotEmpty && !(_sujet && _ressembleASujet)) ...[
       CadreFiche(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
@@ -214,8 +235,13 @@ class _EtatPartage extends State<EcranPartage> {
           enableSuggestions: false,
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(
-            labelText: 'Mot ou expression',
-            hintText: _mots.isEmpty ? null : 'Touchez un mot dans la phrase',
+            labelText: _sujet ? 'Sujet de grammaire' : 'Mot ou expression',
+            hintText: _sujet
+                ? 'present perfect ou past simple'
+                : _mots.isEmpty
+                ? null
+                : 'Touchez un mot dans la phrase',
+            helperText: _sujet ? 'Dix phrases à compléter.' : null,
             floatingLabelBehavior: FloatingLabelBehavior.always,
             errorText: _erreur,
             errorMaxLines: 3,

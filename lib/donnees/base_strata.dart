@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 28;
+const versionSchema = 29;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -114,6 +114,10 @@ final migrationsStrata = <int, List<String>>{
   // US-55 : consigne « mot » 1.4, la phrase d'un mot partagé.
   28: [
     "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.4', ${_texteSql(consigneMotV14)}, 'mot')",
+  ],
+  // US-56 CA-9 : consigne « sujet » 1.2, les sujets qui opposent deux mots.
+  29: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.2', ${_texteSql(consigneSujetV12)}, 'sujet')",
   ],
 };
 

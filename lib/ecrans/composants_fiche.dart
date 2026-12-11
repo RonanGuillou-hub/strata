@@ -540,3 +540,22 @@ class LignesReglages extends StatelessWidget {
     ],
   );
 }
+
+/// « Mot » ou « Grammaire » : ce qu'on ajoute à un module de langue (US-56 CA-1, US-55 CA-6).
+class ChoixMotGrammaire extends StatelessWidget {
+  const ChoixMotGrammaire({super.key, required this.sujet, required this.choisir});
+  final bool sujet;
+  final ValueChanged<bool> choisir;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<bool>(
+    key: const ValueKey('choix-ajout'),
+    segments: const [
+      ButtonSegment(value: false, icon: Icon(Icons.translate), label: Text('Mot')),
+      ButtonSegment(value: true, icon: Icon(Icons.rule), label: Text('Grammaire')),
+    ],
+    selected: {sujet},
+    showSelectedIcon: false,
+    onSelectionChanged: (choix) => choisir(choix.single),
+  );
+}

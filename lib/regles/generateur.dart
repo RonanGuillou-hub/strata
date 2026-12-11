@@ -13,6 +13,7 @@ import '../donnees/depot_mots.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/modeles_ia.dart';
 import '../donnees/service_ia.dart';
+import '../donnees/travail.dart';
 import 'generation.dart';
 import 'generation_mots.dart';
 import 'generation_sujet.dart';
@@ -33,15 +34,33 @@ sealed class EtatGeneration {
 }
 
 class GenerationEnCours extends EtatGeneration {
-  const GenerationEnCours(this.etape, {this.cartesRedigees = 0});
+  const GenerationEnCours(this.etape, {this.cartesRedigees = 0, this.sujet});
   final EtapeGeneration etape;
 
   /// Cartes déjà rédigées par le service (compteur de l'étape « Rédaction des cartes »).
   final int cartesRedigees;
+
+  /// Le sujet de grammaire en cours (US-56 CA-10), [cartesRedigees] ne comptant alors que ses cartes ; null sinon.
+  final String? sujet;
+}
+
+/// Une durée en clair : « 45 s », « 3 min 10 s », « 2 min ».
+String dureeEnClair(Duration d) {
+  final (min, s) = (d.inMinutes, d.inSeconds % 60);
+  return [if (min > 0) '$min min', if (s > 0 || min == 0) '$s s'].join(' ');
 }
 
 class GenerationTerminee extends EtatGeneration {
-  const GenerationTerminee({required this.cartes, required this.ecartees, this.doublons = 0, this.motsEnAttente = 0});
+  const GenerationTerminee({
+    required this.cartes,
+    required this.ecartees,
+    this.doublons = 0,
+    this.motsEnAttente = 0,
+    this.duree = Duration.zero,
+  });
+
+  /// Le temps qu'elle a pris, dit dans le bandeau à partir de quelques secondes (US-56 CA-10).
+  final Duration duree;
   final int cartes;
 
   /// Mots restés en attente, sans carte gardée (US-51 CA-5) : ils seront repris à la génération suivante.
@@ -56,7 +75,9 @@ class GenerationTerminee extends EtatGeneration {
   /// Bandeau de fin (US-05 CA-2, US-06 CA-3) : « 28 cartes générées, 2 écartées », « …, 1 écartée comme doublon »,
   /// « …, 3 écartées, dont 2 doublons ».
   String get annonce {
-    final generees = cartes == 1 ? '1 carte générée' : '$cartes cartes générées';
+    final generees =
+        (cartes == 1 ? '1 carte générée' : '$cartes cartes générées') +
+        (duree.inSeconds >= 5 ? ' en ${dureeEnClair(duree)}' : '');
     final total = ecartees + doublons;
     if (motsEnAttente > 0) {
       final attente = motsEnAttente == 1 ? '1 mot reste en attente' : '$motsEnAttente mots restent en attente';
@@ -104,7 +125,7 @@ class GenerationArreteeEtat extends EtatGeneration {
 }
 
 class Generateur {
-  Generateur({required Database base, required this._service, required this._depotCle})
+  Generateur({required Database base, required this._service, required this._depotCle, this._travail})
     : _base = base,
       _depot = DepotGenerations(base);
 
@@ -115,12 +136,20 @@ class Generateur {
   final ServiceIa _service;
   final DepotCle _depotCle;
 
+  /// Dit à Android qu'une génération est en cours (US-67) ; absent dans les tests.
+  final Travail? _travail;
+  var _generations = 0;
+
   /// Vrai si une clé d'accès est enregistrée : sans elle, l'assistant la demande avant de générer (US-40 CA-2).
   Future<bool> aUneCle() async => await _depotCle.lire() != null;
   final DepotGenerations _depot;
   final _suivis = <int, ValueNotifier<EtatGeneration?>>{};
   final _annulations = <int, Annulation>{};
   final _causes = <int, CauseEchec>{};
+  final _chronos = <int, Stopwatch>{};
+
+  /// Depuis quand la dernière génération d'un module est lancée (US-56 CA-10).
+  Duration ecoule(int moduleId) => _chronos[moduleId]?.elapsed ?? Duration.zero;
 
   /// Cause du dernier échec d'un module, gardée après la fermeture du message, tant que l'application tourne ;
   /// null après un redémarrage (la cause n'est pas enregistrée dans la base).
@@ -146,10 +175,28 @@ class Generateur {
   void arreter(int moduleId) => _annulations[moduleId]?.annuler();
 
   /// Lance la génération des cartes d'un module ; se termine quand elle est finie, quelle qu'en soit l'issue.
-  Future<void> lancer(int moduleId) async {
+  Future<void> lancer(int moduleId) => _auTravail(moduleId, () => _lancer(moduleId));
+
+  /// [generer], déclaré à Android tant qu'une génération au moins est en cours (US-67 CA-1).
+  Future<void> _auTravail(int moduleId, Future<void> Function() generer) async {
     if (enCours(moduleId)) return;
+    if (_generations++ == 0) _travail?.commencer();
+    try {
+      await generer();
+    } finally {
+      if (--_generations == 0) _travail?.terminer();
+    }
+  }
+
+  /// Une connexion perdue alors que Strata n'était plus à l'écran vient d'Android, pas du réseau (US-67 CA-4).
+  String _messageDe(ErreurServiceIa e) => e is SansConnexion && (_travail?.horsEcran ?? false)
+      ? 'La génération a été coupée pendant que Strata n’était plus à l’écran. Relancez-la.'
+      : e.message;
+
+  Future<void> _lancer(int moduleId) async {
     final suivi = _suivi(moduleId);
     _causes.remove(moduleId);
+    _chronos[moduleId] = Stopwatch()..start();
     suivi.value = const GenerationEnCours(EtapeGeneration.preparation);
 
     final cle = await _depotCle.pourAppeler();
@@ -196,6 +243,7 @@ class Generateur {
           if (n != redigees && !annulation.annulee) {
             redigees = n;
             suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: n);
+            _travail?.avancer(n);
           }
         },
       );
@@ -211,14 +259,22 @@ class Generateur {
         jetonsEntree: reponse.jetonsEntree,
         jetonsSortie: reponse.jetonsSortie,
       );
-      suivi.value = GenerationTerminee(cartes: lues.cartes.length, ecartees: lues.ecartees, doublons: lues.doublons);
+      suivi.value = GenerationTerminee(
+        cartes: lues.cartes.length,
+        ecartees: lues.ecartees,
+        doublons: lues.doublons,
+        duree: ecoule(moduleId),
+      );
     } on GenerationArretee {
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.interrompue);
       suivi.value = const GenerationArreteeEtat();
     } on ErreurServiceIa catch (e) {
       _causes[moduleId] = derniereCause = CauseEchec.de(e);
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
-      suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService || e is ModeleRefuse);
+      suivi.value = GenerationEchoueeEtat(
+        _messageDe(e),
+        versParametres: e is CleRefuseeParLeService || e is ModeleRefuse,
+      );
     } on GenerationEchouee catch (e) {
       _causes[moduleId] = derniereCause = CauseEchec.reponse;
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
@@ -236,10 +292,12 @@ class Generateur {
   /// Lance la génération des cartes des mots en attente d'un module d'un cours de langue (US-51), par lots de
   /// [motsParDemande] mots, les plus anciens d'abord ; se termine quand elle est finie, quelle qu'en soit l'issue.
   /// Les lots déjà reçus sont gardés si un lot suivant échoue ; les mots sans carte restent en attente (CA-5).
-  Future<void> lancerMots(int moduleId) async {
-    if (enCours(moduleId)) return;
+  Future<void> lancerMots(int moduleId) => _auTravail(moduleId, () => _lancerMots(moduleId));
+
+  Future<void> _lancerMots(int moduleId) async {
     final suivi = _suivi(moduleId);
     _causes.remove(moduleId);
+    _chronos[moduleId] = Stopwatch()..start();
     suivi.value = const GenerationEnCours(EtapeGeneration.preparation);
 
     final cle = await _depotCle.pourAppeler();
@@ -273,6 +331,7 @@ class Generateur {
       final modele = cours.modele == null
           ? await DepotParametres(_base).modele(cle.fournisseur)
           : modelesProposes[cle.fournisseur]![cours.modele!.index].id;
+      final prevues = [...enAttente, ...sujets].fold(0, (total, m) => total + m.prevues(cours.cartesParMot));
       var cartes = 0, ecartees = 0, servis = 0, redigeesAvant = 0;
       for (var debut = 0; debut < enAttente.length; debut += motsParDemande) {
         final lot = enAttente.skip(debut).take(motsParDemande).toList();
@@ -304,6 +363,7 @@ class Generateur {
             if (n != redigees && !annulation.annulee) {
               redigees = n;
               suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: redigeesAvant + n);
+              _travail?.avancer(cartes + n, total: prevues);
             }
           },
         );
@@ -332,7 +392,8 @@ class Generateur {
           serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
           sujet: 'sujet',
         );
-        suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: redigeesAvant);
+        suivi.value = GenerationEnCours(EtapeGeneration.redaction, sujet: sujet.mot);
+        var redigees = 0;
         final reponse = await _service.generer(
           cle: cle.cle,
           fournisseur: cle.fournisseur,
@@ -349,11 +410,12 @@ class Generateur {
           effort: 'low',
           annulation: annulation,
           progression: (recu) {
-            if (annulation.annulee) return;
-            suivi.value = GenerationEnCours(
-              EtapeGeneration.redaction,
-              cartesRedigees: redigeesAvant + compterCartesSujet(recu),
-            );
+            final n = compterCartesSujet(recu);
+            if (n != redigees && !annulation.annulee) {
+              redigees = n;
+              suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: n, sujet: sujet.mot);
+              _travail?.avancer(cartes + n, total: prevues);
+            }
           },
         );
         if (annulation.annulee) throw const GenerationArretee();
@@ -372,11 +434,15 @@ class Generateur {
           jetonsSortie: reponse.jetonsSortie,
         );
         generationId = null;
-        redigeesAvant += lues.cartes.length;
         cartes += lues.cartes.length;
         ecartees += lues.ecartees;
       }
-      final terminee = GenerationTerminee(cartes: cartes, ecartees: ecartees, motsEnAttente: enAttente.length - servis);
+      final terminee = GenerationTerminee(
+        cartes: cartes,
+        ecartees: ecartees,
+        motsEnAttente: enAttente.length - servis,
+        duree: ecoule(moduleId),
+      );
       suivi.value = aPreciser.isEmpty
           ? terminee
           : GenerationEchoueeEtat(
@@ -392,7 +458,10 @@ class Generateur {
     } on ErreurServiceIa catch (e) {
       _causes[moduleId] = derniereCause = CauseEchec.de(e);
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
-      suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService || e is ModeleRefuse);
+      suivi.value = GenerationEchoueeEtat(
+        _messageDe(e),
+        versParametres: e is CleRefuseeParLeService || e is ModeleRefuse,
+      );
     } on GenerationEchouee catch (e) {
       _causes[moduleId] = derniereCause = CauseEchec.reponse;
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);

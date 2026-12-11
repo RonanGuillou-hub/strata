@@ -12,6 +12,11 @@ String nettoyerPartage(String texte) =>
 /// Un mot ou une expression, plutôt qu'une phrase où choisir le mot : trois mots au plus, sans point final (CA-2).
 bool estUnMot(String texte) => texte.isNotEmpty && texte.split(' ').length <= 3 && !_fin.hasMatch(texte);
 
+final _oppose = RegExp(r'\S\s+(vs\.?|versus)\s+\S|^(the )?differences? between \S', caseSensitive: false);
+
+/// Un sujet de grammaire plutôt qu'un mot (CA-6) : un texte court qui oppose deux formes (« seem vs look »).
+bool estUnSujet(String texte) => texte.split(' ').length <= 10 && _oppose.hasMatch(texte);
+
 /// Une suite de mots choisie dans un texte, du [debut] à la [fin] comprise.
 typedef Choisis = ({int debut, int fin});
 

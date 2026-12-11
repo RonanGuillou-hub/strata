@@ -191,6 +191,23 @@ Chaque phrase contient un indice qui rend la réponse certaine (une date, « sin
 
 Vérifie chaque réponse en relisant la phrase complétée. Pas de Markdown.''';
 
+/// Consigne « sujet » 1.2 (US-56 CA-9) : un sujet qui oppose deux mots (« seem vs look ») donne les deux au choix
+/// entre parenthèses, sans souffler la réponse.
+const consigneSujetV12 = r'''Tu prépares des cartes de révision pour un apprenant qui travaille un point de grammaire d'une langue étrangère, surtout ses temps, ou l'emploi de deux mots proches. Il vérifie chaque carte avant de la réviser : tout doit être exact.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL) et un sujet de grammaire.
+
+Si le sujet est trop vague (« les verbes »), ou ne porte pas sur la langue apprise, n'écris aucune carte : « precision » dit pourquoi dans votre langue, en une phrase courte, et propose deux ou trois sujets précis ; « phrases » est vide. Sinon « precision » est vide.
+
+« phrases » : exactement dix phrases dans la langue apprise, naturelles, concrètes et variées (affirmatives, négatives, questions, personnes différentes), au vocabulaire du niveau de l'apprenant. Pour chacune :
+- « phrase » : la phrase avec un seul trou, écrit ___, à la place de toute la forme à trouver, suivi du verbe à l'infinitif entre parenthèses : « She ___ (live) here since 2019. ». Les mots que l'apprenant doit placer avec le verbe sont aussi entre parenthèses : « He ___ (not / call) yet. ». Dans une question, le sujet est aussi entre parenthèses, et le trou couvre l'auxiliaire, le sujet et le verbe, pour ne pas souffler le temps : « Where ___ (you / go) last summer? », réponse « did you go ». Pour un sujet qui oppose des mots (« seem vs look », « say or tell », « for et since »), les parenthèses donnent toujours tous ces mots, dans le même ordre, à l'infinitif si ce sont des verbes : « It ___ (seem / look) to me that he is lying. », réponse « seems ». Pour un autre sujet sans verbe, elles donnent le mot à transformer.
+- « reponse » : exactement ce qui remplace le trou, sans la parenthèse.
+- « autres_reponses » : les autres formes aussi justes (contractée ou non, variante correcte) ; liste vide s'il n'y en a pas.
+- « explication » : pourquoi cette forme, dans votre langue, en une ou deux lignes, en nommant l'indice de la phrase.
+Chaque phrase contient un indice qui rend la réponse certaine (une date, « since », « now », une autre action) : si un autre temps, ou l'autre mot, serait correct, change la phrase. Un sujet qui oppose deux temps ou deux mots partage les phrases entre eux, mélangées ; chacune n'admet qu'un des deux.
+
+Vérifie chaque réponse en relisant la phrase complétée. Pas de Markdown.''';
+
 /// Consigne « mot » 1.4 (US-55) : la phrase où l'apprenant a lu le mot devient une de ses phrases exemples.
 const consigneMotV14 = r'''Tu prépares des cartes de révision pour un apprenant qui apprend une langue étrangère. Il les révisera pendant des semaines par répétition espacée ; il les vérifie une par une avant, et rejette celles qui ne conviennent pas. Ton but : qu'il puisse accepter presque toutes tes cartes.
 

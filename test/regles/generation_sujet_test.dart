@@ -1,5 +1,6 @@
 // US-56 : un sujet de grammaire, de son ajout au module jusqu'à la série du jour. Base en mémoire, faux service d'IA.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -15,6 +16,9 @@ import 'package:strata/regles/exercices_mot.dart';
 import 'package:strata/regles/generateur.dart';
 import 'package:strata/regles/generation.dart' show GenerationEchouee;
 import 'package:strata/regles/generation_sujet.dart';
+
+import 'package:strata/donnees/service_ia.dart';
+import 'package:strata/donnees/travail.dart';
 
 import '../aides/cle.dart';
 import '../aides/service_ia.dart';
@@ -34,12 +38,25 @@ final dixPhrases = [
   for (var i = 2; i <= 10; i++) phrase('They ___ (be) here for $i days.', 'have been'),
 ];
 
+class TravailFactice implements Travail {
+  final dits = <String>[];
+  @override
+  bool horsEcran = false;
+  @override
+  void commencer() => dits.add('commencer');
+  @override
+  void avancer(int faites, {int? total}) => dits.add('$faites/$total');
+  @override
+  void terminer() => dits.add('terminer');
+}
+
 void main() {
   sqfliteFfiInit();
   var maintenant = DateTime(2026, 12, 10, 12);
   late Database base;
   late ServiceIaFactice service;
   late Generateur generateur;
+  late TravailFactice travail;
   late DepotMots mots;
   late DepotVerification verification;
   late DepotSeances seances;
@@ -51,7 +68,7 @@ void main() {
     service = ServiceIaFactice();
     final depotCle = DepotCle(coffre: CoffreMemoire(), base: base, verificateur: VerificateurFactice());
     await depotCle.enregistrer('sk-ant-cle-essai-1234');
-    generateur = Generateur(base: base, service: service, depotCle: depotCle);
+    generateur = Generateur(base: base, service: service, depotCle: depotCle, travail: travail = TravailFactice());
     final depot = DepotCours(base);
     coursId = (await depot.reglerLangueApprise((await depot.creer(nom: 'Anglais')).id, 'en')).id;
     await depot.reglerNiveau(coursId, 'B1');
@@ -107,7 +124,7 @@ void main() {
     final s = await mots.ajouter(module, 'present perfect', sujet: true);
     await generer(reponseDe(dixPhrases));
     final appel = service.appels.single;
-    expect(appel.consigne, consigneSujetV11);
+    expect(appel.consigne, consigneSujetV12);
     expect(service.efforts.single, 'low', reason: 'le coût');
     expect(appel.message, allOf(contains('Niveau : B1'), contains('<sujet>present perfect</sujet>')));
     final l = await cartes();
@@ -115,6 +132,71 @@ void main() {
     expect({for (final c in l) c['ressource_id']}, {s.id});
     expect((generateur.suivre(module).value! as GenerationTerminee).annonce, '10 cartes générées');
     expect((await mots.lister(module)).single.enAttente, isFalse);
+  });
+
+  test('US-67 CA-3 : une génération est déclarée à Android, jusqu’à sa fin', () async {
+    await mots.ajouter(module, 'present perfect', sujet: true);
+    await generer(reponseDe(dixPhrases));
+    expect(travail.dits, ['commencer', 'terminer']);
+  });
+
+  test('US-67 CA-5 : la notification suit les cartes rédigées, sur celles prévues', () async {
+    await mots.ajouter(module, 'present perfect', sujet: true);
+    await mots.ajouter(module, 'past simple', sujet: true);
+    final fin = generateur.lancerMots(module);
+    for (var tour = 0; tour < 2; tour++) {
+      for (var i = 0; i < 100 && !service.enAttente; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      service.recevoir('{"phrases": [{"phrase": "a"');
+      service.repondre(reponseDe(dixPhrases));
+      await Future<void>.delayed(Duration.zero);
+    }
+    await fin;
+    expect(travail.dits, ['commencer', '1/20', '11/20', 'terminer']);
+  });
+
+  test('US-67 CA-4 : coupée hors de l’écran, elle le dit ; à l’écran, c’est le réseau', () async {
+    await mots.ajouter(module, 'present perfect', sujet: true);
+    for (final (hors, message) in [(true, 'plus à l’écran'), (false, 'Pas de connexion')]) {
+      travail.horsEcran = hors;
+      final fin = generateur.lancerMots(module);
+      for (var i = 0; i < 100 && !service.enAttente; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      service.echouer(const SansConnexion());
+      await fin;
+      expect((generateur.suivre(module).value! as GenerationEchoueeEtat).message, contains(message));
+    }
+    expect(travail.dits, ['commencer', 'terminer', 'commencer', 'terminer']);
+  });
+
+  test('US-67 CA-1 : le service et ses autorisations sont déclarés', () {
+    final manifeste = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifeste, contains('android.permission.FOREGROUND_SERVICE_DATA_SYNC'));
+    expect(manifeste, allOf(contains('.TravailService'), contains('foregroundServiceType="dataSync"')));
+  });
+
+  test('US-56 CA-10 : l’avancement dit le sujet en cours et ne compte que ses cartes', () async {
+    await mots.ajouter(module, 'seem vs look', sujet: true);
+    final vus = <(String?, int)>[];
+    final suivi = generateur.suivre(module);
+    suivi.addListener(() {
+      if (suivi.value case GenerationEnCours(:final sujet, :final cartesRedigees, :final etape)
+          when etape == EtapeGeneration.redaction) {
+        vus.add((sujet, cartesRedigees));
+      }
+    });
+    final fin = generateur.lancerMots(module);
+    for (var i = 0; i < 100 && !service.enAttente; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    for (final recu in ['{"precision": ""', '{"phrases": [{"phrase": "a"', '{"phrases": [{"phrase": "a", "r"']) {
+      service.recevoir(recu);
+    }
+    service.repondre(reponseDe(dixPhrases));
+    await fin;
+    expect(vus.take(2), [('seem vs look', 0), ('seem vs look', 1)]);
   });
 
   test('US-56 CA-3 : une phrase sans trou unique ou en double est écartée, un trou long est admis', () {
@@ -159,8 +241,30 @@ void main() {
   });
 
   test('US-56 CA-5 : la consigne demande des phrases mélangées, d’une seule réponse possible', () {
-    expect(consigneSujetV11, contains('mélangées ; chacune n\'admet qu\'un des deux'));
+    expect(consigneSujetV12, contains('mélangées ; chacune n\'admet qu\'un des deux'));
   });
+
+  test(
+    'US-56 CA-9 : un sujet qui oppose deux mots : la consigne demande les deux au choix, la phrase jugée se lit',
+    () async {
+      expect(consigneSujetV12, contains('les parenthèses donnent toujours tous ces mots'));
+      await mots.ajouter(module, 'seem vs look', sujet: true);
+      await generer(
+        reponseDe([
+          {
+            'phrase': 'It ___ (seem / look) to me that he is lying.',
+            'reponse': 'seems',
+            'autres_reponses': <String>[],
+            'explication': '« to me that » : seem.',
+          },
+        ]),
+      );
+      await toutAccepter();
+      final carte = (await seances.cartes([(await cartes()).single['carte_id']! as int])).single;
+      expect(carte.phrase, 'It ___ (seem / look) to me that he is lying.');
+      expect(carte.texteComplet, 'It seems to me that he is lying.');
+    },
+  );
 
   test('US-56 CA-6 : trois nouvelles par jour en plus des mots', () async {
     await mots.ajouter(module, 'present perfect', sujet: true);

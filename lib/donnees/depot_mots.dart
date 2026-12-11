@@ -203,19 +203,19 @@ class DepotMots {
     return cartes + attendues + (sujet ? cartesParSujet : parMot) <= plafond;
   }
 
-  /// Le cours et le module du dernier mot ajouté (US-55 CA-2) ; null sans mot.
+  /// Le cours et le module du dernier mot ou sujet ajouté (US-55 CA-2) ; null sans mot.
   Future<({int coursId, int moduleId})?> dernierAjout() async {
     final l = await _base.rawQuery('''
       SELECT m.cours_id, m.module_id FROM ressource r
         JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id JOIN module m ON m.module_id = r.module_id
-      WHERE t.code = 'mot' AND m.archive = 0 ORDER BY r.ressource_id DESC LIMIT 1''');
+      WHERE t.code IN ('mot', 'sujet') AND m.archive = 0 ORDER BY r.ressource_id DESC LIMIT 1''');
     return l.isEmpty ? null : (coursId: l.first['cours_id']! as int, moduleId: l.first['module_id']! as int);
   }
 
-  /// Les modules du cours qui peuvent recevoir un mot (US-55 CA-2), dans leur ordre.
-  Future<List<Module>> modulesOuverts(int coursId) async => [
+  /// Les modules du cours qui peuvent recevoir un mot, ou un [sujet] (US-55 CA-2, CA-6), dans leur ordre.
+  Future<List<Module>> modulesOuverts(int coursId, {bool sujet = false}) async => [
     for (final m in await DepotModules(_base).lister(coursId))
-      if (m.etatPreparation != EtatPreparation.genere && await aDeLaPlace(m.id)) m,
+      if (m.etatPreparation != EtatPreparation.genere && await aDeLaPlace(m.id, sujet: sujet)) m,
   ];
 
   /// Le nom d'un module de plus, à la fin du cours.

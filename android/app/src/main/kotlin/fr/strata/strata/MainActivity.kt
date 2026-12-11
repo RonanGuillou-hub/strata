@@ -50,6 +50,25 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "strata/travail").setMethodCallHandler { appel, resultat ->
+            when (appel.method) {
+                "commencer" -> try {
+                    startService(Intent(this, TravailService::class.java))
+                    resultat.success(null)
+                } catch (e: IllegalStateException) {
+                    resultat.error("refus", e.message, null)
+                }
+                "avancer" -> {
+                    TravailService.avancer(this, appel.argument<Int>("faites") ?: 0, appel.argument<Int>("total") ?: 0)
+                    resultat.success(null)
+                }
+                "terminer" -> {
+                    TravailService.arreter(this)
+                    resultat.success(null)
+                }
+                else -> resultat.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "strata/app_tester").setMethodCallHandler { appel, resultat ->
             if (appel.method != "ouvrir") return@setMethodCallHandler resultat.notImplemented()
             val intention = packageManager.getLaunchIntentForPackage(APP_TESTER)
@@ -64,6 +83,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         voix?.fermer()
+        // Sans écran, plus de génération (US-67).
+        if (isFinishing) TravailService.arreter(this)
         super.onDestroy()
     }
 

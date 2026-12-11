@@ -298,6 +298,23 @@ void main() {
     expect(betas[1], isNull);
   });
 
+  test('US-56 CA-8 : l’effort d’une demande courte va à Mistral Large seulement', () async {
+    late Map<String, dynamic> corps;
+    final service = ServiceIaHttp(
+      client: () => MockClient.streaming((requete, octets) async {
+        corps = jsonDecode(await octets.bytesToString()) as Map<String, dynamic>;
+        return reponseFlux(fluxMistral(['{"cartes": []}']));
+      }),
+      attendre: sansAttendre,
+    );
+    await appeler(service, fournisseur: Fournisseur.mistral, modele: 'mistral-large-latest', effort: 'low');
+    expect(corps['reasoning_effort'], 'low');
+    await appeler(service, fournisseur: Fournisseur.mistral, modele: 'mistral-medium-latest', effort: 'low');
+    expect(corps, isNot(contains('reasoning_effort')));
+    await appeler(service, fournisseur: Fournisseur.mistral, modele: 'mistral-large-latest');
+    expect(corps, isNot(contains('reasoning_effort')), reason: 'une génération garde l’effort du modèle');
+  });
+
   test('US-39 CA-3 : Mistral reçoit le modèle choisi', () async {
     late Map<String, dynamic> corps;
     final service = ServiceIaHttp(
