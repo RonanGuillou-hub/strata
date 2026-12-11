@@ -1,58 +1,57 @@
 #!/usr/bin/env bash
-# Charge le jeu d'essai (tool/jeu_essai.dart), ou la base donnée en argument (une sauvegarde de bases/, une base
-# d'essai préparée), dans l'application de production « Strata » du téléphone, à la place de sa base. Les données de « Strata » sont perdues : la base actuelle est d'abord sauvegardée dans bases/.
+# Charge le jeu d'essai (tool/jeu_essai.dart), fabriqué sans service d'IA, dans « Strata dev » sur le téléphone (T-20) :
+# l'application de développement, installée à côté de « Strata », dont les données ne sont ni lues ni modifiées.
+# Construit et installe « Strata dev », puis remplace sa base. Passe par l'adb de Windows (docs/environnement.md).
 #
-# Android ne laisse écrire dans la base que d'une application débogable (run-as), et Flutter ignore `isDebuggable`
-# pour la release. Le script rend donc le manifeste débogable le temps de l'opération, installe cette version
-# par-dessus (même clé : les données restent), remplace la base, puis rétablit le manifeste et réinstalle la release
-# normale. Le manifeste est rétabli même en cas d'erreur.
-#
-# Usage : scripts/charger-jeu-essai.sh [base.db]
+# Usage : scripts/charger-jeu-essai.sh [--en-tete dictee,sens] [--sans-construire] [base.db]
+#   --en-tete          types de cartes à mettre au début de la séance d'essai (T-20 CA-4)
+#   --sans-construire  garde la « Strata dev » déjà installée, et ne change que sa base
+#   base.db            une autre base que le jeu d'essai, par exemple une copie de sauvegarde
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH="$HOME/Android/Sdk/platform-tools:$PATH"
 
-APPLI=fr.strata.strata
-MANIFESTE=android/app/src/main/AndroidManifest.xml
+APPLI=fr.strata.strata.debug
+DOSSIER=/mnt/c/Users/ronan.guillou/Android
+DOSSIER_WIN='C:\Users\ronan.guillou\Android'
+ADB="$DOSSIER/platform-tools/adb.exe"
+
+en_tete=""; construire=oui; base=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --en-tete) en_tete=${2:?types de cartes attendus après --en-tete}; shift 2 ;;
+    --sans-construire) construire=non; shift ;;
+    -*) echo "Option inconnue : $1" >&2; exit 1 ;;
+    *) base=$1; shift ;;
+  esac
+done
+
+[ -x "$ADB" ] || { echo "adb de Windows introuvable : voir docs/environnement.md." >&2; exit 1; }
+"$ADB" devices | tr -d '\r' | grep -q 'device$' \
+  || { echo "Téléphone non vu par Windows : câble branché, débogage USB autorisé ?" >&2; exit 1; }
+
 TEMP=$(mktemp -d)
-cp "$MANIFESTE" "$TEMP/AndroidManifest.xml"
-retablir() { cp "$TEMP/AndroidManifest.xml" "$MANIFESTE"; rm -rf "$TEMP"; }
-trap retablir EXIT
+trap 'rm -rf "$TEMP" "$DOSSIER/strata-jeu.db"' EXIT
 
-scripts/brancher-telephone.sh >/dev/null || scripts/brancher-telephone.sh
-
-if [ $# -ge 1 ]; then
-  echo "1. Base donnée : $1"
-  cp "$1" "$TEMP/strata.db"
+if [ -n "$base" ]; then
+  cp "$base" "$TEMP/strata.db"
 else
   echo "1. Génération du jeu d'essai…"
-  STRATA_JEU_SORTIE="$TEMP/strata.db" flutter test tool/jeu_essai.dart --reporter=silent >/dev/null
+  STRATA_JEU_SORTIE="$TEMP/strata.db" STRATA_JEU_EN_TETE="$en_tete" \
+    flutter test tool/jeu_essai.dart --reporter=compact > "$TEMP/journal" 2>&1 || { tail -15 "$TEMP/journal" >&2; exit 1; }
 fi
-sqlite3 "$TEMP/strata.db" "SELECT 'Base : ' || (SELECT COUNT(*) FROM cours) || ' cours, ' || (SELECT COUNT(*) FROM carte) || ' cartes, ' || (SELECT COUNT(*) FROM seance) || ' séances.';"
 
-echo "2. Version débogable, le temps de l'opération…"
-sed -i '1s|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">|' "$MANIFESTE"
-sed -i '0,/    <application/s|    <application|    <application android:debuggable="true" tools:ignore="HardcodedDebugMode"|' "$MANIFESTE"
-flutter build apk --release >/dev/null
-adb install -r --no-streaming build/app/outputs/flutter-apk/app-release.apk >/dev/null
-
-echo "3. Sauvegarde de la base actuelle, puis chargement…"
-mkdir -p bases
-SAUVEGARDE="bases/sauvegarde-prod-$(date +%Y-%m-%d-%H%M).db"
-adb shell am force-stop "$APPLI"
-if adb shell run-as "$APPLI" ls databases/strata.db >/dev/null 2>&1; then
-  adb exec-out run-as "$APPLI" cat databases/strata.db > "$SAUVEGARDE"
-  echo "   Ancienne base : $SAUVEGARDE"
+if [ "$construire" = oui ]; then
+  echo "2. Construction et installation de « Strata dev »…"
+  flutter build apk --debug --target-platform android-arm64 --dart-define=STRATA_COULEURS_TEST=true > "$TEMP/journal" 2>&1 || { tail -15 "$TEMP/journal" >&2; exit 1; }
+  scripts/installer-telephone.sh build/app/outputs/flutter-apk/app-debug.apk
 fi
-adb push "$TEMP/strata.db" /data/local/tmp/strata-jeu.db >/dev/null
-adb shell "run-as $APPLI sh -c 'mkdir -p databases && cat /data/local/tmp/strata-jeu.db > databases/strata.db && rm -f databases/strata.db-journal databases/strata.db-wal databases/strata.db-shm'"
-adb shell rm /data/local/tmp/strata-jeu.db
-[ "$(adb exec-out run-as "$APPLI" cat databases/strata.db | sha256sum)" = "$(sha256sum < "$TEMP/strata.db")" ] ||
-  { echo "La base copiée diffère de la base à charger." >&2; exit 1; }
 
-echo "4. Retour à la version normale (non débogable)…"
-retablir
-trap - EXIT
-flutter build apk --release >/dev/null
-adb install -r --no-streaming build/app/outputs/flutter-apk/app-release.apk >/dev/null
-echo "Base chargée dans « Strata »."
+echo "3. Chargement de la base…"
+cp "$TEMP/strata.db" "$DOSSIER/strata-jeu.db"
+"$ADB" push "$DOSSIER_WIN\\strata-jeu.db" /data/local/tmp/strata-jeu.db > /dev/null
+"$ADB" shell am force-stop "$APPLI"
+"$ADB" shell "run-as $APPLI sh -c 'mkdir -p databases && cat /data/local/tmp/strata-jeu.db > databases/strata.db && rm -f databases/strata.db-journal databases/strata.db-wal databases/strata.db-shm'"
+"$ADB" shell rm /data/local/tmp/strata-jeu.db
+[ "$("$ADB" exec-out run-as "$APPLI" cat databases/strata.db | sha256sum)" = "$(sha256sum < "$TEMP/strata.db")" ] \
+  || { echo "La base copiée diffère de la base à charger." >&2; exit 1; }
+echo "Jeu d'essai chargé dans « Strata dev »."

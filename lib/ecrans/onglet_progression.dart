@@ -4,7 +4,7 @@
 // La fiabilité des cartes (C2) est dans la fiche du cours (CA-10).
 import 'package:material_ui/material_ui.dart';
 
-import '../configuration.dart' show objectifSeances;
+import '../configuration.dart' show couleursDeTest, objectifSeances;
 import '../donnees/criteres.dart';
 import '../donnees/depot_modules.dart';
 import '../theme/couleurs_strata.dart';
@@ -82,7 +82,11 @@ class OngletProgression extends StatelessWidget {
 
 /// Le dégradé de la carte d'un cours : un bleu ardoise, plus clair et plus sobre que le marine de la carte du jour
 /// (maquette « carte d'un cours », version 4).
-const degradeCours = [Color(0xFF2E4677), Color(0xFF22386A), Color(0xFF1A2E5C)];
+const degradeCours = [
+  couleursDeTest ? Color(0xFF6B3A7E) : Color(0xFF2E4677),
+  couleursDeTest ? Color(0xFF582B6C) : Color(0xFF22386A),
+  couleursDeTest ? Color(0xFF481F5C) : Color(0xFF1A2E5C),
+];
 
 /// Les teintes sur la carte d'un cours : filets et étiquettes en blanc translucide, texte secondaire.
 const _translucide = Color(0x24FFFFFF);

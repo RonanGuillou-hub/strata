@@ -84,3 +84,7 @@ const cartesPourFiabilite = 50;
 /// tête de son échelle, la phrase à trous d'abord, même si le mot a déjà été révisé dans la journée. Sinon il faut des
 /// jours pour en voir un.
 const essaiExercices = bool.fromEnvironment('STRATA_ESSAI_EXERCICES');
+
+/// « Strata dev » seulement (T-20 CA-5) : `--dart-define=STRATA_COULEURS_TEST=true` remplace le marine par un violet et
+/// montre la bande « Version de test » (CA-6), pour ne pas la confondre avec « Strata ».
+const couleursDeTest = bool.fromEnvironment('STRATA_COULEURS_TEST');

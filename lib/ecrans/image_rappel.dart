@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/rappel.dart';
+import '../configuration.dart' show couleursDeTest;
 import '../theme/couleurs_strata.dart';
 import 'carte_du_jour.dart' show dateCourte, vertBarre;
 
@@ -28,7 +29,11 @@ Future<Uint8List> dessinerCarteDuJour(RappelPrevu r) async {
       ..shader = ui.Gradient.linear(
         Offset.zero,
         const Offset(l, h),
-        const [Color(0xFF1E3F94), CouleursStrata.marine, Color(0xFF000C2B)],
+        const [
+          couleursDeTest ? Color(0xFF8E3BAE) : Color(0xFF1E3F94),
+          CouleursStrata.marine,
+          couleursDeTest ? Color(0xFF22042B) : Color(0xFF000C2B),
+        ],
         const [0, .58, 1],
       ),
   );
