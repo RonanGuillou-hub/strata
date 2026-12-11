@@ -315,13 +315,26 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance �
 En tant qu'apprenant d'une langue, je veux lire une phrase à voix haute et voir ce que le téléphone a compris, afin de savoir si on me comprend quand je parle.
 
 **Critères d'acceptation**
-1. Avant de coder l'écran : étant donné dix phrases lues, la moitié avec une faute voulue (*ship* pour *sheep*), alors la reconnaissance d'Android et celle d'un service d'IA sont comparées sur les fautes repérées, les fautes signalées à tort, le coût et l'usage sans connexion ; l'utilisateur choisit.
+1. Avant la maquette et l'écran, en une demi-journée au plus : étant donné dix phrases lues, la moitié avec une faute voulue (*ship* pour *sheep*), alors la reconnaissance d'Android et celle d'un service d'IA sont comparées sur les fautes repérées, les fautes signalées à tort, le coût et l'usage sans connexion ; l'utilisateur choisit.
 2. Étant donné une phrase d'une carte, en séance, dans un cours de langue, alors je touche le micro, je lis la phrase, et Strata écrit ce qu'il a compris.
 3. Étant donné le texte compris, alors les mots différents de la phrase sont marqués, sans la couleur seule ; je peux réécouter la phrase et recommencer.
 4. Étant donné un texte compris différent, alors Strata dit « Compris : … », pas « mauvaise prononciation » : il peut s'être trompé. « Compter juste » comme pour une réponse tapée (US-53 CA-4).
 5. Étant donné le premier appui sur le micro, alors Android demande l'autorisation ; refusée, ou sans reconnaissance pour cette langue, l'exercice n'est pas proposé et la séance continue.
 
-Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 10 décembre 2026, pour le sprint 10). Limite connue : une reconnaissance vocale cherche la phrase la plus probable et corrige d'elle-même une prononciation approximative ; elle dit si l'on est compris, pas si chaque son est juste, et une IA plus puissante peut corriger davantage. Pistes à comparer : Android (gratuit, sans connexion si la langue est installée) ; un service d'IA qui accepte le son (Claude n'en reçoit pas ; Mistral a un modèle pour cela, à vérifier) ; un service d'évaluation de la prononciation, son par son (un compte de plus). Coût : aucun avec Android ; avec l'IA, un appel par phrase lue, à éviter sauf gain net. Le son n'est pas enregistré. Maquette d'abord. Lexique : reconnaissance vocale.
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 10 décembre 2026, pour le sprint 10). Limite connue : une reconnaissance vocale cherche la phrase la plus probable et corrige d'elle-même une prononciation approximative ; elle dit si l'on est compris, pas si chaque son est juste, et une IA plus puissante peut corriger davantage. Pistes à comparer : Android (gratuit, sans connexion si la langue est installée) ; un service d'IA qui accepte le son (Claude n'en reçoit pas ; Mistral a un modèle pour cela, à vérifier) ; un service d'évaluation de la prononciation, son par son (un compte de plus). Coût : aucun avec Android ; avec l'IA, un appel par phrase lue, à éviter sauf gain net. Le son n'est pas enregistré. Ordre : essai de CA-1, choix de l'utilisateur, maquette, code. Si aucune reconnaissance ne repère assez les fautes, la story s'arrête à CA-1 : un exercice qui accepte les fautes n'apprend rien (décision à prendre avec l'utilisateur). Prise au sprint 10 à sa demande (11 décembre 2026). Nouvelle autorisation, le micro, et selon la solution la voix sort du téléphone : le dire dans « À propos » et la notice des testeurs. Lexique : reconnaissance vocale.
+
+## US-70 Proposer une séance de plus même s'il reste un autre cours à réviser
+Épic C · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil · Dépend de : US-43
+
+En tant qu'apprenant de plusieurs cours, je veux enchaîner une séance de plus sur un cours terminé pour aujourd'hui, même si un autre cours reste à réviser, afin de choisir ce que je travaille.
+
+**Critères d'acceptation**
+1. Étant donné deux cours à réviser, quand la séance de l'un est terminée, alors la séance de plus est proposée pour ce cours s'il a encore des cartes disponibles (US-43 CA-1), sans attendre l'autre.
+2. Étant donné un cours dont la séance du jour n'est pas terminée, alors aucune séance de plus n'est proposée pour lui ; la carte du jour propose toujours sa séance en premier.
+3. Étant donné une séance de plus commencée avant la séance du jour de l'autre cours, alors cette dernière reste proposée, inchangée.
+
+Remarque : version 2, hors cahier des charges (défaut relevé le 11 décembre 2026). Bloc existant, pas de maquette. Aucun coût d'IA. Essai : jeu d'essai de T-20, deux cours à réviser, en terminer un.
 
 ## US-59 Réviser un mot échelon par échelon
 Épic C · Version 2 · Taille M

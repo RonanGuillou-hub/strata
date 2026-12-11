@@ -312,3 +312,16 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-54, U
 4. Étant donné une story en cours, alors le jeu peut en mettre le cas rare en tête de séance, par une option de la commande.
 
 Remarque : version 2, hors cahier des charges ; décidée à la rétrospective du sprint 9 (11 décembre 2026), sur une idée de l'utilisateur : l'essai d'US-54 a demandé plusieurs échanges, l'alternance des types cachant l'exercice. Le jeu d'essai du 1er décembre n'a pas de cours de langue, et son chargement remplaçait la base de Strata. Ne remplace pas l'essai de la mise à jour du schéma sur une vraie sauvegarde avant chaque envoi. Aucun coût d'IA. Lexique : jeu d'essai.
+
+## T-21 Annoncer le vrai numéro de la nouvelle version
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-44
+
+**Objectif.** L'alerte reprend le nom de la version installée : les testeurs de la 1.0.0 (5) voient « 1.0.0 (6) disponible » alors que la 1.1.0 (6) est envoyée.
+
+**Critères d'acceptation**
+1. Étant donné un envoi, alors `scripts/publier-version.sh` publie aussi le nom de la version (« 1.2.0 ») dans Remote Config, sans changer le numéro lu par les versions déjà installées.
+2. Étant donné une version plus récente connue, alors Paramètres montre son nom et son numéro : « Version 1.2.0 (7) disponible ».
+3. Étant donné un nom absent de Remote Config, alors Strata dit « Nouvelle version disponible », sans nom faux.
+
+Remarque : version 2, hors cahier des charges (11 décembre 2026). Vaut pour les alertes vues depuis une version qui porte ce correctif, donc à partir de l'envoi d'après. Aucun coût d'IA.
