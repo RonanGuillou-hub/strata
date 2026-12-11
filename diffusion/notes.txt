@@ -1,7 +1,9 @@
-Strata 1.0.0 (5) : mise à jour.
-- Nouveau en séance : « Approfondir », à la fin de « En savoir plus », demande au service d'IA une explication plus poussée de la carte (texte rédigé par l'IA, non vérifié).
-- Ajoutez vos propres cartes : bouton « + » dans la liste des cartes d'un module.
-- Bloquez ou débloquez un module à la main, depuis son menu « ⋮ ».
-- Paramètres : choix du modèle du service d'IA.
-- Strata vous prévient désormais à l'ouverture quand une nouvelle version est disponible.
-- Installez-la par-dessus la version précédente : vos cours, cartes et séances sont gardés.
+Strata 1.1.0 (6) : apprendre une langue.
+- Nouveau : les cours de langue. Ajoutez vos mots, l'IA en fait des cartes, et vous les révisez à votre rythme.
+- Exercices : phrase à trous, dictée, phrase à remettre dans l'ordre, sujets de grammaire.
+- Écoutez un mot pendant la révision.
+- Depuis une autre application, partagez un mot vers Strata.
+- Réponse fausse ? « Expliquer » demande à l'IA de vous expliquer votre erreur (texte non vérifié).
+- La génération des cartes continue quand vous quittez l'écran.
+- Fiches et Paramètres plus simples.
+- Installez-la par-dessus la version précédente, sans désinstaller Strata : vos cours, cartes et séances sont gardés.
