@@ -127,12 +127,14 @@ class Choix<T> {
 
 /// Volet de choix de la règle des champs (US-49 CA-3, maquette d'US-50 version 4, écran E3) : sans bouton d'option,
 /// la valeur [actuel] sur fond bleu pâle avec une coche à droite, annoncée « sélectionnée » (CA-8). Rend le choix
-/// fait (même s'il vaut null), ou null si le volet est fermé sans choisir.
+/// fait (même s'il vaut null), ou null si le volet est fermé sans choisir. [fin] : un bouton à droite de chaque choix, qui
+/// ne choisit pas (le haut-parleur d'une voix, US-69).
 Future<Choix<T>?> ouvrirVoletChoix<T>(
   BuildContext context, {
   required String titre,
   required List<Choix<T>> choix,
   required T actuel,
+  Widget Function(Choix<T>)? fin,
 }) => showModalBottomSheet<Choix<T>>(
   context: context,
   showDragHandle: true,
@@ -152,7 +154,18 @@ Future<Choix<T>?> ouvrirVoletChoix<T>(
               child: Column(
                 children: [
                   for (final c in choix)
-                    _LigneChoix(choix: c, actuel: c.valeur == actuel, choisir: () => Navigator.pop(contexte, c)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _LigneChoix(
+                            choix: c,
+                            actuel: c.valeur == actuel,
+                            choisir: () => Navigator.pop(contexte, c),
+                          ),
+                        ),
+                        ?fin?.call(c),
+                      ],
+                    ),
                 ],
               ),
             ),

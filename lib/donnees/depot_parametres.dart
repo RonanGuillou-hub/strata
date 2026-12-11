@@ -1,5 +1,7 @@
 // Les réglages de l'application (table parametres, une seule ligne) : le plafond de cartes par module (US-22) et
 // le bandeau de l'onglet Révisions, réduit ou déplié (US-18).
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../configuration.dart';
@@ -14,6 +16,31 @@ class PlafondHorsBornes implements Exception {
   const PlafondHorsBornes();
   @override
   String toString() => 'Choisissez un nombre de $plafondCartesMin à $plafondCartesMax.';
+}
+
+/// La voix choisie pour chaque langue (identifiant d'une voix installée, par code de langue), et sa vitesse (US-69).
+class ReglageVoix {
+  const ReglageVoix({this.parLangue = const {}, this.lente = false});
+  final Map<String, String> parLangue;
+  final bool lente;
+
+  /// Le même, avec la voix [id] pour la [langue] ; null : celle du téléphone.
+  ReglageVoix avecVoix(String langue, String? id) => ReglageVoix(
+    parLangue: {...parLangue, langue: ?id}..removeWhere((l, _) => l == langue && id == null),
+    lente: lente,
+  );
+
+  ReglageVoix avecVitesse({required bool lente}) => ReglageVoix(parLangue: parLangue, lente: lente);
+}
+
+/// Lu sur toute la ligne : une base d'avant la version 32 (mise à jour, tests) n'a pas encore les colonnes.
+Future<ReglageVoix> reglageVoixDe(DatabaseExecutor base) async {
+  final l = (await base.query('parametres')).single;
+  final voix = l['voix'] as String?;
+  return ReglageVoix(
+    parLangue: voix == null ? const {} : (jsonDecode(voix) as Map<String, Object?>).cast(),
+    lente: l['vitesse_voix'] == 'lente',
+  );
 }
 
 class DepotParametres {
@@ -66,6 +93,22 @@ class DepotParametres {
       await ajusterDeblocage(txn, c['cours_id']! as int);
     }
   });
+
+  /// La voix de chaque langue et leur vitesse (US-69).
+  Future<ReglageVoix> voix() => reglageVoixDe(_base);
+
+  Future<void> reglerVoix(ReglageVoix reglage) => _base.rawUpdate(
+    'UPDATE parametres SET voix = ?, vitesse_voix = ?, date_modification = $maintenant WHERE parametres_id = 1',
+    [reglage.parLangue.isEmpty ? null : jsonEncode(reglage.parLangue), reglage.lente ? 'lente' : null],
+  );
+
+  /// Les langues des cours de langue non archivés : celles dont la voix se règle (US-69 CA-1).
+  Future<List<String>> languesDesCours() async => [
+    for (final l in await _base.rawQuery(
+      'SELECT DISTINCT langue_apprise AS l FROM cours WHERE langue_apprise IS NOT NULL AND archive = 0 ORDER BY 1',
+    ))
+      l['l']! as String,
+  ];
 
   /// Garde le modèle choisi pour ce fournisseur ; il sert à la prochaine génération (US-39 CA-3).
   Future<void> reglerModele(Fournisseur fournisseur, String id) => _base.rawUpdate(

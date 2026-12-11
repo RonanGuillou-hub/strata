@@ -11,12 +11,13 @@ const _police = TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte
 
 /// Le haut-parleur des cartes (US-52) : sans libellé, « Écouter » pour le lecteur d'écran.
 class HautParleur extends StatelessWidget {
-  const HautParleur({super.key, required this.ecouter});
+  const HautParleur({super.key, required this.ecouter, this.libelle = 'Écouter'});
   final VoidCallback ecouter;
+  final String libelle;
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Écouter',
+    tooltip: libelle,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
     onPressed: ecouter,
     icon: const Icon(Icons.volume_up, color: CouleursStrata.marine),

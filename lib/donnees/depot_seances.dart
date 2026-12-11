@@ -11,6 +11,7 @@ import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
 import 'depot_cours.dart' show motsParJourDuCours;
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
+import 'depot_parametres.dart' show ReglageVoix, reglageVoixDe;
 import 'depot_verification.dart' show SectionOrigine;
 import 'exercices_mot.dart' show sansDicteeMuette;
 import '../regles/exercices_mot.dart' show etiquettesMelangees, trou;
@@ -418,6 +419,9 @@ class DepotSeances {
 
   /// L'instant présent, tel que le voit le dépôt.
   DateTime get maintenant => _horloge();
+
+  /// La voix réglée dans Paramètres, pour « Écouter » et la dictée (US-69).
+  Future<ReglageVoix> reglageVoix() => reglageVoixDe(_base);
 
   /// La série du jour du cours, composée maintenant (US-11, RG-25).
   Future<SerieDuJour> serieDuJour(int coursId) => serieDuJourDe(_base, coursId, _horloge());

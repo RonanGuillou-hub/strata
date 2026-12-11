@@ -256,20 +256,20 @@ En tant qu'apprenant d'une langue, je veux entendre le mot ou la phrase d'une ca
 
 Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). La dictée (US-53) s'en sert. Prononciation et répétition à voix haute viendront plus tard. Faite le 10 décembre 2026 : voix d'Android installée sur le téléphone (accent britannique pour l'anglais, s'il y est), sans paquet ajouté ; rien à lire sur une carte écrite à la main ou tirée d'un document, dont la langue n'est pas connue. Essai : un haut-parleur à droite du texte au lieu d'un bouton avec libellé, trop gros.
 
-## US-69 Régler la voix d'un cours de langue
+## US-69 Régler la voix des cours de langue
 Épic C · Version 2 · Taille L
-Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 10. Fiche du cours · Dépend de : US-49, US-52, US-53
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 8. Paramètres · Dépend de : US-49, US-52, US-53
 
 En tant qu'apprenant d'une langue, je veux choisir la voix et sa vitesse, afin de comprendre ce qu'elle dit.
 
 **Critères d'acceptation**
-1. Étant donné la fiche d'un cours de langue, alors elle porte « Voix » et « Vitesse » (normale au départ, ou lente), réglées selon la règle des champs ; le choix vaut pour « Écouter » et la dictée de ce cours.
-2. Étant donné le volet « Voix », alors il propose toutes les voix de la langue installées sur le téléphone, des moteurs de Samsung et de Google, rangées par accent et nommées simplement (« Britannique 1 », « Américaine 2 »), chacune avec un haut-parleur qui lit la même phrase courte ; s'il n'y en a qu'une, la ligne « Voix » n'apparaît pas.
-3. Étant donné le volet « Vitesse », alors chaque vitesse s'écoute de même ; la vitesse normale est celle réglée dans Android.
+1. Étant donné au moins un cours de langue, alors Paramètres porte, dans « Apprentissage », « Voix » (une ligne par langue apprise, s'il y en a plusieurs) et « Vitesse de la voix » (normale au départ, ou lente), réglées selon la règle des champs ; le choix vaut pour « Écouter » et la dictée de tous les cours de cette langue.
+2. Étant donné le volet « Voix », alors il propose « Celle du téléphone » (le départ), puis toutes les voix de la langue installées, des moteurs de Samsung et de Google, rangées par accent et nommées simplement (« Britannique 1 », « Américaine 2 »), chacune avec un haut-parleur qui lit la même phrase courte ; s'il n'y en a qu'une, la ligne « Voix » n'apparaît pas.
+3. Étant donné le volet « Vitesse de la voix », alors chaque vitesse s'écoute de même ; la vitesse normale est celle réglée dans Android.
 4. Étant donné une voix choisie, puis retirée du téléphone, alors Strata lit avec une autre voix de la langue, sans erreur.
 5. Étant donné le lecteur d'écran, alors les haut-parleurs se lisent « Écouter la voix Américaine 2 », « Écouter la vitesse lente ».
 
-Remarque : version 2, hors cahier des charges (demande de l'utilisateur le 11 décembre 2026 : la voix n'est pas toujours comprise). Strata impose aujourd'hui l'accent britannique (`Voix.kt`), que le réglage d'Android ne change pas. Plusieurs voix à comparer au lieu du seul accent : demande de l'utilisateur, le même jour. Vérifier d'abord quelles voix chaque moteur donne sur le Galaxy ; une voix qui demande une connexion n'est pas proposée. Le choix est propre au téléphone : après une restauration sur un autre, CA-4. Aucun coût d'IA. Données : deux réglages de plus sur `cours`, mise à jour du schéma. Pas de maquette : lignes et volets déjà existants. Lexique : voix, moteur de voix, vitesse de lecture.
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur le 11 décembre 2026 : la voix n'est pas toujours comprise). Strata impose aujourd'hui l'accent britannique (`Voix.kt`), que le réglage d'Android ne change pas. Plusieurs voix à comparer au lieu du seul accent : demande de l'utilisateur, le même jour. Vérifier d'abord quelles voix chaque moteur donne sur le Galaxy ; une voix qui demande une connexion n'est pas proposée. Le choix est propre au téléphone : après une restauration sur un autre, CA-4. Aucun coût d'IA. Données : deux réglages de plus sur `parametres`, mise à jour du schéma. D'abord codés sur la fiche du cours, déplacés dans Paramètres à l'essai (utilisateur, 11 décembre 2026 : un réglage est global, sauf raison d'être décliné par cours). Pas de maquette : lignes et volets déjà existants. Lexique : voix, moteur de voix, vitesse de lecture.
 
 ## US-53 Répondre en tapant : phrase à trous et dictée
 Épic C · Version 2 · Taille L

@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
+import '../donnees/depot_parametres.dart' show ReglageVoix;
 import '../donnees/depot_seances.dart';
 import '../donnees/voix.dart';
 import '../regles/approfondisseur.dart';
@@ -107,11 +108,15 @@ class _EtatSeance extends State<EcranSeance> {
   static const _voix = Voix();
   var _voixPresente = false;
 
+  /// La voix et la vitesse de Paramètres (US-69).
+  var _reglageVoix = const ReglageVoix();
+
   @override
   void initState() {
     super.initState();
     if (widget.cours.langueApprise case final langue?) {
-      _voix.disponible(langue).then((oui) {
+      _voix.disponible(langue).then((oui) async {
+        _reglageVoix = await widget.depot.reglageVoix();
         if (!mounted) return;
         setState(() => _voixPresente = oui ?? false);
         _lireDictee();
@@ -138,7 +143,12 @@ class _EtatSeance extends State<EcranSeance> {
   CarteDeSeance get _carte => _cartes![_index];
 
   Future<void> _ecouter(String texte) async {
-    final lit = await _voix.lire(texte, langue: widget.cours.langueApprise!);
+    final lit = await _voix.lire(
+      texte,
+      langue: widget.cours.langueApprise!,
+      voix: _reglageVoix.parLangue[widget.cours.langueApprise],
+      lente: _reglageVoix.lente,
+    );
     if (!lit && mounted) signaler(context, 'Lecture impossible.', nature: NatureNotification.erreur);
   }
 
