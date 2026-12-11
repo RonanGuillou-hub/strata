@@ -96,6 +96,13 @@ class _EtatSeance extends State<EcranSeance> {
   final _approfondis = <int, String>{};
   final _demandes = <int>{};
 
+  /// Les explications d'erreurs reçues pendant la séance, par carte, et celles qu'on attend (US-68).
+  final _explications = <int, String>{};
+  final _aExpliquer = <int>{};
+
+  /// La carte affichée a reçu une réponse fausse, que l'IA peut expliquer (US-68 CA-1).
+  bool get _fausse => !_carte.ouverte && _choix != null && _resultats.length > _index && !_resultats[_index];
+
   /// Le téléphone a une voix pour la langue apprise : « Écouter » apparaît (US-52 CA-1, CA-3).
   static const _voix = Voix();
   var _voixPresente = false;
@@ -246,6 +253,20 @@ class _EtatSeance extends State<EcranSeance> {
       if (mounted) signaler(context, e.message, nature: NatureNotification.erreur);
     } finally {
       if (mounted) setState(() => _demandes.remove(id));
+    }
+  }
+
+  /// « Expliquer » (US-68 CA-2) : comme « Approfondir », la séance continue pendant l'attente.
+  Future<void> _expliquer() async {
+    final id = _carte.id;
+    setState(() => _aExpliquer.add(id));
+    try {
+      final texte = await widget.approfondisseur!.expliquer(carteId: id, seanceId: widget.seance.id);
+      if (mounted) setState(() => _explications[id] = texte);
+    } on ApprofondissementImpossible catch (e) {
+      if (mounted) signaler(context, e.message, nature: NatureNotification.erreur);
+    } finally {
+      if (mounted) setState(() => _aExpliquer.remove(id));
     }
   }
 
@@ -456,7 +477,10 @@ class _EtatSeance extends State<EcranSeance> {
                                 repondre: _repondre,
                                 reveler: _reveler,
                                 approfondissement: _approfondis[_carte.id],
-                                approfondir: widget.approfondisseur == null ? null : _approfondir,
+                                approfondir: widget.approfondisseur == null || _fausse ? null : _approfondir,
+                                explication: _fausse ? _explications[_carte.id] : null,
+                                expliquer: widget.approfondisseur != null && _fausse ? _expliquer : null,
+                                explicationAttendue: _aExpliquer.contains(_carte.id),
                                 enAttente: _demandes.contains(_carte.id),
                                 ecouter: _voixPresente ? _ecouter : null,
                                 juste: _juste,
@@ -851,6 +875,9 @@ class VueCarteSeance extends StatelessWidget {
     this.approfondissement,
     this.approfondir,
     this.enAttente = false,
+    this.explication,
+    this.expliquer,
+    this.explicationAttendue = false,
     this.ecouter,
     this.juste = false,
     this.placees = const [],
@@ -897,6 +924,12 @@ class VueCarteSeance extends StatelessWidget {
 
   /// La demande d'approfondissement attend sa réponse (US-48 CA-2).
   final bool enAttente;
+
+  /// L'explication de la réponse fausse ; « Expliquer » qui la demande, à la place d'« Approfondir », null si la réponse
+  /// est juste ou en lecture ; la demande attend sa réponse (US-68).
+  final String? explication;
+  final VoidCallback? expliquer;
+  final bool explicationAttendue;
 
   /// « Écouter » un texte dans la langue apprise (US-52) ; null sans voix, hors d'un cours de langue, ou en lecture.
   final ValueChanged<String>? ecouter;
@@ -998,7 +1031,13 @@ class VueCarteSeance extends StatelessWidget {
             ],
             // « En savoir plus » : l'éclaircissement, puis l'approfondissement ou « Approfondir » (US-48 CA-1, CA-3) ;
             // une carte écrite à la main sans éclaircissement garde la rubrique pour le bouton (CA-4).
-            if (repondu && (carte.eclaircissement.isNotEmpty || approfondi != null || approfondir != null)) ...[
+            // Après une réponse fausse, l'explication de l'erreur ou « Expliquer » (US-68 CA-1, CA-3).
+            if (repondu &&
+                (carte.eclaircissement.isNotEmpty ||
+                    approfondi != null ||
+                    approfondir != null ||
+                    explication != null ||
+                    expliquer != null)) ...[
               const SizedBox(height: 12),
               const RubriqueCarte('En savoir plus'),
               if (carte.eclaircissement.isNotEmpty) TexteAvecCode(eclaircissement(carte.eclaircissement)),
@@ -1008,6 +1047,13 @@ class VueCarteSeance extends StatelessWidget {
               ] else if (approfondir case final demander?) ...[
                 if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 10),
                 BoutonApprofondir(approfondir: demander, enAttente: enAttente),
+              ],
+              if (explication case final texte?) ...[
+                const SizedBox(height: 12),
+                BlocApprofondissement.erreur(texte: texte),
+              ] else if (expliquer case final demander?) ...[
+                if (carte.eclaircissement.isNotEmpty || approfondi != null) const SizedBox(height: 10),
+                BoutonApprofondir(erreur: true, approfondir: demander, enAttente: explicationAttendue),
               ],
             ],
           ],

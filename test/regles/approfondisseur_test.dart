@@ -111,6 +111,40 @@ void main() {
     expect(await enregistre(id), '« Thorough » : qui va jusqu’au bout.');
   });
 
+  test('US-68 CA-8 : la phrase d’un exercice part avec la carte, sans annoncer de cours', () {
+    final m = messageApprofondissement(
+      question: 'Elle porte un chapeau.',
+      reponse: 'wears',
+      type: 'phrase_a_trous',
+      phrase: 'She ___ a hat.',
+    );
+    expect(m, contains('She ___ a hat.'));
+    expect(m, contains('pas de texte de cours'));
+    expect(m, isNot(contains('section d’origine')));
+    expect(
+      messageApprofondissement(question: 'Q', reponse: 'R', type: 'phrase_a_reconstruire', reponseFausse: 'b a'),
+      allOf(contains('dans l’ordre'), contains('Réponse fausse de l’apprenant : b a')),
+    );
+  });
+
+  test('US-68 CA-5 : « Compter juste » pendant l’attente : l’explication n’est pas enregistrée', () async {
+    final depot = DepotSeances(base);
+    final s = await base.insert('seance', {'cours_id': 1, 'date_jour': '2026-12-11', 'nb_cartes_prevues': 1});
+    final carte = (await depot.cartes([cartes.first])).single;
+    const duree = Duration(seconds: 3);
+    await depot.repondreSaisie(seanceId: s, carte: carte, saisie: 'faux', juste: false, duree: duree);
+    final demande = approfondisseur.expliquer(carteId: carte.id, seanceId: s);
+    await jusquAuService();
+    await depot.compterJuste(seanceId: s, carte: carte, saisie: 'faux', duree: duree);
+    service.repondre(reponse('Explication.'));
+    await demande;
+    expect((await base.query('revision')).single['explication'], isNull);
+    await expectLater(
+      approfondisseur.expliquer(carteId: carte.id, seanceId: s),
+      throwsA(isA<ApprofondissementImpossible>()),
+    );
+  });
+
   group('US-48 CA-5 : un refus n’enregistre rien', () {
     test('US-48 CA-5 : sans connexion, le message le dit', () async {
       final demande = approfondisseur.approfondir(cartes.first);

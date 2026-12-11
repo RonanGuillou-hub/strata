@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 30;
+const versionSchema = 31;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -125,6 +125,8 @@ final migrationsStrata = <int, List<String>>{
       'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
           "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
   ],
+  // US-68 : l'explication d'une réponse fausse, gardée avec la révision ; vide tant qu'elle n'est pas demandée.
+  31: ['ALTER TABLE revision ADD COLUMN explication TEXT'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

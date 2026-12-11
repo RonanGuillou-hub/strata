@@ -224,6 +224,24 @@ En tant qu'apprenant, je veux demander une explication plus poussée d'une carte
 
 Remarque : version 2, hors cahier des charges (idée V2-28, retenue après le sprint 6, 4 décembre 2026 : à partir des sections du cours, sans recherche web). Coût : une demande par carte au plus, avec le modèle choisi (US-39) ; la consigne d'approfondissement est courte et fixée dans le code. Données : un champ de la carte, mise à jour du schéma. US-42 : la phrase de ce qui est envoyé couvre déjà les sections. Petite adaptation de la carte : pas de maquette, jugée à l'essai. Lexique : approfondissement.
 
+## US-68 Expliquer mon erreur
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 7. Séance revue · Dépend de : US-31, US-48, US-53
+
+En tant qu'apprenant, je veux que l'IA m'explique pourquoi ma réponse est fausse, afin de ne pas refaire la même erreur.
+
+**Critères d'acceptation**
+1. Étant donné une réponse fausse à un QCM, tapée ou remise dans l'ordre, quand la correction s'affiche, alors « En savoir plus » se termine par « Expliquer » (icône ampoule, contour) à la place d'« Approfondir » ; une réponse juste, ou une question ouverte, garde « Approfondir ».
+2. Étant donné « Expliquer », quand j'appuie, alors Strata envoie au service d'IA la carte et ma réponse, sans le texte du cours ; pendant l'attente, le bouton montre une roue et la séance reste utilisable.
+3. Étant donné l'explication reçue, alors elle remplace le bouton, précédée de « Votre erreur, expliquée par l'IA, non vérifié », et elle est enregistrée avec cette révision, pas avec la carte : la prochaine fois que la carte revient, elle ne s'affiche pas.
+4. Étant donné la séance revue, alors la carte montre l'explication reçue ce jour-là.
+5. Étant donné « Compter juste » (US-53 CA-4), alors « Expliquer » et l'explication s'effacent, et « Approfondir » revient.
+6. Étant donné pas de connexion, pas de clé ou un refus du service, alors une notification rouge le dit et rien n'est enregistré ; le bouton reste.
+7. Étant donné le lecteur d'écran, alors le bouton se lit « Expliquer mon erreur avec l'IA », puis l'explication est annoncée à son arrivée.
+8. Étant donné « Approfondir » ou « Expliquer » sur une phrase à trous ou à compléter, alors la phrase entière part avec la carte ; une carte sans section d'origine n'annonce pas de texte de cours.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur le 11 décembre 2026, à l'essai d'US-54). Le CA-8 corrige un défaut d'US-48 : la phrase n'était pas envoyée. Coût : une demande par erreur au plus, seulement à l'appui ; sans le texte du cours, 80 mots au plus, effort faible. Données : `revision.explication`, schéma 31. Pas de maquette : petite adaptation, jugée à l'essai. Lexique : explication d'une erreur. Faite, essai bon le 11 décembre 2026.
+
 ## US-52 Écouter un mot pendant la révision
 Épic C · Version 2 · Taille S
 Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51

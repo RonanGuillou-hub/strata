@@ -178,7 +178,7 @@ class SeanceDuFil {
 /// Une carte d'une séance passée, telle qu'elle a été notée (US-31) : son rang dans la séance, la carte entière, la
 /// note et, pour un QCM, la réponse choisie.
 class CarteRevue {
-  const CarteRevue({required this.rang, required this.carte, required this.note, this.choix});
+  const CarteRevue({required this.rang, required this.carte, required this.note, this.choix, this.explication});
 
   /// 1 pour la première carte notée de la séance.
   final int rang;
@@ -187,6 +187,9 @@ class CarteRevue {
 
   /// La proposition choisie (QCM) ; null pour une question ouverte.
   final String? choix;
+
+  /// L'explication de la réponse fausse, demandée ce jour-là au service d'IA (US-68 CA-4) ; null sinon.
+  final String? explication;
 
   /// « À revoir » (★, ou un QCM faux) compte faux ; les autres notes, juste (US-13 CA-7).
   bool get juste => note != Note.aRevoir;
@@ -479,7 +482,7 @@ class DepotSeances {
   /// qu'une. Lecture seule : rien n'est écrit (CA-7).
   Future<List<CarteRevue>> cartesRevues({required DateTime jour, required int coursId}) async {
     final revisions = await _base.rawQuery(
-      'SELECT r.carte_id, r.resultat, r.reponse_choisie FROM revision r JOIN seance s USING (seance_id) '
+      'SELECT r.carte_id, r.resultat, r.reponse_choisie, r.explication FROM revision r JOIN seance s USING (seance_id) '
       'WHERE s.date_jour = ? AND s.cours_id = ? ORDER BY r.revision_id',
       [_jourLocal(jour), coursId],
     );
@@ -491,6 +494,7 @@ class DepotSeances {
           carte: lues[i],
           note: Note.deCode(r['resultat']! as String),
           choix: r['reponse_choisie'] as String?,
+          explication: r['explication'] as String?,
         ),
     ];
   }

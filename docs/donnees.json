@@ -1003,6 +1003,12 @@
           "description": "Proposition choisie, pour un QCM."
         },
         {
+          "nom": "explication",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Explication de la réponse fausse, demandée au service d'IA ; non vérifiée, vide tant qu'elle n'est pas demandée (US-68, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "duree_secondes",
           "nature": "Entier",
           "obligatoire": true,

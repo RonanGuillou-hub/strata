@@ -354,6 +354,7 @@ class _EtatCarteRevue extends State<EcranCarteRevue> {
                     carte: carte,
                     choix: carte.ouverte ? null : revue.choix,
                     juste: revue.juste,
+                    explication: revue.juste ? null : revue.explication,
                     repondu: true,
                     verdict: EtiquetteVerdict(juste: revue.juste),
                     niveau: carte.ouverte ? revue.etoiles : null,

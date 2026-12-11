@@ -763,7 +763,7 @@ class VueParametres extends StatelessWidget {
           if (cleActuelle == null) ...[
             const SizedBox(height: 6),
             Text(
-              'Seules les sections de vos ressources, et les cartes que vous approfondissez, sont envoyées à ce service.',
+              'Seules les sections de vos ressources, et les cartes que vous faites approfondir ou expliquer, avec votre réponse, sont envoyées à ce service.',
               style: textes.bodySmall,
             ),
           ],
