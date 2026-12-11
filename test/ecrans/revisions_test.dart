@@ -16,6 +16,7 @@ import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/fil_seances.dart';
 import 'package:strata/ecrans/menu_pilule.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
+import 'package:strata/ecrans/carte_cours.dart';
 import 'package:strata/ecrans/seance.dart';
 import 'package:strata/ecrans/seance_revue.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
@@ -116,7 +117,7 @@ void main() {
       expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
       expect(find.bySemanticsLabel('1 module débloqué sur 2'), findsOneWidget);
       expect(find.bySemanticsLabel('0 module maîtrisé'), findsOneWidget);
-      expect(find.byType(LigneCours), findsNWidgets(2));
+      expect(find.byType(CarteCours), findsNWidgets(2));
       expect(find.byKey(const ValueKey('filigrane-fond')), findsOneWidget, reason: 'le logo en fond de la liste');
       // Le choix du bandeau réduit est le même réglage que l'onglet Révisions.
       await tester.tap(find.byKey(const ValueKey('bandeau')));

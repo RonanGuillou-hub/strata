@@ -70,12 +70,13 @@ void main() {
       ),
     );
     await tester.tap(find.text('Ouvrir'));
-    await attendreBase(tester);
+    await attendreQue(tester, () => find.text('Lire').evaluate().isNotEmpty, quoi: 'la carte à lire');
     await tester.pumpAndSettle();
   }
 
   Future<void> toucher(WidgetTester tester, String libelle) async {
     final f = find.text(libelle);
+    await attendreQue(tester, () => f.evaluate().isNotEmpty, quoi: libelle);
     await tester.ensureVisible(f);
     await tester.tap(f);
     await attendreBase(tester);
@@ -113,6 +114,7 @@ void main() {
     await ouvrir(tester, ['hello']);
     await toucher(tester, 'Lire');
     await toucher(tester, 'Suivante');
+    await attendreQue(tester, () => find.textContaining(phrase).evaluate().isEmpty, quoi: 'la carte suivante');
     expect(await revisions(), hasLength(1));
     expect(find.textContaining(phrase), findsNothing);
     expect(find.text('Lire'), findsNothing);
@@ -143,6 +145,7 @@ void main() {
     await tester.pump();
     expect(appels.where((a) => a.method == 'rejouer'), hasLength(1), reason: 'pas encore lu');
     await toucher(tester, 'Suivante');
+    await attendreQue(tester, () => find.textContaining(phrase).evaluate().isEmpty, quoi: 'la carte suivante');
     expect(appels.last.method, 'effacer');
   });
 
@@ -151,6 +154,7 @@ void main() {
     final avant = (await tester.runAsync(() => seances.seanceDuJour(cours.id)))!.serie.length;
     expect(tester.getCenter(find.text('Passer')).dy, tester.getCenter(find.text('Pause')).dy, reason: 'à côté');
     await toucher(tester, 'Passer');
+    await attendreQue(tester, () => find.textContaining(phrase).evaluate().isEmpty, quoi: 'la carte suivante');
     expect(await revisions(), isEmpty);
     expect(find.textContaining(phrase), findsNothing);
     final serie = (await tester.runAsync(() => seances.seanceDuJour(cours.id)))!.serie;

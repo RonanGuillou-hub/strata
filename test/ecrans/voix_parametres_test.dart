@@ -120,7 +120,7 @@ void main() {
     telephone(tester, troisVoix);
     final matin = DateTime(2026, 12, 14, 8);
     await tester.runAsync(() => ajouterLangue(base, maintenant: matin, enTete: ['dictee']));
-    final cours = (await depot.lister()).first;
+    final cours = (await depot.lister()).firstWhere((c) => c.nom == nomSeanceEssai);
     await parametres.reglerVoix(const ReglageVoix(parLangue: {'en': 'samsung|en-gb'}, lente: true));
     final seances = DepotSeances(base, horloge: () => matin);
     await seances.commencer(cours.id, await seances.serieDuJour(cours.id));

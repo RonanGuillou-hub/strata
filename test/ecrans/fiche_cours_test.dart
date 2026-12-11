@@ -64,7 +64,7 @@ void main() {
     semantique.dispose();
   });
 
-  testWidgets('US-25 CA-1 : toucher la ligne ouvre toujours les modules ; « ⋮ » est à droite (US-47 CA-10)', (
+  testWidgets('US-25 CA-1 : toucher la carte ouvre toujours les modules ; « ⋮ » est en haut à droite (US-71 CA-1)', (
     tester,
   ) async {
     await tester.pumpWidget(StrataApp(base: base));
@@ -72,7 +72,7 @@ void main() {
     await ongletCours(tester);
     final ligne = tester.getRect(find.byKey(ValueKey('cours-${python.id}')));
     final points = tester.getRect(find.byTooltip('Plus d’actions pour Python'));
-    expect(points.center.dy, moreOrLessEquals(ligne.center.dy, epsilon: 4), reason: 'centré en hauteur (US-47 CA-10)');
+    expect(points.top - ligne.top, lessThanOrEqualTo(12), reason: 'en haut');
     expect(ligne.right - points.right, lessThanOrEqualTo(4), reason: 'à droite');
     expect(
       tester

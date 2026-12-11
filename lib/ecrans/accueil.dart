@@ -29,6 +29,7 @@ import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'archivage.dart';
 import 'bandeau.dart';
+import 'carte_cours.dart';
 import 'carte_du_jour.dart';
 import 'fil_seances.dart';
 import 'fiche_cours.dart';
@@ -955,8 +956,7 @@ class _EtatRevisions extends State<_Revisions> {
 }
 
 /// Onglet Cours (US-30, maquette de l'onglet Cours, variante A ; avant : cas C1, US-11 CA-9) : le bandeau à trois
-/// tuiles des autres écrans, pour tous les cours (CA-4), puis chaque cours sous la forme d'une ligne de module
-/// (CA-1 à CA-3) ; le « + » flottant, au-dessus du menu, ajoute un cours (CA-6). Le bandeau se réduit d'un appui (même
+/// tuiles des autres écrans, pour tous les cours (CA-4), puis une carte par cours, dans l'ordre de leur création (US-71) ; le « + » flottant, au-dessus du menu, ajoute un cours (CA-6). Le bandeau se réduit d'un appui (même
 /// réglage que l'onglet Révisions) ou quand on fait remonter la liste.
 class _ListeCours extends StatefulWidget {
   const _ListeCours({
@@ -1059,8 +1059,8 @@ class _EtatListeCours extends State<_ListeCours> {
                     if (_filtre.montreActifs)
                       for (final c in w.cours)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: LigneCours(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CarteCours(
                             key: ValueKey('cours-${c.cours.id}'),
                             nom: c.cours.nom,
                             modules: c.modules,
@@ -1073,17 +1073,15 @@ class _EtatListeCours extends State<_ListeCours> {
                     if (_filtre.montreArchives)
                       for (final c in w.archives)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Opacity(
-                            opacity: opaciteArchive,
-                            child: LigneCours(
-                              key: ValueKey('cours-archive-${c.cours.id}'),
-                              nom: c.cours.nom,
-                              modules: c.modules,
-                              cartesDuJour: 0,
-                              ouvrir: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
-                              plusActions: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
-                            ),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CarteCours(
+                            key: ValueKey('cours-archive-${c.cours.id}'),
+                            nom: c.cours.nom,
+                            modules: c.modules,
+                            cartesDuJour: 0,
+                            archive: true,
+                            ouvrir: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
+                            plusActions: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
                           ),
                         ),
                   ],

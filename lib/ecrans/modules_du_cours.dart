@@ -549,7 +549,7 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                           key: _cleListe,
                           controller: _defilement,
                           // Marge du bas : le dernier module reste visible au-dessus du bouton « + ».
-                          padding: EdgeInsets.fromLTRB(12, 8, 12, 96 + MediaQuery.viewPaddingOf(context).bottom),
+                          padding: EdgeInsets.only(bottom: 96 + MediaQuery.viewPaddingOf(context).bottom),
                           itemCount: max(1, actifs.length + archives.length),
                           itemBuilder: (context, i) {
                             if (actifs.isEmpty && archives.isEmpty) {
@@ -561,43 +561,35 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
                             if (i >= actifs.length) {
                               final archive = archives[i - actifs.length];
                               final reactiver = widget.plusActionsArchive;
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: LigneModule(
-                                  key: ValueKey('archive-${archive.id}'),
-                                  module: archive,
-                                  archive: true,
-                                  ouvrir: () => reactiver?.call(archive),
-                                  plusActions: reactiver == null ? null : () => reactiver(archive),
-                                ),
+                              return LigneModule(
+                                key: ValueKey('archive-${archive.id}'),
+                                module: archive,
+                                archive: true,
+                                ouvrir: () => reactiver?.call(archive),
+                                plusActions: reactiver == null ? null : () => reactiver(archive),
                               );
                             }
                             final module = liste[i];
                             final cle = _cles.putIfAbsent(module.id, GlobalKey.new);
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Opacity(
-                                    opacity: _glisse?.id == module.id ? 0.4 : 1,
-                                    child: LigneModule(
-                                      key: cle,
-                                      module: module,
-                                      ouvrir: () => widget.ouvrir(module),
-                                      poignee: (icone) => _poignee(module, cle, icone),
-                                      enGeneration: widget.enGeneration.contains(module.id),
-                                      causeEchec: widget.causesEchec[module.id],
-                                      plusActions: widget.plusActions == null
-                                          ? null
-                                          : () => widget.plusActions!(module),
-                                    ),
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Opacity(
+                                  opacity: _glisse?.id == module.id ? 0.4 : 1,
+                                  child: LigneModule(
+                                    key: cle,
+                                    module: module,
+                                    ouvrir: () => widget.ouvrir(module),
+                                    poignee: (icone) => _poignee(module, cle, icone),
+                                    enGeneration: widget.enGeneration.contains(module.id),
+                                    causeEchec: widget.causesEchec[module.id],
+                                    plusActions: widget.plusActions == null ? null : () => widget.plusActions!(module),
                                   ),
-                                  if (_cible == i) const Positioned(top: -9, left: 0, right: 0, child: LigneDeDepot()),
-                                  if (_cible == liste.length && i == liste.length - 1)
-                                    const Positioned(bottom: -9, left: 0, right: 0, child: LigneDeDepot()),
-                                ],
-                              ),
+                                ),
+                                if (_cible == i) const Positioned(top: -5, left: 0, right: 0, child: LigneDeDepot()),
+                                if (_cible == liste.length && i == liste.length - 1)
+                                  const Positioned(bottom: -5, left: 0, right: 0, child: LigneDeDepot()),
+                              ],
                             );
                           },
                         ),
@@ -659,170 +651,6 @@ List<TuileBandeau> tuilesModules(Iterable<Module> liste, {int? cartesDuJour}) {
       phrase: '$maitrises $libelleMaitrises',
     ),
   ];
-}
-
-/// Un cours de l'onglet Cours, sous la forme d'une ligne de module (US-30 CA-1 à CA-3, maquette de l'onglet Cours,
-/// variante A) : bande verte dès qu'un module est validé, grise sinon ; nom en gras ; compteurs à icônes (modules,
-/// cartes) ; ce qu'il reste à faire ; la coupe quand tous ses modules validés sont maîtrisés ; en bas, la jauge du
-/// cours en deux verts. Le lecteur d'écran la dit en une phrase (CA-5).
-class LigneCours extends StatelessWidget {
-  const LigneCours({
-    super.key,
-    required this.nom,
-    required this.modules,
-    required this.cartesDuJour,
-    required this.ouvrir,
-    this.plusActions,
-  });
-  final String nom;
-  final List<Module> modules;
-  final int cartesDuJour;
-  final VoidCallback? ouvrir;
-
-  /// « ⋮ » en haut à droite de la ligne : le volet du cours (US-25 CA-1). Absent, pas de bouton.
-  final VoidCallback? plusActions;
-
-  @override
-  Widget build(BuildContext context) {
-    String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
-    final valides = [
-      for (final m in modules)
-        if (m.etatPreparation == EtatPreparation.valide && !m.sansCarte) m,
-    ];
-    final retention = Retention.somme([for (final m in valides) m.retention]);
-    final cartes = modules.fold<int>(0, (s, m) => s + m.nbCartes);
-    final maitrise = valides.isNotEmpty && valides.every((m) => m.etatProgression == EtatProgression.maitrise);
-    final (Widget info, String reste) = switch (modules) {
-      [] => (const _TexteGris('Aucun module'), 'aucun module'),
-      _ when cartesDuJour > 0 => (
-        _Etiquette(
-          texte: '$cartesDuJour à réviser aujourd’hui',
-          fond: CouleursStrata.ambre,
-          encre: CouleursStrata.marine,
-        ),
-        '$cartesDuJour à réviser aujourd’hui',
-      ),
-      _ when retention.mesurable => (const _TexteGris('À jour'), 'à jour'),
-      _ => (const _TexteGris('En préparation'), 'en préparation'),
-    };
-    final phrase = [
-      nom,
-      n(modules.length, 'module'),
-      if (cartes > 0) n(cartes, 'carte'),
-      reste,
-      if (maitrise) 'maîtrisé',
-      if (retention.mesurable) 'rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %',
-    ].join(', ');
-    final style = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(fontWeight: FontWeight.w700, height: 1, color: CouleursStrata.texte);
-    Widget compteur(String cle, IconData icone, int nombre) => Row(
-      key: ValueKey(cle),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icone, size: 18, color: CouleursStrata.marine),
-        const SizedBox(width: 4),
-        Text('$nombre', style: style),
-      ],
-    );
-    // Avec « ⋮ », la colonne de droite est réservée au bouton, en haut ; la coupe descend en bas (US-25 CA-1).
-    final actions = plusActions;
-    final ligne = Semantics(
-      container: true,
-      button: ouvrir != null,
-      label: phrase,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: ouvrir,
-        child: Stack(
-          children: [
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    key: const ValueKey('bande'),
-                    width: 8,
-                    color: valides.isNotEmpty ? CouleursStrata.vertVif : CouleursStrata.grisMoyen,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            nom,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: CouleursStrata.texte,
-                              fontSize: 19,
-                              height: 1.25,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Row(
-                            children: [
-                              compteur('modules', Icons.view_module_outlined, modules.length),
-                              if (cartes > 0) ...[
-                                const SizedBox(width: 12),
-                                compteur('cartes', Icons.style_outlined, cartes),
-                              ],
-                              const SizedBox(width: 12),
-                              Flexible(child: info),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // La coupe d'un cours maîtrisé, centrée ; avec « ⋮ », juste à sa gauche, à la même hauteur (US-47
-                  // CA-10).
-                  if (maitrise)
-                    SizedBox(
-                      width: actions != null ? 36 : 44,
-                      child: const Center(
-                        child: Icon(
-                          Icons.emoji_events_outlined,
-                          key: ValueKey('etat'),
-                          size: 28,
-                          color: CouleursStrata.marine,
-                        ),
-                      ),
-                    ),
-                  if (actions != null)
-                    Center(
-                      child: IconButton(
-                        key: const ValueKey('plus-actions'),
-                        tooltip: 'Plus d’actions pour $nom',
-                        icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
-                        onPressed: actions,
-                      ),
-                    ),
-                  SizedBox(width: actions != null ? 0 : (maitrise ? 6 : 12)),
-                ],
-              ),
-            ),
-            if (retention.mesurable)
-              Positioned(
-                left: 8,
-                right: 0,
-                bottom: 0,
-                child: JaugeRetention(
-                  key: const ValueKey('jauge-retention'),
-                  retention: retention,
-                  seuil: modules.firstOrNull?.seuilDeblocage ?? seuilDeblocage,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-    return Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: ligne);
-  }
 }
 
 /// Opacité d'un module validé mais bloqué (US-29 CA-5).
@@ -941,7 +769,9 @@ class LigneModule extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       color: enVol ? CouleursStrata.marine : null,
-      elevation: enVol ? 6 : null,
+      elevation: enVol ? 6 : 0,
+      // À plat, d'un bord à l'autre, un trait entre deux modules (US-71 CA-7) ; une carte seulement sous le doigt.
+      shape: enVol ? null : const Border(bottom: BorderSide(color: CouleursStrata.filet)),
       child: InkWell(
         onTap: ouvrir,
         child: Stack(
@@ -1076,7 +906,12 @@ class LigneModule extends StatelessWidget {
         ),
       ),
     );
-    return enRetrait ? Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: ligne) : ligne;
+    if (!enRetrait) return ligne;
+    // En retrait sur blanc : le gris du fond de l'écran ne paraît pas au travers.
+    return ColoredBox(
+      color: CouleursStrata.blanc,
+      child: Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: ligne),
+    );
   }
 
   /// À droite d'un module validé : le cadenas s'il est bloqué, la coupe s'il est maîtrisé (avec des confettis) ou à
@@ -1355,8 +1190,7 @@ class _TexteGris extends StatelessWidget {
 /// (US-17 CA-9). Remplie en vert foncé : la teinte de la bande d'un module validé, plus foncée pour le contraste
 /// (4,4:1 ; maquette de la ligne de module, version 18). Derrière, en vert pâle, la part pondérée des cartes déjà
 /// vues (US-28 CA-1). Le lecteur d'écran lit les deux (CA-4).
-/// La jauge de rétention en deux verts (US-17, US-28) : ligne de module, ligne de cours, carte de l'onglet
-/// Progression (US-19 CA-8).
+/// La jauge de rétention en deux verts (US-17, US-28) : ligne de module.
 class JaugeRetention extends StatelessWidget {
   const JaugeRetention({super.key, required this.retention, this.seuil = seuilDeblocage});
   final Retention retention;

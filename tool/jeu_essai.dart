@@ -746,6 +746,9 @@ void main() {
     // 5. Les cours de langue (T-20).
     final enTete = Platform.environment['STRATA_JEU_EN_TETE'] ?? '';
     await ajouterLangue(base, maintenant: aujourdhui, enTete: [if (enTete.isNotEmpty) ...enTete.split(',')]);
+    // Les plus anciens : en tête des cours (US-71 CA-4).
+    final avant = debut.subtract(const Duration(days: 3)).toUtc().toIso8601String();
+    await base.rawUpdate('UPDATE cours SET date_creation = ? WHERE langue_apprise IS NOT NULL', [avant]);
 
     // Bilan.
     for (final e in coursIds.entries) {
