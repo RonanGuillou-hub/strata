@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 29;
+const versionSchema = 30;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -119,6 +119,12 @@ final migrationsStrata = <int, List<String>>{
   29: [
     "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.2', ${_texteSql(consigneSujetV12)}, 'sujet')",
   ],
+  // US-54 : la phrase à reconstruire. Celles des mots déjà acceptés : voir [ouvrirBase].
+  30: [
+    for (final t in exercicesMot)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.
@@ -191,8 +197,9 @@ Future<Database> ouvrirBase({
       },
       onUpgrade: (base, ancienne, nouvelle) async {
         await migrer(base, ancienne, nouvelle);
-        // Les exercices des mots acceptés avant la version 24, une seule fois (US-53 CA-10).
-        if (ancienne < 24 && nouvelle >= 24) await fabriquerExercices(base);
+        // Les exercices des mots déjà acceptés, une seule fois : ceux de la version 24 (US-53 CA-10), la phrase à
+        // reconstruire de la version 30 (US-54 CA-7).
+        if (ancienne < 30 && nouvelle >= 30) await fabriquerExercices(base);
       },
       // Une base d'une version plus récente de l'application : refusée, intacte ; sinon sqflite noterait la version
       // plus ancienne et la mise à jour suivante rejouerait des étapes déjà faites (T-04 CA-4).

@@ -395,8 +395,8 @@ En tant qu'apprenant d'une langue, je veux que mes mots n'aient pas tous tous le
 
 **Critères d'acceptation**
 1. Étant donné le volet « Types de cartes » d'un cours de langue (US-57), alors il porte, sous les cases, le réglage oui / non « Alterner les types d'un mot à l'autre », sur non au départ, enregistré aussitôt (règle des champs) ; le réglage du cours vaut pour tous ses modules, même ceux qui ont leurs propres types (US-62).
-2. Étant donné l'alternance, alors un mot a, parmi les types cochés seulement, au plus : Comprendre ; une carte parmi Choisir et Retrouver ; un exercice parmi la phrase à trous et la dictée. Les types alternent d'un mot au suivant, sans hasard ; s'il n'y en a qu'un de coché dans une paire, tous les mots l'ont. Formes du verbe, si elle est cochée, s'ajoute pour un verbe irrégulier.
-3. Étant donné un exercice impossible pour un mot (mot introuvable dans sa phrase, pas de voix pour la dictée), alors l'application fabrique l'autre de la paire, s'il est coché ; un mot sans phrase exemple n'a pas d'exercice.
+2. Étant donné l'alternance, alors un mot a, parmi les types cochés seulement, au plus : Comprendre ; une carte parmi Choisir et Retrouver ; un exercice parmi la phrase à trous, la phrase à reconstruire (US-54) et la dictée. Les types alternent d'un mot au suivant, sans hasard ; s'il n'y en a qu'un de coché dans un groupe, tous les mots l'ont. Formes du verbe, si elle est cochée, s'ajoute pour un verbe irrégulier.
+3. Étant donné un exercice impossible pour un mot (mot introuvable dans sa phrase, pas de voix pour la dictée), alors l'application en fabrique un autre, s'il est coché ; un mot sans phrase exemple n'a pas d'exercice.
 4. Étant donné l'alternance, alors la consigne ne demande au service d'IA que les cartes retenues pour chaque mot ; les cartes prévues, la place d'un mot dans le module et la phrase sous les cases en tiennent compte.
 5. Étant donné le réglage changé, alors il vaut pour les prochains mots ; les cartes déjà générées ou fabriquées ne changent pas. Le réglage désactivé, les mots déjà acceptés reçoivent l'exercice qui leur manque, sans coût (US-53 CA-8).
 

@@ -26,4 +26,22 @@ void main() {
       expect(typesAlternes(['sens', 'definition'], mot), hasLength(1));
     }
   });
+
+  test('US-54 CA-7 : avec la phrase à reconstruire, un mot n’a toujours qu’un exercice, à tour de rôle', () {
+    const exercices = ['phrase_a_trous', 'phrase_a_reconstruire', 'dictee'];
+    for (var mot = 0; mot < 30; mot++) {
+      expect(typesAlternes([...tous, 'phrase_a_reconstruire'], mot).where(exercices.contains), hasLength(1));
+    }
+    for (final e in exercices) {
+      for (final autre in ['sens', 'definition']) {
+        expect(
+          [
+            for (var m = 0; m < 30; m++) typesAlternes([...tous, 'phrase_a_reconstruire'], m),
+          ].where((t) => t.contains(e) && t.contains(autre)),
+          hasLength(5),
+          reason: 'chaque exercice avec Choisir comme avec Retrouver',
+        );
+      }
+    }
+  });
 }

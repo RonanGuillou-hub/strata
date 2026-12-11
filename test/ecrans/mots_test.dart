@@ -297,12 +297,19 @@ void main() {
     final volet = find.byType(BottomSheet);
     await tester.tap(find.descendant(of: volet, matching: find.text('Retrouver')));
     await attendreBase(tester);
-    expect(await mots.typesChoisis(semaine1.id), ['reconnaissance', 'sens', 'formes', 'phrase_a_trous', 'dictee']);
+    expect(await mots.typesChoisis(semaine1.id), [
+      'reconnaissance',
+      'sens',
+      'formes',
+      'phrase_a_trous',
+      'phrase_a_reconstruire',
+      'dictee',
+    ]);
     await tester.tapAt(const Offset(20, 40));
     await attendreBase(tester);
-    expect(dansTypes('5 sur 6'), findsOneWidget);
+    expect(dansTypes('6 sur 7'), findsOneWidget);
     expect(find.text('2 cartes prévues'), findsOneWidget, reason: 'CA-3');
-    expect(find.text('Types de cartes : 5 sur 6, pour les prochaines cartes.'), findsOneWidget);
+    expect(find.text('Types de cartes : 6 sur 7, pour les prochaines cartes.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await attendreBase(tester);
     expect(await mots.typesChoisis(semaine1.id), isNull);
@@ -310,10 +317,17 @@ void main() {
   });
 
   testWidgets('US-62 CA-2 : des cases remises comme celles du cours font de nouveau suivre le cours', (tester) async {
-    await mots.reglerTypes(semaine1.id, ['reconnaissance', 'sens', 'formes', 'phrase_a_trous', 'dictee']);
+    await mots.reglerTypes(semaine1.id, [
+      'reconnaissance',
+      'sens',
+      'formes',
+      'phrase_a_trous',
+      'phrase_a_reconstruire',
+      'dictee',
+    ]);
     await ouvrirFicheModule(tester);
     await deplier(tester, 'Réglages du module');
-    expect(dansTypes('5 sur 6'), findsOneWidget);
+    expect(dansTypes('6 sur 7'), findsOneWidget);
     await tester.ensureVisible(ligneTypes());
     await tester.tap(ligneTypes());
     await tester.pumpAndSettle();

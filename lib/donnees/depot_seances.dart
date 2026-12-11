@@ -13,7 +13,7 @@ import 'depot_cours.dart' show motsParJourDuCours;
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
 import 'depot_verification.dart' show SectionOrigine;
 import 'exercices_mot.dart' show sansDicteeMuette;
-import '../regles/exercices_mot.dart' show trou;
+import '../regles/exercices_mot.dart' show etiquettesMelangees, trou;
 import 'echelle_mot.dart';
 
 export '../regles/serie_du_jour.dart' show CarteCandidate, SerieDuJour;
@@ -66,6 +66,9 @@ class CarteDeSeance {
   bool get aCompleter => type == 'phrase_a_completer';
   bool get dictee => type == 'dictee';
 
+  /// Les mots d'une phrase à remettre dans l'ordre (US-54).
+  bool get aReconstruire => type == 'phrase_a_reconstruire';
+
   /// La phrase entière d'un exercice, celle que la voix lit.
   String get texteComplet => phraseSansIndice?.replaceFirst(trou, reponse) ?? reponse;
 
@@ -73,13 +76,14 @@ class CarteDeSeance {
   String? get phraseSansIndice => phrase?.replaceFirst(_indice, trou);
 
   /// Une question ouverte, que l'apprenant note lui-même.
-  bool get ouverte => !qcm && !saisie;
+  bool get ouverte => !qcm && !saisie && !aReconstruire;
 
   /// Le nom du module de la carte, pour la ligne de contexte (US-12 CA-9).
   final String module;
   final String reponse;
 
-  /// Les quatre propositions d'un QCM, dont la réponse ; vide pour une question ouverte.
+  /// Les quatre propositions d'un QCM, dont la réponse, ou les étiquettes mélangées d'une phrase à reconstruire
+  /// ([melangee]) ; vide pour un autre type.
   final List<String> propositions;
 
   /// Le palier affiché : le palier corrigé s'il existe, sinon le palier proposé (RG-47).
@@ -93,7 +97,7 @@ class CarteDeSeance {
   /// La même carte, ses propositions dans un ordre tiré au [hasard] (US-12 CA-10) : l'IA met presque toujours la
   /// bonne réponse en premier (17 fois sur 17 aux essais de T-09), et un ordre fixe s'apprendrait à la place de la
   /// réponse. Une question ouverte reste telle quelle.
-  CarteDeSeance melangee(Random hasard) => !qcm
+  CarteDeSeance melangee(Random hasard) => !qcm && !aReconstruire
       ? this
       : CarteDeSeance(
           id: id,
@@ -103,7 +107,7 @@ class CarteDeSeance {
           phrase: phrase,
           module: module,
           reponse: reponse,
-          propositions: [...propositions]..shuffle(hasard),
+          propositions: aReconstruire ? etiquettesMelangees(reponse, hasard) : ([...propositions]..shuffle(hasard)),
           palier: palier,
           eclaircissement: eclaircissement,
           section: section,
@@ -738,7 +742,7 @@ class DepotSeances {
   /// Ce qu'il faut pour revenir sur la dernière réponse tapée, refusée : « Compter juste » (US-53 CA-4).
   ({int seanceId, int carteId, Map<String, Object?> carte, List<Map<String, Object?>> modules, int journal})? _refusee;
 
-  /// Enregistre la réponse tapée [saisie] (US-53 CA-5), jugée [juste] ou non par l'application, notée comme un QCM.
+  /// Enregistre la réponse tapée, ou la phrase reconstruite, [saisie] (US-53 CA-5, US-54 CA-5), jugée [juste] ou non par l'application, notée comme un QCM.
   Future<Verdict> repondreSaisie({
     required int seanceId,
     required CarteDeSeance carte,

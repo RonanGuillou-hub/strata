@@ -1,5 +1,7 @@
-// Les exercices d'un mot (US-53) : règles pures, sans base ni écran. L'application les tire de la phrase exemple et de
-// la traduction de cartes déjà vérifiées, sans service d'IA, et juge la réponse tapée.
+// Les exercices d'un mot (US-53, US-54) : règles pures, sans base ni écran. L'application les tire de la phrase
+// exemple et de la traduction de cartes déjà vérifiées, sans service d'IA, et juge la réponse.
+
+import 'dart:math';
 
 /// La place du mot retiré d'une phrase.
 const trou = '___';
@@ -142,3 +144,45 @@ typedef MotCompare = ({String mot, bool differe});
     attendue: [for (final (n, m) in b.indexed) (mot: m, differe: !dansB.contains(n))],
   );
 }
+
+/// Ce qui borde un mot sans en faire partie : la ponctuation.
+final _bords = RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
+
+/// Le « I » anglais et ses contractions gardent leur majuscule au début d'une phrase.
+final _je = RegExp("^I(['’].*)?\$");
+
+/// Les mots d'une phrase à reconstruire, dans l'ordre (US-54 CA-1) : sans la ponctuation ni la majuscule qui
+/// trahiraient le début et la fin d'une phrase ; un nom propre, ou un nom allemand, garde la sienne.
+List<String> etiquettes(String phrase) {
+  final mots = <String>[];
+  var debut = true;
+  for (final brut in _mots(phrase)) {
+    final mot = brut.replaceAll(_bords, '');
+    if (mot.isNotEmpty) {
+      mots.add(debut && !_je.hasMatch(mot) ? mot[0].toLowerCase() + mot.substring(1) : mot);
+      debut = false;
+    }
+    if (RegExp(r'[.!?…]["”»)]*$').hasMatch(brut)) debut = true;
+  }
+  return mots;
+}
+
+/// Une phrase de quatre à douze mots, pas tous les mêmes, fait une phrase à reconstruire (US-54 CA-7).
+bool reconstructible(String phrase) {
+  final mots = etiquettes(phrase);
+  return mots.length >= 4 && mots.length <= 12 && mots.toSet().length > 1;
+}
+
+/// Les étiquettes dans un ordre tiré au [hasard], jamais celui de la phrase.
+List<String> etiquettesMelangees(String phrase, Random hasard) {
+  final mots = etiquettes(phrase);
+  final ordre = [...mots];
+  if (mots.toSet().length < 2) return ordre;
+  do {
+    ordre.shuffle(hasard);
+  } while (ordreJuste(ordre, phrase));
+  return ordre;
+}
+
+/// Les étiquettes [placees] sont-elles dans l'ordre de la phrase (US-54 CA-3) ? Deux identiques se valent.
+bool ordreJuste(List<String> placees, String phrase) => placees.join(' ') == etiquettes(phrase).join(' ');

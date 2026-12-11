@@ -21,7 +21,15 @@ void main() {
   tearDown(() => base.close());
 
   test('US-57 CA-4 : par défaut tous les types livrés, dans l’ordre de l’échelle ; 3 cartes par mot', () async {
-    expect(anglais.typesCarte, ['reconnaissance', 'sens', 'definition', 'formes', 'phrase_a_trous', 'dictee']);
+    expect(anglais.typesCarte, [
+      'reconnaissance',
+      'sens',
+      'definition',
+      'formes',
+      'phrase_a_trous',
+      'phrase_a_reconstruire',
+      'dictee',
+    ]);
     expect(anglais.cartesParMot, 3, reason: 'les formes ne viennent qu’avec un verbe irrégulier');
   });
 
@@ -55,7 +63,7 @@ void main() {
     expect(await mots.typesChoisis(verbes.id), isNull);
     await mots.reglerTypes(verbes.id, ['sens', 'formes']);
     expect((await coursPourModule(base, verbes.id)).typesCarte, ['sens', 'formes']);
-    expect((await coursPourModule(base, autre.id)).typesCarte, hasLength(6));
+    expect((await coursPourModule(base, autre.id)).typesCarte, hasLength(7));
     await depot.enregistrerReglages(anglais.id, anglais.copie(typesChoisis: () => ['reconnaissance', 'sens']));
     expect((await coursPourModule(base, verbes.id)).typesCarte, ['sens', 'formes']);
     expect((await coursPourModule(base, autre.id)).typesCarte, ['reconnaissance', 'sens']);

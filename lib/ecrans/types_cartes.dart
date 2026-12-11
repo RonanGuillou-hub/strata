@@ -14,6 +14,7 @@ const _cartesDuMot = {
   'definition': ('Retrouver', 'Vous lisez le sens, vous retrouvez le mot sans aide : porter → to wear.'),
   'formes': ('Formes du verbe', 'Vous donnez les formes d’un verbe irrégulier : wore, worn.'),
   'phrase_a_trous': ('Phrase à trous', 'Vous complétez une phrase en tapant le mot.'),
+  'phrase_a_reconstruire': ('Phrase à reconstruire', 'Vous remettez les mots d’une phrase dans l’ordre.'),
   'dictee': ('Dictée', 'Vous écoutez une phrase, vous la tapez.'),
 };
 
@@ -28,7 +29,7 @@ String? _typeFige(List<String> codes) {
   return pourTous.length == 1 ? pourTous.single : null;
 }
 
-/// Ce que le choix donne pour un mot ; [alternes] : un seul type de chaque paire (US-64).
+/// Ce que le choix donne pour un mot ; [alternes] : un seul type de chaque groupe (US-64).
 String _pied(List<String> coches, bool alternes) {
   final codes = alternes ? typesAlternes(coches, 0) : coches;
   final n = _pourTous(codes).length;
@@ -69,7 +70,7 @@ Future<void> ouvrirVoletTypes(
       ? null
       : (
           libelle: 'Alterner les types d’un mot à l’autre',
-          explication: 'Un mot a Choisir, le suivant Retrouver. De même pour Phrase à trous et Dictée : moins de cartes par mot.',
+          explication: 'Un mot a Choisir, le suivant Retrouver. De même pour les exercices : moins de cartes par mot.',
           valeur: alternes,
           auChangement: auAlterner,
         ),

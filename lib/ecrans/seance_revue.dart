@@ -251,6 +251,8 @@ class LigneCarteRevue extends StatelessWidget {
             child: Icon(
               c.qcm
                   ? Icons.radio_button_checked
+                  : c.aReconstruire
+                  ? Icons.reorder
                   : c.saisie
                   ? Icons.edit
                   : Icons.star_outline,

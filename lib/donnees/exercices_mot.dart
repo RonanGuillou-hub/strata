@@ -1,4 +1,4 @@
-// Fabrique les exercices des mots (US-53 CA-8) : phrase à trous et dictée, tirées des cartes acceptées de chaque mot,
+// Fabrique les exercices des mots (US-53 CA-8, US-54 CA-7) : phrase à trous, phrase à reconstruire et dictée, tirées des cartes acceptées de chaque mot,
 // sans service d'IA ni vérification.
 import 'package:sqflite/sqflite.dart';
 
@@ -9,10 +9,11 @@ import 'schema.dart' show maintenant;
 import 'valeurs_depart.dart' show exercicesMot;
 import 'voix.dart';
 
-/// De quelles cartes du mot vient la phrase de chaque exercice, de préférence à une autre : deux exercices d'un mot
-/// prennent deux phrases quand elles existent.
+/// De quelles cartes du mot vient la phrase de chaque exercice, de préférence à une autre : les exercices d'un mot
+/// prennent des phrases différentes quand elles existent.
 const _sources = {
   'phrase_a_trous': ['definition', 'formes', 'reconnaissance'],
+  'phrase_a_reconstruire': ['formes', 'definition', 'reconnaissance'],
   'dictee': ['reconnaissance', 'formes', 'definition'],
 };
 
@@ -101,6 +102,7 @@ Future<int> fabriquerExercices(DatabaseExecutor base, {int? moduleId, int? cours
           );
           if (exercice == null) continue;
         }
+        if (e.code == 'phrase_a_reconstruire' && !reconstructible(exemple.phrase)) continue;
         final id = await base.insert('carte', {
           'module_id': mot['module_id'],
           'ressource_id': mot['ressource_id'],

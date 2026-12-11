@@ -51,6 +51,7 @@ Future<Map<int, Echelon>> echelonsDesMots(DatabaseExecutor base, {int? coursId, 
 
 /// Construction d'essai (voir [essaiExercices]) : les exercices passent avant les autres cartes.
 int _ordreEssai(int ordre) => switch (ordre) {
+  6 => -3,
   5 => -2,
   7 => -1,
   _ => ordre,

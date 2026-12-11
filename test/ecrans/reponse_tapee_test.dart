@@ -1,4 +1,4 @@
-// US-53 : la phrase à trous et la dictée en séance (maquette validée, variante A). La voix d'Android est simulée.
+// US-53, US-54 : la phrase à trous, la dictée et la phrase à reconstruire en séance (maquette validée, variante A). La voix d'Android est simulée.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -288,5 +288,144 @@ void main() {
     expect(find.text('Bonne réponse'), findsOneWidget);
     expect(find.text('Compter juste'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  /// Touche la première étiquette encore à placer qui porte [mot].
+  Future<void> placer(WidgetTester tester, List<String> mots) async {
+    for (final mot in mots) {
+      await tester.tap(
+        find
+            .ancestor(
+              of: find.text(mot),
+              matching: find.byWidgetPredicate(
+                (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('etiquette-'),
+              ),
+            )
+            .first,
+      );
+      await tester.pump();
+    }
+  }
+
+  final bons = ['she', 'wears', 'a', 'red', 'hat'];
+
+  testWidgets('US-54 CA-1 : la traduction, et dessous les mots mélangés, sans majuscule ni point', (tester) async {
+    voix(tester);
+    await seance(tester, ['phrase_a_reconstruire']);
+    expect(find.text('Phrase à reconstruire'), findsOneWidget);
+    expect(find.text('Elle porte un chapeau rouge.'), findsOneWidget);
+    final mots = [
+      for (var i = 0; i < 5; i++)
+        tester
+            .widget<Text>(find.descendant(of: find.byKey(ValueKey('etiquette-$i')), matching: find.byType(Text)))
+            .data!,
+    ];
+    expect(mots, unorderedEquals(bons));
+    expect(mots, isNot(bons), reason: 'mélangés');
+    expect(tester.getSize(find.byKey(const ValueKey('etiquette-0'))).height, greaterThanOrEqualTo(48));
+    expect(champ, findsNothing);
+    expect(find.byTooltip('Écouter'), findsNothing, reason: 'le son donnerait la réponse');
+    expect(find.text('Réécouter'), findsNothing);
+    expect(lus, isEmpty);
+  });
+
+  testWidgets('US-54 CA-2 : une étiquette touchée monte à la suite ; touchée dans la réponse, elle redescend', (
+    tester,
+  ) async {
+    await seance(tester, ['phrase_a_reconstruire']);
+    Finder placee() => find.byWidgetPredicate(
+      (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('placee-'),
+    );
+    final place = tester.getTopLeft(find.byKey(const ValueKey('etiquette-4')));
+    await placer(tester, ['she', 'wears']);
+    expect(placee(), findsNWidgets(2));
+    expect(tester.getTopLeft(placee().at(0)).dx, lessThan(tester.getTopLeft(placee().at(1)).dx));
+    expect(tester.getTopLeft(find.byKey(const ValueKey('etiquette-4'))), place, reason: 'rien ne bouge dessous');
+    await tester.tap(placee().first);
+    await tester.pump();
+    expect(placee(), findsOneWidget);
+    expect(find.descendant(of: placee(), matching: find.text('wears')), findsOneWidget);
+  });
+
+  testWidgets('US-54 CA-3 : « Vérifier » attend la dernière étiquette ; l’ordre de la phrase est juste', (
+    tester,
+  ) async {
+    voix(tester);
+    await seance(tester, ['phrase_a_reconstruire']);
+    await placer(tester, bons.take(4).toList());
+    expect(verifier(tester).onPressed, isNull);
+    await placer(tester, ['hat']);
+    await tester.tap(find.text('Vérifier'));
+    await attendreBase(tester);
+    expect(find.text('Compter juste'), findsNothing);
+    await tester.tap(find.byTooltip('Écouter'));
+    await tester.pumpAndSettle();
+    expect(lus, ['She wears a red hat.']);
+  });
+
+  testWidgets('US-54 CA-4 : fausse, les mots à déplacer sont marqués, et « Compter juste » une fois', (tester) async {
+    await seance(tester, ['phrase_a_reconstruire', 'phrase_a_trous']);
+    await placer(tester, ['hat', 'she', 'wears', 'a', 'red']);
+    await tester.tap(find.text('Vérifier'));
+    await attendreBase(tester);
+    expect(find.byIcon(Icons.swap_horiz), findsOneWidget, reason: 'pas la couleur seule');
+    expect(find.text('Bonne réponse'), findsOneWidget);
+    expect(find.text('She wears a red hat.'), findsOneWidget);
+    expect(find.text('0 juste · 1 fausse'), findsOneWidget);
+    await tester.ensureVisible(find.text('Compter juste'));
+    await tester.tap(find.text('Compter juste'));
+    await attendreBase(tester);
+    expect(find.text('Compter juste'), findsNothing);
+    expect(find.text('1 juste · 0 fausse'), findsOneWidget);
+    await tester.tap(find.text('Suivante'));
+    await tester.pumpAndSettle();
+    expect(find.text('Phrase à trous'), findsOneWidget);
+  });
+
+  testWidgets('US-54 CA-5 : notée comme un QCM, annoncée dans la notification, et revue dans la séance passée', (
+    tester,
+  ) async {
+    await seance(tester, ['phrase_a_reconstruire']);
+    await placer(tester, bons);
+    await tester.tap(find.text('Vérifier'));
+    await attendreBase(tester);
+    expect(find.textContaining('Juste : elle reviendra'), findsOneWidget);
+    final r = (await base.query('revision')).single;
+    expect((r['resultat'], r['reponse_choisie']), ('bien', 'she wears a red hat'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: EcranSeanceRevue(
+          depot: DepotSeances(base, horloge: () => DateTime(2026, 12, 12, 9)),
+          jour: DateTime(2026, 12, 11),
+          coursId: cours.id,
+          nomCours: 'Anglais',
+        ),
+      ),
+    );
+    await attendreBase(tester);
+    expect(find.text('Votre réponse : she wears a red hat'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ligne-revue-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('VOTRE PHRASE'), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz), findsNothing);
+    expect(find.text('MOTS À PLACER'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('US-54 CA-6 : le lecteur d’écran dit chaque étiquette avec sa place, et relit la réponse', (
+    tester,
+  ) async {
+    final semantique = tester.ensureSemantics();
+    await seance(tester, ['phrase_a_reconstruire']);
+    expect(find.bySemanticsLabel('wears, à placer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Votre phrase, vide'), findsOneWidget);
+    await placer(tester, ['she', 'wears']);
+    expect(find.bySemanticsLabel('wears, à placer'), findsNothing);
+    expect(find.bySemanticsLabel('wears, placé en 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Votre phrase : she wears'), findsOneWidget);
+    semantique.dispose();
   });
 }

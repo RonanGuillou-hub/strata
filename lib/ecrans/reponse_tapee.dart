@@ -140,7 +140,7 @@ class ZoneReponseTapee extends StatelessWidget {
           ],
         ),
       ] else ...[
-        _Encadre(
+        EncadreReponse(
           titre: 'Votre réponse',
           icone: Icons.cancel,
           fond: CouleursStrata.etatAmbre,
@@ -149,7 +149,7 @@ class ZoneReponseTapee extends StatelessWidget {
           contenu: Text.rich(_mots(d.saisie, const TextStyle(decoration: TextDecoration.lineThrough))),
         ),
         const SizedBox(height: 8),
-        _Encadre(
+        EncadreReponse(
           titre: 'Bonne réponse',
           icone: Icons.check_circle,
           fond: CouleursStrata.vertClair,
@@ -252,8 +252,10 @@ class _Reecouter extends StatelessWidget {
   );
 }
 
-class _Encadre extends StatelessWidget {
-  const _Encadre({
+/// Une réponse dans son cadre : la bonne en vert, celle de l'apprenant en ambre.
+class EncadreReponse extends StatelessWidget {
+  const EncadreReponse({
+    super.key,
     required this.titre,
     required this.icone,
     required this.fond,

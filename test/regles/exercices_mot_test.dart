@@ -1,4 +1,6 @@
-// US-53 : fabriquer les exercices d'un mot et juger une réponse tapée. Règles pures.
+// US-53, US-54 : fabriquer les exercices d'un mot et juger la réponse. Règles pures.
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:strata/regles/exercices_mot.dart';
 
@@ -74,6 +76,43 @@ void main() {
           if (m.differe) m.mot,
       ],
       ['wears'],
+    );
+  });
+
+  test(
+    'US-54 CA-1 : les étiquettes sont les mots de la phrase, sans majuscule ni ponctuation qui en trahisse l’ordre',
+    () {
+      expect(etiquettes('She went to the bank, yesterday morning.'), [
+        'she', 'went', 'to', 'the', 'bank', 'yesterday', 'morning', //
+      ]);
+      expect(etiquettes('I don’t live in Paris !'), ['I', 'don’t', 'live', 'in', 'Paris']);
+      expect(etiquettes("I'm late. We must go."), ["I'm", 'late', 'we', 'must', 'go']);
+      expect(etiquettes('¿Dónde está el perro?'), ['dónde', 'está', 'el', 'perro']);
+      expect(etiquettes('Der Hund schläft – hier.'), ['der', 'Hund', 'schläft', 'hier']);
+    },
+  );
+
+  test('US-54 CA-1 : mélangées, elles ne sont jamais déjà dans l’ordre', () {
+    for (var graine = 0; graine < 200; graine++) {
+      final m = etiquettesMelangees('It is so hot.', Random(graine));
+      expect(m, unorderedEquals(['it', 'is', 'so', 'hot']));
+      expect(m, isNot(['it', 'is', 'so', 'hot']));
+    }
+  });
+
+  test('US-54 CA-3 : juste si l’ordre est celui de la phrase ; deux étiquettes identiques se valent', () {
+    expect(ordreJuste(['the', 'dog', 'saw', 'the', 'cat'], 'The dog saw the cat.'), isTrue);
+    expect(ordreJuste(['the', 'cat', 'saw', 'the', 'dog'], 'The dog saw the cat.'), isFalse);
+  });
+
+  test('US-54 CA-4 : seuls les mots à déplacer sont marqués', () {
+    final d = differences('yesterday she went to the bank', 'She went to the bank yesterday.').saisie;
+    expect(
+      [
+        for (final m in d)
+          if (m.differe) m.mot,
+      ],
+      ['yesterday'],
     );
   });
 }

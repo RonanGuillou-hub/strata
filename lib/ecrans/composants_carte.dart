@@ -23,6 +23,7 @@ const paliersCarte = {
   'phrase_a_trous' => (Icons.edit, 'Phrase à trous'),
   'regle' => (Icons.rule, 'Règle'),
   'phrase_a_completer' => (Icons.rule, 'Phrase à compléter'),
+  'phrase_a_reconstruire' => (Icons.reorder, 'Phrase à reconstruire'),
   'dictee' => (Icons.hearing, 'Dictée'),
   _ => qcm ? (Icons.checklist, 'QCM') : (Icons.short_text, 'Question ouverte'),
 };

@@ -34,8 +34,8 @@ const List<TypeCarteMot> typesCarteMot = [
   (code: 'formes', libelle: 'Formes du verbe', jugePar: 'apprenant', poids: 1, formeReponse: 'ouverte', echelon: 4),
 ];
 
-/// Les exercices d'un mot (US-53), à la suite de l'échelle : fabriqués par l'application, jamais demandés au service
-/// d'IA. L'échelon 6 est gardé pour la phrase à reconstruire (US-54). Posés par la mise à jour du schéma version 24.
+/// Les exercices d'un mot (US-53, US-54), à la suite de l'échelle : fabriqués par l'application, jamais demandés au service
+/// d'IA. Posés par la mise à jour du schéma version 24 ; la phrase à reconstruire (US-54), par la version 30.
 const List<TypeCarteMot> exercicesMot = [
   (
     code: 'phrase_a_trous',
@@ -44,6 +44,14 @@ const List<TypeCarteMot> exercicesMot = [
     poids: 2,
     formeReponse: 'saisie',
     echelon: 5,
+  ),
+  (
+    code: 'phrase_a_reconstruire',
+    libelle: 'Phrase à reconstruire',
+    jugePar: 'application',
+    poids: 2,
+    formeReponse: 'ordre',
+    echelon: 6,
   ),
   (code: 'dictee', libelle: 'Dictée', jugePar: 'application', poids: 2, formeReponse: 'saisie', echelon: 7),
 ];

@@ -211,20 +211,36 @@ void main() {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
     await deplier(tester, 'Création des cartes');
-    expect(dansLigne('Types de cartes', '6 sur 6'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '7 sur 7'), findsOneWidget);
     await ouvrirVoletDe(tester, 'Types de cartes');
     expect(dansVolet('Types de cartes'), findsOneWidget);
-    for (final t in ['Comprendre', 'Choisir', 'Retrouver', 'Formes du verbe', 'Phrase à trous', 'Dictée']) {
+    for (final t in [
+      'Comprendre',
+      'Choisir',
+      'Retrouver',
+      'Formes du verbe',
+      'Phrase à trous',
+      'Phrase à reconstruire',
+      'Dictée',
+    ]) {
       expect(dansVolet(t), findsOneWidget, reason: t);
     }
     // CA-2 : dans l'ordre de l'échelle.
     final y = [
-      for (final t in ['Comprendre', 'Choisir', 'Retrouver', 'Formes du verbe', 'Phrase à trous', 'Dictée'])
+      for (final t in [
+        'Comprendre',
+        'Choisir',
+        'Retrouver',
+        'Formes du verbe',
+        'Phrase à trous',
+        'Phrase à reconstruire',
+        'Dictée',
+      ])
         tester.getTopLeft(dansVolet(t)).dy,
     ];
     expect(y, [...y]..sort());
     expect(
-      dansVolet('Un mot aura 3 cartes, 4 pour un verbe irrégulier. Et 2 exercices, sans vérification.'),
+      dansVolet('Un mot aura 3 cartes, 4 pour un verbe irrégulier. Et 3 exercices, sans vérification.'),
       findsOneWidget,
     );
     await tester.tap(dansVolet('Retrouver'));
@@ -234,18 +250,19 @@ void main() {
       'sens',
       'formes',
       'phrase_a_trous',
+      'phrase_a_reconstruire',
       'dictee',
     ], reason: 'aussitôt');
     expect(
-      dansVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier. Et 2 exercices, sans vérification.'),
+      dansVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier. Et 3 exercices, sans vérification.'),
       findsOneWidget,
       reason: 'CA-4',
     );
-    expect(find.text('Types de cartes : 5 sur 6, pour les prochaines cartes.'), findsNothing, reason: 'à la fermeture');
+    expect(find.text('Types de cartes : 6 sur 7, pour les prochaines cartes.'), findsNothing, reason: 'à la fermeture');
     await tester.tapAt(const Offset(20, 40));
     await attendreBase(tester);
-    expect(dansLigne('Types de cartes', '5 sur 6'), findsOneWidget);
-    expect(find.text('Types de cartes : 5 sur 6, pour les prochaines cartes.'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '6 sur 7'), findsOneWidget);
+    expect(find.text('Types de cartes : 6 sur 7, pour les prochaines cartes.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await attendreBase(tester);
     expect((await depot.lire(anglais.id)).typesCarte, [
@@ -254,9 +271,10 @@ void main() {
       'definition',
       'formes',
       'phrase_a_trous',
+      'phrase_a_reconstruire',
       'dictee',
     ]);
-    expect(dansLigne('Types de cartes', '6 sur 6'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '7 sur 7'), findsOneWidget);
   });
 
   testWidgets('US-57 CA-2 : tout type se décoche, sauf le dernier qui vaut pour tout mot', (tester) async {
@@ -269,17 +287,29 @@ void main() {
     await attendreBase(tester);
     await tester.tap(dansVolet('Retrouver'));
     await attendreBase(tester);
-    expect((await depot.lire(anglais.id)).typesCarte, ['sens', 'formes', 'phrase_a_trous', 'dictee']);
+    expect((await depot.lire(anglais.id)).typesCarte, [
+      'sens',
+      'formes',
+      'phrase_a_trous',
+      'phrase_a_reconstruire',
+      'dictee',
+    ]);
     expect(
       dansVolet(
-        'Un mot aura 1 carte, 2 pour un verbe irrégulier. Il en faut au moins une. Et 2 exercices, sans vérification.',
+        'Un mot aura 1 carte, 2 pour un verbe irrégulier. Il en faut au moins une. Et 3 exercices, sans vérification.',
       ),
       findsOneWidget,
     );
     expect(tester.widget<Checkbox>(cases.at(1)).onChanged, isNull, reason: '« Choisir », seul restant');
     await tester.tap(dansVolet('Choisir'));
     await attendreBase(tester);
-    expect((await depot.lire(anglais.id)).typesCarte, ['sens', 'formes', 'phrase_a_trous', 'dictee']);
+    expect((await depot.lire(anglais.id)).typesCarte, [
+      'sens',
+      'formes',
+      'phrase_a_trous',
+      'phrase_a_reconstruire',
+      'dictee',
+    ]);
     await tester.tap(dansVolet('Comprendre'));
     await attendreBase(tester);
     expect(tester.widget<Checkbox>(cases.at(1)).onChanged, isNotNull);
@@ -302,8 +332,8 @@ void main() {
     );
     await tester.tapAt(const Offset(20, 20));
     await attendreBase(tester);
-    expect(dansLigne('Types de cartes', '6 sur 6, alternés'), findsOneWidget);
-    expect(find.text('Types de cartes : 6 sur 6, alternés, pour les prochaines cartes.'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '7 sur 7, alternés'), findsOneWidget);
+    expect(find.text('Types de cartes : 7 sur 7, alternés, pour les prochaines cartes.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await attendreBase(tester);
     expect((await depot.lire(anglais.id)).alternerTypes, isFalse);

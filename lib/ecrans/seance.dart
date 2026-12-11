@@ -8,7 +8,7 @@ import '../donnees/depot_seances.dart';
 import '../donnees/voix.dart';
 import '../regles/approfondisseur.dart';
 import '../regles/ecoute.dart';
-import '../regles/exercices_mot.dart' show reponseJuste;
+import '../regles/exercices_mot.dart' show ordreJuste, reponseJuste;
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
@@ -16,6 +16,7 @@ import 'changements.dart';
 import 'composants_carte.dart';
 import 'feu_artifice.dart';
 import 'notification.dart';
+import 'phrase_a_reconstruire.dart';
 import 'reponse_tapee.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
@@ -65,6 +66,9 @@ class _EtatSeance extends State<EcranSeance> {
   /// réponse fausse peut encore être comptée juste (CA-4).
   final _texte = TextEditingController();
   final _foyer = FocusNode();
+
+  /// Les étiquettes d'une phrase à reconstruire montées dans la réponse, dans l'ordre (US-54).
+  final _placees = <int>[];
 
   /// « Pause » attend la fermeture du clavier : un second appui n'ouvre pas une autre feuille.
   var _pauseDemandee = false;
@@ -137,17 +141,34 @@ class _EtatSeance extends State<EcranSeance> {
     if (_carte.dictee && _lues.add(_carte.id)) _ecouter(_carte.reponse);
   }
 
-  /// « Vérifier » une réponse tapée (US-53 CA-3, CA-5), jugée par l'application, notée comme un QCM.
+  /// Une étiquette touchée monte à la suite de la réponse ; touchée dans la réponse, elle redescend (US-54 CA-2).
+  void _toucherEtiquette(int i) {
+    if (_choix != null || _enregistrement) return;
+    setState(() => _placees.contains(i) ? _placees.remove(i) : _placees.add(i));
+  }
+
+  /// « Vérifier » une réponse tapée (US-53 CA-3, CA-5) ou une phrase reconstruite (US-54 CA-3, CA-5), jugée par
+  /// l'application, notée comme un QCM.
   Future<void> _verifier() async {
-    final saisie = _texte.text.trim();
-    if (_choix != null || _enregistrement || saisie.isEmpty) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    final juste = reponseJuste(
-      saisie,
-      _carte.reponse,
-      langue: widget.cours.langueApprise ?? '',
-      autres: _carte.autresReponses,
-    );
+    if (_choix != null || _enregistrement) return;
+    final bool juste;
+    final String saisie;
+    if (_carte.aReconstruire) {
+      final mots = [for (final i in _placees) _carte.propositions[i]];
+      if (mots.length < _carte.propositions.length) return;
+      saisie = mots.join(' ');
+      juste = ordreJuste(mots, _carte.reponse);
+    } else {
+      saisie = _texte.text.trim();
+      if (saisie.isEmpty) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+      juste = reponseJuste(
+        saisie,
+        _carte.reponse,
+        langue: widget.cours.langueApprise ?? '',
+        autres: _carte.autresReponses,
+      );
+    }
     _dureeReponse = widget.depot.maintenant.difference(_debutCarte);
     setState(() {
       _choix = saisie;
@@ -302,6 +323,7 @@ class _EtatSeance extends State<EcranSeance> {
       _index++;
       _choix = null;
       _texte.clear();
+      _placees.clear();
       _rattrapable = false;
       _revelee = false;
       _sectionOuverte = false;
@@ -438,6 +460,8 @@ class _EtatSeance extends State<EcranSeance> {
                                 enAttente: _demandes.contains(_carte.id),
                                 ecouter: _voixPresente ? _ecouter : null,
                                 juste: _juste,
+                                placees: [..._placees],
+                                toucherEtiquette: _toucherEtiquette,
                                 controleur: _texte,
                                 foyer: _foyer,
                                 verifier: _verifier,
@@ -540,6 +564,15 @@ class _EtatSeance extends State<EcranSeance> {
         onPressed: _suivante,
         icon: Icon(derniere ? Icons.check : Icons.arrow_forward),
         label: Text(derniere ? 'Terminer' : 'Suivante'),
+      );
+    }
+    if (cartes != null && _carte.aReconstruire) {
+      final complete = _placees.length == _carte.propositions.length;
+      return FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+        onPressed: complete && !_enregistrement ? _verifier : null,
+        icon: const Icon(Icons.check),
+        label: const Text('Vérifier'),
       );
     }
     if (cartes != null && _carte.saisie) {
@@ -820,6 +853,8 @@ class VueCarteSeance extends StatelessWidget {
     this.enAttente = false,
     this.ecouter,
     this.juste = false,
+    this.placees = const [],
+    this.toucherEtiquette,
     this.controleur,
     this.foyer,
     this.verifier,
@@ -836,6 +871,10 @@ class VueCarteSeance extends StatelessWidget {
   final FocusNode? foyer;
   final VoidCallback? verifier;
   final VoidCallback? compterJuste;
+
+  /// Les étiquettes placées d'une phrase à reconstruire, et l'appui sur l'une d'elles (US-54) ; null en lecture.
+  final List<int> placees;
+  final ValueChanged<int>? toucherEtiquette;
 
   /// La correction est affichée (QCM) ou la réponse révélée (question ouverte).
   final bool repondu;
@@ -924,7 +963,17 @@ class VueCarteSeance extends StatelessWidget {
               // Jamais avant la réponse : le son la donnerait (US-52 CA-2).
               _avecEcoute(const RubriqueCarte('Propositions'), repondu ? ecoute.reponse : null),
               for (final p in carte.propositions) _proposition(p),
-            ] else if (carte.saisie)
+            ] else if (carte.aReconstruire)
+              ZonePhraseAReconstruire(
+                carte: carte,
+                saisie: repondu ? choix ?? '' : null,
+                juste: juste,
+                placees: placees,
+                toucher: toucherEtiquette,
+                ecouter: ecouter,
+                compterJuste: compterJuste,
+              )
+            else if (carte.saisie)
               ZoneReponseTapee(
                 carte: carte,
                 saisie: repondu ? choix ?? '' : null,
