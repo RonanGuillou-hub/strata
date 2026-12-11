@@ -13,6 +13,7 @@ import 'package:strata/ecrans/accueil.dart';
 import 'package:strata/ecrans/barre_seance.dart';
 import 'package:strata/ecrans/changements.dart';
 import 'package:strata/ecrans/fiche_module.dart';
+import 'package:strata/ecrans/fil_seances.dart';
 import 'package:strata/ecrans/menu_pilule.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
 import 'package:strata/ecrans/seance.dart';
@@ -447,7 +448,7 @@ void main() {
 
     Finder seancePassee(int i) => find.byKey(ValueKey('seance-$i'));
 
-    testWidgets('US-26 CA-1 : les séances passées forment un fil daté, coché, qui aboutit à la carte du jour', (
+    testWidgets('US-26 CA-1 : les séances passées forment un fil daté, sans coche, qui aboutit à la carte du jour', (
       tester,
     ) async {
       await seance('2026-11-26', [true, false]);
@@ -458,34 +459,11 @@ void main() {
       expect(hauts[0], greaterThan(hauts[1]), reason: 'la plus récente en bas');
       expect(hauts[1], greaterThan(hauts[2]));
       expect(tester.getTopLeft(carteDuJour()).dy, greaterThan(hauts[0]), reason: 'la carte du jour termine le fil');
-      expect(find.byKey(const ValueKey('coche')), findsNWidgets(2), reason: 'entre les séances, pas vers la carte');
+      expect(find.byIcon(Icons.check), findsNothing, reason: 'une séance du fil est toujours faite (11/12)');
+      expect(find.byType(LienDuFil), findsNWidgets(3));
       expect(find.text('SAM. 28 NOV.'), findsOneWidget);
       // Sur toute la largeur, comme la carte du jour.
       expect(tester.getSize(seancePassee(0)).width, tester.getSize(carteDuJour()).width);
-    });
-
-    testWidgets('US-26 CA-1 : la séance du jour terminée, le lien vers la carte du jour est coché aussi', (
-      tester,
-    ) async {
-      await seance('2026-11-28', [true]);
-      // La séance d'aujourd'hui, terminée : sa série est enregistrée et sa fin aussi.
-      final id = await base.insert('seance', {
-        'cours_id': cours,
-        'date_jour': '2026-11-29',
-        'nb_cartes_prevues': 1,
-        'nb_cartes_revisees': 1,
-        'comptee': 1,
-        'serie': '[$carte]',
-        'date_fin': maintenant.toUtc().toIso8601String(),
-      });
-      await base.insert('revision', {'carte_id': carte, 'seance_id': id, 'resultat': 'bien', 'duree_secondes': 30});
-      await lancer(tester);
-      expect(find.text('Séance terminée'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('coche')),
-        findsOneWidget,
-        reason: 'vers la carte du jour, la séance étant faite',
-      );
     });
 
     testWidgets('US-26 CA-3 : chaque séance donne son cours, son score et la barre de la séance', (tester) async {
@@ -565,6 +543,41 @@ void main() {
       await seance('2026-11-29', [true]);
       await lancer(tester);
       expect(seancePassee(0), findsNothing);
+    });
+
+    testWidgets('US-26 CA-5 : un autre cours reste à réviser : la séance terminée aujourd’hui est dans le fil', (
+      tester,
+    ) async {
+      Future<int> seanceDuJour() async {
+        final id = await base.insert('seance', {
+          'cours_id': cours,
+          'date_jour': '2026-11-29',
+          'nb_cartes_prevues': 1,
+          'nb_cartes_revisees': 1,
+          'comptee': 1,
+          'serie': '[$carte, ${carte + 1}]',
+          'date_fin': maintenant.toUtc().toIso8601String(),
+        });
+        await base.insert('revision', {'carte_id': carte, 'seance_id': id, 'resultat': 'bien', 'duree_secondes': 30});
+        return id;
+      }
+
+      await seance('2026-11-28', [true, true]);
+      final id = await seanceDuJour();
+      final autre = (await depotCours.creer(nom: 'Verbes')).id;
+      await creerModuleValide(base, autre, 'Semaine 1');
+      await lancer(tester);
+      expect(dansCarte(find.text('Verbes')), findsOneWidget);
+      expect(find.descendant(of: seancePassee(0), matching: find.text('DIM. 29 NOV.')), findsOneWidget);
+      expect(find.descendant(of: seancePassee(0), matching: find.text('Machine learning')), findsOneWidget);
+      expect(find.descendant(of: seancePassee(1), matching: find.text('SAM. 28 NOV.')), findsOneWidget);
+
+      // En pause, elle est sur la carte du jour, pas dans le fil.
+      await base.update('seance', {'date_fin': null}, where: 'seance_id = ?', whereArgs: [id]);
+      await tester.pumpWidget(const SizedBox());
+      await lancer(tester);
+      expect(dansCarte(find.text('Machine learning')), findsOneWidget);
+      expect(find.text('DIM. 29 NOV.'), findsNothing);
     });
 
     testWidgets('US-26 CA-6 : le lecteur d’écran dit une séance en une phrase, et lit la carte du jour en premier', (

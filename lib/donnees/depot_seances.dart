@@ -439,15 +439,18 @@ class DepotSeances {
   }
 
   /// Le fil des séances (US-26) : les jours passés où une séance a compté (au moins une carte révisée, RG-33), par
-  /// jour et par cours, du plus récent au plus ancien ; aujourd'hui reste sur la carte du jour (CA-5). Par pages de
+  /// jour et par cours, du plus récent au plus ancien ; aujourd'hui reste sur la carte du jour, sauf pour les cours
+  /// [finisDuJour], dont elle ne montre pas la séance terminée (CA-5). Par pages de
   /// [limite], à partir de la [depuis]-ième (CA-2, chargées au fil du défilement).
-  Future<List<SeanceDuFil>> fil({int depuis = 0, int limite = 20}) async {
+  Future<List<SeanceDuFil>> fil({int depuis = 0, int limite = 20, Set<int> finisDuJour = const {}}) async {
+    final aujourdhui = _jourLocal(_horloge());
     final jours = await _base.rawQuery(
       '''
       SELECT s.date_jour, s.cours_id, c.nom FROM seance s JOIN cours c USING (cours_id)
-      WHERE s.date_jour < ? AND s.nb_cartes_revisees > 0
+      WHERE (s.date_jour < ? OR (s.date_jour = ? AND s.cours_id IN (${finisDuJour.join(', ')})))
+        AND s.nb_cartes_revisees > 0
       GROUP BY s.date_jour, s.cours_id ORDER BY s.date_jour DESC, c.nom LIMIT ? OFFSET ?''',
-      [_jourLocal(_horloge()), limite, depuis],
+      [aujourdhui, aujourdhui, limite, depuis],
     );
     return [
       for (final j in jours)

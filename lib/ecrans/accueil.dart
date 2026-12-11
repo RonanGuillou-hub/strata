@@ -182,6 +182,9 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// Le fil des séances passées, chargé par pages (US-26 CA-2), et la durée moyenne d'une carte (CA-7).
   var _fil = <SeanceDuFil>[];
+
+  /// Les cours dont la séance terminée aujourd'hui est dans le fil (US-26 CA-5).
+  var _finisDuJour = const <int>{};
   var _finDuFil = false;
   var _suiteEnCours = false;
   Duration? _dureeParCarte;
@@ -280,7 +283,15 @@ class _EtatAccueil extends State<EcranAccueil> {
     final criteres = await DepotCriteres(widget.depotModules.base).lire();
     final revisions7 = await seances.revisionsSur7Jours();
     final revisionsParCours = await seances.revisionsSur7JoursParCours();
-    final fil = await seances.fil(limite: _page);
+    // Un autre cours reste à réviser : la carte du jour ne montre que lui, et les séances terminées aujourd'hui
+    // rejoignent le fil (US-26 CA-5).
+    final finis = etatDuJour(liste) is JourTermine
+        ? const <int>{}
+        : {
+            for (final c in liste)
+              if (c.journee != null) c.cours.id,
+          };
+    final fil = await seances.fil(limite: _page, finisDuJour: finis);
     final duree = await seances.dureeParCarte();
     final seances7 = await seances.seancesSur7Jours();
     final reduit = await widget.depotParametres.bandeauReduit();
@@ -294,6 +305,7 @@ class _EtatAccueil extends State<EcranAccueil> {
         _seances7 = seances7;
         _bandeauReduit = reduit;
         _fil = fil;
+        _finisDuJour = finis;
         _finDuFil = fil.length < _page;
         _dureeParCarte = duree;
       });
@@ -306,7 +318,7 @@ class _EtatAccueil extends State<EcranAccueil> {
   Future<void> _chargerSuite() async {
     if (_finDuFil || _suiteEnCours) return;
     _suiteEnCours = true;
-    final suite = await widget.depotSeances.fil(depuis: _fil.length, limite: _page);
+    final suite = await widget.depotSeances.fil(depuis: _fil.length, limite: _page, finisDuJour: _finisDuJour);
     _suiteEnCours = false;
     if (mounted) {
       setState(() {
@@ -914,8 +926,8 @@ class _EtatRevisions extends State<_Revisions> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         carte,
-                        // Le trait du fil relie la carte terminée à la suivante, pas encore cochée (essai, 4/12).
-                        const LienDuFil(key: ValueKey('lien-encore'), coche: false),
+                        // Le trait du fil relie la carte terminée à la suivante.
+                        const LienDuFil(key: ValueKey('lien-encore')),
                         BlocEncore(blocs: encore, reviser: w.reviser),
                       ],
                     );
@@ -924,8 +936,7 @@ class _EtatRevisions extends State<_Revisions> {
                 }
                 // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la
                 // plus ancienne. Près du haut, la page suivante se charge.
-                // Le lien vers la carte du jour est coché une fois la séance du jour terminée (essai du 1/12).
-                if (k.isOdd) return LienDuFil(coche: k != 1 || w.etat is JourTermine);
+                if (k.isOdd) return const LienDuFil();
                 final i = (k - 2) ~/ 2;
                 if (i >= w.fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => w.chargerSuite?.call());
                 final s = w.fil[i];

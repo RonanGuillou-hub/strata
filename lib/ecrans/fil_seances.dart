@@ -1,5 +1,5 @@
 // Le fil des séances de l'onglet Révisions (US-26, maquette de l'accueil, cas A3) : les séances passées, cartes sur
-// toute la largeur reliées par un axe central coché, jusqu'à la carte du jour.
+// toute la largeur reliées par un axe central, jusqu'à la carte du jour.
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_seances.dart' show SeanceDuFil;
@@ -137,42 +137,19 @@ class CarteSeancePassee extends StatelessWidget {
   }
 }
 
-/// Le lien entre deux éléments du fil : l'axe central, coché entre deux séances passées ; sans coche vers la carte
-/// du jour (CA-1). Décoratif.
+/// Le lien entre deux éléments du fil : l'axe central. Sans coche : une séance du fil est toujours faite (demande de
+/// l'utilisateur, 11/12). Décoratif.
 class LienDuFil extends StatelessWidget {
-  const LienDuFil({super.key, this.coche = true});
-  final bool coche;
+  const LienDuFil({super.key});
 
   static const rail = Color(0xFFC5CBDA);
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
+  Widget build(BuildContext context) => const ExcludeSemantics(
     child: SizedBox(
       height: 26,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          const Positioned(top: 0, bottom: 0, width: 2, child: ColoredBox(color: rail)),
-          if (coche)
-            Positioned(
-              top: 4,
-              child: Container(
-                key: const ValueKey('coche'),
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: CouleursStrata.vertFonce,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: CouleursStrata.grisClair,
-                    width: 3,
-                    strokeAlign: BorderSide.strokeAlignOutside,
-                  ),
-                ),
-                child: const Icon(Icons.check, size: 13, color: CouleursStrata.blanc),
-              ),
-            ),
-        ],
+      child: Center(
+        child: SizedBox(width: 2, height: 26, child: ColoredBox(color: rail)),
       ),
     ),
   );
