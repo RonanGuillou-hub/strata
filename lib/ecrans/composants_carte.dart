@@ -17,6 +17,17 @@ const paliersCarte = {
   'expert': (Icons.signal_cellular_alt, 'Expert', 'Raisonner sur un cas, repérer un piège.'),
 };
 
+/// L'icône et le nom d'un type de carte, d'après son code (`type_carte`) ; un type de mot jugé par l'apprenant, ou une
+/// carte sans type connu, est une question ouverte ou un QCM.
+(IconData, String) typeDeCarte(String code, {required bool qcm}) => switch (code) {
+  'phrase_a_trous' => (Icons.edit, 'Phrase à trous'),
+  'regle' => (Icons.rule, 'Règle'),
+  'phrase_a_completer' => (Icons.rule, 'Phrase à compléter'),
+  'phrase_a_reconstruire' => (Icons.reorder, 'Phrase à reconstruire'),
+  'dictee' => (Icons.hearing, 'Dictée'),
+  _ => qcm ? (Icons.checklist, 'QCM') : (Icons.short_text, 'Question ouverte'),
+};
+
 /// La question d'une carte, à la même taille en séance et à la vérification (US-27 CA-3) : 18, marine.
 class QuestionCarte extends StatelessWidget {
   const QuestionCarte(this.question, {super.key});
@@ -260,18 +271,23 @@ class _BlocCode extends StatelessWidget {
 String mentionApprofondissement({required bool sansCours}) =>
     'Rédigé par l’IA, non vérifié${sansCours ? ' · sans le texte du cours' : ''}';
 
+/// La mention qui précède l'explication d'une erreur (US-68 CA-3).
+const mentionExplication = 'Votre erreur, expliquée par l’IA, non vérifié';
+
 /// « Approfondir » (US-48 CA-1) : ampoule, contour, à la fin de « En savoir plus » ; une roue pendant l'attente
-/// (CA-2). Le lecteur d'écran le lit « Approfondir la carte avec l'IA » (CA-7).
+/// (CA-2). Le lecteur d'écran le lit « Approfondir la carte avec l'IA » (CA-7). [erreur] : « Expliquer », après une
+/// réponse fausse (US-68 CA-1, CA-7).
 class BoutonApprofondir extends StatelessWidget {
-  const BoutonApprofondir({super.key, required this.approfondir, this.enAttente = false});
+  const BoutonApprofondir({super.key, required this.approfondir, this.enAttente = false, this.erreur = false});
   final VoidCallback approfondir;
   final bool enAttente;
+  final bool erreur;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: OutlinedButton.icon(
-      key: const ValueKey('approfondir'),
+      key: ValueKey(erreur ? 'expliquer' : 'approfondir'),
       onPressed: enAttente ? null : approfondir,
       icon: enAttente
           ? const SizedBox.square(
@@ -280,9 +296,9 @@ class BoutonApprofondir extends StatelessWidget {
             )
           : const Icon(Icons.lightbulb_outline),
       label: Semantics(
-        label: 'Approfondir la carte avec l’IA',
+        label: erreur ? 'Expliquer mon erreur avec l’IA' : 'Approfondir la carte avec l’IA',
         excludeSemantics: true,
-        child: const Text('Approfondir'),
+        child: Text(erreur ? 'Expliquer' : 'Approfondir'),
       ),
     ),
   );
@@ -291,17 +307,23 @@ class BoutonApprofondir extends StatelessWidget {
 /// L'approfondissement d'une carte, sous l'éclaircissement, précédé de sa mention (US-48 CA-3) ; le même en séance,
 /// à la vérification et dans la liste des cartes (CA-6). Annoncé par le lecteur d'écran à son arrivée (CA-7).
 class BlocApprofondissement extends StatelessWidget {
-  const BlocApprofondissement({super.key, required this.texte, required this.sansCours});
+  const BlocApprofondissement({super.key, required this.texte, required this.sansCours}) : erreur = false;
+
+  /// L'explication d'une erreur (US-68 CA-3) : le même bloc, sa mention à elle.
+  const BlocApprofondissement.erreur({super.key, required this.texte}) : sansCours = false, erreur = true;
+
   final String texte;
+
+  final bool erreur;
 
   /// La carte n'a pas de section d'origine (écrite à la main) : l'IA n'a eu que la carte (CA-4).
   final bool sansCours;
 
   @override
   Widget build(BuildContext context) {
-    final mention = mentionApprofondissement(sansCours: sansCours);
+    final mention = erreur ? mentionExplication : mentionApprofondissement(sansCours: sansCours);
     return Semantics(
-      key: const ValueKey('approfondissement'),
+      key: ValueKey(erreur ? 'explication' : 'approfondissement'),
       liveRegion: true,
       container: true,
       label: '$mention. $texte',
@@ -343,15 +365,18 @@ class BlocApprofondissement extends StatelessWidget {
 /// module, puis le titre de la section d'origine, ou le nom du fichier si la section n'a pas de titre ; le module
 /// seul pour une carte écrite à la main (US-46 CA-5). Une seule ligne ; la même à la vérification et dans la séance.
 class LigneContexte extends StatelessWidget {
-  const LigneContexte({super.key, required this.module, required this.section});
+  const LigneContexte({super.key, required this.module, required this.section, this.sujet});
   final String module;
+
+  /// Le sujet de grammaire de la carte (US-56).
+  final String? sujet;
   final SectionOrigine? section;
 
   @override
   Widget build(BuildContext context) {
     final texte = switch (section) {
       final s? => '$module · ${s.titre ?? s.fichier}',
-      null => module,
+      null => [module, ?sujet].join(' · '),
     };
     return Semantics(
       label: 'Contexte : $texte',

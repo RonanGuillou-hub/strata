@@ -33,6 +33,20 @@ void main() {
     expect(m, contains('<mot numero="12">go</mot>'));
   });
 
+  test('US-64 CA-4 : les types alternés, le message donne ceux de chaque mot, et les autres cartes sont écartées', () {
+    List<String> typesDe(int id) => id == 11 ? ['reconnaissance', 'sens'] : ['reconnaissance', 'definition'];
+    final m = messageMots(langueApprise: 'en', langueApprenant: 'fr', niveau: 'B1', mots: [bank, go], typesDe: typesDe);
+    expect(m, contains('Types de cartes voulus : ceux indiqués pour chaque mot'));
+    expect(m, contains('<mot numero="11" types="reconnaissance, sens">bank : la rive</mot>'));
+    expect(m, contains('<mot numero="12" types="reconnaissance, definition">go</mot>'));
+    final lues = lireCartesMots(
+      reponse([carte(11, 'reconnaissance'), carte(11, 'definition'), carte(12, 'definition')]),
+      mots: [bank, go],
+      typesDe: typesDe,
+    );
+    expect([for (final c in lues.cartes) (c.motId, c.type)], [(11, 'reconnaissance'), (12, 'definition')]);
+  });
+
   test('US-51 CA-1 : les mots déjà appris suivent la liste, et rien sans eux', () {
     final sans = messageMots(langueApprise: 'en', langueApprenant: 'fr', niveau: 'B1', mots: [bank]);
     expect(sans, isNot(contains('mots_appris')));

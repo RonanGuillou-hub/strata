@@ -33,11 +33,16 @@ Trouver les tests d'une référence :
 scripts/chercher-tests.sh "US-12 CA-2"
 ```
 
+## Ce qu'un test d'écran vérifie
+
+Un test d'écran vérifie ce que l'utilisateur peut faire et lire, un ordre (« au-dessus de ») ou une taille d'appui (48 dp). Il ne vérifie ni un écart au pixel ni une hauteur exacte : il casserait à chaque retouche sans trouver de défaut (T-19).
+
 ## Commandes
 
 | But | Commande |
 |---|---|
 | Tests unitaires et d'écran, avec la couverture du code | `scripts/tests.sh` |
+| La même suite sans la couverture, plus rapide (avant un commit) | `scripts/tests.sh --rapide` |
 | Un seul fichier | `flutter test test/ecrans/accueil_test.dart` |
 | Tests de bout en bout sur le téléphone (déverrouillé) | `scripts/tests-telephone.sh` |
 | Analyse du code | `flutter analyze` |

@@ -87,7 +87,7 @@ void main() {
     final fin = generateur.lancerMots(module);
     await jusquAuService();
     final appel = service.appels.single;
-    expect(appel.consigne, startsWith(consigneMotV13), reason: 'la dernière version');
+    expect(appel.consigne, startsWith(consigneMotV14), reason: 'la dernière version');
     expect(appel.message, contains('Niveau : A2'));
     expect(appel.message.indexOf('bank : la rive'), lessThan(appel.message.indexOf('>go<')), reason: 'anciens d’abord');
     service.repondre(cartesDe([bank.id, go.id]));

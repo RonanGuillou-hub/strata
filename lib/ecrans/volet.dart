@@ -225,16 +225,19 @@ class CaseVolet {
 
 /// Volet à cases de la règle des champs (US-57 CA-1) : chaque case cochée ou décochée est enregistrée aussitôt par
 /// [auChangement], avec les codes cochés dans l'ordre des [cases] ; [figee] dit, selon les codes cochés, quelle case
-/// cochée est grisée, parce qu'il en faut au moins une (CA-2) ; [pied] dit, sous les cases, ce que le choix donne (CA-4). Se termine à la fermeture du volet.
+/// cochée est grisée, parce qu'il en faut au moins une (CA-2) ; [pied] dit, sous les cases, ce que le choix donne (CA-4) ;
+/// [option], un oui / non de plus, enregistré aussitôt lui aussi (US-64). Se termine à la fermeture du volet.
 Future<void> ouvrirVoletCases(
   BuildContext context, {
   required String titre,
   required List<CaseVolet> cases,
   required List<String> coches,
   required Future<void> Function(List<String> codes) auChangement,
-  String Function(List<String> codes)? pied,
+  String Function(List<String> codes, bool option)? pied,
   String? Function(List<String> codes)? figee,
+  ({String libelle, String explication, bool valeur, Future<void> Function(bool) auChangement})? option,
 }) {
+  var optionActive = option?.valeur ?? false;
   var choisis = {...coches};
   List<String> ordonnes() => [
     for (final c in cases)
@@ -244,6 +247,8 @@ Future<void> ouvrirVoletCases(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    // Toujours un bord au-dessus, où toucher pour fermer.
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .88),
     backgroundColor: Colors.white,
     builder: (contexte) => StatefulBuilder(
       builder: (contexte, rafraichir) => SafeArea(
@@ -281,6 +286,26 @@ Future<void> ouvrirVoletCases(
                                   style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
                                 ),
                         ),
+                      // Un oui / non de plus, sous les cases (US-64).
+                      if (option != null) ...[
+                        const Divider(height: 1, color: CouleursStrata.filetLeger),
+                        SwitchListTile(
+                          value: optionActive,
+                          onChanged: (oui) {
+                            rafraichir(() => optionActive = oui);
+                            option.auChangement(oui);
+                          },
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                          title: Text(
+                            option.libelle,
+                            style: const TextStyle(fontSize: 16, color: CouleursStrata.marine),
+                          ),
+                          subtitle: Text(
+                            option.explication,
+                            style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -288,7 +313,10 @@ Future<void> ouvrirVoletCases(
               if (pied != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                  child: Text(pied(ordonnes()), style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+                  child: Text(
+                    pied(ordonnes(), optionActive),
+                    style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                  ),
                 ),
             ],
           ),

@@ -3,6 +3,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'depot_seances.dart' show resteDuJourDe;
+import 'exercices_mot.dart' show sansDicteeMuette;
 import 'echelle_mot.dart' show echelonsDesMots;
 
 import '../configuration.dart' as configuration;
@@ -53,6 +54,9 @@ class Module {
     this.cartesDuJour = 0,
     this.nbRessources = 0,
     this.nbSections = 0,
+    this.deLangue = false,
+    this.nbMots = 0,
+    this.nbSujets = 0,
     this.generationEchouee = false,
     this.retention = const Retention(),
     this.bloqueALaMain = false,
@@ -92,6 +96,12 @@ class Module {
   /// Ressources du module et sections tirées de ces ressources (ligne d'un module en préparation, US-03 CA-18).
   final int nbRessources;
   final int nbSections;
+
+  /// Module d'un cours de langue : sa ligne compte ses mots, ou ses sujets de grammaire s'il n'a pas de mot, à la
+  /// place de ses ressources et de ses sections (US-50 CA-10).
+  final bool deLangue;
+  final int nbMots;
+  final int nbSujets;
 
   /// La dernière génération du module a échoué et il est resté en préparation (bande rouge de la ligne, US-05).
   final bool generationEchouee;
@@ -256,6 +266,10 @@ class DepotModules {
         (SELECT COUNT(*) FROM ressource r WHERE r.module_id = m.module_id) AS nb_ressources,
         (SELECT COUNT(*) FROM section s JOIN ressource r USING (ressource_id) WHERE r.module_id = m.module_id)
           AS nb_sections,
+        (SELECT COUNT(*) FROM ressource r JOIN type_ressource t USING (type_ressource_id)
+           WHERE r.module_id = m.module_id AND t.code = 'mot') AS nb_mots,
+        (SELECT COUNT(*) FROM ressource r JOIN type_ressource t USING (type_ressource_id)
+           WHERE r.module_id = m.module_id AND t.code = 'sujet') AS nb_sujets,
         (SELECT g.issue FROM generation g WHERE g.module_id = m.module_id ORDER BY g.generation_id DESC LIMIT 1)
           AS derniere_issue
       FROM module m WHERE m.cours_id = ? AND m.archive = ? ORDER BY m.rang''',
@@ -264,6 +278,9 @@ class DepotModules {
     final duJour = (await resteDuJourDe(executeur ?? _base, coursId, _horloge())).parModule;
     final retentions = await retentionsDe(executeur ?? _base, coursId);
     final seuil = await seuilDuCours(executeur ?? _base, coursId);
+    // Toutes les colonnes : une base d'avant les cours de langue se lit aussi.
+    final cours = await (executeur ?? _base).query('cours', where: 'cours_id = ?', whereArgs: [coursId]);
+    final deLangue = cours.firstOrNull?['langue_apprise'] != null;
     return [
       for (final l in lignes)
         Module(
@@ -279,6 +296,9 @@ class DepotModules {
           cartesDuJour: duJour[l['module_id']] ?? 0,
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
+          deLangue: deLangue,
+          nbMots: l['nb_mots'] as int,
+          nbSujets: l['nb_sujets'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
           retention: retentions[l['module_id']] ?? const Retention(),
           bloqueALaMain: l['choix_manuel'] == 'bloque',
@@ -586,7 +606,7 @@ Future<Map<int, Retention>> retentionsDe(DatabaseExecutor base, int coursId) asy
     SELECT c.carte_id, c.module_id, t.poids, c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte,
       c.etape
     FROM carte c JOIN type_carte t USING (type_carte_id) JOIN module m USING (module_id)
-    WHERE m.cours_id = ? AND m.archive = 0 AND c.decision = 'acceptee' ''',
+    WHERE m.cours_id = ? AND m.archive = 0 AND c.decision = 'acceptee' $sansDicteeMuette''',
     [coursId],
   );
   final echelons = await echelonsDesMots(base, coursId: coursId);

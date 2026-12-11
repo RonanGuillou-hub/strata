@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Rappel du matin (US-35) : reprogrammé après un redémarrage du téléphone. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Une génération continue quand Strata n'est plus à l'écran (US-67). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
@@ -29,6 +32,31 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- US-55 CA-1 : un texte d'une autre application, par « Partager » ou par le menu de sélection. -->
+        <activity
+            android:name=".PartageActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <!-- US-67 : garde la connexion pendant une génération, avec sa notification. -->
+        <service
+            android:name=".TravailService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"/>
         <!-- Rappel du matin (US-35) : notifications programmées, reprogrammées au redémarrage, et leurs boutons. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
@@ -60,6 +88,10 @@
         <intent>
             <action android:name="android.intent.action.SENDTO"/>
             <data android:scheme="mailto"/>
+        </intent>
+        <!-- US-52 : trouver la synthèse vocale du téléphone, pour « Écouter ». -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
         <!-- US-44 CA-3 : savoir si App Tester (Firebase) est installé, pour l'ouvrir depuis « Installer ». -->
         <package android:name="dev.firebase.appdistribution"/>

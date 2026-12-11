@@ -68,6 +68,22 @@ void main() {
     await attendreBase(tester);
   }
 
+  testWidgets('US-56 CA-1 : « Grammaire » ajoute un sujet, à côté des mots', (tester) async {
+    await ouvrirMots(tester);
+    await taper(tester, 'to wear');
+    await tester.tap(find.text('Grammaire'));
+    await attendreBase(tester);
+    expect(champSens(), findsNothing);
+    expect(find.text('Dix phrases à compléter.'), findsOneWidget);
+    await tester.enterText(champMot(), 'present perfect');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await attendreBase(tester);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('10 cartes prévues'), findsOneWidget);
+    expect(find.text('1 mot, 1 sujet en attente'), findsOneWidget);
+    expect((await mots.lister(semaine1.id)).where((m) => m.sujet), hasLength(1));
+  });
+
   testWidgets('US-50 CA-1 : le volet d’un cours de langue commence par « Ajouter des mots », qui dit le module', (
     tester,
   ) async {
@@ -176,7 +192,7 @@ void main() {
     final bank = await mots.ajouter(semaine1.id, 'bank');
     await mots.ajouter(semaine1.id, 'thorough');
     final generations = DepotGenerations(base);
-    final g = await generations.commencer(moduleId: semaine1.id, serviceIa: 'claude', mot: true);
+    final g = await generations.commencer(moduleId: semaine1.id, serviceIa: 'claude', sujet: 'mot');
     await generations.terminer(
       g,
       serviceIa: 'claude-sonnet-5-5',
@@ -281,12 +297,19 @@ void main() {
     final volet = find.byType(BottomSheet);
     await tester.tap(find.descendant(of: volet, matching: find.text('Retrouver')));
     await attendreBase(tester);
-    expect(await mots.typesChoisis(semaine1.id), ['reconnaissance', 'sens', 'formes']);
+    expect(await mots.typesChoisis(semaine1.id), [
+      'reconnaissance',
+      'sens',
+      'formes',
+      'phrase_a_trous',
+      'phrase_a_reconstruire',
+      'dictee',
+    ]);
     await tester.tapAt(const Offset(20, 40));
     await attendreBase(tester);
-    expect(dansTypes('3 sur 4'), findsOneWidget);
+    expect(dansTypes('6 sur 7'), findsOneWidget);
     expect(find.text('2 cartes prévues'), findsOneWidget, reason: 'CA-3');
-    expect(find.text('Types de cartes : 3 sur 4, pour les prochaines cartes.'), findsOneWidget);
+    expect(find.text('Types de cartes : 6 sur 7, pour les prochaines cartes.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await attendreBase(tester);
     expect(await mots.typesChoisis(semaine1.id), isNull);
@@ -294,10 +317,17 @@ void main() {
   });
 
   testWidgets('US-62 CA-2 : des cases remises comme celles du cours font de nouveau suivre le cours', (tester) async {
-    await mots.reglerTypes(semaine1.id, ['reconnaissance', 'sens', 'formes']);
+    await mots.reglerTypes(semaine1.id, [
+      'reconnaissance',
+      'sens',
+      'formes',
+      'phrase_a_trous',
+      'phrase_a_reconstruire',
+      'dictee',
+    ]);
     await ouvrirFicheModule(tester);
     await deplier(tester, 'Réglages du module');
-    expect(dansTypes('3 sur 4'), findsOneWidget);
+    expect(dansTypes('6 sur 7'), findsOneWidget);
     await tester.ensureVisible(ligneTypes());
     await tester.tap(ligneTypes());
     await tester.pumpAndSettle();
@@ -321,6 +351,25 @@ void main() {
     await ouvrirFicheModule(tester);
     expect(find.byType(EcranFicheModule), findsOneWidget);
     expect(ligneTypes(), findsNothing);
+  });
+
+  testWidgets('US-56 CA-1 : un sujet a son icône dans la fiche du module et la liste des mots', (tester) async {
+    for (final m in ['to bake', 'lawyer', 'bank']) {
+      await mots.ajouter(semaine1.id, m);
+    }
+    await mots.ajouter(semaine1.id, 'present continuous', sujet: true);
+    await lancer(tester);
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await tester.tap(find.text('Semaine 1'));
+    await attendreBase(tester);
+    final ligne = find.byKey(const ValueKey('mot-present continuous'));
+    Finder icone() => find.descendant(of: ligne, matching: find.byIcon(Icons.rule));
+    expect(find.text('Mots et grammaire'), findsOneWidget);
+    expect(icone(), findsOneWidget);
+    await tester.tap(find.text('Tous'));
+    await attendreBase(tester);
+    expect(icone(), findsOneWidget);
   });
 
   testWidgets('US-50 CA-2 : la fiche du module montre l’encart « Mots », en attente d’abord, et « et N autres »', (

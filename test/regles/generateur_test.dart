@@ -125,6 +125,17 @@ void main() {
 
   test('US-05 CA-2 : l’annonce s’accorde au nombre de cartes', () {
     expect(const GenerationTerminee(cartes: 1, ecartees: 0).annonce, '1 carte générée');
+    // US-56 CA-10 : le temps pris, à partir de quelques secondes.
+    expect(
+      const GenerationTerminee(cartes: 12, ecartees: 1, duree: Duration(seconds: 190)).annonce,
+      '12 cartes générées en 3 min 10 s, 1 écartée',
+    );
+    expect(
+      [
+        for (final s in [0, 45, 120]) dureeEnClair(Duration(seconds: s)),
+      ],
+      ['0 s', '45 s', '2 min'],
+    );
     expect(const GenerationTerminee(cartes: 28, ecartees: 2).annonce, '28 cartes générées, 2 écartées');
   });
 

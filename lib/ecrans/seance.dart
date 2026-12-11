@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_seances.dart';
+import '../donnees/voix.dart';
 import '../regles/approfondisseur.dart';
+import '../regles/ecoute.dart';
+import '../regles/exercices_mot.dart' show ordreJuste, reponseJuste;
 import '../regles/serie_du_jour.dart' show debutDuJour;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
@@ -13,6 +16,8 @@ import 'changements.dart';
 import 'composants_carte.dart';
 import 'feu_artifice.dart';
 import 'notification.dart';
+import 'phrase_a_reconstruire.dart';
+import 'reponse_tapee.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
 /// « Carte N sur M » et la barre de la séance (un segment par carte, dans l'ordre : juste en vert, fausse en ambre). Au milieu, la carte, avec les
@@ -54,8 +59,25 @@ class _EtatSeance extends State<EcranSeance> {
   /// reprise repart de ce qui était déjà noté (US-15 CA-6).
   late final _resultats = [...widget.seance.resultats];
 
-  /// La proposition choisie pour la carte affichée ; null tant qu'on n'a pas répondu.
+  /// La proposition choisie, ou la réponse tapée (US-53), pour la carte affichée ; null tant qu'on n'a pas répondu.
   String? _choix;
+
+  /// Le texte en cours de frappe d'un exercice, son jugement, et le temps qu'il a pris (US-53) ; [_rattrapable] : la
+  /// réponse fausse peut encore être comptée juste (CA-4).
+  final _texte = TextEditingController();
+  final _foyer = FocusNode();
+
+  /// Les étiquettes d'une phrase à reconstruire montées dans la réponse, dans l'ordre (US-54).
+  final _placees = <int>[];
+
+  /// « Pause » attend la fermeture du clavier : un second appui n'ouvre pas une autre feuille.
+  var _pauseDemandee = false;
+  var _juste = false;
+  var _rattrapable = false;
+  var _dureeReponse = Duration.zero;
+
+  /// Les dictées déjà lues seules, à leur arrivée : une fois chacune (US-53 CA-2).
+  final _lues = <int>{};
 
   /// La réponse de la question ouverte affichée est-elle révélée (US-13 CA-6) ?
   var _revelee = false;
@@ -74,18 +96,125 @@ class _EtatSeance extends State<EcranSeance> {
   final _approfondis = <int, String>{};
   final _demandes = <int>{};
 
+  /// Les explications d'erreurs reçues pendant la séance, par carte, et celles qu'on attend (US-68).
+  final _explications = <int, String>{};
+  final _aExpliquer = <int>{};
+
+  /// La carte affichée a reçu une réponse fausse, que l'IA peut expliquer (US-68 CA-1).
+  bool get _fausse => !_carte.ouverte && _choix != null && _resultats.length > _index && !_resultats[_index];
+
+  /// Le téléphone a une voix pour la langue apprise : « Écouter » apparaît (US-52 CA-1, CA-3).
+  static const _voix = Voix();
+  var _voixPresente = false;
+
   @override
   void initState() {
     super.initState();
+    if (widget.cours.langueApprise case final langue?) {
+      _voix.disponible(langue).then((oui) {
+        if (!mounted) return;
+        setState(() => _voixPresente = oui ?? false);
+        _lireDictee();
+      });
+    }
     _debutCarte = widget.depot.maintenant;
     _index = widget.seance.resultats.length;
     widget.depot.cartes(widget.seance.serie).then((cartes) {
       final hasard = widget.hasard ?? Random();
-      if (mounted) setState(() => _cartes = [for (final c in cartes) c.melangee(hasard)]);
+      if (!mounted) return;
+      setState(() => _cartes = [for (final c in cartes) c.melangee(hasard)]);
+      _lireDictee();
     });
   }
 
+  @override
+  void dispose() {
+    if (_voixPresente) _voix.arreter();
+    _texte.dispose();
+    _foyer.dispose();
+    super.dispose();
+  }
+
   CarteDeSeance get _carte => _cartes![_index];
+
+  Future<void> _ecouter(String texte) async {
+    final lit = await _voix.lire(texte, langue: widget.cours.langueApprise!);
+    if (!lit && mounted) signaler(context, 'Lecture impossible.', nature: NatureNotification.erreur);
+  }
+
+  /// Une dictée se lit seule à son arrivée, une fois (US-53 CA-2, maquette).
+  void _lireDictee() {
+    if (!_voixPresente || _cartes == null || _index >= _cartes!.length) return;
+    if (_carte.dictee && _lues.add(_carte.id)) _ecouter(_carte.reponse);
+  }
+
+  /// Une étiquette touchée monte à la suite de la réponse ; touchée dans la réponse, elle redescend (US-54 CA-2).
+  void _toucherEtiquette(int i) {
+    if (_choix != null || _enregistrement) return;
+    setState(() => _placees.contains(i) ? _placees.remove(i) : _placees.add(i));
+  }
+
+  /// « Vérifier » une réponse tapée (US-53 CA-3, CA-5) ou une phrase reconstruite (US-54 CA-3, CA-5), jugée par
+  /// l'application, notée comme un QCM.
+  Future<void> _verifier() async {
+    if (_choix != null || _enregistrement) return;
+    final bool juste;
+    final String saisie;
+    if (_carte.aReconstruire) {
+      final mots = [for (final i in _placees) _carte.propositions[i]];
+      if (mots.length < _carte.propositions.length) return;
+      saisie = mots.join(' ');
+      juste = ordreJuste(mots, _carte.reponse);
+    } else {
+      saisie = _texte.text.trim();
+      if (saisie.isEmpty) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+      juste = reponseJuste(
+        saisie,
+        _carte.reponse,
+        langue: widget.cours.langueApprise ?? '',
+        autres: _carte.autresReponses,
+      );
+    }
+    _dureeReponse = widget.depot.maintenant.difference(_debutCarte);
+    setState(() {
+      _choix = saisie;
+      _juste = juste;
+      _rattrapable = !juste;
+      _enregistrement = true;
+    });
+    final verdict = await widget.depot.repondreSaisie(
+      seanceId: widget.seance.id,
+      carte: _carte,
+      saisie: saisie,
+      juste: juste,
+      duree: _dureeReponse,
+    );
+    await _terminerSiDerniere();
+    if (!mounted) return;
+    setState(() {
+      _enregistrement = false;
+      _resultats.add(verdict.juste);
+    });
+    _annoncer(verdict, verdict.juste ? 'Juste' : 'Fausse');
+  }
+
+  /// « Compter juste » (US-53 CA-4) : la réponse refusée devient juste, une seule fois.
+  Future<void> _compterJuste() async {
+    if (!_rattrapable || _enregistrement) return;
+    setState(() => _rattrapable = false);
+    final verdict = await widget.depot.compterJuste(
+      seanceId: widget.seance.id,
+      carte: _carte,
+      saisie: _choix!,
+      duree: _dureeReponse,
+    );
+    if (verdict == null) return;
+    await _terminerSiDerniere();
+    if (!mounted) return;
+    setState(() => _resultats.last = true);
+    _annoncer(verdict, 'Comptée juste');
+  }
 
   /// Un seul appui répond, sans « Valider » (US-12 CA-6) ; la révision est enregistrée aussitôt (CA-2, CA-3).
   Future<void> _repondre(String proposition) async {
@@ -124,6 +253,20 @@ class _EtatSeance extends State<EcranSeance> {
       if (mounted) signaler(context, e.message, nature: NatureNotification.erreur);
     } finally {
       if (mounted) setState(() => _demandes.remove(id));
+    }
+  }
+
+  /// « Expliquer » (US-68 CA-2) : comme « Approfondir », la séance continue pendant l'attente.
+  Future<void> _expliquer() async {
+    final id = _carte.id;
+    setState(() => _aExpliquer.add(id));
+    try {
+      final texte = await widget.approfondisseur!.expliquer(carteId: id, seanceId: widget.seance.id);
+      if (mounted) setState(() => _explications[id] = texte);
+    } on ApprofondissementImpossible catch (e) {
+      if (mounted) signaler(context, e.message, nature: NatureNotification.erreur);
+    } finally {
+      if (mounted) setState(() => _aExpliquer.remove(id));
     }
   }
 
@@ -192,6 +335,7 @@ class _EtatSeance extends State<EcranSeance> {
 
   /// La carte suivante, ou l'accueil à la fin de la série.
   void _passer() {
+    if (_voixPresente) _voix.arreter();
     if (_index + 1 >= _cartes!.length) {
       Navigator.of(context).pop();
       return;
@@ -199,20 +343,36 @@ class _EtatSeance extends State<EcranSeance> {
     setState(() {
       _index++;
       _choix = null;
+      _texte.clear();
+      _placees.clear();
+      _rattrapable = false;
       _revelee = false;
       _sectionOuverte = false;
       _debutCarte = widget.depot.maintenant;
     });
+    _lireDictee();
   }
 
   /// « Pause » ou le retour d'Android : la feuille « Faire une pause ? » (US-15 CA-3, maquette de la séance, cas S6).
   /// Les cartes notées sont déjà enregistrées ; « Reprendre », sur la carte du jour, continuera la séance.
   Future<void> _pause() async {
+    // Le clavier se ferme d'abord, et le champ lâche la main : sinon il la reprendrait en fermant la feuille, rouvrirait
+    // le clavier, et la place de celui-ci resterait prise sur l'accueil (essai d'US-53).
+    if (_pauseDemandee) return;
+    _pauseDemandee = true;
+    _foyer.unfocus();
+    for (var i = 0; i < 10 && View.of(context).viewInsets.bottom > 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (!mounted) return;
+    }
+    _pauseDemandee = false;
     final pause = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: CouleursStrata.blanc,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (feuille) => SafeArea(
+        // Au-dessus des boutons d'Android, même si le clavier finit de se fermer.
+        maintainBottomViewPadding: true,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           child: Column(
@@ -256,7 +416,11 @@ class _EtatSeance extends State<EcranSeance> {
         ),
       ),
     );
-    if (pause != true || !mounted) return;
+    if (!mounted) return;
+    if (pause != true) {
+      if (_cartes != null && _carte.saisie && _choix == null) _foyer.requestFocus();
+      return;
+    }
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context).pop();
   }
@@ -277,7 +441,7 @@ class _EtatSeance extends State<EcranSeance> {
   Widget build(BuildContext context) {
     final cartes = _cartes;
     // La correction (QCM) ou la réponse révélée (question ouverte) : « En savoir plus » et la section la suivent.
-    final repondu = cartes != null && (_carte.qcm ? _choix != null && !_enregistrement : _revelee);
+    final repondu = cartes != null && (_carte.ouverte ? _revelee : _choix != null && !_enregistrement);
     // Le retour d'Android ouvre la feuille de pause, même pendant le choix du niveau (US-15 CA-3).
     return PopScope(
       canPop: false,
@@ -313,8 +477,19 @@ class _EtatSeance extends State<EcranSeance> {
                                 repondre: _repondre,
                                 reveler: _reveler,
                                 approfondissement: _approfondis[_carte.id],
-                                approfondir: widget.approfondisseur == null ? null : _approfondir,
+                                approfondir: widget.approfondisseur == null || _fausse ? null : _approfondir,
+                                explication: _fausse ? _explications[_carte.id] : null,
+                                expliquer: widget.approfondisseur != null && _fausse ? _expliquer : null,
+                                explicationAttendue: _aExpliquer.contains(_carte.id),
                                 enAttente: _demandes.contains(_carte.id),
+                                ecouter: _voixPresente ? _ecouter : null,
+                                juste: _juste,
+                                placees: [..._placees],
+                                toucherEtiquette: _toucherEtiquette,
+                                controleur: _texte,
+                                foyer: _foyer,
+                                verifier: _verifier,
+                                compterJuste: _rattrapable ? _compterJuste : null,
                               ),
                               if (repondu && _carte.section != null) ...[
                                 const SizedBox(height: 10),
@@ -360,30 +535,34 @@ class _EtatSeance extends State<EcranSeance> {
             color: CouleursStrata.blanc,
             border: Border(top: BorderSide(color: CouleursStrata.filet)),
           ),
-          child: SafeArea(
-            top: false,
-            // Pendant le choix du niveau, « Pause » s'efface : la barre ne porte que la question et les niveaux
-            // (maquette, cas S5) ; sinon elle garde la hauteur de celle de la vérification.
-            child: cartes != null && !_carte.qcm && _revelee
-                ? _Niveaux(noter: _enregistrement ? null : _noter)
-                : SizedBox(
-                    height: 76,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                            onPressed: _pause,
-                            icon: const Icon(Icons.pause),
-                            label: const Text('Pause'),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: _geste(cartes, repondu)),
-                        ],
+          child: Padding(
+            // Au-dessus du clavier (US-53 CA-6) : la barre du bas d'un Scaffold resterait dessous.
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+            child: SafeArea(
+              top: false,
+              // Pendant le choix du niveau, « Pause » s'efface : la barre ne porte que la question et les niveaux
+              // (maquette, cas S5) ; sinon elle garde la hauteur de celle de la vérification.
+              child: cartes != null && _carte.ouverte && _revelee
+                  ? _Niveaux(noter: _enregistrement ? null : _noter)
+                  : SizedBox(
+                      height: 76,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                              onPressed: _pause,
+                              icon: const Icon(Icons.pause),
+                              label: const Text('Pause'),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(child: _geste(cartes, repondu)),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),
@@ -393,7 +572,7 @@ class _EtatSeance extends State<EcranSeance> {
   /// Le geste suivant, dans la barre du bas : « Révéler » une question ouverte, « Suivante » après la correction
   /// d'un QCM (« Terminer » sur la dernière carte), sinon l'invitation à toucher une proposition.
   Widget _geste(List<CarteDeSeance>? cartes, bool repondu) {
-    if (cartes != null && !_carte.qcm) {
+    if (cartes != null && _carte.ouverte) {
       return FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
         onPressed: _reveler,
@@ -409,6 +588,26 @@ class _EtatSeance extends State<EcranSeance> {
         onPressed: _suivante,
         icon: Icon(derniere ? Icons.check : Icons.arrow_forward),
         label: Text(derniere ? 'Terminer' : 'Suivante'),
+      );
+    }
+    if (cartes != null && _carte.aReconstruire) {
+      final complete = _placees.length == _carte.propositions.length;
+      return FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+        onPressed: complete && !_enregistrement ? _verifier : null,
+        icon: const Icon(Icons.check),
+        label: const Text('Vérifier'),
+      );
+    }
+    if (cartes != null && _carte.saisie) {
+      return ValueListenableBuilder(
+        valueListenable: _texte,
+        builder: (context, texte, _) => FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+          onPressed: texte.text.trim().isEmpty || _enregistrement ? null : _verifier,
+          icon: const Icon(Icons.check),
+          label: const Text('Vérifier'),
+        ),
       );
     }
     return const Text(
@@ -676,9 +875,33 @@ class VueCarteSeance extends StatelessWidget {
     this.approfondissement,
     this.approfondir,
     this.enAttente = false,
+    this.explication,
+    this.expliquer,
+    this.explicationAttendue = false,
+    this.ecouter,
+    this.juste = false,
+    this.placees = const [],
+    this.toucherEtiquette,
+    this.controleur,
+    this.foyer,
+    this.verifier,
+    this.compterJuste,
   });
   final CarteDeSeance carte;
+
+  /// La proposition choisie, ou la réponse tapée (US-53).
   final String? choix;
+
+  /// La réponse tapée est juste ; son champ, « Vérifier » et « Compter juste » (US-53).
+  final bool juste;
+  final TextEditingController? controleur;
+  final FocusNode? foyer;
+  final VoidCallback? verifier;
+  final VoidCallback? compterJuste;
+
+  /// Les étiquettes placées d'une phrase à reconstruire, et l'appui sur l'une d'elles (US-54) ; null en lecture.
+  final List<int> placees;
+  final ValueChanged<int>? toucherEtiquette;
 
   /// La correction est affichée (QCM) ou la réponse révélée (question ouverte).
   final bool repondu;
@@ -702,8 +925,18 @@ class VueCarteSeance extends StatelessWidget {
   /// La demande d'approfondissement attend sa réponse (US-48 CA-2).
   final bool enAttente;
 
+  /// L'explication de la réponse fausse ; « Expliquer » qui la demande, à la place d'« Approfondir », null si la réponse
+  /// est juste ou en lecture ; la demande attend sa réponse (US-68).
+  final String? explication;
+  final VoidCallback? expliquer;
+  final bool explicationAttendue;
+
+  /// « Écouter » un texte dans la langue apprise (US-52) ; null sans voix, hors d'un cours de langue, ou en lecture.
+  final ValueChanged<String>? ecouter;
+
   @override
   Widget build(BuildContext context) {
+    final ecoute = texteAEcouter(type: carte.type, question: carte.question, reponse: carte.reponse);
     final (iconePalier, palier, _) = paliersCarte[carte.palier]!;
     final approfondi = approfondissement ?? carte.approfondissement;
     return Material(
@@ -729,8 +962,8 @@ class VueCarteSeance extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       EtiquetteCarte(
-                        icone: carte.qcm ? Icons.checklist : Icons.short_text,
-                        libelle: carte.qcm ? 'QCM' : 'Question ouverte',
+                        icone: typeDeCarte(carte.type, qcm: carte.qcm).$1,
+                        libelle: typeDeCarte(carte.type, qcm: carte.qcm).$2,
                         fond: CouleursStrata.etatGris,
                       ),
                       Semantics(
@@ -747,15 +980,47 @@ class VueCarteSeance extends StatelessWidget {
             const SizedBox(height: 10),
             LigneContexte(module: carte.module, section: carte.section),
             const SizedBox(height: 6),
-            QuestionCarte(carte.question),
+            // La traduction d'une dictée ne se donne qu'après la réponse.
+            _avecEcoute(
+              QuestionCarte(
+                carte.dictee
+                    ? 'Écrivez ce que vous entendez.'
+                    : carte.aCompleter
+                    ? _enTete(carte.sujet) ?? 'Complétez la phrase.'
+                    : carte.question,
+              ),
+              ecoute.question,
+            ),
             const SizedBox(height: 12),
             if (carte.qcm) ...[
-              const RubriqueCarte('Propositions'),
+              // Jamais avant la réponse : le son la donnerait (US-52 CA-2).
+              _avecEcoute(const RubriqueCarte('Propositions'), repondu ? ecoute.reponse : null),
               for (final p in carte.propositions) _proposition(p),
-            ] else ...[
+            ] else if (carte.aReconstruire)
+              ZonePhraseAReconstruire(
+                carte: carte,
+                saisie: repondu ? choix ?? '' : null,
+                juste: juste,
+                placees: placees,
+                toucher: toucherEtiquette,
+                ecouter: ecouter,
+                compterJuste: compterJuste,
+              )
+            else if (carte.saisie)
+              ZoneReponseTapee(
+                carte: carte,
+                saisie: repondu ? choix ?? '' : null,
+                juste: juste,
+                controleur: controleur,
+                foyer: foyer,
+                verifier: verifier,
+                ecouter: ecouter,
+                compterJuste: compterJuste,
+              )
+            else ...[
               const RubriqueCarte('Réponse'),
               if (repondu)
-                TexteAvecCode(carte.reponse)
+                _avecEcoute(TexteAvecCode(carte.reponse), ecoute.reponse)
               else
                 _ReponseMasquee(texte: carte.reponse, reveler: reveler ?? () {}),
               if (niveau case final n?) ...[
@@ -766,7 +1031,13 @@ class VueCarteSeance extends StatelessWidget {
             ],
             // « En savoir plus » : l'éclaircissement, puis l'approfondissement ou « Approfondir » (US-48 CA-1, CA-3) ;
             // une carte écrite à la main sans éclaircissement garde la rubrique pour le bouton (CA-4).
-            if (repondu && (carte.eclaircissement.isNotEmpty || approfondi != null || approfondir != null)) ...[
+            // Après une réponse fausse, l'explication de l'erreur ou « Expliquer » (US-68 CA-1, CA-3).
+            if (repondu &&
+                (carte.eclaircissement.isNotEmpty ||
+                    approfondi != null ||
+                    approfondir != null ||
+                    explication != null ||
+                    expliquer != null)) ...[
               const SizedBox(height: 12),
               const RubriqueCarte('En savoir plus'),
               if (carte.eclaircissement.isNotEmpty) TexteAvecCode(eclaircissement(carte.eclaircissement)),
@@ -777,10 +1048,34 @@ class VueCarteSeance extends StatelessWidget {
                 if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 10),
                 BoutonApprofondir(approfondir: demander, enAttente: enAttente),
               ],
+              if (explication case final texte?) ...[
+                const SizedBox(height: 12),
+                BlocApprofondissement.erreur(texte: texte),
+              ] else if (expliquer case final demander?) ...[
+                if (carte.eclaircissement.isNotEmpty || approfondi != null) const SizedBox(height: 10),
+                BoutonApprofondir(erreur: true, approfondir: demander, enAttente: explicationAttendue),
+              ],
             ],
           ],
         ),
       ),
+    );
+  }
+
+  /// Le sujet d'une phrase à compléter, en tête de la carte (essai d'US-56).
+  String? _enTete(String? sujet) => sujet == null || sujet.isEmpty ? null : sujet[0].toUpperCase() + sujet.substring(1);
+
+  /// [contenu] avec, à sa droite, le haut-parleur qui lit [texte] : sans libellé, un bouton entier prenait trop de
+  /// place (essai du 10/12). Le lecteur d'écran lit « Écouter » (US-52 CA-4).
+  Widget _avecEcoute(Widget contenu, String? texte) {
+    final (dire, aLire) = (ecouter, texte);
+    if (dire == null || aLire == null) return contenu;
+    return Row(
+      children: [
+        Expanded(child: contenu),
+        const SizedBox(width: 8),
+        HautParleur(ecouter: () => dire(aLire)),
+      ],
     );
   }
 

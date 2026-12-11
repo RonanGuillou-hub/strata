@@ -12,10 +12,11 @@ import '../donnees/cle_acces.dart' show Fournisseur;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/langues.dart';
+import '../donnees/voix.dart';
 import '../donnees/echelle_mot.dart' show RythmeMots;
 import '../donnees/modeles_ia.dart';
 import '../regles/charge_prevue.dart';
-import '../donnees/valeurs_depart.dart' show typesCarteMot;
+import '../donnees/valeurs_depart.dart' show typesDuMot;
 import 'archivage.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
@@ -180,6 +181,19 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         _modules = modules;
         _fournisseur = fournisseur;
       });
+      await _verifierVoix();
+    }
+  }
+
+  /// Les langues dont le téléphone n'a pas la voix : « Écouter » y est absent, la fiche le dit (US-52 CA-3).
+  final _sansVoix = <String>{};
+
+  Future<void> _verifierVoix() async {
+    final langue = _reglages.langueApprise;
+    if (langue == null) return;
+    final absente = await const Voix().disponible(langue) == false;
+    if (mounted && absente != _sansVoix.contains(langue)) {
+      setState(() => absente ? _sansVoix.add(langue) : _sansVoix.remove(langue));
     }
   }
 
@@ -197,6 +211,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     final avant = _cours;
     if (avant == null) {
       setState(() => _brouillon = suivant);
+      await _verifierVoix();
       return;
     }
     final cours = await widget.depotCours.enregistrerReglages(avant.id, suivant);
@@ -205,6 +220,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       _cours = cours;
       _modifieUneFois = true;
     });
+    if (suivant.langueApprise != avant.langueApprise) _verifierVoix();
     // Un nombre (« − N + ») est enregistré à chaque appui, sans notification (règle des champs).
     if (message == null) return;
     _signalerAvecAnnuler(message, avant);
@@ -360,13 +376,17 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       context,
       coches: avant.typesCarte,
       auChangement: (codes) =>
-          _regler(_reglages.copie(typesChoisis: () => codes.length == typesCarteMot.length ? null : codes), null),
+          _regler(_reglages.copie(typesChoisis: () => codes.length == typesDuMot.length ? null : codes), null),
+      alternes: avant.alternerTypes,
+      auAlterner: (oui) => _regler(_reglages.copie(alternerTypes: oui), null),
     );
     if (!mounted || _cours == null) return;
     final apres = _reglages;
-    if (apres.typesCarte.join() == avant.typesCarte.join()) return;
-    _signalerAvecAnnuler('Types de cartes : ${texteTypes(apres.typesCarte)}, pour les prochaines cartes.', avant);
+    if (apres.typesCarte.join() == avant.typesCarte.join() && apres.alternerTypes == avant.alternerTypes) return;
+    _signalerAvecAnnuler('Types de cartes : ${_texteTypes(apres)}, pour les prochaines cartes.', avant);
   }
+
+  String _texteTypes(Cours r) => '${texteTypes(r.typesCarte)}${r.alternerTypes ? ', alternés' : ''}';
 
   String _texteModele(GammeModele? gamme) => gamme == null ? 'Comme dans Paramètres' : gamme.libelle;
 
@@ -385,7 +405,15 @@ class _EtatFicheCours extends State<EcranFicheCours> {
   );
 
   List<Widget> _lignesLangue(Cours r) => [
-    LigneReglage(libelle: 'Langue apprise', valeur: nomLangue(r.langueApprise!), appui: _choisirLangueApprise),
+    LigneReglage(
+      libelle: 'Langue apprise',
+      valeur: nomLangue(r.langueApprise!),
+      appui: _choisirLangueApprise,
+      aide: _sansVoix.contains(r.langueApprise)
+          ? 'Pas de voix pour cette langue sur ce téléphone : « Écouter » n’apparaît pas. Pour l’installer : Paramètres '
+                'd’Android, cherchez « synthèse vocale ».'
+          : null,
+    ),
     LigneReglage(libelle: 'Votre langue', valeur: nomLangue(r.langueApprenant), appui: _choisirLangueApprenant),
     LigneReglage(libelle: 'Niveau', valeur: r.niveau, appui: _choisirNiveau),
   ];
@@ -418,7 +446,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
 
   /// La création des cartes par l'IA : types (US-57), modèle (US-39) et nombre de cartes (US-61).
   List<Widget> _lignesCreation(Cours r) => [
-    if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: texteTypes(r.typesCarte), appui: _choisirTypes),
+    if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: _texteTypes(r), appui: _choisirTypes),
     LigneReglage(libelle: 'Intelligence artificielle', valeur: _texteModele(r.modele), appui: _choisirModele),
     if (_plafondParametres case final p?)
       LigneNombre(

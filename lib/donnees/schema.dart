@@ -323,3 +323,88 @@ final migrationApportsV12 = <String>[
   'ALTER TABLE generation ADD COLUMN jetons_entree INTEGER',
   'ALTER TABLE generation ADD COLUMN jetons_sortie INTEGER',
 ];
+
+const _colonnesCarteV23 =
+    'carte_id, module_id, ressource_id, section_id, generation_id, origine, type_carte_id, question, reponse, '
+    'propositions, palier, palier_corrige, eclaircissement, approfondissement, decision, motif_rejet_id, '
+    'date_decision, etat_memorisation, date_echeance, date_revision, stabilite, difficulte, etape, date_creation, '
+    'date_modification';
+
+const _colonnesTypeCarteV23 =
+    'type_carte_id, code, libelle, juge_par, poids, forme_reponse, echelon, archive, date_archivage, date_creation, '
+    'date_modification';
+
+/// Mise à jour du schéma version 26 (US-56) : les sujets de grammaire. La table consigne est refaite pour accepter la
+/// consigne « sujet » (SQLite ne change pas une contrainte), toutes ses lignes recopiées.
+final migrationSujetsV26 = <String>[
+  '''CREATE TABLE consigne_v26 (
+  consigne_id INTEGER PRIMARY KEY,
+  numero_version TEXT NOT NULL UNIQUE,
+  contenu TEXT NOT NULL,
+  ${_liste('sujet', ['module', 'mot', 'sujet'], defaut: 'module')},
+  $_archivage,
+  $_suivi
+)''',
+  'INSERT INTO consigne_v26 ($_colonnesConsigne) SELECT $_colonnesConsigne FROM consigne',
+  'DROP TABLE consigne',
+  'ALTER TABLE consigne_v26 RENAME TO consigne',
+  "INSERT OR IGNORE INTO type_ressource (code, libelle, structure, apport) VALUES ('sujet', 'Sujet de grammaire', 0, 1)",
+  'ALTER TABLE carte ADD COLUMN autres_reponses TEXT',
+];
+
+const _colonnesConsigne =
+    'consigne_id, numero_version, contenu, sujet, archive, date_archivage, date_creation, date_modification';
+
+/// Mise à jour du schéma version 24 (US-53) : les exercices d'un mot, cartes d'origine « exercice » fabriquées par
+/// l'application (une ressource, pas de génération), avec la phrase à compléter ; deux façons de répondre de plus
+/// (« saisie » : réponse tapée ; « ordre » : phrase à reconstruire, US-54). SQLite ne change pas une contrainte : les
+/// deux tables sont refaites, toutes leurs lignes recopiées.
+final migrationExercicesV24 = <String>[
+  '''CREATE TABLE type_carte_v24 (
+  type_carte_id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  libelle TEXT NOT NULL,
+  ${_liste('juge_par', ['application', 'apprenant'])},
+  poids INTEGER NOT NULL,
+  ${_liste('forme_reponse', ['qcm', 'ouverte', 'saisie', 'ordre'], defaut: 'ouverte')},
+  echelon INTEGER,
+  $_archivage,
+  $_suivi
+)''',
+  'INSERT INTO type_carte_v24 ($_colonnesTypeCarteV23) SELECT $_colonnesTypeCarteV23 FROM type_carte',
+  'DROP TABLE type_carte',
+  'ALTER TABLE type_carte_v24 RENAME TO type_carte',
+  '''CREATE TABLE carte_v24 (
+  carte_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  ressource_id INTEGER REFERENCES ressource (ressource_id),
+  section_id INTEGER REFERENCES section (section_id),
+  generation_id INTEGER REFERENCES generation (generation_id),
+  ${_liste('origine', ['generation', 'main', 'exercice'], defaut: 'generation')},
+  type_carte_id INTEGER NOT NULL REFERENCES type_carte (type_carte_id),
+  question TEXT NOT NULL,
+  phrase TEXT,
+  reponse TEXT NOT NULL,
+  propositions TEXT,
+  ${_liste('palier', paliers)},
+  ${_liste('palier_corrige', paliers, obligatoire: false)},
+  eclaircissement TEXT NOT NULL,
+  approfondissement TEXT,
+  ${_liste('decision', ['a_verifier', 'acceptee', 'rejetee'], defaut: 'a_verifier')},
+  motif_rejet_id INTEGER REFERENCES motif_rejet (motif_rejet_id),
+  date_decision TEXT,
+  ${_liste('etat_memorisation', ['nouvelle', 'apprentissage', 'revision', 'reapprentissage'], defaut: 'nouvelle')},
+  date_echeance TEXT,
+  date_revision TEXT,
+  stabilite REAL,
+  difficulte REAL,
+  etape INTEGER,
+  $_suivi,
+  CHECK ((decision = 'rejetee') = (motif_rejet_id IS NOT NULL)),
+  CHECK ((origine = 'main') = (ressource_id IS NULL)),
+  CHECK ((origine = 'generation') = (generation_id IS NOT NULL))
+)''',
+  'INSERT INTO carte_v24 ($_colonnesCarteV23) SELECT $_colonnesCarteV23 FROM carte',
+  'DROP TABLE carte',
+  'ALTER TABLE carte_v24 RENAME TO carte',
+];

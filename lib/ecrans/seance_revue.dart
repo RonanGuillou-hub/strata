@@ -231,11 +231,15 @@ class LigneCarteRevue extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = carte.carte;
     final (_, palier, _) = paliersCarte[c.palier]!;
-    final reponse = c.qcm ? 'Votre réponse : ${carte.choix ?? ''}' : 'Votre niveau : ${niveaux[carte.etoiles - 1].$1}';
+    final reponse = c.ouverte
+        ? 'Votre niveau : ${niveaux[carte.etoiles - 1].$1}'
+        : 'Votre réponse : ${carte.choix ?? ''}';
+    final type = typeDeCarte(c.type, qcm: c.qcm).$2;
     return CadreLigneCarte(
       key: ValueKey('ligne-revue-${carte.rang}'),
       rang: carte.rang,
       qcm: c.qcm,
+      type: c.type,
       palier: c.palier,
       question: c.question,
       droite: EtiquetteVerdict(juste: carte.juste),
@@ -245,7 +249,13 @@ class LigneCarteRevue extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 1),
             child: Icon(
-              c.qcm ? Icons.radio_button_checked : Icons.star_outline,
+              c.qcm
+                  ? Icons.radio_button_checked
+                  : c.aReconstruire
+                  ? Icons.reorder
+                  : c.saisie
+                  ? Icons.edit
+                  : Icons.star_outline,
               size: 16,
               color: CouleursStrata.marine,
             ),
@@ -262,7 +272,7 @@ class LigneCarteRevue extends StatelessWidget {
         ],
       ),
       lecture:
-          'Carte ${carte.rang}, ${c.qcm ? 'QCM' : 'question ouverte'}, ${palier.toLowerCase()}, '
+          'Carte ${carte.rang}, ${c.qcm ? type : type.toLowerCase()}, ${palier.toLowerCase()}, '
           '${carte.juste ? 'juste' : 'fausse'}, ${reponse[0].toLowerCase()}${reponse.substring(1)}. ${c.question}',
       ouvrir: ouvrir,
     );
@@ -342,10 +352,12 @@ class _EtatCarteRevue extends State<EcranCarteRevue> {
                 children: [
                   VueCarteSeance(
                     carte: carte,
-                    choix: carte.qcm ? revue.choix : null,
+                    choix: carte.ouverte ? null : revue.choix,
+                    juste: revue.juste,
+                    explication: revue.juste ? null : revue.explication,
                     repondu: true,
                     verdict: EtiquetteVerdict(juste: revue.juste),
-                    niveau: carte.qcm ? null : revue.etoiles,
+                    niveau: carte.ouverte ? revue.etoiles : null,
                   ),
                   if (carte.section case final section?) ...[
                     const SizedBox(height: 10),

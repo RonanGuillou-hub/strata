@@ -31,7 +31,7 @@ void main() {
   Future<int> genererMot(String mot) async {
     final m = await DepotMots(base).ajouter(module, mot);
     final depot = DepotGenerations(base);
-    final g = await depot.commencer(moduleId: module, serviceIa: 'claude', mot: true);
+    final g = await depot.commencer(moduleId: module, serviceIa: 'claude', sujet: 'mot');
     await depot.terminer(
       g,
       serviceIa: 'claude-sonnet-5-5',

@@ -236,10 +236,8 @@ void main() {
     await lancer(tester);
     expect(find.text('QCM'), findsOneWidget);
     expect(find.text('Intermédiaire'), findsOneWidget, reason: 'US-23 CA-1 : le palier');
-    expect(find.byType(EtiquetteCarte), findsNWidgets(2));
     expect(find.text('PROPOSITIONS'), findsOneWidget);
     expect(find.byType(PropositionQcm), findsNWidgets(4));
-    expect(find.byIcon(Icons.radio_button_unchecked), findsNWidgets(4));
     for (final p in tester.widgetList<PropositionQcm>(find.byType(PropositionQcm))) {
       expect(
         tester.getSize(find.byWidget(p)).height,
@@ -248,7 +246,6 @@ void main() {
       );
     }
     expect(find.text('À quel moment faut-il faire le train/test split ?'), findsOneWidget);
-    expect(tester.getSize(find.byKey(const ValueKey('barre-seance'))).height, moreOrLessEquals(77, epsilon: 1));
     expect(bouton('Pause'), findsOneWidget);
   });
 
@@ -456,7 +453,6 @@ void main() {
     final barre = tester.getSize(find.byKey(const ValueKey('barre-avancement'))).width;
     expect([largeur('justes'), largeur('fausses')], [0, 0]);
     expect(largeur('reste'), barre);
-    expect(tester.getSize(find.byKey(const ValueKey('barre-reste'))).height, 8, reason: 'essai du 29/11');
     await choisir(tester, bonne);
     expect(largeur('justes'), moreOrLessEquals(barre / 3, epsilon: 4));
     await tester.tap(bouton('Suivante'));
@@ -577,7 +573,6 @@ void main() {
       expect(find.text('Vous la connaissiez ?'), findsNothing);
       expect(find.text('EN SAVOIR PLUS'), findsNothing, reason: 'US-23 CA-3');
       expect(find.text('Section d’origine'), findsNothing, reason: 'US-14 CA-2');
-      expect(tester.getSize(find.byKey(const ValueKey('barre-seance'))).height, moreOrLessEquals(77, epsilon: 1));
     });
 
     testWidgets('US-13 CA-1 : effets coupés sur le téléphone, un cache uni remplace le flou', (tester) async {

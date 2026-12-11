@@ -128,6 +128,8 @@ class DepotCriteres {
       aLaMaitrise = await n('$seances AND date_jour <= ?', [cours.id, jour]);
     }
     const cartes = 'FROM carte c JOIN module m USING (module_id) WHERE m.cours_id = ?';
+    // Les exercices, fabriqués par l'application, ne sont pas vérifiés : ils ne comptent pas dans la fiabilité (US-53).
+    const verifiees = "$cartes AND c.origine <> 'exercice'";
     return CriteresCours(
       cours: cours,
       seances: await n(seances, [cours.id]),
@@ -135,8 +137,8 @@ class DepotCriteres {
         cours.id,
       ]),
       seancesALaMaitrise: aLaMaitrise,
-      verifiees: await n("SELECT COUNT(*) AS n $cartes AND c.decision IN ('acceptee', 'rejetee')", [cours.id]),
-      acceptees: await n("SELECT COUNT(*) AS n $cartes AND c.decision = 'acceptee'", [cours.id]),
+      verifiees: await n("SELECT COUNT(*) AS n $verifiees AND c.decision IN ('acceptee', 'rejetee')", [cours.id]),
+      acceptees: await n("SELECT COUNT(*) AS n $verifiees AND c.decision = 'acceptee'", [cours.id]),
     );
   }
 }

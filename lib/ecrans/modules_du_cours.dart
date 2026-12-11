@@ -1151,11 +1151,23 @@ String etiquettePreparation(Module module, {bool enGeneration = false, CauseEche
       : module.generationEchouee
       ? (cause == null ? 'Génération échouée' : 'Génération échouée : ${cause.libelle}')
       : 'En préparation';
+  if (module.deLangue) return '$etat, ${_motsEnClair(module)}';
   return '$etat, ${n(module.nbRessources, 'ressource')}, ${n(module.nbSections, 'section')}';
 }
 
+/// Ce que la ligne d'un module de langue compte (US-50 CA-10) : ses mots, ou ses sujets de grammaire s'il n'a pas de
+/// mot. Un seul compteur : deux feraient couper « N à réviser aujourd'hui ».
+(IconData, int) _compteurMots(Module m) =>
+    m.nbMots == 0 && m.nbSujets > 0 ? (Icons.rule, m.nbSujets) : (Icons.translate, m.nbMots);
+
+/// Les mots et les sujets de grammaire d'un module de langue, pour le lecteur d'écran.
+String _motsEnClair(Module m) => [
+  if (m.nbMots > 0 || m.nbSujets == 0) m.nbMots > 1 ? '${m.nbMots} mots' : '${m.nbMots} mot',
+  if (m.nbSujets > 0) m.nbSujets > 1 ? '${m.nbSujets} sujets de grammaire' : '1 sujet de grammaire',
+].join(', ');
+
 /// Sous le nom d'un module en préparation : nombre de ressources, puis de sections (maquette de la ligne de module,
-/// version 12). Sans ressource, le compteur est en rouge, avec une icône d'ajout de fichier.
+/// version 12) ; ses mots, dans un cours de langue (US-50 CA-10). Sans ressource, le compteur est en rouge, avec une icône d'ajout de fichier.
 class _Compteurs extends StatelessWidget {
   const _Compteurs({required this.module, this.encre, this.enGeneration = false, this.cause});
 
@@ -1168,6 +1180,7 @@ class _Compteurs extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, height: 1);
     final vide = module.nbRessources == 0;
+    final (iconeMots, nbMots) = _compteurMots(module);
     Widget compteur(String cle, IconData icone, int nombre, {bool alerte = false}) {
       final couleurIcone = encre ?? (alerte ? CouleursStrata.danger : CouleursStrata.marine);
       return Row(
@@ -1190,14 +1203,18 @@ class _Compteurs extends StatelessWidget {
       label: etiquettePreparation(module, enGeneration: enGeneration, cause: cause),
       child: Row(
         children: [
-          compteur(
-            'ressources',
-            vide ? Icons.upload_file : Icons.description_outlined,
-            module.nbRessources,
-            alerte: vide,
-          ),
-          const SizedBox(width: 14),
-          compteur('sections', Icons.toc, module.nbSections),
+          if (module.deLangue)
+            compteur('mots', iconeMots, nbMots, alerte: nbMots == 0)
+          else ...[
+            compteur(
+              'ressources',
+              vide ? Icons.upload_file : Icons.description_outlined,
+              module.nbRessources,
+              alerte: vide,
+            ),
+            const SizedBox(width: 14),
+            compteur('sections', Icons.toc, module.nbSections),
+          ],
           if (module.generationEchouee && !enGeneration && cause != null) ...[
             const SizedBox(width: 14),
             Icon(_icones[cause]!, key: const ValueKey('cause'), size: 18, color: encre ?? CouleursStrata.danger),
@@ -1228,37 +1245,38 @@ class _AFaire extends StatelessWidget {
   Widget build(BuildContext context) {
     String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
     final m = module;
-    final sections = n(m.nbSections, 'section');
+    final contenu = m.deLangue ? _motsEnClair(m) : n(m.nbSections, 'section');
+    final (iconeMots, nbMots) = _compteurMots(m);
     // Total de cartes : générées tant que le module est généré, actives une fois validé (version 16).
     final total = m.etatPreparation == EtatPreparation.genere ? m.nbCartesGenerees : m.nbCartes;
     final cartes = n(total, 'carte');
     final (Widget? info, String etiquette) = switch (m.etatPreparation) {
       EtatPreparation.genere when m.nbCartes > 0 => (
         _Etiquette(texte: '${m.nbCartes} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.marine),
-        'Généré, $sections, $cartes, ${m.nbCartes} à vérifier',
+        'Généré, $contenu, $cartes, ${m.nbCartes} à vérifier',
       ),
       EtatPreparation.genere => (
         _TexteGris('À valider', encre: encre),
-        'Généré, $sections, $cartes, toutes vérifiées, à valider',
+        'Généré, $contenu, $cartes, toutes vérifiées, à valider',
       ),
       // Les cartes de nouveaux mots d'un module validé (US-51 CA-4), avant ce qu'il reste à réviser.
       _ when m.nbAVerifier > 0 => (
         _Etiquette(texte: '${m.nbAVerifier} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.marine),
-        'Validé, ${_progression(m.etatProgression)}, $sections, $cartes, ${m.nbAVerifier} à vérifier',
+        'Validé, ${_progression(m.etatProgression)}, $contenu, $cartes, ${m.nbAVerifier} à vérifier',
       ),
-      _ when m.sansCarte => (_TexteGris('Sans carte', encre: encre), 'Validé, $sections, sans carte'),
-      _ when m.etatProgression == EtatProgression.bloque => (null, 'Validé, bloqué, $sections, $cartes'),
+      _ when m.sansCarte => (_TexteGris('Sans carte', encre: encre), 'Validé, $contenu, sans carte'),
+      _ when m.etatProgression == EtatProgression.bloque => (null, 'Validé, bloqué, $contenu, $cartes'),
       _ when m.cartesDuJour > 0 => (
         _Etiquette(
           texte: '${m.cartesDuJour} à réviser aujourd’hui',
           fond: CouleursStrata.ambre,
           encre: CouleursStrata.marine,
         ),
-        'Validé, ${_progression(m.etatProgression)}, $sections, $cartes, ${m.cartesDuJour} à réviser aujourd’hui',
+        'Validé, ${_progression(m.etatProgression)}, $contenu, $cartes, ${m.cartesDuJour} à réviser aujourd’hui',
       ),
       _ => (
         _TexteGris('À jour', encre: encre),
-        'Validé, ${_progression(m.etatProgression)}, $sections, $cartes, à jour',
+        'Validé, ${_progression(m.etatProgression)}, $contenu, $cartes, à jour',
       ),
     };
     final style = Theme.of(context).textTheme.bodyMedium
@@ -1278,7 +1296,7 @@ class _AFaire extends StatelessWidget {
       label: etiquette,
       child: Row(
         children: [
-          compteur('sections', Icons.toc, m.nbSections),
+          if (m.deLangue) compteur('mots', iconeMots, nbMots) else compteur('sections', Icons.toc, m.nbSections),
           // Pas de compteur à zéro (module sans carte).
           if (total > 0) ...[const SizedBox(width: 12), compteur('cartes', Icons.style_outlined, total)],
           if (info != null) ...[const SizedBox(width: 12), Flexible(child: info)],

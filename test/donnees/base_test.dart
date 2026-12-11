@@ -124,20 +124,26 @@ void main() {
       'mot',
       'notebook',
       'pdf',
-    ], reason: 'Markdown depuis la version 8 du schéma (US-37), mot depuis la version 12 (T-17)');
+      'sujet',
+    ], reason: 'Markdown depuis la version 8 (US-37), mot depuis la 12 (T-17), sujet depuis la 26 (US-56)');
     expect(
-      types.every((t) => t['structure'] == (t['code'] == 'mot' ? 0 : 1)),
+      types.every((t) => t['structure'] == ({'mot', 'sujet'}.contains(t['code']) ? 0 : 1)),
       isTrue,
-      reason: 'un mot n’a pas de sections',
+      reason: 'ni un mot ni un sujet n’ont de sections',
     );
 
     final cartes = await base.query('type_carte', orderBy: 'code');
     expect(cartes.map((c) => [c['code'], c['juge_par'], c['poids']]), [
       ['definition', 'apprenant', 1],
+      ['dictee', 'application', 2],
       ['formes', 'apprenant', 1],
+      ['phrase_a_completer', 'application', 2],
+      ['phrase_a_reconstruire', 'application', 2],
+      ['phrase_a_trous', 'application', 2],
       ['qcm', 'application', 2],
       ['question_ouverte', 'apprenant', 1],
       ['reconnaissance', 'apprenant', 1],
+      ['regle', 'apprenant', 1],
       ['sens', 'application', 2],
     ]);
 

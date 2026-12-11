@@ -34,6 +34,39 @@ const List<TypeCarteMot> typesCarteMot = [
   (code: 'formes', libelle: 'Formes du verbe', jugePar: 'apprenant', poids: 1, formeReponse: 'ouverte', echelon: 4),
 ];
 
+/// Les exercices d'un mot (US-53, US-54), à la suite de l'échelle : fabriqués par l'application, jamais demandés au service
+/// d'IA. Posés par la mise à jour du schéma version 24 ; la phrase à reconstruire (US-54), par la version 30.
+const List<TypeCarteMot> exercicesMot = [
+  (
+    code: 'phrase_a_trous',
+    libelle: 'Phrase à trous',
+    jugePar: 'application',
+    poids: 2,
+    formeReponse: 'saisie',
+    echelon: 5,
+  ),
+  (
+    code: 'phrase_a_reconstruire',
+    libelle: 'Phrase à reconstruire',
+    jugePar: 'application',
+    poids: 2,
+    formeReponse: 'ordre',
+    echelon: 6,
+  ),
+  (code: 'dictee', libelle: 'Dictée', jugePar: 'application', poids: 2, formeReponse: 'saisie', echelon: 7),
+];
+
+/// Les cartes d'un sujet de grammaire (US-56) : ses phrases à compléter, sans échelle. La règle n'est plus générée
+/// depuis la version 27 ; son type reste pour les cartes déjà là. Posées par la
+/// mise à jour du schéma version 26.
+const List<({String code, String libelle, String jugePar, int poids, String formeReponse})> typesCarteSujet = [
+  (code: 'regle', libelle: 'Règle', jugePar: 'apprenant', poids: 1, formeReponse: 'ouverte'),
+  (code: 'phrase_a_completer', libelle: 'Phrase à compléter', jugePar: 'application', poids: 2, formeReponse: 'saisie'),
+];
+
+/// Tous les types de carte d'un mot, dans l'ordre de l'échelle.
+const List<TypeCarteMot> typesDuMot = [...typesCarteMot, ...exercicesMot];
+
 /// Motifs de rejet (RG-18), version 1 du schéma ; règles (RG-09) et définition de « fausse » affinées par T-09
 /// (mise à jour version 2, consignes.dart).
 const motifsRejet = [

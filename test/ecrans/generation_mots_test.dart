@@ -143,7 +143,9 @@ void main() {
     expect(find.byType(EcranMots), findsOneWidget);
     await tester.tap(bouton('Générer'));
     await confirmer(tester);
-    await tester.pumpAndSettle(const Duration(milliseconds: 100)).catchError((_) => 0);
+    // Pas de `pumpAndSettle` : le rouet de la génération tourne, il attendrait dix minutes de temps simulé (T-19).
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(EcranMots), findsNothing);
     expect(bouton('Arrêter'), findsOneWidget);
     service.repondre(reponse([(await DepotMots(base).lister(id)).single.id]));

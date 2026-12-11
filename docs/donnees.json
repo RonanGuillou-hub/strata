@@ -78,6 +78,12 @@
           "description": "Types de carte écrits pour chaque mot d'un cours de langue, codes séparés par des virgules (au moins un) ; vide : tous les types livrés (US-57, version 2, hors cahier des charges)."
         },
         {
+          "nom": "alterner_types",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "Les types de cartes alternent-ils d'un mot à l'autre ? (US-64, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "rythme_mots",
           "nature": "Texte",
           "obligatoire": false,
@@ -406,7 +412,7 @@
           "nom": "code",
           "nature": "Texte",
           "obligatoire": true,
-          "description": "Code du type : qcm, question_ouverte ; pour un mot (US-51) : reconnaissance, sens, definition, formes ; plus tard phrase_a_trous, dictée…"
+          "description": "Code du type : qcm, question_ouverte ; pour un mot (US-51) : reconnaissance, sens, definition, formes, et ses exercices phrase_a_trous et dictee (US-53)"
         },
         {
           "nom": "libelle",
@@ -434,13 +440,13 @@
           "nom": "forme_reponse",
           "nature": "Liste",
           "obligatoire": true,
-          "description": "Façon de répondre, qui dit comment l'écran présente la carte : qcm ou ouverte (US-51, version 2, hors cahier des charges)."
+          "description": "Façon de répondre, qui dit comment l'écran présente la carte : qcm, ouverte, saisie (réponse tapée) ou ordre (US-51, US-53, US-54, version 2, hors cahier des charges)."
         },
         {
           "nom": "echelon",
           "nature": "Entier",
           "obligatoire": false,
-          "description": "Place du type dans l'échelle du mot (1 reconnaissance, 2 sens, 3 définition, 4 formes) ; vide pour qcm et question_ouverte (US-51, US-59, version 2, hors cahier des charges)."
+          "description": "Place du type dans l'échelle du mot (1 reconnaissance, 2 sens, 3 définition, 4 formes, 5 phrase à trous, 7 dictée) ; vide pour qcm et question_ouverte (US-51, US-59, version 2, hors cahier des charges)."
         },
         {
           "nom": "archive",
@@ -563,17 +569,18 @@
           "nom": "generation_id",
           "nature": "Identifiant externe → generation",
           "obligatoire": false,
-          "description": "Génération qui a produit la carte ; vide pour une carte écrite à la main (T-17, version 2).",
+          "description": "Génération qui a produit la carte ; vide pour une carte écrite à la main ou un exercice (T-17, version 2).",
           "reference": "generation"
         },
         {
           "nom": "origine",
-          "nature": "Liste : generation, main",
+          "nature": "Liste : generation, main, exercice",
           "obligatoire": true,
-          "description": "D'où vient la carte : une génération (avec sa ressource), ou écrite à la main par l'apprenant (T-17, version 2, hors cahier des charges).",
+          "description": "D'où vient la carte : une génération (avec sa ressource), écrite à la main par l'apprenant (T-17), ou un exercice fabriqué par l'application pour un mot (US-53) ; version 2, hors cahier des charges.",
           "valeurs": [
             "generation",
-            "main"
+            "main",
+            "exercice"
           ]
         },
         {
@@ -588,6 +595,12 @@
           "nature": "Texte",
           "obligatoire": true,
           "description": "Question posée."
+        },
+        {
+          "nom": "phrase",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Phrase à compléter d'un exercice, son mot remplacé par ___ ; vide sinon (US-53, version 2, hors cahier des charges)."
         },
         {
           "nom": "reponse",
@@ -634,6 +647,12 @@
           "nature": "Texte",
           "obligatoire": false,
           "description": "Explication plus poussée demandée en séance au service d'IA, à partir de la carte et de sa section d'origine ; non vérifiée, vide tant qu'elle n'est pas demandée (US-48, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "autres_reponses",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Les autres réponses admises d'une phrase à compléter, liste de textes ; vide pour les autres cartes (US-56, version 2, hors cahier des charges)."
         },
         {
           "nom": "decision",
@@ -834,7 +853,7 @@
           "nom": "sujet",
           "nature": "Liste",
           "obligatoire": true,
-          "description": "Ce que la consigne fait générer : module (les sections d'un module) ou mot (les mots d'un cours de langue, US-51, version 2, hors cahier des charges)."
+          "description": "Ce que la consigne fait générer : module (les sections d'un module), mot (les mots d'un cours de langue, US-51) ou sujet (un sujet de grammaire, US-56), version 2, hors cahier des charges."
         },
         {
           "nom": "archive",
@@ -982,6 +1001,12 @@
           "nature": "Texte",
           "obligatoire": false,
           "description": "Proposition choisie, pour un QCM."
+        },
+        {
+          "nom": "explication",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Explication de la réponse fausse, demandée au service d'IA ; non vérifiée, vide tant qu'elle n'est pas demandée (US-68, version 2, hors cahier des charges)."
         },
         {
           "nom": "duree_secondes",

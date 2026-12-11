@@ -156,6 +156,7 @@ void main() {
     expect(find.text('Création des cartes'), findsOneWidget);
     expect(find.text('Préparation des 2 sections'), findsOneWidget);
     expect(find.text('Rédaction des cartes…'), findsOneWidget);
+    expect(find.byKey(const ValueKey('temps-ecoule')), findsOneWidget, reason: 'US-56 CA-10');
     expect(find.text('Contrôles automatiques'), findsOneWidget);
     expect(bouton('Arrêter'), findsOneWidget);
     expect(bouton('Ajouter'), findsNothing, reason: 'les ressources ne changent plus pendant la génération');

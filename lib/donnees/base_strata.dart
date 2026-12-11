@@ -7,11 +7,12 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'consignes.dart';
+import 'exercices_mot.dart';
 import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 23;
+const versionSchema = 31;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -89,6 +90,43 @@ final migrationsStrata = <int, List<String>>{
   22: ['ALTER TABLE module ADD COLUMN types_carte TEXT'],
   // US-58 : les mots nouveaux par jour d'un cours de langue ; vide : 10.
   23: ['ALTER TABLE cours ADD COLUMN mots_par_jour INTEGER'],
+  // US-53 : les exercices d'un mot (phrase à trous, dictée). Ceux des mots déjà acceptés : voir [ouvrirBase].
+  24: [
+    ...migrationExercicesV24,
+    for (final t in exercicesMot)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
+  ],
+  // US-64 : alterner les types de cartes d'un mot à l'autre.
+  25: ['ALTER TABLE cours ADD COLUMN alterner_types INTEGER NOT NULL DEFAULT 0 CHECK (alterner_types IN (0, 1))'],
+  // US-56 : les sujets de grammaire, leurs types de carte, leur consigne, les autres réponses admises.
+  26: [
+    ...migrationSujetsV26,
+    for (final t in typesCarteSujet)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}')",
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.0', ${_texteSql(consigneSujetV1)}, 'sujet')",
+  ],
+  // Essai d'US-56 : consigne « sujet » 1.1, sans la carte de règle.
+  27: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.1', ${_texteSql(consigneSujetV11)}, 'sujet')",
+  ],
+  // US-55 : consigne « mot » 1.4, la phrase d'un mot partagé.
+  28: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('mot 1.4', ${_texteSql(consigneMotV14)}, 'mot')",
+  ],
+  // US-56 CA-9 : consigne « sujet » 1.2, les sujets qui opposent deux mots.
+  29: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.2', ${_texteSql(consigneSujetV12)}, 'sujet')",
+  ],
+  // US-54 : la phrase à reconstruire. Celles des mots déjà acceptés : voir [ouvrirBase].
+  30: [
+    for (final t in exercicesMot)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
+  ],
+  // US-68 : l'explication d'une réponse fausse, gardée avec la révision ; vide tant qu'elle n'est pas demandée.
+  31: ['ALTER TABLE revision ADD COLUMN explication TEXT'],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.
@@ -159,7 +197,12 @@ Future<Database> ouvrirBase({
         await _poserValeursDepart(base);
         await migrer(base, 1, v);
       },
-      onUpgrade: (base, ancienne, nouvelle) => migrer(base, ancienne, nouvelle),
+      onUpgrade: (base, ancienne, nouvelle) async {
+        await migrer(base, ancienne, nouvelle);
+        // Les exercices des mots déjà acceptés, une seule fois : ceux de la version 24 (US-53 CA-10), la phrase à
+        // reconstruire de la version 30 (US-54 CA-7).
+        if (ancienne < 30 && nouvelle >= 30) await fabriquerExercices(base);
+      },
       // Une base d'une version plus récente de l'application : refusée, intacte ; sinon sqflite noterait la version
       // plus ancienne et la mise à jour suivante rejouerait des étapes déjà faites (T-04 CA-4).
       onDowngrade: (base, ancienne, nouvelle) => throw BasePlusRecente(ancienne, nouvelle),

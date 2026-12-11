@@ -80,11 +80,12 @@ SerieDuJour composerSerie({
 }
 
 /// Compose la série du jour d'un cours de langue (US-58 CA-2, CA-3) : toutes les cartes à revoir, puis les cartes
-/// [suivantes] (nouvelles, d'un mot déjà commencé), puis [motsParJour] cartes [nouvelles] au plus, une par mot ; 100
+/// [suivantes] (nouvelles, d'un mot déjà commencé), puis celles d'un sujet de [grammaire] (US-56), puis [motsParJour] cartes [nouvelles] au plus, une par mot ; 100
 /// cartes au plus en tout. Une séance de plus ([enPlus]) complète à 20 cartes, sans compter les mots.
 SerieDuJour composerSerieLangue({
   required List<CarteCandidate> aRevoir,
   required List<CarteCandidate> suivantes,
+  List<CarteCandidate> grammaire = const [],
   required List<CarteCandidate> nouvelles,
   required int motsParJour,
   bool enPlus = false,
@@ -93,7 +94,7 @@ SerieDuJour composerSerieLangue({
   final place = max(0, (enPlus ? cartesParSerie : cartesParSerieLangue) - revoir.length);
   return SerieDuJour(
     aRevoir: revoir,
-    nouvelles: [...suivantes, ...enPlus ? nouvelles : nouvelles.take(motsParJour)].take(place).toList(),
+    nouvelles: [...suivantes, ...grammaire, ...enPlus ? nouvelles : nouvelles.take(motsParJour)].take(place).toList(),
   );
 }
 

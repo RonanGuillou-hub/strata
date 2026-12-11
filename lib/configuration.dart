@@ -28,6 +28,9 @@ const motsParJourMin = 1;
 const motsParJourMax = 30;
 const cartesParSerieLangue = 100;
 
+/// Les cartes nouvelles d'un sujet de grammaire par jour et par cours, au plus (US-56 CA-6).
+const grammaireParJour = 3;
+
 /// Charge prévue d'un cours de langue (US-58 CA-4), un ordre de grandeur à recaler à l'essai : un mot nouveau par jour
 /// donne environ 10 cartes à réviser par jour au bout de deux mois, à 8 secondes la carte.
 const revisionsParMotNouveau = 10;
@@ -76,3 +79,8 @@ const leconsPaliersMax = 20;
 const objectifSeances = 30;
 const seuilFiabilite = 80;
 const cartesPourFiabilite = 50;
+
+/// Construction d'essai seulement (US-53) : `--dart-define=STRATA_ESSAI_EXERCICES=true` met les exercices d'un mot en
+/// tête de son échelle, la phrase à trous d'abord, même si le mot a déjà été révisé dans la journée. Sinon il faut des
+/// jours pour en voir un.
+const essaiExercices = bool.fromEnvironment('STRATA_ESSAI_EXERCICES');

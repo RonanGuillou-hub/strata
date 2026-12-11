@@ -106,11 +106,11 @@ Exigences : EF-31 · Règles : RG-32, RG-33 · Écran : 1. Accueil · Dépend de
 En tant qu'apprenant, je veux voir mes séances passées en fil jusqu'à aujourd'hui, afin de voir le chemin parcouru.
 
 **Critères d'acceptation**
-1. Étant donné des séances passées, quand l'onglet Révisions s'affiche, alors elles forment un fil daté, de la plus ancienne en haut à la plus récente, cartes sur toute la largeur reliées par un axe central coché ; la carte du jour termine le fil, et le lien qui y mène est coché une fois la séance du jour terminée.
+1. Étant donné des séances passées, quand l'onglet Révisions s'affiche, alors elles forment un fil daté, de la plus ancienne en haut à la plus récente, cartes sur toute la largeur reliées par un axe central, sans coche (11 décembre 2026) ; la carte du jour termine le fil.
 2. Étant donné l'onglet Révisions, quand il s'ouvre, alors il montre le bas du fil, sur la carte du jour ; on remonte pour voir les séances plus anciennes, chargées au fil du défilement.
 3. Étant donné une séance passée, quand elle s'affiche, alors elle donne sa date, son cours et son score : cartes justes sur cartes révisées (« 16/18 justes »), avec une barre verte (justes) et ambre (fausses), et un trait à la moitié ; la carte est un peu transparente, en retrait de la carte du jour.
 4. Étant donné deux séances le même jour sur le même cours, quand le fil s'affiche, alors elles ne forment qu'une carte (RG-33, DT-10).
-5. Étant donné une séance terminée aujourd'hui, quand le fil s'affiche, alors elle reste dans la carte du jour, et rejoint le fil le lendemain.
+5. Étant donné une séance terminée aujourd'hui, quand le fil s'affiche, alors elle reste dans la carte du jour, et rejoint le fil le lendemain. Si un autre cours reste à réviser, la carte du jour ne montre que lui : la séance terminée est aussitôt dans le fil (défaut corrigé le 11 décembre 2026).
 6. Étant donné le lecteur d'écran, quand il lit une séance du fil, alors il la dit en une phrase (« jeudi 26 novembre, Machine learning, 16 justes sur 18 ») ; à l'ouverture, le focus va à la carte du jour.
 7. Étant donné des séances passées, quand la carte du jour s'affiche, alors elle donne une durée estimée de la séance, d'après la durée moyenne par carte des séances passées (« environ 10 min »).
 

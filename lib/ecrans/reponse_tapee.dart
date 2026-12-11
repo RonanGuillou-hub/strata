@@ -1,0 +1,308 @@
+// La réponse tapée d'un exercice de mot (US-53, maquette commune d'US-53 et US-54, variante A) : le champ dans la phrase
+// à trous, la dictée, puis la correction.
+import 'package:material_ui/material_ui.dart';
+
+import '../donnees/depot_seances.dart' show CarteDeSeance;
+import '../regles/exercices_mot.dart';
+import '../theme/couleurs_strata.dart';
+import 'composants_carte.dart';
+
+const _police = TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte);
+
+/// Le haut-parleur des cartes (US-52) : sans libellé, « Écouter » pour le lecteur d'écran.
+class HautParleur extends StatelessWidget {
+  const HautParleur({super.key, required this.ecouter});
+  final VoidCallback ecouter;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Écouter',
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    onPressed: ecouter,
+    icon: const Icon(Icons.volume_up, color: CouleursStrata.marine),
+  );
+}
+
+/// Ce qui suit la question d'une carte à réponse tapée : le champ, puis la correction une fois la réponse jugée.
+class ZoneReponseTapee extends StatelessWidget {
+  const ZoneReponseTapee({
+    super.key,
+    required this.carte,
+    required this.saisie,
+    required this.juste,
+    this.controleur,
+    this.foyer,
+    this.verifier,
+    this.ecouter,
+    this.compterJuste,
+  });
+  final CarteDeSeance carte;
+
+  /// La réponse tapée, une fois jugée, et son jugement ; null avant.
+  final String? saisie;
+  final bool? juste;
+
+  /// Le texte en cours de frappe, et « Vérifier » par la touche ✓ du clavier ; null en lecture (séance revue).
+  final TextEditingController? controleur;
+  final FocusNode? foyer;
+  final VoidCallback? verifier;
+  final ValueChanged<String>? ecouter;
+
+  /// « Compter juste » (CA-4) ; null si la réponse ne se rattrape pas, ou plus.
+  final VoidCallback? compterJuste;
+
+  @override
+  Widget build(BuildContext context) {
+    final ecoute = ecouter == null ? null : () => ecouter!(carte.texteComplet);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (saisie case final s?)
+          ..._correction(s, ecoute)
+        else if (carte.dictee) ...[
+          Center(child: _Reecouter(ecouter: ecoute)),
+          const SizedBox(height: 12),
+          _champ(libelle: 'Phrase entendue'),
+        ] else ...[
+          const RubriqueCarte('Complétez'),
+          _phraseACompleter(),
+        ],
+      ],
+    );
+  }
+
+  /// La phrase, son champ à la place du mot (CA-1) ; le lecteur d'écran lit le champ avec toute la phrase (CA-7).
+  Widget _phraseACompleter() {
+    final morceaux = carte.phrase!.split(trou);
+    return Text.rich(
+      TextSpan(
+        style: _police,
+        children: [
+          TextSpan(text: morceaux.first),
+          WidgetSpan(
+            // Sur la ligne d'écriture de la phrase.
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 90, maxWidth: 240),
+              child: IntrinsicWidth(child: _champ(libelle: carte.phrase!.replaceFirst(trou, 'mot manquant'))),
+            ),
+          ),
+          TextSpan(text: morceaux.last),
+        ],
+      ),
+    );
+  }
+
+  Widget _champ({required String libelle}) {
+    // Un simple trait sous la réponse : un cadre prenait trop de place dans la phrase (essai du 10/12).
+    const bord = UnderlineInputBorder(borderSide: BorderSide(color: CouleursStrata.marine, width: 1.5));
+    return Semantics(
+      label: libelle,
+      child: TextField(
+        key: ValueKey('reponse-${carte.id}'),
+        controller: controleur,
+        focusNode: foyer,
+        autofocus: true,
+        // Le clavier ne doit ni souffler ni corriger la réponse.
+        autocorrect: false,
+        enableSuggestions: false,
+        smartQuotesType: SmartQuotesType.disabled,
+        smartDashesType: SmartDashesType.disabled,
+        keyboardType: TextInputType.text,
+        textCapitalization: carte.dictee ? TextCapitalization.sentences : TextCapitalization.none,
+        textInputAction: TextInputAction.done,
+        // Garder le clavier si la réponse est vide : « Vérifier » n'a rien fait.
+        onEditingComplete: verifier,
+        minLines: 1,
+        maxLines: carte.dictee ? 3 : 1,
+        style: _police.copyWith(height: 1.3),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: false,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          enabledBorder: bord,
+          focusedBorder: bord.copyWith(borderSide: const BorderSide(color: CouleursStrata.marine, width: 2)),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _correction(String s, VoidCallback? ecoute) {
+    final d = differences(s, carte.reponse);
+    return [
+      if (juste ?? false) ...[
+        RubriqueCarte(carte.dictee ? 'Votre réponse' : 'Complétez'),
+        Row(
+          children: [
+            Expanded(child: Text.rich(_bonne(d.attendue, souligner: false))),
+            if (ecoute != null) HautParleur(ecouter: ecoute),
+          ],
+        ),
+      ] else ...[
+        EncadreReponse(
+          titre: 'Votre réponse',
+          icone: Icons.cancel,
+          fond: CouleursStrata.etatAmbre,
+          bord: CouleursStrata.ambre,
+          encre: CouleursStrata.marine,
+          contenu: Text.rich(_mots(d.saisie, const TextStyle(decoration: TextDecoration.lineThrough))),
+        ),
+        const SizedBox(height: 8),
+        EncadreReponse(
+          titre: 'Bonne réponse',
+          icone: Icons.check_circle,
+          fond: CouleursStrata.vertClair,
+          bord: CouleursStrata.vertFonce,
+          encre: CouleursStrata.vertTexte,
+          contenu: Text.rich(_bonne(d.attendue, souligner: true)),
+          droite: ecoute == null ? null : HautParleur(ecouter: ecoute),
+        ),
+        if (compterJuste case final compter?) ...[
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: compter,
+              icon: const Icon(Icons.thumb_up_outlined),
+              label: const Text('Compter juste'),
+            ),
+          ),
+        ],
+      ],
+      if (carte.dictee) ...[
+        const SizedBox(height: 12),
+        const RubriqueCarte('Traduction'),
+        Text(carte.question, style: _police.copyWith(fontSize: 16)),
+      ],
+    ];
+  }
+
+  /// La bonne réponse : la phrase entière, le mot retiré en vert ; pour une dictée, les mots manqués.
+  TextSpan _bonne(List<MotCompare> attendue, {required bool souligner}) {
+    final marque = TextStyle(
+      color: CouleursStrata.vertTexte,
+      fontWeight: FontWeight.w700,
+      decoration: souligner ? TextDecoration.underline : null,
+    );
+    if (carte.phrase == null) return _mots(attendue, marque);
+    final morceaux = carte.phraseSansIndice!.split(trou);
+    return TextSpan(
+      style: _police,
+      children: [
+        TextSpan(text: morceaux.first),
+        TextSpan(text: carte.reponse, style: marque),
+        if (!souligner)
+          const WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Icon(Icons.check_circle, size: 20, color: CouleursStrata.vertFonce),
+            ),
+          ),
+        TextSpan(text: morceaux.last),
+      ],
+    );
+  }
+
+  TextSpan _mots(List<MotCompare> mots, TextStyle marque) => TextSpan(
+    style: _police,
+    children: [
+      for (final (i, m) in mots.indexed) ...[
+        if (i > 0) const TextSpan(text: ' '),
+        TextSpan(text: m.mot, style: m.differe ? marque : null),
+      ],
+    ],
+  );
+}
+
+/// Le grand haut-parleur de la dictée, « Réécouter » dessous : la phrase se lit seule une fois à l'arrivée.
+class _Reecouter extends StatelessWidget {
+  const _Reecouter({required this.ecouter});
+  final VoidCallback? ecouter;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: ecouter != null,
+    label: 'Réécouter',
+    excludeSemantics: true,
+    onTap: ecouter,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: ecouter,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 32,
+              backgroundColor: ecouter == null ? CouleursStrata.grisMoyen : CouleursStrata.marine,
+              child: const Icon(Icons.volume_up, size: 34, color: CouleursStrata.blanc),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ecouter == null ? 'Pas de voix' : 'Réécouter',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Une réponse dans son cadre : la bonne en vert, celle de l'apprenant en ambre.
+class EncadreReponse extends StatelessWidget {
+  const EncadreReponse({
+    super.key,
+    required this.titre,
+    required this.icone,
+    required this.fond,
+    required this.bord,
+    required this.encre,
+    required this.contenu,
+    this.droite,
+  });
+  final String titre;
+  final IconData icone;
+  final Color fond;
+  final Color bord;
+  final Color encre;
+  final Widget contenu;
+  final Widget? droite;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+    decoration: BoxDecoration(
+      color: fond,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: bord, width: 1.5),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icone, size: 18, color: encre),
+                  const SizedBox(width: 6),
+                  Text(
+                    titre,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              contenu,
+            ],
+          ),
+        ),
+        ?droite,
+      ],
+    ),
+  );
+}

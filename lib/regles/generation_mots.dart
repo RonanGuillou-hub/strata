@@ -47,24 +47,25 @@ final Map<String, Object> schemaCartesMots = {
 };
 
 /// Message de l'apprenant : les réglages du cours, les types voulus, puis les mots numérotés par leur identifiant,
-/// avec leur sens voulu (US-51 CA-1).
+/// avec leur sens voulu (US-51 CA-1) et la phrase où l'apprenant les a lus (US-55 CA-3) ; avec [typesDe], chaque mot a ses propres types (US-64 CA-4).
 String messageMots({
   required String langueApprise,
   required String langueApprenant,
   required String niveau,
   required List<Mot> mots,
   List<String>? types,
+  List<String> Function(int motId)? typesDe,
   List<String> dejaAppris = const [],
 }) {
   final description = niveaux.where((n) => n.code == niveau).firstOrNull?.description;
   final lignes = [
     for (final m in mots)
-      '<mot numero="${m.id}">${_texte(m.mot)}${m.sens == null ? '' : ' : ${_texte(m.sens!)}'}</mot>',
+      '<mot numero="${m.id}"${typesDe == null ? '' : ' types="${typesDe(m.id).join(', ')}"'}>${_texte(m.mot)}${m.sens == null ? '' : ' : ${_texte(m.sens!)}'}${m.phrase == null ? '' : '<phrase_lue>${_texte(m.phrase!)}</phrase_lue>'}</mot>',
   ];
   return 'Langue apprise : ${nomLangue(langueApprise)}\n'
       'Votre langue : ${nomLangue(langueApprenant)}\n'
       'Niveau : $niveau${description == null ? '' : ' (${description.toLowerCase()})'}\n'
-      'Types de cartes voulus : ${(types ?? codesCarteMot).join(', ')}\n\n'
+      'Types de cartes voulus : ${typesDe != null ? 'ceux indiqués pour chaque mot' : (types ?? codesCarteMot).join(', ')}\n\n'
       '<mots>\n${lignes.join('\n')}\n</mots>'
       '${dejaAppris.isEmpty ? '' : '\n\nMots déjà appris, à réemployer si c\'est naturel :\n<mots_appris>${dejaAppris.map(_texte).join(', ')}</mots_appris>'}';
 }
@@ -82,7 +83,12 @@ class CartesDesMots {
 /// Lit la réponse du service pour les [mots] envoyés : écarte une carte d'un mot inconnu, d'un type hors liste ou mal
 /// formée (une carte « sens » sans quatre propositions distinctes dont la réponse), d'un type que le cours n'a pas
 /// coché ([types], US-57), et une deuxième carte du même type pour un mot. Les cartes d'un mot se suivent, dans l'ordre de l'échelle (CA-7).
-CartesDesMots lireCartesMots(String texte, {required List<Mot> mots, List<String>? types}) {
+CartesDesMots lireCartesMots(
+  String texte, {
+  required List<Mot> mots,
+  List<String>? types,
+  List<String> Function(int motId)? typesDe,
+}) {
   final List<Object?> brutes;
   try {
     brutes = (jsonDecode(texte) as Map<String, Object?>)['cartes']! as List<Object?>;
@@ -97,8 +103,10 @@ CartesDesMots lireCartesMots(String texte, {required List<Mot> mots, List<String
   final bonnes = <CarteGeneree>[];
   for (final brute in brutes) {
     final c = _controler(brute, ids);
-    // US-57 : un type que le cours n'a pas coché est écarté.
-    if (c == null || (types != null && !types.contains(c.type)) || !vues.add((c.motId!, c.type))) continue;
+    if (c == null) continue;
+    // US-57, US-64 : un type que le cours n'a pas coché, ou pas pour ce mot, est écarté.
+    final voulus = typesDe?.call(c.motId!) ?? types;
+    if ((voulus != null && !voulus.contains(c.type)) || !vues.add((c.motId!, c.type))) continue;
     bonnes.add(c);
   }
   if (bonnes.isEmpty) {

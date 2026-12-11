@@ -12,6 +12,7 @@ import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/donnees/service_ia.dart';
 import 'package:strata/ecrans/seance.dart';
+import 'package:strata/ecrans/seance_revue.dart';
 import 'package:strata/ecrans/verification.dart';
 import 'package:strata/regles/approfondisseur.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
@@ -23,6 +24,7 @@ import '../aides/ecrans.dart';
 import '../aides/service_ia.dart';
 
 final maintenant = DateTime(2026, 12, 7, 8);
+const bonne = 'Avant toute transformation';
 const mauvaise = 'Jamais';
 const mention = 'Rédigé par l’IA, non vérifié';
 const texteIa = 'Découper d’abord : sinon la moyenne du test fuit dans l’entraînement.';
@@ -73,9 +75,9 @@ void main() {
     await attendreBase(tester);
   }
 
-  /// Répond faux au QCM : la correction et « En savoir plus » s'affichent.
-  Future<void> repondre(WidgetTester tester) async {
-    await tester.tap(find.text(mauvaise));
+  /// Répond juste au QCM ([faux] : faux) : la correction et « En savoir plus » s'affichent.
+  Future<void> repondre(WidgetTester tester, {bool faux = false}) async {
+    await tester.tap(find.text(faux ? mauvaise : bonne));
     await attendreBase(tester);
   }
 
@@ -174,6 +176,112 @@ void main() {
     final noeud = tester.getSemantics(find.byKey(const ValueKey('approfondissement')));
     expect(noeud.flagsCollection.isLiveRegion, isTrue);
     expect(noeud.label, contains(mention));
+    semantique.dispose();
+  });
+
+  Future<String?> explication() async =>
+      (await base.query('revision', orderBy: 'revision_id DESC', limit: 1)).single['explication'] as String?;
+
+  Future<void> expliquer(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const ValueKey('expliquer')));
+    await tester.tap(find.byKey(const ValueKey('expliquer')));
+    await attendreQue(tester, () => service.enAttente, quoi: 'la demande au service');
+    await tester.pump();
+  }
+
+  testWidgets('US-68 CA-1 : « Expliquer » remplace « Approfondir » après une réponse fausse', (tester) async {
+    await lancer(tester);
+    expect(find.byKey(const ValueKey('expliquer')), findsNothing, reason: 'réponse pas encore vue');
+    await repondre(tester, faux: true);
+    final b = find.byKey(const ValueKey('expliquer'));
+    expect(find.descendant(of: b, matching: find.text('Expliquer')), findsOneWidget);
+    expect(find.descendant(of: b, matching: find.byIcon(Icons.lightbulb_outline)), findsOneWidget);
+    expect(find.byKey(const ValueKey('approfondir')), findsNothing);
+  });
+
+  testWidgets('US-68 CA-1 : une réponse juste garde « Approfondir »', (tester) async {
+    await lancer(tester);
+    await repondre(tester);
+    expect(find.byKey(const ValueKey('expliquer')), findsNothing);
+    expect(find.byKey(const ValueKey('approfondir')), findsOneWidget);
+  });
+
+  testWidgets('US-68 CA-2 : la carte et ma réponse partent, sans le cours ; la séance continue', (tester) async {
+    await lancer(tester);
+    await repondre(tester, faux: true);
+    await expliquer(tester);
+    final appel = service.appels.single;
+    expect(appel.message, contains('Réponse fausse de l’apprenant : $mauvaise'));
+    expect(appel.message, contains('Avant toute transformation'));
+    expect(appel.message, isNot(contains('Before doing any preprocessing')));
+    expect(appel.consigne, consigneExplication);
+    expect(service.efforts.single, 'low');
+    expect(find.byKey(const ValueKey('approfondir-attente')), findsOneWidget);
+    await tester.tap(bouton('Suivante'));
+    await attendreBase(tester);
+    await recevoir(tester, 'Vous confondez.');
+    expect(await tester.runAsync(explication), 'Vous confondez.');
+  });
+
+  testWidgets('US-68 CA-3 : l’explication remplace le bouton, gardée avec la révision et non la carte', (tester) async {
+    await lancer(tester);
+    await repondre(tester, faux: true);
+    await expliquer(tester);
+    await recevoir(tester, 'Vous confondez.');
+    final bloc = find.byKey(const ValueKey('explication'));
+    expect(
+      find.descendant(of: bloc, matching: find.text('Votre erreur, expliquée par l’IA, non vérifié')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: bloc, matching: find.text('Vous confondez.')), findsOneWidget);
+    expect(find.byKey(const ValueKey('expliquer')), findsNothing);
+    expect(await tester.runAsync(explication), 'Vous confondez.');
+    expect(await tester.runAsync(() async => enregistre(await qcm())), isNull);
+  });
+
+  testWidgets('US-68 CA-4 : la séance revue montre l’explication de ce jour-là', (tester) async {
+    await lancer(tester);
+    await repondre(tester, faux: true);
+    await expliquer(tester);
+    await recevoir(tester, 'Vous confondez.');
+    final revues = (await tester.runAsync(() => depot.cartesRevues(jour: maintenant, coursId: cours.id)))!;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: EcranSeanceRevue(depot: depot, jour: maintenant, coursId: cours.id, nomCours: 'Machine learning'),
+      ),
+    );
+    await attendreBase(tester);
+    expect(revues.single.explication, 'Vous confondez.');
+    await tester.tap(find.byKey(const ValueKey('ligne-revue-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Vous confondez.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('expliquer')), findsNothing);
+  });
+
+  testWidgets('US-68 CA-6 : sans connexion, la notification le dit ; rien n’est enregistré, le bouton reste', (
+    tester,
+  ) async {
+    await lancer(tester);
+    await repondre(tester, faux: true);
+    await expliquer(tester);
+    service.echouer(const SansConnexion());
+    await attendreBase(tester);
+    expect(find.text('Pas de connexion : l’explication n’a pas été demandée.'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('expliquer'))).onPressed, isNotNull);
+    expect(await tester.runAsync(explication), isNull);
+  });
+
+  testWidgets('US-68 CA-7 : le lecteur d’écran lit le bouton, et annonce l’explication', (tester) async {
+    final semantique = tester.ensureSemantics();
+    await lancer(tester);
+    await repondre(tester, faux: true);
+    expect(find.bySemanticsLabel('Expliquer mon erreur avec l’IA'), findsOneWidget);
+    await expliquer(tester);
+    await recevoir(tester, 'Vous confondez.');
+    expect(tester.getSemantics(find.byKey(const ValueKey('explication'))).flagsCollection.isLiveRegion, isTrue);
     semantique.dispose();
   });
 

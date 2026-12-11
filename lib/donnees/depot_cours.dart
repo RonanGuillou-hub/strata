@@ -2,11 +2,13 @@
 // le régler comme cours de langue (US-49).
 import 'package:sqflite/sqflite.dart';
 
+import '../regles/alternance.dart';
 import '../configuration.dart' show motsParJourDepart, plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
-import 'valeurs_depart.dart' show typesCarteMot;
+import 'valeurs_depart.dart' show exercicesMot, typesDuMot;
 import 'echelle_mot.dart' show RythmeMots;
+import 'exercices_mot.dart';
 import 'langues.dart';
 import 'schema.dart' show maintenant;
 
@@ -63,6 +65,7 @@ class Cours {
     this.seuilChoisi,
     this.plafondChoisi,
     this.typesChoisis,
+    this.alternerTypes = false,
     this.rythmeMots,
     this.motsChoisis,
   });
@@ -96,6 +99,9 @@ class Cours {
   /// Les types de carte choisis pour chaque mot, ou null : tous les types livrés (US-57).
   final List<String>? typesChoisis;
 
+  /// Les types alternent d'un mot à l'autre (US-64).
+  final bool alternerTypes;
+
   /// Le rythme des mots du cours, ou null : celui des Paramètres (US-59 CA-2).
   final RythmeMots? rythmeMots;
 
@@ -105,16 +111,20 @@ class Cours {
   /// Les mots nouveaux par jour d'un cours de langue (US-58 CA-1).
   int get motsParJour => motsChoisis ?? motsParJourDepart;
 
-  /// Les types de carte écrits pour chaque mot, dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
+  /// Les types de carte cochés pour chaque mot, exercices compris (US-53), dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
   /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
   List<String> get typesCarte => [
-    for (final t in typesCarteMot)
+    for (final t in typesDuMot)
       if (typesChoisis?.contains(t.code) ?? true) t.code,
   ];
 
   /// Les cartes prévues pour un mot, pour sa place dans un module (US-50 CA-6) : les types cochés, sans les formes,
   /// qui ne viennent qu'avec un verbe irrégulier.
-  int get cartesParMot => typesCarte.where((c) => c != 'formes').length;
+  /// Ni les exercices, que l'application fabrique (US-53 CA-8).
+  int get cartesParMot => typesPour(0).where((c) => c != 'formes' && !exercicesMot.any((e) => e.code == c)).length;
+
+  /// Les types de carte du mot [motId] : tous ceux cochés, ou un de chaque paire s'ils alternent (US-64 CA-2).
+  List<String> typesPour(int motId) => alternerTypes ? typesAlternes(typesCarte, motId) : typesCarte;
 
   /// La rétention qu'un module doit atteindre pour débloquer le suivant (US-61) : 0 (dès ses cartes acceptées) pour
   /// un cours de langue, 50 % pour un cours de ressources, sauf choix sur la fiche.
@@ -143,6 +153,7 @@ class Cours {
     int? Function()? seuilChoisi,
     int? Function()? plafondChoisi,
     List<String>? Function()? typesChoisis,
+    bool? alternerTypes,
     RythmeMots? Function()? rythmeMots,
     int? motsChoisis,
   }) => Cours(
@@ -158,6 +169,7 @@ class Cours {
     seuilChoisi: seuilChoisi == null ? this.seuilChoisi : seuilChoisi(),
     plafondChoisi: plafondChoisi == null ? this.plafondChoisi : plafondChoisi(),
     typesChoisis: typesChoisis == null ? this.typesChoisis : typesChoisis(),
+    alternerTypes: alternerTypes ?? this.alternerTypes,
     rythmeMots: rythmeMots == null ? this.rythmeMots : rythmeMots(),
     motsChoisis: motsChoisis ?? this.motsChoisis,
   );
@@ -250,6 +262,7 @@ class DepotCours {
     'seuil_deblocage': reglages.seuilChoisi,
     'plafond_cartes': reglages.plafondChoisi,
     'types_carte': reglages.typesChoisis?.join(','),
+    'alterner_types': reglages.alternerTypes ? 1 : 0,
     'rythme_mots': reglages.rythmeMots?.name,
     'mots_par_jour': reglages.motsChoisis,
   });
@@ -258,6 +271,8 @@ class DepotCours {
     await _base.transaction((txn) async {
       await txn.update('cours', valeurs, where: 'cours_id = ?', whereArgs: [id]);
       await txn.rawUpdate('UPDATE cours SET date_modification = $maintenant WHERE cours_id = ?', [id]);
+      // Un exercice coché vaut aussi pour les mots déjà acceptés : il ne coûte rien (US-53 CA-8).
+      await fabriquerExercices(txn, coursId: id);
       await ajusterDeblocage(txn, id);
     });
     return lire(id);
@@ -316,6 +331,7 @@ class DepotCours {
     seuilChoisi: l['seuil_deblocage'] as int?,
     plafondChoisi: l['plafond_cartes'] as int?,
     typesChoisis: (l['types_carte'] as String?)?.split(','),
+    alternerTypes: l['alterner_types'] == 1,
     rythmeMots: RythmeMots.deCode(l['rythme_mots']),
     motsChoisis: l['mots_par_jour'] as int?,
   );

@@ -297,4 +297,18 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-18
 2. Étant donné les tests d'écran qui vérifient un détail d'affichage sans importance (libellé d'aide, emplacement au pixel, nombre d'éléments affichés), alors ils sont allégés ou réunis ; chaque critère d'acceptation reste couvert par au moins un test.
 3. Étant donné les tests des données, des règles et de la génération (`test/donnees`, `test/regles`), alors aucun n'est retiré.
 
-Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 10 décembre 2026. Les plus lents ce jour-là : « T-17 CA-5 » (13 s), « US-51 CA-1 » (12 s), puis la sauvegarde et `retour_accueil_test.dart` (5 à 7 s). Aucun effet sur le coût de l'IA.
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 10 décembre 2026. Les plus lents ce jour-là : « T-17 CA-5 » (13 s), « US-51 CA-1 » (12 s), puis la sauvegarde et `retour_accueil_test.dart` (5 à 7 s). Aucun effet sur le coût de l'IA. Faite le 10 décembre 2026 : suite complète de 129 à 70 secondes environ sur le PC, 854 tests gardés. Causes : « T-17 CA-5 », la sauvegarde et les autres tests sur fichier attendaient le disque, à plusieurs à la fois (bases d'essai désormais en mémoire vive) ; « US-51 CA-1 » attendait dix minutes de temps simulé derrière un rouet (corrigé) ; l'application était compilée une fois par fichier de tests (fichiers réunis en lots) ; `retour_accueil_test.dart` parcourt beaucoup d'écrans, laissé tel quel. CA-2 : écarts au pixel et vérifications répétées retirés de trois fichiers, règle écrite dans `docs/tests.md`.
+
+## T-20 Remettre à jour le jeu d'essai, avec un cours de langue
+Épic 0 · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-54, US-56, US-59, US-64
+
+**Objectif.** Essayer chaque story avec des données fabriquées sans service d'IA, qui montrent le cas à juger dès l'ouverture, sans toucher aux données de l'utilisateur.
+
+**Critères d'acceptation**
+1. Étant donné le jeu d'essai (`tool/jeu_essai.dart`), alors il compte aussi un cours de langue : des mots à chaque échelon, les trois exercices, un sujet de grammaire, un mot à vérifier, et des types de cartes alternés dans un cours, non alternés dans un autre.
+2. Étant donné le jeu chargé, quand j'ouvre Strata, alors la carte du jour propose une séance d'essai courte, une dizaine de cartes, où chaque type de carte vient au moins une fois.
+3. Étant donné le script de chargement, alors il met le jeu dans « Strata dev », l'application de développement installée à côté de Strata, par l'adb de Windows ; la base de Strata n'est ni lue ni modifiée.
+4. Étant donné une story en cours, alors le jeu peut en mettre le cas rare en tête de séance, par une option de la commande.
+
+Remarque : version 2, hors cahier des charges ; décidée à la rétrospective du sprint 9 (11 décembre 2026), sur une idée de l'utilisateur : l'essai d'US-54 a demandé plusieurs échanges, l'alternance des types cachant l'exercice. Le jeu d'essai du 1er décembre n'a pas de cours de langue, et son chargement remplaçait la base de Strata. Ne remplace pas l'essai de la mise à jour du schéma sur une vraie sauvegarde avant chaque envoi. Aucun coût d'IA. Lexique : jeu d'essai.

@@ -7,6 +7,7 @@ import 'package:strata/app.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
+import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
@@ -308,6 +309,47 @@ void main() {
       findsNothing,
       reason: 'autres états plus tard',
     );
+  });
+
+  testWidgets('US-50 CA-10 : dans un cours de langue, la ligne d’un module compte ses mots, pas ses sections', (
+    tester,
+  ) async {
+    await DepotCours(base).reglerLangueApprise(python, 'en');
+    await creer(['Vide', 'Un mot', 'Semaine 1', 'Temps']);
+    final ids = {for (final m in await modules.lister(python)) m.nom: m.id};
+    final mots = DepotMots(base);
+    await mots.ajouter(ids['Un mot']!, 'lawyer');
+    await mots.ajouter(ids['Semaine 1']!, 'bank');
+    await mots.ajouter(ids['Semaine 1']!, 'to gather');
+    await mots.ajouter(ids['Semaine 1']!, 'present perfect', sujet: true);
+    await mots.ajouter(ids['Temps']!, 'past simple', sujet: true);
+    await marquer('Semaine 1', 'valide', progression: 'debloque');
+    await ouvrirPython(tester);
+
+    expect(find.byKey(const ValueKey('sections')), findsNothing);
+    expect(find.byKey(const ValueKey('ressources')), findsNothing);
+    Finder compteur(String nom) => dansLigne(nom, find.byKey(const ValueKey('mots')));
+    void compte(String nom, String nombre, IconData icone) {
+      expect(
+        find.descendant(of: compteur(nom), matching: find.text(nombre)),
+        findsOneWidget,
+        reason: nom,
+      );
+      expect(
+        find.descendant(of: compteur(nom), matching: find.byIcon(icone)),
+        findsOneWidget,
+        reason: nom,
+      );
+    }
+
+    compte('Vide', '0', Icons.translate);
+    compte('Un mot', '1', Icons.translate);
+    compte('Semaine 1', '2', Icons.translate);
+    compte('Temps', '1', Icons.rule);
+    expect(find.bySemanticsLabel('En préparation, 0 mot'), findsOneWidget);
+    expect(find.bySemanticsLabel('En préparation, 1 mot'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Validé, débloqué, 2 mots, 1 sujet de grammaire')), findsOneWidget);
+    expect(find.bySemanticsLabel('En préparation, 1 sujet de grammaire'), findsOneWidget);
   });
 
   testWidgets('US-02 CA-7 : bande de préparation, poignée seulement en préparation', (tester) async {

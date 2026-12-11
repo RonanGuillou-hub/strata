@@ -16,9 +16,11 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/depot_seances.dart';
+import '../donnees/partage.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
+import '../donnees/travail.dart';
 import '../donnees/signalement.dart';
 import '../regles/approfondisseur.dart';
 import '../regles/generateur.dart';
@@ -39,6 +41,7 @@ import 'alerte_version.dart';
 import 'notification.dart';
 import 'onglet_progression.dart';
 import 'parametres.dart';
+import 'partage.dart';
 import 'seance.dart';
 import 'seance_revue.dart';
 import 'titre_barre.dart';
@@ -179,6 +182,9 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// Le fil des séances passées, chargé par pages (US-26 CA-2), et la durée moyenne d'une carte (CA-7).
   var _fil = <SeanceDuFil>[];
+
+  /// Les cours dont la séance terminée aujourd'hui est dans le fil (US-26 CA-5).
+  var _finisDuJour = const <int>{};
   var _finDuFil = false;
   var _suiteEnCours = false;
   Duration? _dureeParCarte;
@@ -190,7 +196,12 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
   late final _service = widget.serviceIa ?? ServiceIaHttp();
-  late final _generateur = Generateur(base: widget.depotModules.base, service: _service, depotCle: widget.depotCle);
+  late final _generateur = Generateur(
+    base: widget.depotModules.base,
+    service: _service,
+    depotCle: widget.depotCle,
+    travail: TravailAndroid(),
+  );
 
   /// L'approfondissement d'une carte en séance (US-48), par le même service et la même clé que la génération.
   late final _approfondisseur = Approfondisseur(
@@ -205,10 +216,46 @@ class _EtatAccueil extends State<EcranAccueil> {
     // Une génération restée « en cours » a été coupée par la fermeture de l'application (US-05 CA-7).
     DepotGenerations(widget.depotModules.base).nettoyerInterrompues();
     _charger();
+    // Un texte partagé par une autre application, au lancement ou pendant que Strata est ouverte (US-55).
+    _partage.ecouter(_recevoirPartage);
+    _recevoirPartage();
     // Une version plus récente connue à l'ouverture, annoncée une fois (US-44 CA-2, CA-5).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) annoncerMiseAJour(context);
     });
+  }
+
+  final _partage = const Partage();
+  Route<String>? _ecranPartage;
+
+  /// « Ajouter un mot » par-dessus l'écran ouvert, puis retour à l'application d'où vient le texte (US-55).
+  Future<void> _recevoirPartage() async {
+    final texte = await _partage.prendre();
+    if (texte == null || !mounted) return;
+    final navigateur = Navigator.of(context);
+    // Un partage précédent, resté ouvert : le nouveau le remplace.
+    if (_ecranPartage case final ancien? when ancien.isActive) navigateur.removeRoute(ancien);
+    var versCours = false;
+    final route = _ecranPartage = MaterialPageRoute<String>(
+      builder: (_) => EcranPartage(
+        texte: texte,
+        depotCours: widget.depotCours,
+        depotModules: widget.depotModules,
+        ouvrirCours: () {
+          versCours = true;
+          navigateur.popUntil((r) => r.isFirst);
+        },
+      ),
+    );
+    final message = await navigateur.push(route);
+    if (_ecranPartage != route) return; // remplacé
+    _ecranPartage = null;
+    if (versCours) {
+      if (mounted) setState(() => _onglet = Onglet.cours);
+      return;
+    }
+    await _partage.fermer(message);
+    if (mounted) await _charger();
   }
 
   Future<void> _charger() async {
@@ -236,7 +283,15 @@ class _EtatAccueil extends State<EcranAccueil> {
     final criteres = await DepotCriteres(widget.depotModules.base).lire();
     final revisions7 = await seances.revisionsSur7Jours();
     final revisionsParCours = await seances.revisionsSur7JoursParCours();
-    final fil = await seances.fil(limite: _page);
+    // Un autre cours reste à réviser : la carte du jour ne montre que lui, et les séances terminées aujourd'hui
+    // rejoignent le fil (US-26 CA-5).
+    final finis = etatDuJour(liste) is JourTermine
+        ? const <int>{}
+        : {
+            for (final c in liste)
+              if (c.journee != null) c.cours.id,
+          };
+    final fil = await seances.fil(limite: _page, finisDuJour: finis);
     final duree = await seances.dureeParCarte();
     final seances7 = await seances.seancesSur7Jours();
     final reduit = await widget.depotParametres.bandeauReduit();
@@ -250,6 +305,7 @@ class _EtatAccueil extends State<EcranAccueil> {
         _seances7 = seances7;
         _bandeauReduit = reduit;
         _fil = fil;
+        _finisDuJour = finis;
         _finDuFil = fil.length < _page;
         _dureeParCarte = duree;
       });
@@ -262,7 +318,7 @@ class _EtatAccueil extends State<EcranAccueil> {
   Future<void> _chargerSuite() async {
     if (_finDuFil || _suiteEnCours) return;
     _suiteEnCours = true;
-    final suite = await widget.depotSeances.fil(depuis: _fil.length, limite: _page);
+    final suite = await widget.depotSeances.fil(depuis: _fil.length, limite: _page, finisDuJour: _finisDuJour);
     _suiteEnCours = false;
     if (mounted) {
       setState(() {
@@ -328,13 +384,7 @@ class _EtatAccueil extends State<EcranAccueil> {
   Future<String> _ouIrontLesMots(Cours cours) async {
     final mots = DepotMots(widget.depotModules.base);
     if (await mots.moduleCourant(cours.id) case final m?) return 'Dans ${m.nom}, le module en cours.';
-    return 'Dans un nouveau module, ${await _nomNouveauModule(cours)}.';
-  }
-
-  Future<String> _nomNouveauModule(Cours cours) async {
-    final modules = await widget.depotModules.lister(cours.id);
-    if (modules.isEmpty) return 'Semaine 1';
-    return (await DepotMots(widget.depotModules.base).suivant(modules.last.id)).nom;
+    return 'Dans un nouveau module, ${await mots.nomNouveauModule(cours.id)}.';
   }
 
   /// « Ajouter des mots » : l'écran « Mots » du module courant, créé s'il n'y en a pas (US-50 CA-1).
@@ -342,7 +392,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     final mots = DepotMots(widget.depotModules.base);
     final module =
         await mots.moduleCourant(cours.id) ??
-        await widget.depotModules.creer(coursId: cours.id, nom: await _nomNouveauModule(cours));
+        await widget.depotModules.creer(coursId: cours.id, nom: await mots.nomNouveauModule(cours.id));
     if (!mounted) return;
     int? lance;
     await Navigator.of(context).push(
@@ -620,6 +670,8 @@ class VueAccueil extends StatelessWidget {
       child: Scaffold(
         backgroundColor: vide ? CouleursStrata.blanc : CouleursStrata.grisClair,
         extendBodyBehindAppBar: vide,
+        // Rien ne se tape ici : le clavier d'un autre écran, en se fermant, ne doit pas pousser le menu (essai d'US-53).
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           // L'onglet Cours dit le total des modules et des cartes (US-30 CA-4).
@@ -874,8 +926,8 @@ class _EtatRevisions extends State<_Revisions> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         carte,
-                        // Le trait du fil relie la carte terminée à la suivante, pas encore cochée (essai, 4/12).
-                        const LienDuFil(key: ValueKey('lien-encore'), coche: false),
+                        // Le trait du fil relie la carte terminée à la suivante.
+                        const LienDuFil(key: ValueKey('lien-encore')),
                         BlocEncore(blocs: encore, reviser: w.reviser),
                       ],
                     );
@@ -884,8 +936,7 @@ class _EtatRevisions extends State<_Revisions> {
                 }
                 // Au-dessus de la carte du jour : un lien, une séance, un lien, une séance… de la plus récente à la
                 // plus ancienne. Près du haut, la page suivante se charge.
-                // Le lien vers la carte du jour est coché une fois la séance du jour terminée (essai du 1/12).
-                if (k.isOdd) return LienDuFil(coche: k != 1 || w.etat is JourTermine);
+                if (k.isOdd) return const LienDuFil();
                 final i = (k - 2) ~/ 2;
                 if (i >= w.fil.length - 3) WidgetsBinding.instance.addPostFrameCallback((_) => w.chargerSuite?.call());
                 final s = w.fil[i];

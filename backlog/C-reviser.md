@@ -179,7 +179,7 @@ Exigences : aucune (version 2, hors cahier des charges) · Écrans : 1. Accueil,
 En tant qu'apprenant, je veux enchaîner une autre séance le jour même, une fois celle du jour terminée, afin d'avancer dans un cours à mon rythme sans attendre des semaines que toutes ses cartes nouvelles me soient proposées.
 
 **Critères d'acceptation**
-1. Étant donné la séance du jour terminée et des cartes encore disponibles, quand l'accueil s'affiche, alors un bloc compact au fond translucide apparaît sous la carte du jour verte, relié à elle par le trait du fil des séances, sans coche. Chaque cours qui a des cartes disponibles y a une ligne : « Nouvelle révision de 14 cartes ? », puis « Biologie · 4 à revoir, 10 nouvelles », et un bouton « Réviser » (icône et libellé, contour). Le texte et le bouton gardent leur contraste.
+1. Étant donné la séance du jour terminée et des cartes encore disponibles, quand l'accueil s'affiche, alors un bloc compact au fond translucide apparaît sous la carte du jour verte, relié à elle par le trait du fil des séances. Chaque cours qui a des cartes disponibles y a une ligne : « Nouvelle révision de 14 cartes ? », puis « Biologie · 4 à revoir, 10 nouvelles », et un bouton « Réviser » (icône et libellé, contour). Le texte et le bouton gardent leur contraste.
 2. Étant donné « Réviser » sur une ligne, quand j'appuie dessus, alors une séance de plus démarre sur ce cours, composée comme la série du jour (RG-25) : d'abord les cartes à revoir pas encore révisées aujourd'hui, puis des cartes nouvelles, 20 cartes au plus en tout, sans le plafond de 10 cartes nouvelles de la première séance du jour ; les modules bloqués restent exclus (RG-26).
 3. Étant donné une carte déjà révisée aujourd'hui, alors elle n'entre jamais dans une séance de plus, même notée « à revoir » ; aucune carte n'est révisée en avance de sa date (une carte prévue demain attend demain).
 4. Étant donné une séance de plus, alors elle se déroule comme une autre (US-12 à US-16) : bandeau, « Pause », fin enregistrée avec sa durée, bilan sur la carte du jour. Mise en pause, sa ligne dit ce qui reste (« Reprendre la révision de 6 cartes ? ») et le bouton devient « Reprendre », qui la continue le même jour ; la carte du jour reste verte.
@@ -224,6 +224,24 @@ En tant qu'apprenant, je veux demander une explication plus poussée d'une carte
 
 Remarque : version 2, hors cahier des charges (idée V2-28, retenue après le sprint 6, 4 décembre 2026 : à partir des sections du cours, sans recherche web). Coût : une demande par carte au plus, avec le modèle choisi (US-39) ; la consigne d'approfondissement est courte et fixée dans le code. Données : un champ de la carte, mise à jour du schéma. US-42 : la phrase de ce qui est envoyé couvre déjà les sections. Petite adaptation de la carte : pas de maquette, jugée à l'essai. Lexique : approfondissement.
 
+## US-68 Expliquer mon erreur
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 7. Séance revue · Dépend de : US-31, US-48, US-53
+
+En tant qu'apprenant, je veux que l'IA m'explique pourquoi ma réponse est fausse, afin de ne pas refaire la même erreur.
+
+**Critères d'acceptation**
+1. Étant donné une réponse fausse à un QCM, tapée ou remise dans l'ordre, quand la correction s'affiche, alors « En savoir plus » se termine par « Expliquer » (icône ampoule, contour) à la place d'« Approfondir » ; une réponse juste, ou une question ouverte, garde « Approfondir ».
+2. Étant donné « Expliquer », quand j'appuie, alors Strata envoie au service d'IA la carte et ma réponse, sans le texte du cours ; pendant l'attente, le bouton montre une roue et la séance reste utilisable.
+3. Étant donné l'explication reçue, alors elle remplace le bouton, précédée de « Votre erreur, expliquée par l'IA, non vérifié », et elle est enregistrée avec cette révision, pas avec la carte : la prochaine fois que la carte revient, elle ne s'affiche pas.
+4. Étant donné la séance revue, alors la carte montre l'explication reçue ce jour-là.
+5. Étant donné « Compter juste » (US-53 CA-4), alors « Expliquer » et l'explication s'effacent, et « Approfondir » revient.
+6. Étant donné pas de connexion, pas de clé ou un refus du service, alors une notification rouge le dit et rien n'est enregistré ; le bouton reste.
+7. Étant donné le lecteur d'écran, alors le bouton se lit « Expliquer mon erreur avec l'IA », puis l'explication est annoncée à son arrivée.
+8. Étant donné « Approfondir » ou « Expliquer » sur une phrase à trous ou à compléter, alors la phrase entière part avec la carte ; une carte sans section d'origine n'annonce pas de texte de cours.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur le 11 décembre 2026, à l'essai d'US-54). Le CA-8 corrige un défaut d'US-48 : la phrase n'était pas envoyée. Coût : une demande par erreur au plus, seulement à l'appui ; sans le texte du cours, 80 mots au plus, effort faible. Données : `revision.explication`, schéma 31. Pas de maquette : petite adaptation, jugée à l'essai. Lexique : explication d'une erreur. Faite, essai bon le 11 décembre 2026.
+
 ## US-52 Écouter un mot pendant la révision
 Épic C · Version 2 · Taille S
 Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-51
@@ -231,12 +249,27 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance �
 En tant qu'apprenant d'une langue, je veux entendre le mot ou la phrase d'une carte, afin d'apprendre sa prononciation.
 
 **Critères d'acceptation**
-1. Étant donné une carte d'un cours de langue, en séance, alors un bouton « Écouter » (icône de haut-parleur, contour) lit ce qui est écrit dans la langue apprise, par la synthèse vocale d'Android, sans connexion.
+1. Étant donné une carte d'un cours de langue, en séance, alors un haut-parleur, à droite du texte et sans libellé, lit ce qui est écrit dans la langue apprise, par la synthèse vocale d'Android, sans connexion.
 2. Étant donné une carte dont la réponse est dans la langue apprise, alors « Écouter » ne lit la réponse qu'après « Révéler », pour ne pas la donner.
 3. Étant donné un téléphone sans voix pour cette langue, alors le bouton n'apparaît pas, et la fiche du cours dit comment en installer une.
-4. Étant donné le lecteur d'écran, alors le bouton se lit « Écouter ».
+4. Étant donné le lecteur d'écran, alors le haut-parleur se lit « Écouter ».
 
-Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). La dictée (US-53) s'en sert. Prononciation et répétition à voix haute viendront plus tard.
+Remarque : version 2, hors cahier des charges (lot « langue », T-16, 7 décembre 2026). La dictée (US-53) s'en sert. Prononciation et répétition à voix haute viendront plus tard. Faite le 10 décembre 2026 : voix d'Android installée sur le téléphone (accent britannique pour l'anglais, s'il y est), sans paquet ajouté ; rien à lire sur une carte écrite à la main ou tirée d'un document, dont la langue n'est pas connue. Essai : un haut-parleur à droite du texte au lieu d'un bouton avec libellé, trop gros.
+
+## US-69 Régler la voix d'un cours de langue
+Épic C · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance, 10. Fiche du cours · Dépend de : US-49, US-52, US-53
+
+En tant qu'apprenant d'une langue, je veux choisir la voix et sa vitesse, afin de comprendre ce qu'elle dit.
+
+**Critères d'acceptation**
+1. Étant donné la fiche d'un cours de langue, alors elle porte « Voix » et « Vitesse » (normale au départ, ou lente), réglées selon la règle des champs ; le choix vaut pour « Écouter » et la dictée de ce cours.
+2. Étant donné le volet « Voix », alors il propose toutes les voix de la langue installées sur le téléphone, des moteurs de Samsung et de Google, rangées par accent et nommées simplement (« Britannique 1 », « Américaine 2 »), chacune avec un haut-parleur qui lit la même phrase courte ; s'il n'y en a qu'une, la ligne « Voix » n'apparaît pas.
+3. Étant donné le volet « Vitesse », alors chaque vitesse s'écoute de même ; la vitesse normale est celle réglée dans Android.
+4. Étant donné une voix choisie, puis retirée du téléphone, alors Strata lit avec une autre voix de la langue, sans erreur.
+5. Étant donné le lecteur d'écran, alors les haut-parleurs se lisent « Écouter la voix Américaine 2 », « Écouter la vitesse lente ».
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur le 11 décembre 2026 : la voix n'est pas toujours comprise). Strata impose aujourd'hui l'accent britannique (`Voix.kt`), que le réglage d'Android ne change pas. Plusieurs voix à comparer au lieu du seul accent : demande de l'utilisateur, le même jour. Vérifier d'abord quelles voix chaque moteur donne sur le Galaxy ; une voix qui demande une connexion n'est pas proposée. Le choix est propre au téléphone : après une restauration sur un autre, CA-4. Aucun coût d'IA. Données : deux réglages de plus sur `cours`, mise à jour du schéma. Pas de maquette : lignes et volets déjà existants. Lexique : voix, moteur de voix, vitesse de lecture.
 
 ## US-53 Répondre en tapant : phrase à trous et dictée
 Épic C · Version 2 · Taille L
@@ -256,7 +289,7 @@ En tant qu'apprenant d'une langue, je veux taper la réponse, afin de produire l
 9. Étant donné une phrase où l'application ne retrouve pas le mot, ou une de ses formes régulières, alors elle ne fabrique pas la phrase à trous, sans rien signaler.
 10. Étant donné les mots déjà acceptés avant cette version, alors leurs exercices sont fabriqués à la mise à jour, une seule fois, et la mémorisation des autres cartes ne change pas.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, d'accord avec l'utilisateur : exercices fabriqués par l'application au lieu du service d'IA ; la saisie des formes des verbes irréguliers est retirée. Nouveau type de carte « réponse à saisir », jugé par l'application : lignes de `type_carte`, mise à jour du schéma, essayée sur une copie de sauvegarde. Maquette commune avec US-54 avant de coder. La saisie allonge la révision : recaler la charge prévue (US-58) à l'essai. Aucun coût d'IA. Comment essayer : mot à l'échelon de la phrase à trous, en ne laissant cochés que les types voulus dans un module d'essai. Lexique : réponse à saisir, phrase à trous, dictée.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9, d'accord avec l'utilisateur : exercices fabriqués par l'application au lieu du service d'IA ; la saisie des formes des verbes irréguliers est retirée. Nouveau type de carte « réponse à saisir », jugé par l'application : lignes de `type_carte`, mise à jour du schéma, essayée sur une copie de sauvegarde. Maquette commune avec US-54 avant de coder. La saisie allonge la révision : recaler la charge prévue (US-58) à l'essai. Aucun coût d'IA. Comment essayer : mot à l'échelon de la phrase à trous, en ne laissant cochés que les types voulus dans un module d'essai. Lexique : réponse à saisir, phrase à trous, dictée. Faite : schéma 24 ; la dictée se lit seule une fois à l'arrivée ; dictée échelon 7, phrase à trous échelon 5 (6 gardé à US-54) ; un type coché plus tard vaut aussi pour les mots acceptés ; un mot sans phrase exemple traduite n'a pas d'exercice. À l'essai : un simple trait sous la réponse au lieu d'un cadre ; « Pause » ferme le clavier avant d'afficher sa feuille. Pour essayer sans attendre : construction avec `--dart-define=STRATA_ESSAI_EXERCICES=true` (les exercices d'abord). Essai bon le 10 décembre 2026.
 
 ## US-54 Remettre une phrase dans l'ordre
 Épic C · Version 2 · Taille L
@@ -273,7 +306,22 @@ En tant qu'apprenant d'une langue, je veux reconstruire une phrase à partir de 
 6. Étant donné le lecteur d'écran, alors chaque étiquette se lit avec sa place (« went, à placer »), et la ligne de réponse se relit en entier.
 7. Étant donné un mot dont les cartes sont acceptées, alors l'application fabrique la phrase à reconstruire comme en US-53 CA-8 et CA-10, si le type est coché et si la phrase compte de quatre à douze mots.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9 : exercice fabriqué par l'application, sans service d'IA ; « étiquettes pièges » retirées (un réglage de plus, à reprendre si l'exercice est trop facile). Nouveau type de carte, jugé par l'application. Maquette commune avec US-53. Aucun coût d'IA. Lexique : phrase à reconstruire, étiquette.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026). Réécrite le 10 décembre 2026 à la préparation du sprint 9 : exercice fabriqué par l'application, sans service d'IA ; « étiquettes pièges » retirées (un réglage de plus, à reprendre si l'exercice est trop facile). Nouveau type de carte, jugé par l'application. Maquette commune avec US-53. Aucun coût d'IA. Lexique : phrase à reconstruire, étiquette. Faite, essai bon le 11 décembre 2026 : schéma 30 ; échelon 6, avant la dictée ; les mots à déplacer, au plus petit nombre, sont marqués (un mot déplacé ne marque pas toute la phrase) ; un nom propre garde sa majuscule, sauf en début de phrase ; les types alternés (US-64) comptent trois exercices. Pour essayer sans attendre : construction avec `--dart-define=STRATA_ESSAI_EXERCICES=true`.
+
+## US-65 Lire une phrase à voix haute
+Épic C · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 6. Séance · Dépend de : US-52, US-53
+
+En tant qu'apprenant d'une langue, je veux lire une phrase à voix haute et voir ce que le téléphone a compris, afin de savoir si on me comprend quand je parle.
+
+**Critères d'acceptation**
+1. Avant de coder l'écran : étant donné dix phrases lues, la moitié avec une faute voulue (*ship* pour *sheep*), alors la reconnaissance d'Android et celle d'un service d'IA sont comparées sur les fautes repérées, les fautes signalées à tort, le coût et l'usage sans connexion ; l'utilisateur choisit.
+2. Étant donné une phrase d'une carte, en séance, dans un cours de langue, alors je touche le micro, je lis la phrase, et Strata écrit ce qu'il a compris.
+3. Étant donné le texte compris, alors les mots différents de la phrase sont marqués, sans la couleur seule ; je peux réécouter la phrase et recommencer.
+4. Étant donné un texte compris différent, alors Strata dit « Compris : … », pas « mauvaise prononciation » : il peut s'être trompé. « Compter juste » comme pour une réponse tapée (US-53 CA-4).
+5. Étant donné le premier appui sur le micro, alors Android demande l'autorisation ; refusée, ou sans reconnaissance pour cette langue, l'exercice n'est pas proposé et la séance continue.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 10 décembre 2026, pour le sprint 10). Limite connue : une reconnaissance vocale cherche la phrase la plus probable et corrige d'elle-même une prononciation approximative ; elle dit si l'on est compris, pas si chaque son est juste, et une IA plus puissante peut corriger davantage. Pistes à comparer : Android (gratuit, sans connexion si la langue est installée) ; un service d'IA qui accepte le son (Claude n'en reçoit pas ; Mistral a un modèle pour cela, à vérifier) ; un service d'évaluation de la prononciation, son par son (un compte de plus). Coût : aucun avec Android ; avec l'IA, un appel par phrase lue, à éviter sauf gain net. Le son n'est pas enregistré. Maquette d'abord. Lexique : reconnaissance vocale.
 
 ## US-59 Réviser un mot échelon par échelon
 Épic C · Version 2 · Taille M
@@ -282,7 +330,7 @@ Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance,
 En tant qu'apprenant d'une langue, je veux ne voir qu'une carte d'un mot à la fois, de la plus facile à la plus difficile, afin de ne pas réviser le même mot sous quatre formes le même jour.
 
 **Critères d'acceptation**
-1. Étant donné les cartes acceptées d'un mot, alors une seule est active à la fois (échelle du mot), dans l'ordre : reconnaissance, sens, définition, formes, phrase à trous, dictée, phrase à reconstruire, parmi les types cochés (US-57 ; le premier échelon est le premier type coché) ; les autres attendent leur échelon, hors de la série du jour.
+1. Étant donné les cartes acceptées d'un mot, alors une seule est active à la fois (échelle du mot), dans l'ordre : reconnaissance, sens, définition, formes, phrase à trous, phrase à reconstruire, dictée, parmi les types cochés (US-57 ; le premier échelon est le premier type coché) ; les autres attendent leur échelon, hors de la série du jour.
 2. Étant donné la carte active d'un mot que FSRS ne reprogramme pas avant l'écart du « Rythme des mots » (Rapide 2 jours, Normal 7 jours, Approfondi 21 jours), alors la carte de l'échelon suivant devient active au plus tôt le lendemain, en carte nouvelle hors du quota (US-58), et la précédente est acquise : elle n'est plus proposée et compte comme retenue dans la rétention du module. La dernière carte de l'échelle continue de revenir. Le rythme se règle dans Paramètres, section « Apprentissage » (Normal au départ), et sur la fiche d'un cours de langue, bloc « Apprentissage » (« Comme dans Paramètres » au départ) ; un choix vaut aussitôt, aussi pour les mots déjà appris.
 3. Étant donné la liste des cartes du module (écran 9), alors chaque carte d'un mot montre son échelon (« 2 sur 5 ») ; une carte acquise y est marquée comme retenue (US-09 CA-1).
 4. Étant donné un mot dont une carte est rejetée à la vérification, alors l'échelle saute cet échelon.
