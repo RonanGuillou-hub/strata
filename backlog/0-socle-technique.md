@@ -327,3 +327,29 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-44
 3. Étant donné un nom absent de Remote Config, alors Strata dit « Nouvelle version disponible », sans nom faux.
 
 Remarque : version 2, hors cahier des charges (11 décembre 2026). Vaut pour les alertes vues depuis une version qui porte ce correctif, donc à partir de l'envoi d'après. Aucun coût d'IA.
+
+## T-22 Construire Strata dev par le script, avec son adresse de retour
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-20, US-72
+
+**Objectif.** Le script du jeu d'essai construit une Strata dev complète, drapeau de signalement compris, sans construction à la main.
+
+**Critères d'acceptation**
+1. Étant donné `scripts/charger-jeu-essai.sh`, alors il construit Strata dev avec l'adresse lue dans `diffusion/adresse-retour.txt`, jamais affichée : le drapeau de signalement y marche.
+2. Étant donné ce fichier absent, alors la construction se fait quand même, et une ligne dit que le signalement est désactivé.
+3. Étant donné `--sans-construire`, alors rien ne change.
+
+Remarque : version 2, hors cahier des charges ; décidée à la rétrospective du sprint 10 (13 décembre 2026) : Strata dev a été construite trois fois à la main pour avoir le drapeau. Aucun coût d'IA.
+
+## T-23 Mettre à jour les paquets
+Épic 0 · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Dépend de : aucune
+
+**Objectif.** Partir d'une base de paquets à jour, sans changer le comportement de Strata.
+
+**Critères d'acceptation**
+1. Étant donné `flutter pub upgrade`, lancé dans les bornes de `pubspec.yaml`, alors seuls les paquets sans changement de version majeure montent, dans un commit à part.
+2. Étant donné la mise à jour, alors `flutter analyze` ne fait aucune remarque, la suite de tests passe en une fois, et un essai rapide dans Strata dev (génération, séance, voix) est bon.
+3. Étant donné un changement de version majeure disponible (`cupertino_icons` 2.0.0), alors il n'est pas pris : il est noté en remarque.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026, en voyant la liste des paquets plus récents. Aucun coût d'IA.
