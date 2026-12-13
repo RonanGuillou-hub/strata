@@ -61,4 +61,13 @@ void main() {
     expect(phraseAutour(mots, 0), 'It was late.');
     expect(phraseAutour(mots, 7), 'Nobody came.');
   });
+
+  test('US-76 CA-3 : la phrase d’où vient un mot sélectionné dans une carte, et le mot sans ponctuation', () {
+    const texte = '« Wander » : errer. She wandered home, alone.\nAutre ligne : nothing here.';
+    expect(phraseDeLaSelection(texte, 'wandered'), 'She wandered home, alone.');
+    expect(phraseDeLaSelection(texte, 'nothing here'), 'Autre ligne : nothing here.');
+    expect(phraseDeLaSelection(texte, 'absent'), isNull);
+    expect(motSelectionne(' home, '), 'home');
+    expect(motSelectionne('« to wander »'), 'to wander');
+  });
 }

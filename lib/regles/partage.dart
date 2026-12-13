@@ -45,3 +45,20 @@ String phraseAutour(List<String> mots, int i) {
   }
   return mots.sublist(a, b + 1).join(' ');
 }
+
+/// Un mot ou une expression sélectionné dans une carte (US-76), sans la ponctuation ni les guillemets autour.
+String motSelectionne(String selection) => nettoyerPartage(selection).trim().replaceAll(_bords, '');
+
+/// La phrase du [texte] d'une carte où se trouve la [selection] (US-76 CA-3) ; null si elle n'y est pas.
+String? phraseDeLaSelection(String texte, String selection) {
+  final cherche = nettoyerPartage(selection).trim();
+  if (cherche.isEmpty) return null;
+  for (final ligne in texte.split('\n')) {
+    final propre = nettoyerPartage(ligne).trim();
+    final position = propre.indexOf(cherche);
+    if (position < 0) continue;
+    final mots = propre.split(' ');
+    return phraseAutour(mots, propre.substring(0, position).split(' ').length - 1);
+  }
+  return null;
+}
