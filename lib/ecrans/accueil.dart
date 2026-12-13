@@ -143,6 +143,7 @@ class EcranAccueil extends StatefulWidget {
     required this.depotParametres,
     this.serviceIa,
     this.horloge = DateTime.now,
+    this.melange,
     this.remplacerBase,
     this.rappels,
   });
@@ -158,6 +159,10 @@ class EcranAccueil extends StatefulWidget {
 
   /// L'instant présent (date de la carte du jour) : l'heure du téléphone, ou une heure fixe dans les tests.
   final DateTime Function() horloge;
+
+  /// Le hasard qui mélange l'ordre de passage des cartes d'une séance (US-73) ; null dans les tests : l'ordre de la
+  /// série.
+  final Random? melange;
 
   /// Remplace les données par une sauvegarde et rouvre l'application (US-34 CA-4) ; sans lui, Paramètres n'a pas
   /// de section « Sauvegarde des données ».
@@ -471,7 +476,13 @@ class _EtatAccueil extends State<EcranAccueil> {
     if (seance != null && !seance.terminee) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, approfondisseur: _approfondisseur),
+          builder: (_) => EcranSeance(
+            cours: cours,
+            depot: depot,
+            seance: seance!,
+            melange: widget.melange,
+            approfondisseur: _approfondisseur,
+          ),
         ),
       );
     }

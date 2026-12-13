@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show ImageByteFormat;
 
@@ -184,6 +185,7 @@ class _EtatStrataApp extends State<StrataApp> {
     depotParametres: DepotParametres(base),
     depotCle: DepotCle(coffre: widget.coffre, base: base, verificateur: widget.verificateur ?? VerificateurHttp()),
     serviceIa: widget.serviceIa,
+    melange: Random(),
     remplacerBase: _remplacer,
     rappels: widget.notifieur == null
         ? null

@@ -1,4 +1,6 @@
 // US-11 : composition de la série du jour (RG-25), règle pure sans base.
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:strata/regles/serie_du_jour.dart';
 
@@ -75,5 +77,32 @@ void main() {
       nouvelles: aTourDeRole([...nouvelles(8), ...nouvelles(8, module: 3)]),
     );
     expect(serie.nouvelles, hasLength(10));
+  });
+
+  group('US-73 : l’ordre de passage d’une séance est tiré au hasard', () {
+    final serie = [for (var i = 1; i <= 20; i++) i];
+
+    test('US-73 CA-1 : les cartes passent dans un ordre tiré au hasard, qui change d’une séance à l’autre', () {
+      final une = ordreDePassage(serie, serie, Random(1));
+      final autre = ordreDePassage(serie, serie, Random(2));
+      expect(une, isNot(serie), reason: 'pas l’ordre de la composition');
+      expect(une, isNot(autre));
+    });
+
+    test('US-73 CA-2 : le mélange ne change pas les cartes de la série', () {
+      expect(ordreDePassage(serie, serie, Random(3)).toSet(), serie.toSet());
+      expect(ordreDePassage(serie, serie, Random(3)), hasLength(serie.length));
+    });
+
+    test(
+      'US-73 CA-3 : à la reprise, les cartes notées restent devant, dans leur ordre ; les autres sont mélangées',
+      () {
+        final restantes = serie.skip(5).toList();
+        final ordre = ordreDePassage(serie, restantes, Random(4));
+        expect(ordre.take(5), [1, 2, 3, 4, 5]);
+        expect(ordre.skip(5).toSet(), restantes.toSet());
+        expect(ordre.skip(5), isNot(restantes));
+      },
+    );
   });
 }

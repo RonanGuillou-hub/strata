@@ -12,7 +12,7 @@ import '../regles/approfondisseur.dart';
 import '../regles/ecoute.dart';
 import '../regles/exercices_mot.dart' show ordreJuste, reponseJuste;
 import '../regles/lecture.dart' show comparerLecture, etoilesReussite;
-import '../regles/serie_du_jour.dart' show debutDuJour;
+import '../regles/serie_du_jour.dart' show debutDuJour, ordreDePassage;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'changements.dart';
@@ -35,6 +35,7 @@ class EcranSeance extends StatefulWidget {
     required this.depot,
     required this.seance,
     this.hasard,
+    this.melange,
     this.approfondisseur,
   });
 
@@ -47,6 +48,9 @@ class EcranSeance extends StatefulWidget {
 
   /// Le hasard qui mélange les propositions des QCM à chaque affichage (US-12 CA-10) ; les tests le fixent.
   final Random? hasard;
+
+  /// Le hasard qui mélange l'ordre de passage des cartes (US-73) ; null : l'ordre de la série, que les tests suivent.
+  final Random? melange;
 
   /// Demande au service d'IA l'approfondissement d'une carte (US-48) ; null : pas de bouton « Approfondir ».
   final Approfondisseur? approfondisseur;
@@ -221,7 +225,11 @@ class _EtatSeance extends State<EcranSeance> {
     }
     _debutCarte = widget.depot.maintenant;
     _index = widget.seance.resultats.length;
-    widget.depot.cartes(widget.seance.serie).then((cartes) {
+    final melange = widget.melange;
+    final ordre = melange == null
+        ? widget.seance.serie
+        : ordreDePassage(widget.seance.serie, widget.seance.restantes.ids, melange);
+    widget.depot.cartes(ordre).then((cartes) {
       final hasard = widget.hasard ?? Random();
       if (!mounted) return;
       setState(() => _cartes = [for (final c in cartes) c.melangee(hasard)]);

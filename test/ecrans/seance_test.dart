@@ -36,7 +36,7 @@ void main() {
   });
   tearDown(() => base.close());
 
-  Future<void> lancer(WidgetTester tester, {Random? hasard}) async {
+  Future<void> lancer(WidgetTester tester, {Random? hasard, Random? melange}) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -56,7 +56,7 @@ void main() {
     );
     navigateur.currentState!.push(
       MaterialPageRoute<void>(
-        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, hasard: hasard),
+        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, hasard: hasard, melange: melange),
       ),
     );
     await attendreBase(tester);
@@ -650,4 +650,50 @@ void main() {
       expect(r!.last['resultat'], 'a_revoir');
     });
   });
+
+  group('US-73 : les cartes de la séance sont mélangées', () {
+    // Ce hasard-ci tire toujours 0 : la série [QCM, ouverte 1, ouverte 2] passe dans l'ordre [ouverte 1, ouverte 2, QCM],
+    // et, à la reprise, [QCM, ouverte 2] passe dans l'ordre [ouverte 2, QCM].
+    Future<List<String>> questions(WidgetTester tester) async {
+      final cartes = await tester.runAsync(() => base.query('carte', orderBy: 'carte_id'));
+      return [for (final c in cartes!) c['question']! as String];
+    }
+
+    testWidgets('US-73 CA-1 : la séance ne suit plus l’ordre de la série : le QCM passe ici en dernier', (
+      tester,
+    ) async {
+      final q = await questions(tester);
+      await lancer(tester, melange: _ToujoursZero());
+      expect(find.bySemanticsLabel('Carte 1 sur 3'), findsOneWidget);
+      expect(find.text(q[1]), findsOneWidget);
+      expect(find.text('Question ouverte'), findsOneWidget);
+    });
+
+    testWidgets('US-73 CA-3 : à la reprise, les cartes restantes sont mélangées de nouveau, sans revoir la notée', (
+      tester,
+    ) async {
+      final q = await questions(tester);
+      await lancer(tester, melange: _ToujoursZero());
+      await reveler(tester);
+      await noter(tester, 'Acquis');
+      await tester.tap(bouton('Pause'));
+      await tester.pumpAndSettle();
+      await tester.tap(dansFeuille(bouton('Pause')));
+      await attendreBase(tester);
+      await lancer(tester, melange: _ToujoursZero());
+      expect(find.bySemanticsLabel('Carte 2 sur 3'), findsOneWidget);
+      expect(find.text(q[2]), findsOneWidget);
+      expect(find.text(q[1]), findsNothing);
+    });
+  });
+}
+
+/// Un hasard qui tire toujours le plus petit nombre : l'ordre mélangé se prévoit.
+class _ToujoursZero implements Random {
+  @override
+  int nextInt(int max) => 0;
+  @override
+  double nextDouble() => 0;
+  @override
+  bool nextBool() => false;
 }
