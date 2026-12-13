@@ -450,3 +450,19 @@ En tant qu'apprenant d'une langue, je veux régler combien de mots j'apprends pa
 7. Étant donné le lecteur d'écran, alors le réglage se lit avec sa valeur, et la charge prévue est lue après lui.
 
 Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 ; l'apprenant travaille aujourd'hui 10 mots par jour en 15 minutes). Réécrite le 10 décembre 2026, d'accord avec l'utilisateur : « Cartes par série » supprimée (20 cartes ne suffisaient pas à 10 mots par jour), vérification des cartes hors de la charge prévue. Charge prévue : environ 10 révisions par jour pour un mot nouveau par jour après deux mois, à 8 secondes la carte ; ordre de grandeur, dans `configuration.dart`, à recaler à l'usage. Données : `cours.mots_par_jour`, schéma 23. Rétention visée par FSRS inchangée (90 %). Aucun effet sur le coût de l'IA. Pour essayer CA-5 : 11 mots par jour ou plus. Essai bon le 10 décembre 2026.
+
+## US-75 Ajouter une liste de mots sur un thème
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : « Mots », et un écran nouveau, la liste à relire · Dépend de : US-50, US-51, US-56
+
+En tant qu'apprenant d'une langue, je veux demander les mots d'un thème à mon niveau, afin d'enrichir mon vocabulaire sans chercher les mots un par un.
+
+**Critères d'acceptation**
+1. Étant donné l'écran d'ajout, alors un troisième choix, « Thème », s'ajoute à « Mot » et « Grammaire » : je décris le thème en une ligne et je choisis le nombre de mots, 10, 20 ou 30 (20 au départ).
+2. Étant donné « Proposer », alors un seul appel court au service d'IA rend la liste, au niveau du cours, ou à celui écrit dans le thème (« B2 ») ; chaque mot vient avec son sens voulu.
+3. Étant donné la liste, alors je la relis avant tout ajout : chaque mot a une case cochée et son sens voulu, que je peux corriger ; les mots déjà dans le cours (US-50 CA-5) en sont retirés d'avance, et une ligne dit combien.
+4. Étant donné « Ajouter », alors les mots cochés deviennent des mots en attente, comme s'ils avaient été tapés ; le plafond du module s'applique, et l'ajout continue dans le module suivant (US-50 CA-6). Aucune carte n'est générée à cette étape.
+5. Étant donné un thème trop vague ou hors de la langue apprise, alors l'application le dit et propose de le préciser, sans liste (comme US-56 CA-7).
+6. Étant donné un essai réel avec Sonnet 5.5, alors trois thèmes, à deux niveaux, donnent des listes justes, relues avec l'utilisateur ; le coût d'une liste est relevé.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« 30 mots de vocabulaire à connaître de niveau B2 »). Le thème donne des mots, pas des cartes : la relecture écarte les mots déjà connus avant de payer leurs cartes, et les doublons, le plafond du module, la vérification et l'échelle du mot servent tels quels. Coût de l'IA : un appel court par liste (de l'ordre de 500 jetons écrits ; le modèle le moins cher qui suffit) ; les cartes coûtent comme celles des mots tapés, environ 0,02 $ par mot avec Sonnet (mesure d'US-51), soit 0,60 $ pour 30 mots. Les mots entrent en révision au rythme des mots nouveaux par jour (US-58), pas tous le même jour. Consigne « thème » versionnée, mise à jour du schéma. La liste à relire est un écran nouveau : maquette à deux variantes avant le codage. Lexique : thème.
