@@ -1,9 +1,9 @@
-Strata 1.1.0 (6) : apprendre une langue.
-- Nouveau : les cours de langue. Ajoutez vos mots, l'IA en fait des cartes, et vous les révisez à votre rythme.
-- Exercices : phrase à trous, dictée, phrase à remettre dans l'ordre, sujets de grammaire.
-- Écoutez un mot pendant la révision.
-- Depuis une autre application, partagez un mot vers Strata.
-- Réponse fausse ? « Expliquer » demande à l'IA de vous expliquer votre erreur (texte non vérifié).
-- La génération des cartes continue quand vous quittez l'écran.
-- Fiches et Paramètres plus simples.
+Strata 1.2.0 (7) : comprendre et se faire comprendre.
+- Choisissez la voix et la vitesse de lecture de chaque langue (Paramètres).
+- Nouvel exercice : lisez une phrase à voix haute, Strata vérifie ce qu'il entend.
+- Sujets qui opposent deux mots (« say vs tell ») : en plus des phrases à compléter, des QCM et des phrases à traduire.
+- Les cartes d'une séance sont mélangées, et les cartes d'un mot se révisent sans ordre imposé après la reconnaissance.
+- Une séance de plus vous est proposée même s'il reste un autre cours à réviser.
+- Un problème pendant une séance ? Le drapeau en haut à droite permet de le signaler.
+- Vos cours se reconnaissent d'un coup d'œil, et l'alerte de mise à jour donne le numéro de la nouvelle version.
 - Installez-la par-dessus la version précédente, sans désinstaller Strata : vos cours, cartes et séances sont gardés.
