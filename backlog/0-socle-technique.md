@@ -352,4 +352,4 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : aucune
 2. Étant donné la mise à jour, alors `flutter analyze` ne fait aucune remarque, la suite de tests passe en une fois, et un essai rapide dans Strata dev (génération, séance, voix) est bon.
 3. Étant donné un changement de version majeure disponible (`cupertino_icons` 2.0.0), alors il n'est pas pris : il est noté en remarque.
 
-Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026, en voyant la liste des paquets plus récents. Aucun coût d'IA.
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026, en voyant la liste des paquets plus récents. Aucun coût d'IA. Faite le 13 décembre 2026 : 26 paquets montés (dont sqflite, http, file_picker, syncfusion_flutter_pdf), essai bon. Non pris : cupertino_icons 2.0.0 (version majeure, icônes iOS seulement) ; cross_file, material_color_utilities et cli_util sont fixés par Flutter.
