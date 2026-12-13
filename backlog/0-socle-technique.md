@@ -339,7 +339,7 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : T-20, US
 2. Étant donné ce fichier absent, alors la construction se fait quand même, et une ligne dit que le signalement est désactivé.
 3. Étant donné `--sans-construire`, alors rien ne change.
 
-Remarque : version 2, hors cahier des charges ; décidée à la rétrospective du sprint 10 (13 décembre 2026) : Strata dev a été construite trois fois à la main pour avoir le drapeau. Aucun coût d'IA.
+Remarque : version 2, hors cahier des charges ; décidée à la rétrospective du sprint 10 (13 décembre 2026) : Strata dev a été construite trois fois à la main pour avoir le drapeau. Aucun coût d'IA. Faite, essai bon le 13 décembre 2026.
 
 ## T-23 Mettre à jour les paquets
 Épic 0 · Version 2 · Taille S
