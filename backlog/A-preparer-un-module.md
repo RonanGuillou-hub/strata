@@ -466,3 +466,17 @@ En tant qu'apprenant d'une langue, je veux demander les mots d'un thème à mon 
 6. Étant donné un essai réel avec Sonnet 5.5, alors trois thèmes, à deux niveaux, donnent des listes justes, relues avec l'utilisateur ; le coût d'une liste est relevé.
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« 30 mots de vocabulaire à connaître de niveau B2 »). Le thème donne des mots, pas des cartes : la relecture écarte les mots déjà connus avant de payer leurs cartes, et les doublons, le plafond du module, la vérification et l'échelle du mot servent tels quels. Coût de l'IA : un appel court par liste (de l'ordre de 500 jetons écrits ; le modèle le moins cher qui suffit) ; les cartes coûtent comme celles des mots tapés, environ 0,02 $ par mot avec Sonnet (mesure d'US-51), soit 0,60 $ pour 30 mots. Les mots entrent en révision au rythme des mots nouveaux par jour (US-58), pas tous le même jour. Consigne « thème » versionnée, mise à jour du schéma. La liste à relire est un écran nouveau : maquette à deux variantes avant le codage. Lexique : thème.
+
+## US-76 Ajouter un mot lu dans Strata
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 5. Séance, et la feuille « Ajouter un mot » d'US-55 · Dépend de : US-55, US-48
+
+En tant qu'apprenant d'une langue, je veux ajouter à mes mots un mot lu dans une carte, afin de l'apprendre sans le recopier.
+
+**Critères d'acceptation**
+1. Étant donné, dans un cours de langue, la réponse révélée, l'éclaircissement, l'approfondissement ou l'explication d'une erreur, alors un appui long sélectionne un mot, et la sélection peut s'étendre à une expression.
+2. Étant donné une sélection, alors le menu de sélection propose « Ajouter aux mots », à côté de « Copier ».
+3. Étant donné « Ajouter aux mots », alors la feuille « Ajouter un mot » d'US-55 s'ouvre, remplie : le mot, la phrase d'où il vient, le cours de la séance et son module courant ; après « Ajouter », on revient à la carte telle qu'on l'avait laissée.
+4. Étant donné la question, ou les propositions avant la réponse, alors rien n'y est sélectionnable : l'appui y garde son rôle.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« appui long sur un mot, dans Approfondir »). Aucun appel au service d'IA à l'ajout : le mot est généré plus tard avec les autres, au même coût (US-51). Un mot français sélectionné part tel quel : voir l'idée « mot saisi en français reconnu et traduit », non décidée. Menu de sélection d'Android et feuille existante : pas de maquette.
