@@ -206,4 +206,46 @@ void main() {
     expect(manifeste, contains('android.intent.action.SEND"'));
     expect(manifeste, contains('android.intent.action.PROCESS_TEXT"/>\n                <category'));
   });
+
+  group('US-76 : la feuille ouverte depuis une carte', () {
+    testWidgets('US-76 CA-3 : remplie du mot, du cours et de son module ; « Ajouter » garde la phrase', (tester) async {
+      final espagnol = (await cours.reglerLangueApprise((await cours.creer(nom: 'Espagnol')).id, 'es')).id;
+      final semana = (await DepotModules(base).creer(coursId: espagnol, nom: 'Semana 1')).id;
+      tester.view.physicalSize = const Size(411 * 3, 891 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final navigateur = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigateur,
+          home: const Scaffold(body: Text('Carte')),
+        ),
+      );
+      final rendu = navigateur.currentState!.push(
+        MaterialPageRoute<String>(
+          builder: (_) => EcranPartage(
+            texte: 'paseaba',
+            phrase: 'Ella paseaba por la calle.',
+            coursId: espagnol,
+            depotCours: cours,
+            depotModules: DepotModules(base),
+            ouvrirCours: () {},
+          ),
+        ),
+      );
+      await attendreBase(tester);
+      expect(find.text('Depuis une carte'), findsOneWidget);
+      expect(tape(tester), 'paseaba');
+      expect(find.text('Espagnol'), findsOneWidget);
+      expect(find.text('Semana 1'), findsOneWidget);
+      expect(find.text('La phrase'), findsNothing, reason: 'le mot est déjà choisi');
+      await tester.tap(bouton());
+      await attendreBase(tester);
+      expect(await tester.runAsync(() => rendu), '« paseaba » ajouté à Semana 1');
+      final mot = (await tester.runAsync(() => mots.lister(semana)))!.single;
+      expect((mot.mot, mot.phrase, mot.enAttente), ('paseaba', 'Ella paseaba por la calle.', true));
+      expect(find.text('Carte'), findsOneWidget, reason: 'retour à la carte');
+      expect(semaine1, isNot(semana));
+    });
+  });
 }

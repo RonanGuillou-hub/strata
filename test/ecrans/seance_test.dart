@@ -41,7 +41,13 @@ void main() {
   });
   tearDown(() => base.close());
 
-  Future<void> lancer(WidgetTester tester, {Random? hasard, Random? melange, Signalement? signalement}) async {
+  Future<void> lancer(
+    WidgetTester tester, {
+    Random? hasard,
+    Random? melange,
+    Signalement? signalement,
+    AjouterMot? ajouterMot,
+  }) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -64,7 +70,14 @@ void main() {
     );
     navigateur.currentState!.push(
       MaterialPageRoute<void>(
-        builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, hasard: hasard, melange: melange),
+        builder: (_) => EcranSeance(
+          cours: cours,
+          depot: depot,
+          seance: seance!,
+          hasard: hasard,
+          melange: melange,
+          ajouterMot: ajouterMot,
+        ),
       ),
     );
     await attendreBase(tester);
@@ -761,6 +774,83 @@ void main() {
     testWidgets('US-72 CA-4 : sans adresse de retour, pas de drapeau dans la séance', (tester) async {
       await lancer(tester);
       expect(drapeau, findsNothing);
+    });
+  });
+
+  group('US-76 : ajouter un mot lu dans une carte', () {
+    late List<(String, String?)> ajouts;
+    Future<String?> ajouterMot(BuildContext context, String mot, String? phrase) async {
+      ajouts.add((mot, phrase));
+      heure = heure.add(const Duration(minutes: 2));
+      return '« $mot » ajouté à Semaine 1';
+    }
+
+    setUp(() async {
+      ajouts = [];
+      cours = await DepotCours(base).reglerLangueApprise(cours.id, 'en');
+    });
+
+    Future<void> versReponse(WidgetTester tester) async {
+      await lancer(tester, ajouterMot: ajouterMot);
+      await choisir(tester, mauvaise);
+      await tester.tap(bouton('Suivante'));
+      await attendreBase(tester);
+      await reveler(tester);
+    }
+
+    Future<void> appuyerLongtemps(WidgetTester tester, Finder texte) async {
+      await tester.longPress(texte);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('US-76 CA-1 : un appui long sur l’éclaircissement sélectionne ; CA-2 : le menu propose d’ajouter', (
+      tester,
+    ) async {
+      await versReponse(tester);
+      await appuyerLongtemps(tester, find.textContaining('Éclaircissement 2', findRichText: true));
+      expect(find.text('Ajouter aux mots'), findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget, reason: 'le menu d’Android garde « Copier »');
+      await tester.tap(find.text('Ajouter aux mots'));
+      await attendreBase(tester);
+      expect(ajouts.single.$1, 'Éclaircissement');
+      expect(ajouts.single.$2, 'Éclaircissement 2');
+      expect(find.text('« Éclaircissement » ajouté à Semaine 1'), findsOneWidget, reason: 'la notification');
+      expect(find.text('Réponse 2'), findsOneWidget, reason: 'la carte telle qu’on l’avait laissée');
+    });
+
+    testWidgets('US-76 CA-1 : la réponse révélée se sélectionne aussi', (tester) async {
+      await versReponse(tester);
+      await appuyerLongtemps(tester, find.textContaining('Réponse 2', findRichText: true));
+      expect(find.text('Ajouter aux mots'), findsOneWidget);
+    });
+
+    testWidgets('US-76 CA-3 : le temps passé à ajouter le mot ne compte pas dans la durée de la carte', (tester) async {
+      await lancer(tester, ajouterMot: ajouterMot);
+      await choisir(tester, mauvaise);
+      await tester.tap(bouton('Suivante'));
+      await attendreBase(tester);
+      heure = heure.add(const Duration(seconds: 10));
+      await reveler(tester);
+      await appuyerLongtemps(tester, find.textContaining('Réponse 2', findRichText: true));
+      await tester.tap(find.text('Ajouter aux mots'));
+      await attendreBase(tester);
+      heure = heure.add(const Duration(seconds: 4));
+      await noter(tester, 'Acquis');
+      final r = await tester.runAsync(() => base.query('revision', orderBy: 'revision_id'));
+      expect(r!.last['duree_secondes'], 14);
+    });
+
+    testWidgets('US-76 CA-4 : la question n’est pas sélectionnable', (tester) async {
+      await versReponse(tester);
+      await appuyerLongtemps(tester, find.byType(QuestionCarte));
+      expect(find.text('Ajouter aux mots'), findsNothing);
+    });
+
+    testWidgets('US-76 CA-1 : hors d’un cours de langue, rien ne se sélectionne', (tester) async {
+      cours = await tester.runAsync(() => DepotCours(base).reglerLangueApprise(cours.id, null)) as Cours;
+      await versReponse(tester);
+      await appuyerLongtemps(tester, find.textContaining('Éclaircissement 2', findRichText: true));
+      expect(find.text('Ajouter aux mots'), findsNothing);
     });
   });
 }

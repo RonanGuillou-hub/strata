@@ -159,6 +159,41 @@ class DepotMots {
     return (await lister(moduleId)).firstWhere((m) => m.id == r.id);
   }
 
+  /// Les mots du cours du module [moduleId], en minuscules, quel que soit leur sens voulu : ceux qu'une liste sur un
+  /// thème retire d'avance (US-75 CA-3).
+  Future<Set<String>> motsDuCours(int moduleId) async {
+    final lignes = await _base.rawQuery(
+      '''
+      SELECT r.titre FROM ressource r
+      JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
+      JOIN module m ON m.module_id = r.module_id
+      WHERE m.cours_id = ? AND t.code = 'mot' ''',
+      [await _coursDe(moduleId)],
+    );
+    return {for (final l in lignes) (l['titre']! as String).trim().toLowerCase()};
+  }
+
+  /// Ajoute les [mots] d'une liste sur un thème, dans l'ordre, à partir du module [moduleId] (US-75 CA-4) : quand un
+  /// module est plein, la suite va dans le module suivant, créé s'il le faut ; un mot déjà dans le cours est passé.
+  /// Rend le nombre de mots ajoutés à chaque module, par nom, dans l'ordre.
+  Future<Map<String, int>> ajouterListe(int moduleId, List<({String mot, String sens})> mots) async {
+    final ajoutes = <String, int>{};
+    var module = (await DepotModules(_base).lister(await _coursDe(moduleId))).firstWhere((m) => m.id == moduleId);
+    for (final m in mots) {
+      if (!await aDeLaPlace(module.id)) {
+        final s = await suivant(module.id);
+        module = s.module ?? await creerSuivant(module.id);
+      }
+      try {
+        await ajouter(module.id, m.mot, sens: m.sens);
+        ajoutes.update(module.nom, (n) => n + 1, ifAbsent: () => 1);
+      } on MotDejaPresent {
+        continue;
+      }
+    }
+    return ajoutes;
+  }
+
   /// Retire un mot en attente (CA-4) ; un mot qui a ses cartes reste.
   Future<void> retirer(int motId) async {
     final n = Sqflite.firstIntValue(await _base.rawQuery('SELECT COUNT(*) FROM carte WHERE ressource_id = ?', [motId]));

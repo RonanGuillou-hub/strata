@@ -482,6 +482,18 @@ class _EtatAccueil extends State<EcranAccueil> {
             seance: seance!,
             melange: widget.melange,
             approfondisseur: _approfondisseur,
+            ajouterMot: (context, mot, phrase) => Navigator.of(context).push(
+              MaterialPageRoute<String>(
+                builder: (_) => EcranPartage(
+                  texte: mot,
+                  phrase: phrase,
+                  coursId: cours.id,
+                  depotCours: widget.depotCours,
+                  depotModules: widget.depotModules,
+                  ouvrirCours: () {},
+                ),
+              ),
+            ),
           ),
         ),
       );

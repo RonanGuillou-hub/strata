@@ -13,6 +13,8 @@ import 'volet.dart';
 
 /// Ajoute à un module un mot du [texte] partagé. L'écran se ferme en rendant le message à montrer (« wander » ajouté à
 /// Semaine 2), ou null si rien n'est ajouté ; [ouvrirCours] mène aux cours, quand aucun n'est un cours de langue.
+/// Ouvert depuis une carte (US-76), [texte] est le mot sélectionné, [phrase] celle d'où il vient, et [coursId] le cours
+/// de la séance, choisi avec son module courant.
 class EcranPartage extends StatefulWidget {
   const EcranPartage({
     super.key,
@@ -20,8 +22,15 @@ class EcranPartage extends StatefulWidget {
     required this.depotCours,
     required this.depotModules,
     required this.ouvrirCours,
+    this.phrase,
+    this.coursId,
   });
   final String texte;
+  final String? phrase;
+  final int? coursId;
+
+  /// Ouvert depuis une carte de Strata (US-76), et non depuis une autre application.
+  bool get depuisUneCarte => coursId != null;
   final DepotCours depotCours;
   final DepotModules depotModules;
   final VoidCallback ouvrirCours;
@@ -32,11 +41,11 @@ class EcranPartage extends StatefulWidget {
 
 class _EtatPartage extends State<EcranPartage> {
   late final String _texte = nettoyerPartage(widget.texte);
-  late final bool _unMot = _texte.isEmpty || estUnMot(_texte);
+  late final bool _unMot = widget.depuisUneCarte || _texte.isEmpty || estUnMot(_texte);
   late final List<String> _mots = _unMot ? const [] : _texte.split(' ');
 
   /// Le texte ressemble à un sujet de grammaire (« seem vs look ») : « Grammaire » est choisi d'avance (CA-6).
-  late final bool _ressembleASujet = estUnSujet(_texte);
+  late final bool _ressembleASujet = !widget.depuisUneCarte && estUnSujet(_texte);
 
   /// Ajouter un sujet de grammaire plutôt qu'un mot (CA-6).
   late bool _sujet = _ressembleASujet;
@@ -74,7 +83,9 @@ class _EtatPartage extends State<EcranPartage> {
         if (c.deLangue) c,
     ];
     final dernier = await _depot.dernierAjout();
-    if (cours.isNotEmpty) {
+    if (cours.where((c) => c.id == widget.coursId).firstOrNull case final seance?) {
+      await _prendre(seance);
+    } else if (cours.isNotEmpty) {
       await _prendre(cours.where((c) => c.id == dernier?.coursId).firstOrNull ?? cours.first, dernier?.moduleId);
     }
     if (mounted) setState(() => _cours = cours);
@@ -148,7 +159,11 @@ class _EtatPartage extends State<EcranPartage> {
         module.id,
         _mot.text,
         sujet: _sujet,
-        phrase: _unMot || _sujet ? null : phraseAutour(_mots, _choisis?.debut ?? 0),
+        phrase: widget.depuisUneCarte
+            ? widget.phrase
+            : _unMot || _sujet
+            ? null
+            : phraseAutour(_mots, _choisis?.debut ?? 0),
       );
       if (mounted) Navigator.of(context).pop('« ${mot.mot} » ajouté à ${module.nom}');
     } on MotDejaPresent catch (refus) {
@@ -171,8 +186,10 @@ class _EtatPartage extends State<EcranPartage> {
       leading: CloseButton(onPressed: () => Navigator.of(context).pop()),
       title: TitreBarre(
         _sujet ? 'Ajouter un sujet' : 'Ajouter un mot',
-        sousTitre: 'Depuis une autre application',
-        lecture: 'Ajouter ${_sujet ? 'un sujet' : 'un mot'}, depuis une autre application',
+        sousTitre: widget.depuisUneCarte ? 'Depuis une carte' : 'Depuis une autre application',
+        lecture:
+            'Ajouter ${_sujet ? 'un sujet' : 'un mot'}, '
+            '${widget.depuisUneCarte ? 'depuis une carte' : 'depuis une autre application'}',
       ),
     ),
     body: SafeArea(

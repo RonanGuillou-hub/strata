@@ -2,6 +2,8 @@
 # Charge le jeu d'essai (tool/jeu_essai.dart), fabriqué sans service d'IA, dans « Strata dev » sur le téléphone (T-20) :
 # l'application de développement, installée à côté de « Strata », dont les données ne sont ni lues ni modifiées.
 # Construit et installe « Strata dev », puis remplace sa base. Passe par l'adb de Windows (docs/environnement.md).
+# La construction prend l'adresse des signalements (diffusion/adresse-retour.txt, jamais affichée) : le drapeau
+# marche dans « Strata dev » (T-22).
 #
 # Usage : scripts/charger-jeu-essai.sh [--en-tete dictee,sens] [--sans-construire] [base.db]
 #   --en-tete          types de cartes à mettre au début de la séance d'essai (T-20 CA-4)
@@ -11,6 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APPLI=fr.strata.strata.debug
+ADRESSE=diffusion/adresse-retour.txt
 DOSSIER=/mnt/c/Users/ronan.guillou/Android
 DOSSIER_WIN='C:\Users\ronan.guillou\Android'
 ADB="$DOSSIER/platform-tools/adb.exe"
@@ -42,7 +45,14 @@ fi
 
 if [ "$construire" = oui ]; then
   echo "2. Construction et installation de « Strata dev »…"
-  flutter build apk --debug --target-platform android-arm64 --dart-define=STRATA_COULEURS_TEST=true > "$TEMP/journal" 2>&1 || { tail -15 "$TEMP/journal" >&2; exit 1; }
+  adresse=""
+  if [ -s "$ADRESSE" ]; then
+    adresse=$(tr -d '[:space:]' < "$ADRESSE")
+  else
+    echo "   Adresse des signalements absente ($ADRESSE) : le signalement est désactivé dans « Strata dev »."
+  fi
+  flutter build apk --debug --target-platform android-arm64 --dart-define=STRATA_COULEURS_TEST=true \
+    --dart-define=STRATA_ADRESSE_RETOUR="$adresse" > "$TEMP/journal" 2>&1 || { tail -15 "$TEMP/journal" >&2; exit 1; }
   scripts/installer-telephone.sh build/app/outputs/flutter-apk/app-debug.apk
 fi
 

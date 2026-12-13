@@ -12,6 +12,7 @@ import '../regles/approfondisseur.dart';
 import '../regles/ecoute.dart';
 import '../regles/exercices_mot.dart' show ordreJuste, reponseJuste;
 import '../regles/lecture.dart' show comparerLecture, etoilesReussite;
+import '../regles/partage.dart' show motSelectionne, phraseDeLaSelection;
 import '../regles/serie_du_jour.dart' show debutDuJour, ordreDePassage;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
@@ -23,12 +24,17 @@ import 'notification.dart';
 import 'phrase_a_reconstruire.dart';
 import 'signalement.dart';
 import 'reponse_tapee.dart';
+import 'selection_mot.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
 /// « Carte N sur M » et la barre de la séance (un segment par carte, dans l'ordre : juste en vert, fausse en ambre). Au milieu, la carte, avec les
 /// composants de la vérification (US-12 CA-6). En bas, la barre fixe : « Pause » et le geste suivant.
 /// US-12 : répondre à un QCM. US-13 : la question ouverte, floutée jusqu'à « Révéler », puis notée de ★ à ★★★★.
 /// US-15 : la feuille « Faire une pause ? », la reprise de la même séance et sa fin, à la dernière carte notée. La série est composée au lancement et ne change plus (RG-26).
+/// Ouvre « Ajouter un mot » (US-76) avec le [mot] lu dans une carte et la [phrase] d'où il vient ; rend le message à
+/// montrer (« « wander » ajouté à Semaine 2 »), ou null si rien n'est ajouté.
+typedef AjouterMot = Future<String?> Function(BuildContext context, String mot, String? phrase);
+
 class EcranSeance extends StatefulWidget {
   const EcranSeance({
     super.key,
@@ -38,9 +44,13 @@ class EcranSeance extends StatefulWidget {
     this.hasard,
     this.melange,
     this.approfondisseur,
+    this.ajouterMot,
   });
 
   final Cours cours;
+
+  /// « Ajouter aux mots » d'un texte de carte (US-76) ; sert seulement dans un cours de langue.
+  final AjouterMot? ajouterMot;
   final DepotSeances depot;
 
   /// La séance du jour, créée à l'appui sur « Réviser », ou reprise après une pause (US-15 CA-6) : sa série,
@@ -376,6 +386,17 @@ class _EtatSeance extends State<EcranSeance> {
     }
   }
 
+  /// « Ajouter aux mots » (US-76 CA-3) : la feuille d'US-55 s'ouvre, remplie ; le temps qu'on y passe ne compte pas
+  /// dans la durée de la carte (comme le signalement, US-72 CA-3).
+  Future<void> _ajouterAuxMots(String selection, String texte) async {
+    final mot = motSelectionne(selection);
+    if (mot.isEmpty) return;
+    final ouvert = widget.depot.maintenant;
+    final message = await widget.ajouterMot!(context, mot, phraseDeLaSelection(texte, selection));
+    _debutCarte = _debutCarte.add(widget.depot.maintenant.difference(ouvert));
+    if (message != null && mounted) signaler(context, message);
+  }
+
   /// « Expliquer » (US-68 CA-2) : comme « Approfondir », la séance continue pendant l'attente.
   Future<void> _expliquer() async {
     final id = _carte.id;
@@ -618,6 +639,9 @@ class _EtatSeance extends State<EcranSeance> {
                                 explicationAttendue: _aExpliquer.contains(_carte.id),
                                 enAttente: _demandes.contains(_carte.id),
                                 ecouter: _voixPresente ? _ecouter : null,
+                                ajouterAuxMots: widget.ajouterMot == null || widget.cours.langueApprise == null
+                                    ? null
+                                    : _ajouterAuxMots,
                                 juste: _juste,
                                 placees: [..._placees],
                                 toucherEtiquette: _toucherEtiquette,
@@ -1042,6 +1066,7 @@ class VueCarteSeance extends StatelessWidget {
     this.expliquer,
     this.explicationAttendue = false,
     this.ecouter,
+    this.ajouterAuxMots,
     this.juste = false,
     this.placees = const [],
     this.toucherEtiquette,
@@ -1106,6 +1131,10 @@ class VueCarteSeance extends StatelessWidget {
 
   /// « Écouter » un texte dans la langue apprise (US-52) ; null sans voix, hors d'un cours de langue, ou en lecture.
   final ValueChanged<String>? ecouter;
+
+  /// « Ajouter aux mots » d'un mot sélectionné dans la réponse ou « En savoir plus » (US-76) ; null hors d'un cours
+  /// de langue, ou en lecture : rien ne se sélectionne. La question et les propositions ne le sont jamais (CA-4).
+  final void Function(String selection, String texte)? ajouterAuxMots;
 
   @override
   Widget build(BuildContext context) {
@@ -1225,7 +1254,14 @@ class VueCarteSeance extends StatelessWidget {
             else ...[
               const RubriqueCarte('Réponse'),
               if (repondu)
-                _avecEcoute(TexteAvecCode(carte.reponse), ecoute.reponse)
+                _avecEcoute(
+                  ZoneSelectionnable(
+                    texte: carte.reponse,
+                    ajouter: ajouterAuxMots,
+                    child: TexteAvecCode(carte.reponse),
+                  ),
+                  ecoute.reponse,
+                )
               else
                 _ReponseMasquee(texte: carte.reponse, reveler: reveler ?? () {}),
               if (niveau case final n?) ...[
@@ -1245,21 +1281,34 @@ class VueCarteSeance extends StatelessWidget {
                     expliquer != null)) ...[
               const SizedBox(height: 12),
               const RubriqueCarte('En savoir plus'),
-              if (carte.eclaircissement.isNotEmpty) TexteAvecCode(eclaircissement(carte.eclaircissement)),
-              if (approfondi case final texte?) ...[
-                if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 12),
-                BlocApprofondissement(texte: texte, sansCours: carte.section == null),
-              ] else if (approfondir case final demander?) ...[
-                if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 10),
-                BoutonApprofondir(approfondir: demander, enAttente: enAttente),
-              ],
-              if (explication case final texte?) ...[
-                const SizedBox(height: 12),
-                BlocApprofondissement.erreur(texte: texte),
-              ] else if (expliquer case final demander?) ...[
-                if (carte.eclaircissement.isNotEmpty || approfondi != null) const SizedBox(height: 10),
-                BoutonApprofondir(erreur: true, approfondir: demander, enAttente: explicationAttendue),
-              ],
+              ZoneSelectionnable(
+                texte: [
+                  if (carte.eclaircissement.isNotEmpty) eclaircissement(carte.eclaircissement),
+                  ?approfondi,
+                  ?explication,
+                ].join('\n'),
+                ajouter: ajouterAuxMots,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (carte.eclaircissement.isNotEmpty) TexteAvecCode(eclaircissement(carte.eclaircissement)),
+                    if (approfondi case final texte?) ...[
+                      if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 12),
+                      BlocApprofondissement(texte: texte, sansCours: carte.section == null),
+                    ] else if (approfondir case final demander?) ...[
+                      if (carte.eclaircissement.isNotEmpty) const SizedBox(height: 10),
+                      BoutonApprofondir(approfondir: demander, enAttente: enAttente),
+                    ],
+                    if (explication case final texte?) ...[
+                      const SizedBox(height: 12),
+                      BlocApprofondissement.erreur(texte: texte),
+                    ] else if (expliquer case final demander?) ...[
+                      if (carte.eclaircissement.isNotEmpty || approfondi != null) const SizedBox(height: 10),
+                      BoutonApprofondir(erreur: true, approfondir: demander, enAttente: explicationAttendue),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ],
         ),

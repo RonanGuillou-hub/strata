@@ -543,19 +543,47 @@ class LignesReglages extends StatelessWidget {
 
 /// « Mot » ou « Grammaire » : ce qu'on ajoute à un module de langue (US-56 CA-1, US-55 CA-6).
 class ChoixMotGrammaire extends StatelessWidget {
-  const ChoixMotGrammaire({super.key, required this.sujet, required this.choisir});
+  const ChoixMotGrammaire({
+    super.key,
+    required this.sujet,
+    required this.choisir,
+    this.theme = false,
+    this.choisirTheme,
+  });
   final bool sujet;
   final ValueChanged<bool> choisir;
 
+  /// « Thème » choisi (US-75 CA-1) ; le troisième choix n'est là qu'avec [choisirTheme].
+  final bool theme;
+  final VoidCallback? choisirTheme;
+
   @override
-  Widget build(BuildContext context) => SegmentedButton<bool>(
+  Widget build(BuildContext context) => SegmentedButton<int>(
     key: const ValueKey('choix-ajout'),
-    segments: const [
-      ButtonSegment(value: false, icon: Icon(Icons.translate), label: Text('Mot')),
-      ButtonSegment(value: true, icon: Icon(Icons.rule), label: Text('Grammaire')),
+    segments: [
+      ButtonSegment(
+        value: 0,
+        icon: Icon(Icons.translate),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text('Mot')),
+      ),
+      ButtonSegment(
+        value: 1,
+        icon: Icon(Icons.rule),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text('Grammaire')),
+      ),
+      if (choisirTheme != null)
+        ButtonSegment(
+          value: 2,
+          icon: Icon(Icons.list_alt),
+          label: FittedBox(fit: BoxFit.scaleDown, child: Text('Thème')),
+        ),
     ],
-    selected: {sujet},
+    selected: {theme ? 2 : (sujet ? 1 : 0)},
     showSelectedIcon: false,
-    onSelectionChanged: (choix) => choisir(choix.single),
+    // Toute la largeur, marges réduites, libellé réduit plutôt que coupé : « Grammaire » passait à la ligne avec trois
+    // choix (essai d'US-75, 13/12).
+    expandedInsets: EdgeInsets.zero,
+    style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
+    onSelectionChanged: (choix) => choix.single == 2 ? choisirTheme!() : choisir(choix.single == 1),
   );
 }
