@@ -21,6 +21,7 @@ import 'feu_artifice.dart';
 import 'lecture.dart';
 import 'notification.dart';
 import 'phrase_a_reconstruire.dart';
+import 'signalement.dart';
 import 'reponse_tapee.dart';
 
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
@@ -92,6 +93,9 @@ class _EtatSeance extends State<EcranSeance> {
   var _enregistrement = false;
   var _sectionOuverte = false;
   late DateTime _debutCarte;
+
+  /// L'ouverture du volet « Signaler » : son temps ne compte pas dans la durée de la carte (US-72 CA-3).
+  DateTime? _signalementOuvert;
   final _cleSection = GlobalKey();
 
   /// Le nombre de feux d'artifice tirés dans la séance : chacun a sa clé, pour rejouer l'animation (US-20 CA-4).
@@ -579,6 +583,15 @@ class _EtatSeance extends State<EcranSeance> {
               children: [
                 _Bandeau(
                   nomCours: widget.cours.nom,
+                  signaler: BoutonSignaler(
+                    couleur: CouleursStrata.blanc,
+                    avant: () => _signalementOuvert = widget.depot.maintenant,
+                    apres: () {
+                      final ouvert = _signalementOuvert;
+                      if (ouvert != null) _debutCarte = _debutCarte.add(widget.depot.maintenant.difference(ouvert));
+                      _signalementOuvert = null;
+                    },
+                  ),
                   numero: _index + 1,
                   total: cartes?.length ?? widget.seance.serie.length,
                   resultats: _resultats,
@@ -962,8 +975,17 @@ class _ReponseMasquee extends StatelessWidget {
 
 /// Bandeau marine de la séance : nom du cours, avancement et barre de la séance (US-15 CA-1, maquette).
 class _Bandeau extends StatelessWidget {
-  const _Bandeau({required this.nomCours, required this.numero, required this.total, required this.resultats});
+  const _Bandeau({
+    required this.nomCours,
+    required this.numero,
+    required this.total,
+    required this.resultats,
+    required this.signaler,
+  });
   final String nomCours;
+
+  /// Le drapeau « Signaler », tout à droite de la ligne du nom (US-72 CA-1).
+  final Widget signaler;
   final int numero;
   final int total;
   final List<bool> resultats;
@@ -985,6 +1007,7 @@ class _Bandeau extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22, color: CouleursStrata.blanc),
             ),
           ),
+          signaler,
         ],
       ),
       grand: 'Carte $numero',

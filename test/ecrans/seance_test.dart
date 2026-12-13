@@ -8,9 +8,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_seances.dart';
+import 'package:strata/donnees/signalement.dart';
 import 'package:strata/ecrans/composants_carte.dart';
 import 'package:strata/ecrans/feu_artifice.dart';
 import 'package:strata/ecrans/seance.dart';
+import 'package:strata/ecrans/signalement.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
 import 'package:strata/theme/couleurs_strata.dart';
 import 'package:strata/theme/theme_strata.dart';
@@ -27,16 +29,19 @@ void main() {
   late Database base;
   late DepotSeances depot;
   late Cours cours;
+  // L'heure du dépôt : fixe, sauf quand un test la fait avancer (US-72 CA-3).
+  late DateTime heure;
 
   setUp(() async {
     base = await ouvrirBase(fabrique: databaseFactoryFfiNoIsolate, chemin: inMemoryDatabasePath);
-    depot = DepotSeances(base, horloge: () => maintenant, fsrs: RepetitionEspacee(flou: false));
+    heure = maintenant;
+    depot = DepotSeances(base, horloge: () => heure, fsrs: RepetitionEspacee(flou: false));
     cours = await DepotCours(base).creer(nom: 'Machine learning');
     await creerModuleValide(base, cours.id, 'Preprocessing');
   });
   tearDown(() => base.close());
 
-  Future<void> lancer(WidgetTester tester, {Random? hasard, Random? melange}) async {
+  Future<void> lancer(WidgetTester tester, {Random? hasard, Random? melange, Signalement? signalement}) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -51,6 +56,9 @@ void main() {
       MaterialApp(
         navigatorKey: navigateur,
         theme: themeStrata(),
+        builder: signalement == null
+            ? null
+            : (context, enfant) => PorteSignalement(signalement: signalement, child: enfant!),
         home: const Scaffold(body: Text('Accueil')),
       ),
     );
@@ -684,6 +692,75 @@ void main() {
       expect(find.bySemanticsLabel('Carte 2 sur 3'), findsOneWidget);
       expect(find.text(q[2]), findsOneWidget);
       expect(find.text(q[1]), findsNothing);
+    });
+  });
+
+  group('US-72 : signaler un problème pendant une séance', () {
+    late int captures;
+    late Signalement signalement;
+    setUp(() {
+      captures = 0;
+      signalement = Signalement(
+        adresse: 'retour@exemple.fr',
+        capturer: () async {
+          captures++;
+          return null;
+        },
+        version: () async => 'Strata 1.1.0 (6)',
+        appareil: () async => 'Android 15, samsung SM-A556B',
+        envoyer: (_) async {},
+      );
+    });
+    final drapeau = find.byTooltip('Signaler');
+
+    Future<void> fermerVolet(WidgetTester tester) async {
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('US-72 CA-1 : le drapeau est à droite du nom du cours, dans le bandeau, en blanc', (tester) async {
+      await lancer(tester, signalement: signalement);
+      expect(drapeau, findsOneWidget);
+      final nom = tester.getRect(find.text('Machine learning'));
+      final rect = tester.getRect(drapeau);
+      expect(rect.left, greaterThan(nom.left), reason: 'à droite du nom');
+      expect((rect.center.dy - nom.center.dy).abs(), lessThan(24), reason: 'sur la même ligne');
+      expect(tester.getRect(find.byType(Scaffold)).right - rect.right, lessThan(24), reason: 'tout à droite');
+      final icone = tester.widget<Icon>(find.descendant(of: drapeau, matching: find.byType(Icon)));
+      expect(icone.color, CouleursStrata.blanc);
+    });
+
+    testWidgets('US-72 CA-2 : le drapeau capture la carte et ouvre le volet ; fermé, la séance est intacte', (
+      tester,
+    ) async {
+      await lancer(tester, signalement: signalement);
+      await choisir(tester, mauvaise);
+      await tester.tap(drapeau);
+      await tester.pumpAndSettle();
+      expect(captures, 1);
+      expect(find.byType(VoletSignalement), findsOneWidget);
+      await fermerVolet(tester);
+      expect(find.byType(VoletSignalement), findsNothing);
+      expect(find.bySemanticsLabel('Carte 1 sur 3'), findsOneWidget);
+      expect(find.text('Votre réponse'), findsOneWidget, reason: 'la correction reste affichée');
+    });
+
+    testWidgets('US-72 CA-3 : le temps passé dans le volet ne compte pas dans la durée de la carte', (tester) async {
+      await lancer(tester, signalement: signalement);
+      heure = maintenant.add(const Duration(seconds: 10));
+      await tester.tap(drapeau);
+      await tester.pumpAndSettle();
+      heure = heure.add(const Duration(minutes: 5));
+      await fermerVolet(tester);
+      heure = heure.add(const Duration(seconds: 3));
+      await choisir(tester, bonne);
+      final r = await tester.runAsync(() => base.query('revision'));
+      expect(r!.single['duree_secondes'], 13);
+    });
+
+    testWidgets('US-72 CA-4 : sans adresse de retour, pas de drapeau dans la séance', (tester) async {
+      await lancer(tester);
+      expect(drapeau, findsNothing);
     });
   });
 }
