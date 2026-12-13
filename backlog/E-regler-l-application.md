@@ -90,7 +90,7 @@ En tant que testeur, je veux envoyer un signalement avec ce qui s'est passé et 
 6. Étant donné le message, alors il ne contient jamais la clé d'accès ; une capture de Paramètres ne montre la clé que masquée (RG-42).
 7. Étant donné le lecteur d'écran, alors l'aperçu se lit « Capture de l'écran Module, jointe » ou « non jointe ».
 
-Remarque : version 2, hors cahier des charges ; capture demandée par l'utilisateur le 4 décembre 2026. Une capture peut montrer le contenu d'un cours : d'où l'aperçu et la case. Un lien `mailto:` ne joint pas de fichier, et le menu de partage d'Android ne remplit pas le destinataire : d'où la messagerie ouverte directement, préremplie (`flutter_email_sender`, décision de l'utilisateur du 4 décembre 2026) ; sans application de messagerie, un avertissement le dit. La capture devient un fichier du cache le temps de l'envoi. Les seules notifications rouges sont dans Paramètres (rappel, sauvegarde, restauration) ; l'erreur d'une génération s'affiche dans la fiche du module, sans « Signaler » : le drapeau de la fiche du module y supplée, avec la dernière erreur de génération dans le message. Le drapeau dans la barre du haut remplace, le 4 décembre 2026 à la demande de l'utilisateur, un bouton « Signaler » dans « À propos » : Paramètres ne s'ouvrant que depuis l'accueil, la capture montrait toujours l'accueil. La séance, sans barre du haut, n'a pas de drapeau : pendant une révision, un bouton de plus est surtout un risque d'appui par erreur. Petite adaptation : pas de maquette, jugée à l'essai.
+Remarque : version 2, hors cahier des charges ; capture demandée par l'utilisateur le 4 décembre 2026. Une capture peut montrer le contenu d'un cours : d'où l'aperçu et la case. Un lien `mailto:` ne joint pas de fichier, et le menu de partage d'Android ne remplit pas le destinataire : d'où la messagerie ouverte directement, préremplie (`flutter_email_sender`, décision de l'utilisateur du 4 décembre 2026) ; sans application de messagerie, un avertissement le dit. La capture devient un fichier du cache le temps de l'envoi. Les seules notifications rouges sont dans Paramètres (rappel, sauvegarde, restauration) ; l'erreur d'une génération s'affiche dans la fiche du module, sans « Signaler » : le drapeau de la fiche du module y supplée, avec la dernière erreur de génération dans le message. Le drapeau dans la barre du haut remplace, le 4 décembre 2026 à la demande de l'utilisateur, un bouton « Signaler » dans « À propos » : Paramètres ne s'ouvrant que depuis l'accueil, la capture montrait toujours l'accueil. La séance, sans barre du haut, n'a pas de drapeau : pendant une révision, un bouton de plus est surtout un risque d'appui par erreur. Décision revue le 13 décembre 2026 : drapeau dans le bandeau de la séance (US-72). Petite adaptation : pas de maquette, jugée à l'essai.
 
 ## US-42 Voir la version et ce qui est envoyé au service d'IA
 Épic E · Version 2 · Taille S
@@ -137,3 +137,17 @@ En tant qu'apprenant, je veux modifier chaque réglage de la même façon partou
 5. Étant donné le lecteur d'écran, alors le plafond se lit avec sa valeur (« Plafond de cartes par module, 30 »), et ses boutons « Un de moins » et « Un de plus ».
 
 Remarque : version 2, hors cahier des charges. Règle des champs décidée par l'utilisateur le 9 décembre 2026, pendant la maquette d'US-50 (version 4, https://claude.ai/artifact/439xaNJi9NJxvoCCMNTds3, écran R3) : ce qui se tape attend « Enregistrer » ; ce qui se choisit ou se compte est enregistré aussitôt. Petite adaptation de Paramètres : pas d'autre maquette. Close le 10 décembre 2026 : faite par US-63.
+
+## US-72 Signaler un problème pendant une séance
+Épic E · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 5. Séance · Dépend de : US-41
+
+En tant que testeur, je veux signaler un problème depuis la carte que je révise, afin de montrer la carte fautive telle que je la vois.
+
+**Critères d'acceptation**
+1. Étant donné une séance, quand elle s'affiche, alors le drapeau « Signaler » se tient tout à droite de la ligne du nom du cours, dans le bandeau du haut, comme sur les autres écrans (US-41 CA-1) : même icône, même info-bulle, en blanc sur le fond marine.
+2. Étant donné le drapeau appuyé, alors le volet du signalement s'ouvre avec la capture de la carte affichée ; à sa fermeture, la séance est telle qu'avant : même carte, même réponse.
+3. Étant donné le temps passé dans le volet, alors il ne compte pas dans la durée de la révision de la carte (RG-31), comme une pause.
+4. Étant donné une construction sans adresse de retour, alors le drapeau n'apparaît pas (US-41 CA-5).
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026, à l'essai d'US-70. Revient sur la décision d'US-41 (pas de drapeau en séance) : la séance est l'écran où l'on voit le plus de cartes, donc de cartes fautives. Même composant qu'ailleurs : pas de maquette. Aucun coût d'IA.
