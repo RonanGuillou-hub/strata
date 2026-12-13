@@ -244,8 +244,10 @@ const _cartesActives = '''
     AND (m.etat_progression <> 'bloque' OR c.etat_memorisation <> 'nouvelle')
     AND c.decision = 'acceptee' ''';
 
-/// Les mêmes, une seule par mot dans un cours de langue : celle de son échelon (US-59 CA-1). Avec [maintenant], un mot
-/// dont une carte a été révisée aujourd'hui n'en donne pas d'autre : l'échelon suivant attend demain (CA-2).
+/// Les mêmes, dans un cours de langue, sans les cartes d'un mot qui ne sont pas actives (US-59, US-74). Avec
+/// [maintenant], un mot dont une carte a été révisée aujourd'hui n'en donne pas d'autre (US-59 CA-2), et un mot n'en
+/// donne qu'une : la carte à revoir la plus en retard, sinon une carte nouvelle tirée au hasard, la même toute la
+/// journée (US-74 CA-3).
 Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int coursId, {DateTime? maintenant}) async {
   final lignes = await base.rawQuery('$_cartesActives $sansExerciceImpossible', [coursId]);
   final echelons = await echelonsDesMots(base, coursId: coursId);
@@ -256,11 +258,49 @@ Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int cours
         if (echelons.containsKey(l['carte_id']) && revueAujourdhui(_date(l['date_revision']), maintenant))
           l['ressource_id'],
   };
-  return [
+  final actives = [
     for (final l in lignes)
       if (echelons[l['carte_id']] case final e when e == null || (e.active && !motsDuJour.contains(l['ressource_id'])))
         l,
   ];
+  if (maintenant == null) return actives;
+  final parMot = <Object?, List<Map<String, Object?>>>{};
+  for (final l in actives) {
+    if (echelons.containsKey(l['carte_id'])) (parMot[l['ressource_id']] ??= []).add(l);
+  }
+  final ecartees = <Object?>{
+    for (final cartes in parMot.values)
+      if (cartes.length > 1)
+        if (_carteDuJour(cartes, maintenant) case final garde)
+          for (final l in cartes)
+            if (l != garde) l['carte_id'],
+  };
+  return [
+    for (final l in actives)
+      if (!ecartees.contains(l['carte_id'])) l,
+  ];
+}
+
+/// La carte du jour d'un mot qui en a plusieurs d'actives (US-74 CA-3) : la carte à revoir la plus en retard ; sinon
+/// une carte nouvelle, tirée au hasard d'après le mot et le jour, pour que la série ne change pas dans la journée ;
+/// sinon aucune (elles ne sont pas dues).
+Map<String, Object?>? _carteDuJour(List<Map<String, Object?>> cartes, DateTime maintenant) {
+  final dues = [
+    for (final l in cartes)
+      if (l['etat_memorisation'] != 'nouvelle')
+        if (_date(l['date_echeance']) case final e? when aRevoirAujourdhui(e, maintenant)) (l, e),
+  ]..sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : (a.$1['carte_id']! as int) - (b.$1['carte_id']! as int));
+  if (dues.isNotEmpty) return dues.first.$1;
+  final nouvelles = [
+    for (final l in cartes)
+      if (l['etat_memorisation'] == 'nouvelle' || l['date_echeance'] == null) l,
+  ]..sort((a, b) => (a['carte_id']! as int) - (b['carte_id']! as int));
+  if (nouvelles.isEmpty) return null;
+  final jour = debutDuJour(maintenant);
+  final graine =
+      (cartes.first['ressource_id']! as int) * 40009 +
+      DateTime.utc(jour.year, jour.month, jour.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+  return nouvelles[Random(graine).nextInt(nouvelles.length)];
 }
 
 DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as String);
