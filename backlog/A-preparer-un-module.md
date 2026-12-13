@@ -480,3 +480,18 @@ En tant qu'apprenant d'une langue, je veux ajouter à mes mots un mot lu dans un
 4. Étant donné la question, ou les propositions avant la réponse, alors rien n'y est sélectionnable : l'appui y garde son rôle.
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« appui long sur un mot, dans Approfondir »). Aucun appel au service d'IA à l'ajout : le mot est généré plus tard avec les autres, au même coût (US-51). Un mot français sélectionné part tel quel : voir l'idée « mot saisi en français reconnu et traduit », non décidée. Menu de sélection d'Android et feuille existante : pas de maquette. Faite le 13 décembre 2026, essai bon : « Ajouter aux mots » vient en tête du menu (à la fin, Android le rangeait sous « ⋮ ») ; la feuille porte le sous-titre « Depuis une carte » ; le temps passé dans la feuille ne compte pas dans la durée de la carte (comme US-72 CA-3). Limite : les phrases des cartes à taper ou à reconstruire ne sont pas sélectionnables (zones de saisie).
+
+## US-77 Traduire un mot tapé dans sa langue
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : « Mots » · Dépend de : US-50, US-75
+
+En tant qu'apprenant d'une langue, je veux taper un mot dans ma langue et obtenir sa traduction, afin d'ajouter un mot que je ne sais pas dire.
+
+**Critères d'acceptation**
+1. Étant donné le choix « Mot » et un mot tapé, alors un bouton « Traduire » est proposé à côté du champ ; rien n'est détecté seul (« table », « important » existent dans les deux langues).
+2. Étant donné « Traduire », alors un seul appel court au service d'IA rend une à trois traductions dans la langue apprise, au niveau du cours, chacune avec sa nuance (« a ladle : ustensile de cuisine »).
+3. Étant donné une traduction choisie, alors elle remplit le champ du mot, et le mot tapé remplit le sens voulu ; on ajoute ensuite comme d'habitude. Une traduction déjà dans le cours le dit (US-50 CA-5).
+4. Étant donné un mot inconnu, mal écrit ou ambigu (« avocat », « livre »), alors Strata le dit ou propose les sens possibles, sans rien ajouter.
+5. Étant donné un essai réel avec Sonnet 5.5, alors dix mots, dont des mots ambigus, donnent des traductions justes, relues avec l'utilisateur ; le coût d'une traduction est relevé.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« ça me permet de demander une traduction »). Bouton explicite plutôt que détection : une détection coûterait un appel par mot tapé et se tromperait sur les mots communs aux deux langues. Reprend l'appel court d'US-75 (consigne fixée dans le code, arrêt, erreurs, mots déjà dans le cours). Coût de l'IA : un appel très court par traduction, de l'ordre de 0,002 $ avec Sonnet, effort bas ; aucune carte générée à cette étape. La liste des traductions est un composant nouveau : maquette courte (PDF ouvert dans le volet de droite), essai de consigne avant le code. Lexique : traduction.

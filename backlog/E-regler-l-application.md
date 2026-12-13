@@ -151,3 +151,18 @@ En tant que testeur, je veux signaler un problème depuis la carte que je révis
 4. Étant donné une construction sans adresse de retour, alors le drapeau n'apparaît pas (US-41 CA-5).
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026, à l'essai d'US-70. Revient sur la décision d'US-41 (pas de drapeau en séance) : la séance est l'écran où l'on voit le plus de cartes, donc de cartes fautives. Même composant qu'ailleurs : pas de maquette. Aucun coût d'IA.
+
+## US-78 Voir ce que coûte le service d'IA
+Épic E · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : Paramètres, bloc « Création des cartes » · Dépend de : US-21, US-39, US-48, US-75
+
+En tant qu'utilisateur qui paie sa clé d'accès, je veux voir ce que me coûte le service d'IA, afin de garder la dépense sous contrôle et de juger ce qui vaut son prix.
+
+**Critères d'acceptation**
+1. Étant donné les Paramètres, alors le bloc « Création des cartes » dit le coût du mois en cours (« Ce mois-ci : environ 0,42 $ ») et celui du mois précédent.
+2. Étant donné une génération de cartes, alors son coût est calculé d'après les jetons déjà enregistrés (T-17 CA-7) et le prix du modèle qui a répondu.
+3. Étant donné un appel court (approfondir, expliquer une erreur, liste sur un thème, traduire), alors ses jetons sont enregistrés aussi et comptent dans le coût du mois.
+4. Étant donné un modèle dont le prix n'est pas connu de Strata, alors son coût n'est pas inventé : la ligne dit qu'une partie n'est pas chiffrée.
+5. Étant donné le coût affiché, alors il est dit « environ » et rappelle que la facture du fournisseur fait foi.
+
+Remarque : version 2, hors cahier des charges ; proposée le 13 décembre 2026 pour rendre visible la règle de diminuer le coût de l'IA. Aucun appel au service en plus : seulement des jetons enregistrés. Les appels courts ne sont pas notés aujourd'hui : une table de plus, donc une mise à jour du schéma. Prix par million de jetons tenus dans le code avec la liste des modèles (Sonnet 5.5 : 2 $ lus, 10 $ écrits), à revoir quand un prix change. Pas d'écran nouveau : une ligne dans un bloc existant, pas de maquette. Prépare la décision sur la génération en différé, à moitié prix.
