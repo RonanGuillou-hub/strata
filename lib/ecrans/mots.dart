@@ -7,13 +7,16 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_mots.dart';
+import '../donnees/service_ia.dart' show Annulation, GenerationArretee;
 import '../regles/generateur.dart';
 import '../regles/generation_mots.dart' show motsParDemande;
+import '../regles/proposition_theme.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'composants_fiche.dart';
 import 'fiche_module.dart' show dateEnClair;
 import 'navigation.dart';
+import 'notification.dart';
 import 'signalement.dart';
 import 'titre_barre.dart';
 
@@ -68,6 +71,21 @@ class _EtatMots extends State<EcranMots> {
   /// Ajouter un sujet de grammaire plutôt qu'un mot (US-56 CA-1).
   var _sujet = false;
 
+  /// Demander les mots d'un thème plutôt que taper un mot (US-75 CA-1), et combien.
+  var _theme = false;
+  final _sujetTheme = TextEditingController();
+  final _focusTheme = FocusNode();
+  var _nombre = nombreDeMotsDefaut;
+  String? _erreurTheme;
+
+  /// La liste à relire (CA-3) ; l'appel en cours, que « Arrêter » coupe.
+  PropositionTheme? _proposition;
+  Annulation? _annulation;
+
+  /// Le mot proposé dont on corrige le sens, et son champ (CA-3).
+  MotPropose? _edition;
+  final _sensEdite = TextEditingController();
+
   /// Le mot qui vient d'être ajouté, en vert pâle avec « Ajouté » pendant 3 secondes (CA-3).
   int? _ajoute;
   Timer? _minuteur;
@@ -76,6 +94,7 @@ class _EtatMots extends State<EcranMots> {
   void initState() {
     super.initState();
     _mot.addListener(() => setState(() {}));
+    _sujetTheme.addListener(() => setState(() {}));
     _charger();
   }
 
@@ -86,6 +105,10 @@ class _EtatMots extends State<EcranMots> {
     _sens.dispose();
     _focusMot.dispose();
     _focusSens.dispose();
+    _sujetTheme.dispose();
+    _focusTheme.dispose();
+    _sensEdite.dispose();
+    _annulation?.annuler();
     super.dispose();
   }
 
@@ -173,14 +196,80 @@ class _EtatMots extends State<EcranMots> {
     await _charger();
   }
 
-  /// Un mot tapé et pas encore ajouté (CA-8).
-  bool get _motCommence => _mot.text.trim().isNotEmpty;
+  /// Un mot tapé et pas encore ajouté (CA-8), ou une liste proposée pas encore ajoutée (US-75).
+  bool get _motCommence => _theme ? _proposition != null : _mot.text.trim().isNotEmpty;
 
-  Future<bool> _abandonner() => demanderAbandon(
-    context,
-    '« ${_mot.text.trim()} » n’est pas encore ajouté.',
-    titre: _sujet ? 'Abandonner ce sujet ?' : 'Abandonner ce mot ?',
-  );
+  Future<bool> _abandonner() => _theme
+      ? demanderAbandon(context, 'Les mots proposés ne sont pas encore ajoutés.', titre: 'Abandonner ces mots ?')
+      : demanderAbandon(
+          context,
+          '« ${_mot.text.trim()} » n’est pas encore ajouté.',
+          titre: _sujet ? 'Abandonner ce sujet ?' : 'Abandonner ce mot ?',
+        );
+
+  /// « Proposer » (US-75 CA-2) : un appel court ; le thème vague est dit sous le champ (CA-5), les autres erreurs
+  /// dans une notification rouge.
+  Future<void> _proposer() async {
+    final generateur = widget.generateur;
+    final theme = _sujetTheme.text.trim();
+    if (generateur == null || theme.isEmpty || _annulation != null) return;
+    FocusScope.of(context).unfocus();
+    final annulation = Annulation();
+    setState(() => (_annulation = annulation, _erreurTheme = null, _proposition = null, _edition = null));
+    try {
+      final proposition = await generateur.proposeurTheme.proposer(_moduleId, theme, _nombre, annulation: annulation);
+      if (mounted && !annulation.annulee) setState(() => _proposition = proposition);
+    } on ThemeImpossible catch (e) {
+      if (!mounted || annulation.annulee) return;
+      if (e.aPreciser) {
+        setState(() => _erreurTheme = e.message);
+        _focusTheme.requestFocus();
+      } else {
+        signaler(context, e.message, nature: NatureNotification.erreur);
+      }
+    } on GenerationArretee {
+      // « Arrêter » : rien à dire.
+    } finally {
+      if (mounted && identical(_annulation, annulation)) setState(() => _annulation = null);
+    }
+  }
+
+  void _arreter() {
+    _annulation?.annuler();
+    setState(() => _annulation = null);
+  }
+
+  /// « Ajouter » (US-75 CA-4) : les mots retenus deviennent des mots en attente, le module suivant prenant la suite.
+  Future<void> _ajouterListe() async {
+    final proposition = _proposition;
+    if (proposition == null || _occupe) return;
+    final retenus = [
+      for (final m in proposition.mots)
+        if (m.retenu) (mot: m.mot, sens: m.sens),
+    ];
+    if (retenus.isEmpty) return;
+    setState(() => _occupe = true);
+    try {
+      final ajoutes = await widget.depot.ajouterListe(_moduleId, retenus);
+      _sujetTheme.clear();
+      setState(() => (_proposition = null, _edition = null));
+      await _charger();
+      if (mounted) signaler(context, annonceListe(ajoutes));
+    } finally {
+      if (mounted) setState(() => _occupe = false);
+    }
+  }
+
+  void _editer(MotPropose mot) {
+    _sensEdite.text = mot.sens;
+    setState(() => _edition = mot);
+  }
+
+  void _garderSens() {
+    final mot = _edition;
+    if (mot == null) return;
+    setState(() => (mot.sens = _sensEdite.text.trim(), _edition = null));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -212,17 +301,31 @@ class _EtatMots extends State<EcranMots> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.saisie) Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: _saisie()),
+              if (widget.saisie && !_theme)
+                Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: _saisie()),
               Expanded(
                 child: _mots == null
                     ? const Center(child: CircularProgressIndicator())
+                    // Thème (US-75, maquette du 13/12, variante A) : la liste à relire sous le formulaire, qui défile
+                    // avec elle.
+                    : _theme
+                    ? ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        children: [
+                          _saisie(),
+                          const SizedBox(height: 16),
+                          if (_proposition case final p?) ..._liste(p) else ..._jours(_mots!),
+                        ],
+                      )
                     : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: _jours(_mots!)),
               ),
             ],
           ),
         ),
         // « Générer », seul bouton plein, quand le clavier est fermé et qu'un mot attend (CA-7).
-        bottomNavigationBar: !clavierOuvert && _enAttente > 0 && generateur != null
+        bottomNavigationBar: !clavierOuvert && _theme && _proposition != null
+            ? _barreListe(_proposition!)
+            : !clavierOuvert && _enAttente > 0 && generateur != null
             ? BarreUneAction(
                 bouton: FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -248,59 +351,336 @@ class _EtatMots extends State<EcranMots> {
     children: [
       ChoixMotGrammaire(
         sujet: _sujet,
+        theme: _theme,
         choisir: (sujet) {
-          setState(() => (_sujet = sujet, _erreur = null));
+          setState(() => (_sujet = sujet, _theme = false, _erreur = null));
           _charger();
           _focusMot.requestFocus();
         },
+        choisirTheme: widget.generateur == null
+            ? null
+            : () {
+                setState(() => (_sujet = false, _theme = true, _erreur = null));
+                _charger();
+                _focusTheme.requestFocus();
+              },
       ),
       const SizedBox(height: 14),
+      if (_theme) ..._champsTheme() else ..._champsMot(),
+    ],
+  );
+
+  List<Widget> _champsMot() => [
+    TextField(
+      key: const ValueKey('champ-mot'),
+      controller: _mot,
+      style: styleChamp,
+      focusNode: _focusMot,
+      autofocus: true,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: _sujet ? TextInputAction.done : TextInputAction.next,
+      onChanged: (_) {
+        if (_erreur != null) setState(() => _erreur = null);
+      },
+      onSubmitted: (_) => _sujet ? _ajouter() : _focusSens.requestFocus(),
+      decoration: InputDecoration(
+        labelText: _sujet ? 'Sujet de grammaire' : 'Mot ou expression en ${widget.langue.toLowerCase()}',
+        hintText: _sujet ? 'present perfect ou past simple' : null,
+        helperText: _sujet ? 'Dix phrases à compléter.' : null,
+        errorText: _erreur,
+        errorMaxLines: 2,
+      ),
+    ),
+    const SizedBox(height: 10),
+    if (!_sujet)
       TextField(
-        key: const ValueKey('champ-mot'),
-        controller: _mot,
+        key: const ValueKey('champ-sens'),
+        controller: _sens,
         style: styleChamp,
-        focusNode: _focusMot,
-        autofocus: true,
-        autocorrect: false,
-        enableSuggestions: false,
-        textInputAction: _sujet ? TextInputAction.done : TextInputAction.next,
-        onChanged: (_) {
-          if (_erreur != null) setState(() => _erreur = null);
-        },
-        onSubmitted: (_) => _sujet ? _ajouter() : _focusSens.requestFocus(),
-        decoration: InputDecoration(
-          labelText: _sujet ? 'Sujet de grammaire' : 'Mot ou expression en ${widget.langue.toLowerCase()}',
-          hintText: _sujet ? 'present perfect ou past simple' : null,
-          helperText: _sujet ? 'Dix phrases à compléter.' : null,
-          errorText: _erreur,
-          errorMaxLines: 2,
+        focusNode: _focusSens,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _ajouter(),
+        decoration: const InputDecoration(labelText: 'Sens voulu (facultatif)', hintText: 'la rive, pas la banque'),
+      ),
+    if (!_sujet) const SizedBox(height: 10),
+    if (_plein case final plein?)
+      _AlertePlein(nomModule: _nomModule, mot: _mot.text.trim(), sujet: _sujet, suivant: plein, continuer: _continuer)
+    else
+      Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton.icon(
+          onPressed: _motCommence && !_occupe ? _ajouter : null,
+          icon: const Icon(Icons.add),
+          label: const Text('Ajouter'),
         ),
       ),
-      const SizedBox(height: 10),
-      if (!_sujet)
-        TextField(
-          key: const ValueKey('champ-sens'),
-          controller: _sens,
-          style: styleChamp,
-          focusNode: _focusSens,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _ajouter(),
-          decoration: const InputDecoration(labelText: 'Sens voulu (facultatif)', hintText: 'la rive, pas la banque'),
+  ];
+
+  /// Le thème, le nombre de mots et « Proposer » (US-75 CA-1, CA-2, CA-5).
+  List<Widget> _champsTheme() {
+    final i = nombresDeMots.indexOf(_nombre);
+    final libre = _annulation == null;
+    return [
+      TextField(
+        key: const ValueKey('champ-theme'),
+        controller: _sujetTheme,
+        focusNode: _focusTheme,
+        style: styleChamp,
+        enabled: libre,
+        textInputAction: TextInputAction.done,
+        onChanged: (_) {
+          if (_erreurTheme != null) setState(() => _erreurTheme = null);
+        },
+        onSubmitted: (_) => _proposer(),
+        decoration: InputDecoration(
+          labelText: 'Thème',
+          hintText: 'la cuisine, niveau B2',
+          helperText: 'Le niveau du cours, sauf s’il est écrit dans le thème.',
+          helperMaxLines: 2,
+          errorText: _erreurTheme,
+          errorMaxLines: 3,
         ),
-      if (!_sujet) const SizedBox(height: 10),
-      if (_plein case final plein?)
-        _AlertePlein(nomModule: _nomModule, mot: _mot.text.trim(), sujet: _sujet, suivant: plein, continuer: _continuer)
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Nombre de mots', style: TextStyle(fontSize: 16, color: CouleursStrata.texte)),
+                Text('10, 20 ou 30', style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
+              ],
+            ),
+          ),
+          IconButton.outlined(
+            tooltip: 'Moins de mots',
+            onPressed: libre && i > 0 ? () => setState(() => _nombre = nombresDeMots[i - 1]) : null,
+            icon: const Icon(Icons.remove),
+          ),
+          SizedBox(
+            width: 48,
+            child: Text(
+              '$_nombre',
+              key: const ValueKey('nombre-mots'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+            ),
+          ),
+          IconButton.outlined(
+            tooltip: 'Plus de mots',
+            onPressed: libre && i < nombresDeMots.length - 1
+                ? () => setState(() => _nombre = nombresDeMots[i + 1])
+                : null,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      if (!libre)
+        Row(
+          children: [
+            const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Strata cherche $_nombre mots…',
+                style: const TextStyle(fontSize: 15, color: CouleursStrata.texte),
+              ),
+            ),
+            OutlinedButton.icon(onPressed: _arreter, icon: const Icon(Icons.close), label: const Text('Arrêter')),
+          ],
+        )
       else
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: _motCommence && !_occupe ? _ajouter : null,
-            icon: const Icon(Icons.add),
-            label: const Text('Ajouter'),
+          child: _proposition == null
+              ? FilledButton.icon(
+                  onPressed: _sujetTheme.text.trim().isEmpty ? null : _proposer,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('Proposer'),
+                )
+              : OutlinedButton.icon(
+                  onPressed: _sujetTheme.text.trim().isEmpty ? null : _proposer,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('Proposer'),
+                ),
+        ),
+    ];
+  }
+
+  /// La liste à relire (US-75 CA-3) : un interrupteur par mot, ouvert au départ ; toucher un mot corrige son sens.
+  List<Widget> _liste(PropositionTheme p) {
+    final retenus = p.mots.where((m) => m.retenu).length;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(left: 2, right: 2, bottom: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${p.mots.length} ${p.mots.length > 1 ? 'mots proposés' : 'mot proposé'} · ${p.niveau}',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+              ),
+            ),
+            Text(
+              '$retenus ${retenus > 1 ? 'retenus' : 'retenu'}',
+              style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+            ),
+          ],
+        ),
+      ),
+      if (p.dejaLa.isNotEmpty)
+        Container(
+          key: const ValueKey('mots-deja-la'),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: CouleursStrata.etatBleu, borderRadius: BorderRadius.circular(10)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline, color: CouleursStrata.marine, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(dejaLaEnClair(p.dejaLa), style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+              ),
+            ],
           ),
         ),
+      if (p.mots.isNotEmpty)
+        CadreFiche(
+          child: Column(
+            children: [
+              for (final (i, m) in p.mots.indexed) ...[
+                if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+                if (identical(m, _edition)) _ligneEditee(m) else _ligneProposee(m),
+              ],
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget _ligneProposee(MotPropose m) => Row(
+    key: ValueKey('propose-${m.mot}'),
+    children: [
+      Expanded(
+        child: InkWell(
+          onTap: _occupe ? null : () => _editer(m),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+              child: Opacity(
+                opacity: m.retenu ? 1 : 0.6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      m.mot,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                    ),
+                    if (m.sens.isNotEmpty)
+                      Text(
+                        m.sens,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: CouleursStrata.texteSecondaire,
+                          decoration: TextDecoration.underline,
+                          decorationStyle: TextDecorationStyle.dotted,
+                          decorationColor: CouleursStrata.texteSecondaire,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Semantics(
+        label: 'Retenir ${m.mot}',
+        child: Switch(value: m.retenu, onChanged: _occupe ? null : (v) => setState(() => m.retenu = v)),
+      ),
+      const SizedBox(width: 8),
     ],
   );
+
+  /// La ligne en correction, sur fond bleu pâle et filet gris (essai d'US-75 : on ne voyait pas quelle ligne
+  /// s'ouvrait) ; « Annuler » et « Garder » en icônes seules, avec leur info-bulle.
+  Widget _ligneEditee(MotPropose m) => Container(
+    key: ValueKey('edition-${m.mot}'),
+    decoration: BoxDecoration(
+      // Plus doux après le second essai (« un peu fort, sort de notre charte ») : bleu des bandeaux de filtres à moitié,
+      // filet ordinaire.
+      color: CouleursStrata.etatBleu.withValues(alpha: 0.5),
+      border: Border.all(color: CouleursStrata.filet),
+    ),
+    padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          m.mot,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const ValueKey('champ-sens-propose'),
+          controller: _sensEdite,
+          autofocus: true,
+          style: styleChamp,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _garderSens(),
+          decoration: const InputDecoration(labelText: 'Sens voulu'),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            IconButton.outlined(
+              tooltip: 'Annuler',
+              onPressed: () => setState(() => _edition = null),
+              icon: const Icon(Icons.close),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filled(tooltip: 'Garder', onPressed: _garderSens, icon: const Icon(Icons.check)),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  /// « Annuler » écarte la liste ; « Ajouter 16 » ajoute les mots retenus (US-75 CA-4).
+  Widget _barreListe(PropositionTheme p) {
+    final n = p.mots.where((m) => m.retenu).length;
+    return BarreUneAction(
+      bouton: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: _occupe ? null : () => setState(() => (_proposition = null, _edition = null)),
+              icon: const Icon(Icons.close),
+              label: const Text('Annuler'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: FilledButton.icon(
+              key: const ValueKey('ajouter-liste'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: _occupe || n == 0 ? null : _ajouterListe,
+              icon: const Icon(Icons.add),
+              label: Text('Ajouter $n'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// Les mots groupés par jour d'ajout, du plus récent au plus ancien (CA-4) ; « Aujourd'hui » toujours en tête.
   List<Widget> _jours(List<Mot> mots) {
@@ -356,6 +736,21 @@ class _EtatMots extends State<EcranMots> {
       ],
     ];
   }
+}
+
+/// La ligne des mots déjà dans le cours, retirés d'une liste sur un thème (US-75 CA-3).
+String dejaLaEnClair(List<String> mots) => mots.length == 1
+    ? '1 mot déjà dans le cours est retiré : ${mots.single}.'
+    : '${mots.length} mots déjà dans le cours sont retirés : ${mots.join(', ')}.';
+
+/// Le bandeau après l'ajout d'une liste (US-75 CA-4) : « 16 mots ajoutés », et le partage entre modules s'il y en a
+/// plusieurs.
+String annonceListe(Map<String, int> ajoutes) {
+  final n = ajoutes.values.fold(0, (total, k) => total + k);
+  if (n == 0) return 'Aucun mot ajouté : ils sont déjà dans le cours.';
+  final mots = n == 1 ? '1 mot ajouté' : '$n mots ajoutés';
+  if (ajoutes.length < 2) return mots;
+  return '$mots : ${ajoutes.entries.map((e) => '${e.value} à ${e.key}').join(', ')}.';
 }
 
 /// « 2 mots », « 1 sujet », « 2 mots, 1 sujet » (US-56).
