@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 33;
+const versionSchema = 34;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -134,6 +134,10 @@ final migrationsStrata = <int, List<String>>{
     for (final t in exercicesMot)
       'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
           "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
+  ],
+  // US-66 : consigne « sujet » 1.3, QCM et traductions pour un sujet qui oppose des mots.
+  34: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.3', ${_texteSql(consigneSujetV13)}, 'sujet')",
   ],
 };
 

@@ -30,8 +30,43 @@ Map<String, Object> phrase(String p, String r, {List<String> autres = const []})
   'explication': 'Explication.',
 };
 
-String reponseDe(List<Map<String, Object>> phrases, {String precision = ''}) =>
-    jsonEncode({'precision': precision, 'phrases': phrases});
+String reponseDe(
+  List<Map<String, Object>> phrases, {
+  String precision = '',
+  List<Map<String, Object>>? qcm,
+  List<Map<String, Object>>? traductions,
+}) => jsonEncode({'precision': precision, 'phrases': phrases, 'qcm': ?qcm, 'traductions': ?traductions});
+
+Map<String, Object> qcm(List<String> propositions, String reponse) => {
+  'question': 'Quelle phrase est correcte ?',
+  'propositions': propositions,
+  'reponse': reponse,
+  'explication': 'Pourquoi.',
+};
+
+Map<String, Object> traduction(String phrase, String reponse) => {
+  'phrase': phrase,
+  'reponse': reponse,
+  'explication': 'Quel mot.',
+};
+
+/// Un sujet qui oppose deux mots (US-66 CA-1) : cinq phrases, trois QCM, deux traductions.
+String reponseOpposition() => reponseDe(
+  [for (var i = 1; i <= 5; i++) phrase('It ___ (seem / look) that he is $i.', 'seems')],
+  qcm: [
+    qcm(['It looks that he is late.', 'It seems that he is late.', 'He seems late that.'], 'It seems that he is late.'),
+    qcm([
+      'She looks like a teacher.',
+      'She seems like to be a teacher.',
+      'She look like a teacher.',
+    ], 'She looks like a teacher.'),
+    qcm(['They seem to be happy.', 'They seem be happy.', 'They seems to be happy.'], 'They seem to be happy.'),
+  ],
+  traductions: [
+    traduction('Il a l’air fatigué.', 'He looks tired.'),
+    traduction('Il semble que tout le monde soit parti.', 'It seems that everyone has left.'),
+  ],
+);
 
 final dixPhrases = [
   phrase('She ___ (live) here since 2019.', 'has lived', autres: ["'s lived"]),
@@ -124,8 +159,8 @@ void main() {
     final s = await mots.ajouter(module, 'present perfect', sujet: true);
     await generer(reponseDe(dixPhrases));
     final appel = service.appels.single;
-    expect(appel.consigne, consigneSujetV12);
-    expect(service.efforts.single, 'low', reason: 'le coût');
+    expect(appel.consigne, consigneSujetV13);
+    expect(service.efforts.single, 'medium', reason: 'US-66 : l’effort bas ne choisit pas sûrement le format');
     expect(appel.message, allOf(contains('Niveau : B1'), contains('<sujet>present perfect</sujet>')));
     final l = await cartes();
     expect([for (final c in l) c['code']], List.filled(10, 'phrase_a_completer'));
@@ -241,13 +276,13 @@ void main() {
   });
 
   test('US-56 CA-5 : la consigne demande des phrases mélangées, d’une seule réponse possible', () {
-    expect(consigneSujetV12, contains('mélangées ; chacune n\'admet qu\'un des deux'));
+    expect(consigneSujetV13, contains('mélangées ; chacune n\'admet qu\'un des deux'));
   });
 
   test(
     'US-56 CA-9 : un sujet qui oppose deux mots : la consigne demande les deux au choix, la phrase jugée se lit',
     () async {
-      expect(consigneSujetV12, contains('les parenthèses donnent toujours tous ces mots'));
+      expect(consigneSujetV13, contains('les parenthèses donnent toujours tous ces mots'));
       await mots.ajouter(module, 'seem vs look', sujet: true);
       await generer(
         reponseDe([
@@ -297,5 +332,89 @@ void main() {
     final s = Mot(id: 1, mot: 's', ajoute: DateTime(2026), sujet: true);
     expect(() => lireCartesSujet('rien', sujet: s), throwsA(isA<GenerationEchouee>()));
     expect(() => lireCartesSujet(reponseDe([]), sujet: s), throwsA(isA<GenerationEchouee>()));
+  });
+
+  group('US-66 : varier les exercices d’un sujet qui oppose deux mots', () {
+    test('US-66 CA-1 : un seul appel donne cinq phrases, trois QCM et deux traductions', () async {
+      final s = await mots.ajouter(module, 'seem vs look', sujet: true);
+      await generer(reponseOpposition());
+      expect(service.appels.single.consigne, consigneSujetV13);
+      final l = await cartes();
+      final codes = [for (final c in l) c['code']]..sort();
+      expect(
+        codes,
+        [...List.filled(5, 'phrase_a_completer'), ...List.filled(3, 'qcm'), ...List.filled(2, 'question_ouverte')]
+          ..sort(),
+      );
+      expect({for (final c in l) c['ressource_id']}, {s.id});
+      expect((generateur.suivre(module).value! as GenerationTerminee).annonce, '10 cartes générées');
+    });
+
+    test('US-66 CA-2 : un QCM demande la phrase correcte parmi trois, l’explication en éclaircissement', () async {
+      await mots.ajouter(module, 'seem vs look', sujet: true);
+      await generer(reponseOpposition());
+      final ligne = (await cartes()).firstWhere((c) => c['reponse'] == 'They seem to be happy.');
+      final c = (await seances.cartes([ligne['carte_id']! as int])).single;
+      expect((c.qcm, c.question, c.sujet), (true, 'Quelle phrase est correcte ?', 'seem vs look'));
+      expect(c.propositions.toSet(), {'They seem to be happy.', 'They seem be happy.', 'They seems to be happy.'});
+      expect(ligne['eclaircissement'], 'Pourquoi.');
+      expect(consigneSujetV13, contains('« propositions » : trois phrases courtes'));
+    });
+
+    test('US-66 CA-3 : une traduction est une question ouverte, notée par l’apprenant', () async {
+      await mots.ajouter(module, 'seem vs look', sujet: true);
+      await generer(reponseOpposition());
+      final ligne = (await cartes()).firstWhere((c) => c['reponse'] == 'He looks tired.');
+      final c = (await seances.cartes([ligne['carte_id']! as int])).single;
+      expect((c.ouverte, c.qcm, c.saisie), (true, false, false));
+      expect(c.question, 'Traduisez : Il a l’air fatigué.');
+      expect(c.sujet, 'seem vs look');
+      expect(ligne['eclaircissement'], 'Quel mot.');
+    });
+
+    test('US-66 CA-1 : la réponse dit d’abord le genre du sujet, qui décide des cartes', () {
+      final proprietes = schemaCartesSujet['properties']! as Map<String, Object>;
+      expect(proprietes.keys.first, 'genre');
+      expect((proprietes['genre']! as Map)['enum'], ['mots', 'autre']);
+      expect(consigneSujetV13, contains('« genre » le dit d\'abord'));
+    });
+
+    test('US-66 CA-4 : un sujet de temps garde ses dix phrases à compléter', () async {
+      expect(
+        consigneSujetV13,
+        contains(
+          '« autre » : tout autre sujet, dont un sujet de temps (« present perfect vs past simple ») : dix phrases',
+        ),
+      );
+      await mots.ajouter(module, 'present perfect', sujet: true);
+      await generer(reponseDe(dixPhrases, qcm: [], traductions: []));
+      expect([for (final c in await cartes()) c['code']], List.filled(10, 'phrase_a_completer'));
+    });
+
+    test('US-66 CA-5 : QCM et traductions suivent les règles des phrases : trois nouvelles par jour', () async {
+      await mots.ajouter(module, 'seem vs look', sujet: true);
+      await generer(reponseOpposition());
+      expect((await verification.cartes(module)).every((c) => c.decision == Decision.aVerifier), isTrue);
+      await toutAccepter();
+      expect((await seances.serieDuJour(coursId)).nouvelles, hasLength(3));
+    });
+
+    test('US-66 CA-6 : un QCM mal formé est écarté, et le bandeau le dit', () async {
+      await mots.ajouter(module, 'seem vs look', sujet: true);
+      await generer(
+        reponseDe(
+          [phrase('It ___ (seem / look) that he is late.', 'seems')],
+          qcm: [
+            qcm(['A.', 'B.'], 'A.'),
+            qcm(['A.', 'B.', 'C.'], 'D.'),
+            qcm(['A.', 'a.', 'C.'], 'A.'),
+            qcm(['A.', 'B.', 'C.'], 'B.'),
+          ],
+          traductions: [traduction('Il a l’air fatigué.', ' ')],
+        ),
+      );
+      expect([for (final c in await cartes()) c['code']]..sort(), ['phrase_a_completer', 'qcm']);
+      expect((generateur.suivre(module).value! as GenerationTerminee).annonce, '2 cartes générées, 4 écartées');
+    });
   });
 }

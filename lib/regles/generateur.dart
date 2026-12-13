@@ -406,8 +406,10 @@ class Generateur {
           ),
           schema: schemaCartesSujet,
           modele: modele,
-          // Essai du 10/12 avec Sonnet : aussi juste qu'avec l'effort d'une génération, trois fois moins cher.
-          effort: 'low',
+          // Essai du 10/12 avec Sonnet : l'effort bas suffisait aux phrases. Essais du 13/12 (US-66) : il ne choisit
+          // pas sûrement entre les phrases seules et les QCM et traductions ; l'effort moyen, si (environ 0,025 $
+          // au lieu de 0,015 $ par sujet de mots opposés).
+          effort: 'medium',
           annulation: annulation,
           progression: (recu) {
             final n = compterCartesSujet(recu);
