@@ -128,6 +128,9 @@ void main() {
       expect(find.text('1 retenu'), findsOneWidget);
       await tester.tap(find.text('mijoter'));
       await tester.pump();
+      await tester.pump();
+      final champ = tester.widget<TextField>(find.byKey(const ValueKey('champ-sens-propose')));
+      expect(champ.focusNode!.hasFocus, isTrue, reason: 'le curseur va dans le champ du sens');
       await tester.enterText(find.byKey(const ValueKey('champ-sens-propose')), 'mijoter, frémir');
       await tester.tap(find.byTooltip('Garder'));
       await tester.pump();

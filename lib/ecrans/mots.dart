@@ -85,6 +85,7 @@ class _EtatMots extends State<EcranMots> {
   /// Le mot proposé dont on corrige le sens, et son champ (CA-3).
   MotPropose? _edition;
   final _sensEdite = TextEditingController();
+  final _focusSensEdite = FocusNode();
 
   /// Le mot qui vient d'être ajouté, en vert pâle avec « Ajouté » pendant 3 secondes (CA-3).
   int? _ajoute;
@@ -108,6 +109,7 @@ class _EtatMots extends State<EcranMots> {
     _sujetTheme.dispose();
     _focusTheme.dispose();
     _sensEdite.dispose();
+    _focusSensEdite.dispose();
     _annulation?.annuler();
     super.dispose();
   }
@@ -260,9 +262,17 @@ class _EtatMots extends State<EcranMots> {
     }
   }
 
+  /// Ouvre la correction du sens, le curseur dans son champ (second essai : « autofocus » ne suffit pas quand un autre
+  /// élément a déjà le focus).
   void _editer(MotPropose mot) {
-    _sensEdite.text = mot.sens;
+    _sensEdite.value = TextEditingValue(
+      text: mot.sens,
+      selection: TextSelection.collapsed(offset: mot.sens.length),
+    );
     setState(() => _edition = mot);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusSensEdite.requestFocus();
+    });
   }
 
   void _garderSens() {
@@ -630,7 +640,7 @@ class _EtatMots extends State<EcranMots> {
         TextField(
           key: const ValueKey('champ-sens-propose'),
           controller: _sensEdite,
-          autofocus: true,
+          focusNode: _focusSensEdite,
           style: styleChamp,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _garderSens(),
