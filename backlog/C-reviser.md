@@ -337,7 +337,7 @@ En tant qu'apprenant de plusieurs cours, je veux enchaîner une séance de plus 
 2. Étant donné un cours dont la séance du jour n'est pas terminée, alors aucune séance de plus n'est proposée pour lui ; la carte du jour propose toujours sa séance en premier.
 3. Étant donné une séance de plus commencée avant la séance du jour de l'autre cours, alors cette dernière reste proposée, inchangée.
 
-Remarque : version 2, hors cahier des charges (défaut relevé le 11 décembre 2026). Bloc existant, pas de maquette. Aucun coût d'IA. Essai : jeu d'essai de T-20, deux cours à réviser, en terminer un.
+Remarque : version 2, hors cahier des charges (défaut relevé le 11 décembre 2026). Bloc existant, pas de maquette. Aucun coût d'IA. Essai : dans Strata, un jour où deux cours sont à réviser, en terminer un.
 
 ## US-59 Réviser un mot échelon par échelon
 Épic C · Version 2 · Taille M

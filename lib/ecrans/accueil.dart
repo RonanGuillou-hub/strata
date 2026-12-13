@@ -82,7 +82,8 @@ class CoursDuJour {
 /// CA-11, US-15 CA-8) ; sinon la séance terminée aujourd'hui (US-15 CA-9) ; sinon « Tout est à jour » et la
 /// prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5). Une fois la séance du jour terminée, la
 /// carte en donne le cumul de la journée, et le bloc « Encore » propose une séance de plus sur chaque cours qui a
-/// encore des cartes (US-43) : sa série, ou ce qui reste de la séance de plus en pause.
+/// encore des cartes (US-43), même si un autre cours reste à réviser (US-70) : sa série, ou ce qui reste de la séance
+/// de plus en pause.
 EtatDuJour etatDuJour(List<CoursDuJour> liste) {
   // Tous les cours archivés (US-36) : rien à réviser.
   if (liste.isEmpty) return const JourAJour(null);
@@ -97,20 +98,21 @@ EtatDuJour etatDuJour(List<CoursDuJour> liste) {
       blocs.add(BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s));
     }
   }
-  if (blocs.isNotEmpty) return JourAReviser(blocs);
+  // Une séance de plus sur chaque cours terminé, même s'il en reste un autre à réviser (US-70).
+  final encore = [
+    for (final c in liste)
+      if (c.journee != null)
+        if (c.seance case final s? when !terminee(s))
+          BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s)
+        else if (!c.serie.estVide)
+          BlocDuJour(c.cours, c.serie),
+  ];
+  if (blocs.isNotEmpty) return JourAReviser(blocs, encore: encore);
   final terminees = [
     for (final c in liste)
       if (c.journee case final j?) (c.cours, j, c.prochaine),
   ];
   if (terminees.isNotEmpty) {
-    final encore = [
-      for (final c in liste)
-        if (c.journee != null)
-          if (c.seance case final s? when !terminee(s))
-            BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s)
-          else if (!c.serie.estVide)
-            BlocDuJour(c.cours, c.serie),
-    ];
     return JourTermine(terminees, encore: encore);
   }
   final revisables = liste.where((c) => c.revisable).toList();
@@ -921,13 +923,13 @@ class _EtatRevisions extends State<_Revisions> {
                     dureeParCarte: w.dureeParCarte,
                     revoir: w.revoir == null ? null : (c) => w.revoir!(w.aujourdhui, c.id, c.nom),
                   );
-                  // Sous la carte du jour terminée, la séance de plus (US-43 CA-1) : ce qui vient ensuite.
-                  if (w.etat case JourTermine(:final encore) when encore.isNotEmpty) {
+                  // Sous la carte du jour, la séance de plus des cours terminés (US-43 CA-1, US-70).
+                  if (w.etat case JourTermine(:final encore) || JourAReviser(:final encore) when encore.isNotEmpty) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         carte,
-                        // Le trait du fil relie la carte terminée à la suivante.
+                        // Le trait du fil relie la carte du jour à la suivante.
                         const LienDuFil(key: ValueKey('lien-encore')),
                         BlocEncore(blocs: encore, reviser: w.reviser),
                       ],

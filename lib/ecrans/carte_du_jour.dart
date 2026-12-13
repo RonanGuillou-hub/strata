@@ -18,8 +18,11 @@ sealed class EtatDuJour {
 
 /// Au moins un cours a des cartes à réviser ou à reprendre aujourd'hui : un bloc par cours (cas A3 à A5).
 class JourAReviser extends EtatDuJour {
-  const JourAReviser(this.blocs);
+  const JourAReviser(this.blocs, {this.encore = const []});
   final List<BlocDuJour> blocs;
+
+  /// Les séances de plus des cours déjà terminés aujourd'hui, proposées dessous (US-70).
+  final List<BlocDuJour> encore;
 }
 
 /// Un cours dans la carte du jour : sa série du jour, ou les cartes restantes de la séance en pause [reprise]
