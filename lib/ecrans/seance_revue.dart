@@ -253,6 +253,8 @@ class LigneCarteRevue extends StatelessWidget {
                   ? Icons.radio_button_checked
                   : c.aReconstruire
                   ? Icons.reorder
+                  : c.aVoixHaute
+                  ? Icons.mic_none
                   : c.saisie
                   ? Icons.edit
                   : Icons.star_outline,

@@ -410,14 +410,14 @@ En tant qu'apprenant d'une langue, je veux des exercices variés sur un sujet qu
 
 **Critères d'acceptation**
 1. Étant donné un sujet qui oppose des mots, quand ses cartes sont générées, alors il donne dix cartes en un seul appel : cinq phrases à compléter (US-56 CA-9), trois QCM et deux traductions à écrire.
-2. Étant donné un QCM du sujet, alors il demande quelle phrase est correcte, parmi quatre phrases proches ; une seule l'est, et l'explication dit pourquoi les autres ne vont pas.
+2. Étant donné un QCM du sujet, alors il demande quelle phrase est correcte, parmi trois phrases proches ; une seule l'est, et l'explication dit pourquoi les autres ne vont pas.
 3. Étant donné une traduction, alors elle montre une phrase dans ma langue ; je dis ou j'écris la mienne, je vois une réponse possible et je me note, car plusieurs réponses sont souvent justes (question ouverte).
 4. Étant donné un sujet de temps ou un autre sujet de grammaire, alors il garde dix phrases à compléter (US-56 CA-2).
 5. Étant donné ces cartes, alors elles suivent les mêmes règles que les phrases à compléter : vérifiées avant d'être révisées, sans échelle, trois nouvelles par jour et par cours au plus (US-56 CA-6), le sujet affiché sur la carte.
-6. Étant donné une carte mal formée (QCM sans quatre propositions ou sans bonne réponse parmi elles), alors elle est écartée, et le bandeau de fin le dit (US-05 CA-8).
+6. Étant donné une carte mal formée (QCM sans trois propositions différentes ou sans bonne réponse parmi elles, traduction vide), alors elle est écartée, et le bandeau de fin le dit (US-05 CA-8).
 7. Étant donné un essai réel avec Sonnet 5.5, alors trois sujets (« seem vs look », « say vs tell », « for vs since ») donnent des cartes justes, relues avec l'utilisateur ; le coût d'un sujet est relevé et comparé à celui d'US-56.
 
-Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 11 décembre 2026, pour le sprint 10 : les phrases à compléter seules sont trop pauvres quand il faut choisir entre deux mots). La carte « règle », retirée à l'essai d'US-56, ne revient pas. QCM et question ouverte existent déjà : pas d'écran nouveau, pas de maquette. Consigne « sujet » nouvelle version, mise à jour du schéma. Coût de l'IA : toujours un seul appel par sujet, une réponse un peu plus longue (les quatre phrases de chaque QCM) ; à mesurer (CA-7). À essayer aussi avec Mistral, que l'utilisateur emploie. Avant de coder : essayer la consigne sur un sujet, car avec deux mots, trois phrases fausses mais crédibles sont difficiles à écrire ; si elles sont artificielles, passer à trois propositions (CA-2 et CA-6 à ajuster).
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 11 décembre 2026, pour le sprint 10 : les phrases à compléter seules sont trop pauvres quand il faut choisir entre deux mots). La carte « règle », retirée à l'essai d'US-56, ne revient pas. QCM et question ouverte existent déjà : pas d'écran nouveau, pas de maquette. Consigne « sujet » nouvelle version, mise à jour du schéma. Coût de l'IA : toujours un seul appel par sujet, une réponse un peu plus longue (les quatre phrases de chaque QCM) ; à mesurer (CA-7). À essayer aussi avec Mistral, que l'utilisateur emploie. Avant de coder : essayer la consigne sur un sujet, car avec deux mots, trois phrases fausses mais crédibles sont difficiles à écrire ; si elles sont artificielles, passer à trois propositions (CA-2 et CA-6 à ajuster). Essais du 13 décembre 2026 (« seem vs look », B1, Sonnet 5.5, effort bas, un appel, environ 0,017 $ : 2 400 jetons lus, 1 200 écrits) : avec quatre propositions, une fausse sur trois était artificielle, d'où trois propositions ; deux phrases admettaient les deux mots, d'où l'autre mot admis quand il convient, au même temps, et l'explication de la nuance. Il reste parfois une fausse proposition contestable (« look to be »), que la vérification écarte. Consigne « sujet » 1.3, schéma 34. Une traduction est une question ouverte, « Traduisez : … ». À l'effort bas, « say vs tell » et « for vs since » rendaient dix phrases sans QCM, même avec la règle en tête : la réponse dit d'abord son « genre » (« mots » ou « autre »), et les sujets passent à l'effort moyen. Essai à l'effort moyen : « say vs tell » 0,030 $, « for vs since » 0,025 $, tous deux 5 phrases, 3 QCM et 2 traductions justes ; « present perfect vs past simple » 0,014 $, dix phrases. **Effet sur le coût** : environ 0,025 $ par sujet de mots opposés au lieu de 0,015 $ (US-56) ; un sujet de temps ne change presque pas.
 
 ## US-67 Continuer une génération hors de l'écran
 Épic A · Version 2 · Taille M
@@ -450,3 +450,33 @@ En tant qu'apprenant d'une langue, je veux régler combien de mots j'apprends pa
 7. Étant donné le lecteur d'écran, alors le réglage se lit avec sa valeur, et la charge prévue est lue après lui.
 
 Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 ; l'apprenant travaille aujourd'hui 10 mots par jour en 15 minutes). Réécrite le 10 décembre 2026, d'accord avec l'utilisateur : « Cartes par série » supprimée (20 cartes ne suffisaient pas à 10 mots par jour), vérification des cartes hors de la charge prévue. Charge prévue : environ 10 révisions par jour pour un mot nouveau par jour après deux mois, à 8 secondes la carte ; ordre de grandeur, dans `configuration.dart`, à recaler à l'usage. Données : `cours.mots_par_jour`, schéma 23. Rétention visée par FSRS inchangée (90 %). Aucun effet sur le coût de l'IA. Pour essayer CA-5 : 11 mots par jour ou plus. Essai bon le 10 décembre 2026.
+
+## US-75 Ajouter une liste de mots sur un thème
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : « Mots », et un écran nouveau, la liste à relire · Dépend de : US-50, US-51, US-56
+
+En tant qu'apprenant d'une langue, je veux demander les mots d'un thème à mon niveau, afin d'enrichir mon vocabulaire sans chercher les mots un par un.
+
+**Critères d'acceptation**
+1. Étant donné l'écran d'ajout, alors un troisième choix, « Thème », s'ajoute à « Mot » et « Grammaire » : je décris le thème en une ligne et je choisis le nombre de mots, 10, 20 ou 30 (20 au départ).
+2. Étant donné « Proposer », alors un seul appel court au service d'IA rend la liste, au niveau du cours, ou à celui écrit dans le thème (« B2 ») ; chaque mot vient avec son sens voulu.
+3. Étant donné la liste, alors je la relis avant tout ajout : chaque mot a une case cochée et son sens voulu, que je peux corriger ; les mots déjà dans le cours (US-50 CA-5) en sont retirés d'avance, et une ligne dit combien.
+4. Étant donné « Ajouter », alors les mots cochés deviennent des mots en attente, comme s'ils avaient été tapés ; le plafond du module s'applique, et l'ajout continue dans le module suivant (US-50 CA-6). Aucune carte n'est générée à cette étape.
+5. Étant donné un thème trop vague ou hors de la langue apprise, alors l'application le dit et propose de le préciser, sans liste (comme US-56 CA-7).
+6. Étant donné un essai réel avec Sonnet 5.5, alors trois thèmes, à deux niveaux, donnent des listes justes, relues avec l'utilisateur ; le coût d'une liste est relevé.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« 30 mots de vocabulaire à connaître de niveau B2 »). Le thème donne des mots, pas des cartes : la relecture écarte les mots déjà connus avant de payer leurs cartes, et les doublons, le plafond du module, la vérification et l'échelle du mot servent tels quels. Coût de l'IA : un appel court par liste (de l'ordre de 500 jetons écrits ; le modèle le moins cher qui suffit) ; les cartes coûtent comme celles des mots tapés, environ 0,02 $ par mot avec Sonnet (mesure d'US-51), soit 0,60 $ pour 30 mots. Les mots entrent en révision au rythme des mots nouveaux par jour (US-58), pas tous le même jour. Consigne « thème » versionnée, mise à jour du schéma. La liste à relire est un écran nouveau : maquette à deux variantes avant le codage. Lexique : thème.
+
+## US-76 Ajouter un mot lu dans Strata
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 5. Séance, et la feuille « Ajouter un mot » d'US-55 · Dépend de : US-55, US-48
+
+En tant qu'apprenant d'une langue, je veux ajouter à mes mots un mot lu dans une carte, afin de l'apprendre sans le recopier.
+
+**Critères d'acceptation**
+1. Étant donné, dans un cours de langue, la réponse révélée, l'éclaircissement, l'approfondissement ou l'explication d'une erreur, alors un appui long sélectionne un mot, et la sélection peut s'étendre à une expression.
+2. Étant donné une sélection, alors le menu de sélection propose « Ajouter aux mots », à côté de « Copier ».
+3. Étant donné « Ajouter aux mots », alors la feuille « Ajouter un mot » d'US-55 s'ouvre, remplie : le mot, la phrase d'où il vient, le cours de la séance et son module courant ; après « Ajouter », on revient à la carte telle qu'on l'avait laissée.
+4. Étant donné la question, ou les propositions avant la réponse, alors rien n'y est sélectionnable : l'appui y garde son rôle.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« appui long sur un mot, dans Approfondir »). Aucun appel au service d'IA à l'ajout : le mot est généré plus tard avec les autres, au même coût (US-51). Un mot français sélectionné part tel quel : voir l'idée « mot saisi en français reconnu et traduit », non décidée. Menu de sélection d'Android et feuille existante : pas de maquette.

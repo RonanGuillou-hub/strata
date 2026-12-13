@@ -119,7 +119,7 @@ void main() {
       await DepotCours(base).creer(nom: 'Anglais');
       final z = await DepotCours(base).creer(nom: 'Zoologie');
       await DepotCours(base).archiver(z.id);
-      expect([for (final c in await DepotCriteres(base).lire()) c.cours.nom], ['Anglais', 'Machine learning']);
+      expect([for (final c in await DepotCriteres(base).lire()) c.cours.nom], ['Machine learning', 'Anglais']);
     });
   });
 }

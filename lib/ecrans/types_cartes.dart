@@ -16,6 +16,7 @@ const _cartesDuMot = {
   'phrase_a_trous': ('Phrase à trous', 'Vous complétez une phrase en tapant le mot.'),
   'phrase_a_reconstruire': ('Phrase à reconstruire', 'Vous remettez les mots d’une phrase dans l’ordre.'),
   'dictee': ('Dictée', 'Vous écoutez une phrase, vous la tapez.'),
+  'lecture': ('À voix haute', 'Vous lisez une phrase au micro : êtes-vous compris ?'),
 };
 
 /// Les types qui valent pour tout mot : ni les formes d'un verbe irrégulier, ni les exercices, qui ne se fabriquent pas

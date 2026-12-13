@@ -5,6 +5,8 @@
 //
 // Usage (sur le PC, base écrite dans un fichier) :
 //   STRATA_JEU_SORTIE=/chemin/strata.db flutter test tool/jeu_essai.dart
+// STRATA_JEU_EN_TETE=dictee,sens met ces types de cartes au début de la séance d'essai (T-20 CA-4).
+// Les deux cours de langue sont dans jeu_langue.dart.
 // Le fichier n'est pas un test (son nom ne finit pas par _test.dart) : seule cette commande le lance.
 import 'dart:io';
 import 'dart:math';
@@ -20,6 +22,8 @@ import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/donnees/lecture_ressources.dart';
 import 'package:strata/regles/repetition_espacee.dart';
+
+import 'jeu_langue.dart';
 
 /// Une carte du jeu : section (indice), QCM ou question ouverte, palier.
 typedef Carte = ({int s, String q, String r, List<String>? p, String palier, String e});
@@ -738,6 +742,13 @@ void main() {
     final d = debut.subtract(const Duration(days: 2)).toUtc().toIso8601String();
     await base.rawUpdate('UPDATE cours SET date_creation = ?, date_modification = ?', [d, d]);
     await base.rawUpdate('UPDATE module SET date_creation = ? WHERE date_creation > ?', [d, d]);
+
+    // 5. Les cours de langue (T-20).
+    final enTete = Platform.environment['STRATA_JEU_EN_TETE'] ?? '';
+    await ajouterLangue(base, maintenant: aujourdhui, enTete: [if (enTete.isNotEmpty) ...enTete.split(',')]);
+    // Les plus anciens : en tête des cours (US-71 CA-4).
+    final avant = debut.subtract(const Duration(days: 3)).toUtc().toIso8601String();
+    await base.rawUpdate('UPDATE cours SET date_creation = ? WHERE langue_apprise IS NOT NULL', [avant]);
 
     // Bilan.
     for (final e in coursIds.entries) {

@@ -71,6 +71,7 @@ String messageApprofondissement({
     ..writeln('Question : $question');
   if (phrase != null) m.writeln('Phrase à compléter : $phrase');
   if (type == 'dictee') m.writeln('Exercice : écrire la phrase entendue, dont la question est la traduction.');
+  if (type == 'lecture') m.writeln('Exercice : lire la réponse à voix haute ; la question est sa traduction.');
   if (type == 'phrase_a_reconstruire') m.writeln('Exercice : remettre dans l’ordre les mots de la phrase.');
   if (propositions.isNotEmpty) m.writeln('Propositions du QCM : ${propositions.join(' ; ')}');
   m.writeln('Réponse : $reponse');

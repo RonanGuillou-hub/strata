@@ -25,11 +25,15 @@ void main() {
     expect((await base.query('cours')).single['nom'], 'Python');
   });
 
-  test('US-01 CA-2 : les cours sont listés par ordre alphabétique, sans tenir compte des majuscules', () async {
+  test('US-71 CA-4 : les cours sont listés dans l’ordre de leur création, archivés compris', () async {
     for (final nom in ['statistiques', 'Python', 'Anglais']) {
       await depot.creer(nom: nom);
     }
-    expect((await depot.lister()).map((c) => c.nom), ['Anglais', 'Python', 'statistiques']);
+    expect((await depot.lister()).map((c) => c.nom), ['statistiques', 'Python', 'Anglais']);
+    for (final c in await depot.lister()) {
+      await depot.archiver(c.id);
+    }
+    expect((await depot.listerArchives()).map((c) => c.nom), ['statistiques', 'Python', 'Anglais']);
   });
 
   test('US-01 CA-3 : la description et l’origine sont enregistrées, ou laissées vides', () async {

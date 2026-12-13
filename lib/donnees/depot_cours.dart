@@ -6,7 +6,7 @@ import '../regles/alternance.dart';
 import '../configuration.dart' show motsParJourDepart, plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
-import 'valeurs_depart.dart' show exercicesMot, typesDuMot;
+import 'valeurs_depart.dart' show exercicesMot, typesDeDepart, typesDuMot;
 import 'echelle_mot.dart' show RythmeMots;
 import 'exercices_mot.dart';
 import 'langues.dart';
@@ -115,7 +115,7 @@ class Cours {
   /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
   List<String> get typesCarte => [
     for (final t in typesDuMot)
-      if (typesChoisis?.contains(t.code) ?? true) t.code,
+      if ((typesChoisis ?? typesDeDepart).contains(t.code)) t.code,
   ];
 
   /// Les cartes prévues pour un mot, pour sa place dans un module (US-50 CA-6) : les types cochés, sans les formes,
@@ -198,11 +198,13 @@ class DepotCours {
 
   final Database _base;
 
-  /// Les cours non archivés, par ordre alphabétique sans tenir compte des majuscules.
+  /// Le jour, puis le numéro du cours : une horloge qui recule un peu n'inverse pas deux cours.
+  static const _ordreCreation = 'substr(date_creation, 1, 10), cours_id';
+
+  /// Les cours non archivés, dans l'ordre de leur création (US-71 CA-4), le même sur tous les écrans.
   Future<List<Cours>> lister() async {
-    final lignes = await _base.query('cours', where: 'archive = 0');
-    final cours = lignes.map(_versCours).toList()..sort((a, b) => _cle(a.nom).compareTo(_cle(b.nom)));
-    return cours;
+    final lignes = await _base.query('cours', where: 'archive = 0', orderBy: _ordreCreation);
+    return lignes.map(_versCours).toList();
   }
 
   /// Crée un cours. Le nom est obligatoire et unique, aux majuscules et aux espaces près (cours archivés compris) ;
@@ -285,10 +287,10 @@ class DepotCours {
   /// Le rythme des mots de Paramètres, que suit un cours de langue qui n'en a pas choisi (US-59 CA-2).
   Future<RythmeMots> rythmeParametres() => DepotParametres(_base).rythmeMots();
 
-  /// Les cours archivés (US-36 CA-3), par ordre alphabétique.
+  /// Les cours archivés (US-36 CA-3), dans l'ordre de leur création.
   Future<List<Cours>> listerArchives() async {
-    final lignes = await _base.query('cours', where: 'archive = 1');
-    return lignes.map(_versCours).toList()..sort((a, b) => _cle(a.nom).compareTo(_cle(b.nom)));
+    final lignes = await _base.query('cours', where: 'archive = 1', orderBy: _ordreCreation);
+    return lignes.map(_versCours).toList();
   }
 
   /// Archive un cours (US-36, RG-14) : il sort des listes, des séances et de la carte du jour ; ses modules, ses

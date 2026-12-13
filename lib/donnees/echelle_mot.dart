@@ -5,7 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../configuration.dart' show essaiExercices;
 import '../regles/echelle_mot.dart';
 import '../regles/repetition_espacee.dart';
-import 'exercices_mot.dart' show sansDicteeMuette;
+import 'exercices_mot.dart' show sansExerciceImpossible;
 import 'valeurs_depart.dart' show typesDuMot;
 
 export '../regles/echelle_mot.dart' show Echelon, RythmeMots;
@@ -29,7 +29,7 @@ Future<Map<int, Echelon>> echelonsDesMots(DatabaseExecutor base, {int? coursId, 
     FROM carte c JOIN type_carte t USING (type_carte_id) JOIN module m USING (module_id)
       JOIN ressource r ON r.ressource_id = c.ressource_id
       JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
-    WHERE tr.code = 'mot' AND c.decision <> 'rejetee' $sansDicteeMuette
+    WHERE tr.code = 'mot' AND c.decision <> 'rejetee' $sansExerciceImpossible
       AND ${coursId != null ? 'm.cours_id' : 'm.module_id'} = ?''',
     [coursId ?? moduleId],
   );

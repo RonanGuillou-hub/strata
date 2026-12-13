@@ -98,6 +98,7 @@ void main() {
     for (final ligne in ceQuiEstEnvoye) {
       expect(find.text(ligne), findsOneWidget);
     }
+    expect(find.textContaining('votre voix'), findsOneWidget, reason: 'US-65');
     expect(find.text('Le reste (cours, autres cartes, séances) ne le quitte pas.'), findsOneWidget);
   });
 

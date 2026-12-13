@@ -9,7 +9,7 @@ import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/donnees/depot_parametres.dart';
 import 'package:strata/donnees/depot_seances.dart';
 import 'package:strata/donnees/depot_verification.dart';
-import 'package:strata/donnees/echelle_mot.dart' show RythmeMots;
+import 'package:strata/donnees/echelle_mot.dart' show Echelon, RythmeMots;
 
 import '../aides/cours_revisable.dart';
 
@@ -195,5 +195,68 @@ void main() {
   test('US-59 CA-5 : les cartes d’une même ressource qui n’est pas un mot sont toutes actives', () async {
     expect(await serie(), autres);
     expect([for (final c in await verification.cartes(module)) c.echelon], everyElement(isNull));
+  });
+
+  group('US-74 : après la reconnaissance, les autres cartes du mot sans ordre', () {
+    test('US-74 CA-1 : tant que la reconnaissance n’est pas passée, les autres cartes attendent', () async {
+      final c = await motAccepte('bank', ['reconnaissance', 'sens', 'definition']);
+      await reviser(c['reconnaissance']!, depuis: 3, intervalle: 3);
+      final cartes = await verification.cartes(module);
+      Echelon de(String type) => cartes.firstWhere((x) => x.id == c[type]).echelon!;
+      expect((de('reconnaissance').active, de('reconnaissance').enAttente), (true, false));
+      for (final type in ['sens', 'definition']) {
+        expect((de(type).active, de(type).enAttente), (false, true), reason: type);
+      }
+    });
+
+    test('US-74 CA-2 : la reconnaissance passée, toutes les autres cartes deviennent actives ensemble', () async {
+      final c = await motAccepte('bank', ['reconnaissance', 'sens', 'definition', 'phrase_a_reconstruire']);
+      await reviser(c['reconnaissance']!, depuis: 10, intervalle: 7);
+      final cartes = await verification.cartes(module);
+      Echelon de(String type) => cartes.firstWhere((x) => x.id == c[type]).echelon!;
+      expect(de('reconnaissance').acquise, isTrue);
+      for (final type in ['sens', 'definition', 'phrase_a_reconstruire']) {
+        expect((de(type).active, de(type).enAttente), (true, false), reason: type);
+      }
+    });
+
+    test(
+      'US-74 CA-3 : une seule carte du mot dans la série : une nouvelle tirée au hasard, la même toute la journée',
+      () async {
+        final c = await motAccepte('bank', ['reconnaissance', 'sens', 'definition', 'phrase_a_reconstruire']);
+        await reviser(c['reconnaissance']!, depuis: 10, intervalle: 7);
+        final duMot = {c['sens'], c['definition'], c['phrase_a_reconstruire']};
+        final ids = await serie();
+        expect(ids.where(duMot.contains), hasLength(1));
+        expect(await serie(), ids, reason: 'le tirage ne change pas dans la journée');
+        expect((await seances.serieDePlus(coursId)).ids.where(duMot.contains), hasLength(1));
+      },
+    );
+
+    test(
+      'US-74 CA-3 : une carte à revoir du mot passe avant ses cartes nouvelles, la plus en retard d’abord',
+      () async {
+        final c = await motAccepte('bank', ['reconnaissance', 'sens', 'definition', 'phrase_a_reconstruire']);
+        await reviser(c['reconnaissance']!, depuis: 10, intervalle: 7);
+        await reviser(c['sens']!, depuis: 3, intervalle: 2);
+        await reviser(c['definition']!, depuis: 4, intervalle: 2);
+        final ids = await serie();
+        expect(ids.where({c['sens'], c['definition'], c['phrase_a_reconstruire']}.contains), [c['definition']]);
+      },
+    );
+
+    test('US-74 CA-4 : une carte passée est acquise ; la dernière non acquise du mot continue de revenir', () async {
+      final c = await motAccepte('bank', ['reconnaissance', 'sens', 'definition']);
+      await reviser(c['reconnaissance']!, depuis: 40, intervalle: 7);
+      await reviser(c['sens']!, depuis: 20, intervalle: 10);
+      await reviser(c['definition']!, depuis: 1, intervalle: 3);
+      var cartes = await verification.cartes(module);
+      Echelon de(String type) => cartes.firstWhere((x) => x.id == c[type]).echelon!;
+      expect((de('sens').acquise, de('definition').active), (true, true));
+      await reviser(c['definition']!, depuis: 20, intervalle: 15);
+      cartes = await verification.cartes(module);
+      expect((de('sens').acquise, de('definition').acquise, de('definition').active), (true, false, true));
+      expect(await serie(), [c['definition'], ...autres]);
+    });
   });
 }

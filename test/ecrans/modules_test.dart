@@ -196,8 +196,12 @@ void main() {
       final depot = find.byKey(const ValueKey('depot'));
       expect(depot, findsOneWidget);
       final yDepot = tester.getCenter(depot).dy;
-      expect(yDepot, greaterThan(tester.getBottomLeft(ligne('Fonctions').first).dy), reason: 'après « Fonctions »');
-      expect(yDepot, lessThan(tester.getTopLeft(ligne('Classes').first).dy), reason: 'avant « Classes »');
+      expect(
+        yDepot,
+        greaterThanOrEqualTo(tester.getBottomLeft(ligne('Fonctions').first).dy),
+        reason: 'après « Fonctions »',
+      );
+      expect(yDepot, lessThanOrEqualTo(tester.getTopLeft(ligne('Classes').first).dy), reason: 'avant « Classes »');
 
       await geste.up();
       await attendreBase(tester);

@@ -26,7 +26,7 @@ void main() {
   tearDown(() => base.close());
 
   /// Strata installée en 1.0.0 (5) ; Remote Config a répondu [publiee] avant l'accueil.
-  MiseAJour miseAJour(int publiee) =>
+  MiseAJour miseAJour(int publiee, {String nom = '1.0.0'}) =>
       MiseAJour(
           ouvrirAppTester: () async {
             if (appTesterPresent) appTesterOuvert++;
@@ -34,7 +34,7 @@ void main() {
           },
         )
         ..installee('1.0.0', 5)
-        ..publiee(publiee);
+        ..publiee(publiee, nom: nom);
 
   Future<void> lancer(WidgetTester tester, MiseAJour? m) async {
     await tester.pumpWidget(
@@ -117,6 +117,16 @@ void main() {
       await tester.tap(find.descendant(of: ligne, matching: bouton('Installer')));
       await tester.pumpAndSettle();
       expect(appTesterOuvert, 1);
+    });
+
+    testWidgets('T-21 CA-2 : la ligne donne le nom et le numéro publiés', (tester) async {
+      await aPropos(tester, miseAJour(7, nom: '1.2.0'));
+      expect(find.descendant(of: ligne, matching: find.text('Version 1.2.0 (7) disponible')), findsOneWidget);
+    });
+
+    testWidgets('T-21 CA-3 : sans nom publié, la ligne dit « Nouvelle version disponible »', (tester) async {
+      await aPropos(tester, miseAJour(7, nom: ''));
+      expect(find.descendant(of: ligne, matching: find.text('Nouvelle version disponible')), findsOneWidget);
     });
 
     testWidgets('US-44 CA-6 : sans version plus récente, pas de ligne', (tester) async {

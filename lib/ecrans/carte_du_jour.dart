@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
 import '../donnees/depot_seances.dart';
+import '../configuration.dart' show couleursDeTest;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'changements.dart';
@@ -17,8 +18,11 @@ sealed class EtatDuJour {
 
 /// Au moins un cours a des cartes à réviser ou à reprendre aujourd'hui : un bloc par cours (cas A3 à A5).
 class JourAReviser extends EtatDuJour {
-  const JourAReviser(this.blocs);
+  const JourAReviser(this.blocs, {this.encore = const []});
   final List<BlocDuJour> blocs;
+
+  /// Les séances de plus des cours déjà terminés aujourd'hui, proposées dessous (US-70).
+  final List<BlocDuJour> encore;
 }
 
 /// Un cours dans la carte du jour : sa série du jour, ou les cartes restantes de la séance en pause [reprise]
@@ -138,8 +142,16 @@ class CarteDuJour extends StatelessWidget {
           colors: vert
               ? const [Color(0xFF1C7D33), Color(0xFF135F27), Color(0xFF0A4119)]
               : calme
-              ? const [Color(0xFF3A5BAE), Color(0xFF1B3478), Color(0xFF0D2257)]
-              : const [Color(0xFF1E3F94), CouleursStrata.marine, Color(0xFF000C2B)],
+              ? const [
+                  couleursDeTest ? Color(0xFF9F5BB8) : Color(0xFF3A5BAE),
+                  couleursDeTest ? Color(0xFF6A2480) : Color(0xFF1B3478),
+                  couleursDeTest ? Color(0xFF45125A) : Color(0xFF0D2257),
+                ]
+              : const [
+                  couleursDeTest ? Color(0xFF8E3BAE) : Color(0xFF1E3F94),
+                  CouleursStrata.marine,
+                  couleursDeTest ? Color(0xFF22042B) : Color(0xFF000C2B),
+                ],
           stops: calme ? const [0, .6, 1] : const [0, .58, 1],
         ),
         boxShadow: [

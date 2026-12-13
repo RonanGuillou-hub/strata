@@ -29,6 +29,7 @@ import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'archivage.dart';
 import 'bandeau.dart';
+import 'carte_cours.dart';
 import 'carte_du_jour.dart';
 import 'fil_seances.dart';
 import 'fiche_cours.dart';
@@ -81,7 +82,8 @@ class CoursDuJour {
 /// CA-11, US-15 CA-8) ; sinon la séance terminée aujourd'hui (US-15 CA-9) ; sinon « Tout est à jour » et la
 /// prochaine révision (CA-6) ; sinon, le module à faire avancer (CA-5). Une fois la séance du jour terminée, la
 /// carte en donne le cumul de la journée, et le bloc « Encore » propose une séance de plus sur chaque cours qui a
-/// encore des cartes (US-43) : sa série, ou ce qui reste de la séance de plus en pause.
+/// encore des cartes (US-43), même si un autre cours reste à réviser (US-70) : sa série, ou ce qui reste de la séance
+/// de plus en pause.
 EtatDuJour etatDuJour(List<CoursDuJour> liste) {
   // Tous les cours archivés (US-36) : rien à réviser.
   if (liste.isEmpty) return const JourAJour(null);
@@ -96,20 +98,21 @@ EtatDuJour etatDuJour(List<CoursDuJour> liste) {
       blocs.add(BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s));
     }
   }
-  if (blocs.isNotEmpty) return JourAReviser(blocs);
+  // Une séance de plus sur chaque cours terminé, même s'il en reste un autre à réviser (US-70).
+  final encore = [
+    for (final c in liste)
+      if (c.journee != null)
+        if (c.seance case final s? when !terminee(s))
+          BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s)
+        else if (!c.serie.estVide)
+          BlocDuJour(c.cours, c.serie),
+  ];
+  if (blocs.isNotEmpty) return JourAReviser(blocs, encore: encore);
   final terminees = [
     for (final c in liste)
       if (c.journee case final j?) (c.cours, j, c.prochaine),
   ];
   if (terminees.isNotEmpty) {
-    final encore = [
-      for (final c in liste)
-        if (c.journee != null)
-          if (c.seance case final s? when !terminee(s))
-            BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s)
-          else if (!c.serie.estVide)
-            BlocDuJour(c.cours, c.serie),
-    ];
     return JourTermine(terminees, encore: encore);
   }
   final revisables = liste.where((c) => c.revisable).toList();
@@ -140,6 +143,7 @@ class EcranAccueil extends StatefulWidget {
     required this.depotParametres,
     this.serviceIa,
     this.horloge = DateTime.now,
+    this.melange,
     this.remplacerBase,
     this.rappels,
   });
@@ -155,6 +159,10 @@ class EcranAccueil extends StatefulWidget {
 
   /// L'instant présent (date de la carte du jour) : l'heure du téléphone, ou une heure fixe dans les tests.
   final DateTime Function() horloge;
+
+  /// Le hasard qui mélange l'ordre de passage des cartes d'une séance (US-73) ; null dans les tests : l'ordre de la
+  /// série.
+  final Random? melange;
 
   /// Remplace les données par une sauvegarde et rouvre l'application (US-34 CA-4) ; sans lui, Paramètres n'a pas
   /// de section « Sauvegarde des données ».
@@ -468,7 +476,13 @@ class _EtatAccueil extends State<EcranAccueil> {
     if (seance != null && !seance.terminee) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EcranSeance(cours: cours, depot: depot, seance: seance!, approfondisseur: _approfondisseur),
+          builder: (_) => EcranSeance(
+            cours: cours,
+            depot: depot,
+            seance: seance!,
+            melange: widget.melange,
+            approfondisseur: _approfondisseur,
+          ),
         ),
       );
     }
@@ -920,13 +934,13 @@ class _EtatRevisions extends State<_Revisions> {
                     dureeParCarte: w.dureeParCarte,
                     revoir: w.revoir == null ? null : (c) => w.revoir!(w.aujourdhui, c.id, c.nom),
                   );
-                  // Sous la carte du jour terminée, la séance de plus (US-43 CA-1) : ce qui vient ensuite.
-                  if (w.etat case JourTermine(:final encore) when encore.isNotEmpty) {
+                  // Sous la carte du jour, la séance de plus des cours terminés (US-43 CA-1, US-70).
+                  if (w.etat case JourTermine(:final encore) || JourAReviser(:final encore) when encore.isNotEmpty) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         carte,
-                        // Le trait du fil relie la carte terminée à la suivante.
+                        // Le trait du fil relie la carte du jour à la suivante.
                         const LienDuFil(key: ValueKey('lien-encore')),
                         BlocEncore(blocs: encore, reviser: w.reviser),
                       ],
@@ -955,8 +969,7 @@ class _EtatRevisions extends State<_Revisions> {
 }
 
 /// Onglet Cours (US-30, maquette de l'onglet Cours, variante A ; avant : cas C1, US-11 CA-9) : le bandeau à trois
-/// tuiles des autres écrans, pour tous les cours (CA-4), puis chaque cours sous la forme d'une ligne de module
-/// (CA-1 à CA-3) ; le « + » flottant, au-dessus du menu, ajoute un cours (CA-6). Le bandeau se réduit d'un appui (même
+/// tuiles des autres écrans, pour tous les cours (CA-4), puis une carte par cours, dans l'ordre de leur création (US-71) ; le « + » flottant, au-dessus du menu, ajoute un cours (CA-6). Le bandeau se réduit d'un appui (même
 /// réglage que l'onglet Révisions) ou quand on fait remonter la liste.
 class _ListeCours extends StatefulWidget {
   const _ListeCours({
@@ -1059,8 +1072,8 @@ class _EtatListeCours extends State<_ListeCours> {
                     if (_filtre.montreActifs)
                       for (final c in w.cours)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: LigneCours(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CarteCours(
                             key: ValueKey('cours-${c.cours.id}'),
                             nom: c.cours.nom,
                             modules: c.modules,
@@ -1073,17 +1086,15 @@ class _EtatListeCours extends State<_ListeCours> {
                     if (_filtre.montreArchives)
                       for (final c in w.archives)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Opacity(
-                            opacity: opaciteArchive,
-                            child: LigneCours(
-                              key: ValueKey('cours-archive-${c.cours.id}'),
-                              nom: c.cours.nom,
-                              modules: c.modules,
-                              cartesDuJour: 0,
-                              ouvrir: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
-                              plusActions: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
-                            ),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CarteCours(
+                            key: ValueKey('cours-archive-${c.cours.id}'),
+                            nom: c.cours.nom,
+                            modules: c.modules,
+                            cartesDuJour: 0,
+                            archive: true,
+                            ouvrir: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
+                            plusActions: w.reactiver == null ? null : () => _plusActionsArchive(c.cours),
                           ),
                         ),
                   ],

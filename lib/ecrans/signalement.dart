@@ -22,7 +22,14 @@ Future<void> ouvrirSignalement(BuildContext context) async {
 /// (CA-3). Rien sans adresse fixée à la construction (CA-5). Icône seule, comme la maison : la barre n'a pas la place
 /// d'un libellé.
 class BoutonSignaler extends StatelessWidget {
-  const BoutonSignaler({super.key});
+  const BoutonSignaler({super.key, this.couleur, this.avant, this.apres});
+
+  /// La couleur de l'icône : celle de la barre du haut, ou du blanc sur le bandeau marine de la séance (US-72 CA-1).
+  final Color? couleur;
+
+  /// Appelés à l'ouverture et à la fermeture du volet : la séance n'y compte pas le temps passé (US-72 CA-3).
+  final VoidCallback? avant;
+  final VoidCallback? apres;
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +38,12 @@ class BoutonSignaler extends StatelessWidget {
     return IconButton(
       key: const ValueKey('signaler'),
       tooltip: 'Signaler',
-      icon: const Icon(Icons.flag_outlined),
+      icon: Icon(Icons.flag_outlined, color: couleur),
       onPressed: () async {
+        avant?.call();
         await signalement.prendre();
         if (context.mounted) await ouvrirSignalement(context);
+        apres?.call();
       },
     );
   }

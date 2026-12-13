@@ -13,12 +13,15 @@ import 'selecteur_fichier.dart';
 import '../configuration.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/echelle_mot.dart' show RythmeMots;
+import '../donnees/langues.dart' show nomLangue;
 import '../donnees/modeles_ia.dart';
+import '../donnees/voix.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'alerte_version.dart';
 import 'composants_fiche.dart';
 import 'notification.dart';
+import 'reponse_tapee.dart' show HautParleur;
 import 'signalement.dart';
 import 'volet.dart';
 
@@ -97,7 +100,119 @@ class _EtatParametres extends State<EcranParametres> {
   void initState() {
     super.initState();
     _charger();
+    _chargerVoix();
   }
+
+  // ------------------------------------------------------------------------------------- voix (US-69)
+
+  static const _voix = Voix();
+  static const _voixDuTelephone = 'Celle du téléphone';
+
+  /// Les voix installées pour chaque langue des cours, et le réglage : la recherche des voix prend un instant, l'écran
+  /// ne l'attend pas.
+  final _voixInstallees = <String, List<VoixInstallee>>{};
+  var _reglageVoix = const ReglageVoix();
+
+  Future<void> _chargerVoix() async {
+    final reglage = await widget.depotParametres.voix();
+    final langues = await widget.depotParametres.languesDesCours();
+    final installees = {for (final l in langues) l: await _voix.lister(l)};
+    if (!mounted) return;
+    setState(() {
+      _reglageVoix = reglage;
+      _voixInstallees.addAll(installees);
+    });
+  }
+
+  /// Une ligne « Voix » par langue qui en a plusieurs (CA-2), et la vitesse, la même pour toutes.
+  List<Widget> _lignesVoix() => [
+    for (final (langue, voix) in _voixInstallees.entries.map((e) => (e.key, e.value)))
+      if (voix.length > 1)
+        LigneReglage(
+          libelle: _voixInstallees.length == 1 ? 'Voix' : 'Voix : ${_minuscule(nomLangue(langue))}',
+          valeur: voix.where((v) => v.id == _reglageVoix.parLangue[langue]).firstOrNull?.nom ?? _voixDuTelephone,
+          appui: () => _choisirVoix(langue),
+        ),
+    if (_voixInstallees.values.any((v) => v.isNotEmpty))
+      LigneReglage(
+        libelle: 'Vitesse de la voix',
+        valeur: _reglageVoix.lente ? 'Lente' : 'Normale',
+        appui: _choisirVitesse,
+      ),
+  ];
+
+  Future<void> _essayerVoix(String langue, ReglageVoix reglage) async {
+    final lit = await _voix.lire(
+      phraseDEssai(langue),
+      langue: langue,
+      voix: reglage.parLangue[langue],
+      lente: reglage.lente,
+    );
+    if (!lit && mounted) signaler(context, 'Lecture impossible.', nature: NatureNotification.erreur);
+  }
+
+  Future<void> _choisirVoix(String langue) async {
+    final avant = _reglageVoix;
+    final installees = _voixInstallees[langue]!;
+    final choisie = avant.parLangue[langue];
+    final actuelle = installees.any((v) => v.id == choisie) ? choisie : null;
+    final c = await ouvrirVoletChoix<String?>(
+      context,
+      titre: _voixInstallees.length == 1 ? 'Voix' : 'Voix : ${_minuscule(nomLangue(langue))}',
+      actuel: actuelle,
+      choix: [
+        const Choix(null, _voixDuTelephone, explication: 'Choisie dans les paramètres d’Android.'),
+        for (final v in installees) Choix(v.id, v.nom),
+      ],
+      fin: (c) => HautParleur(
+        ecouter: () => _essayerVoix(langue, avant.avecVoix(langue, c.valeur)),
+        libelle: c.valeur == null ? 'Écouter la voix du téléphone' : 'Écouter la voix ${c.libelle}',
+      ),
+    );
+    _voix.arreter();
+    if (c == null || c.valeur == choisie) return;
+    await _changerVoix(avant.avecVoix(langue, c.valeur), 'Voix : ${_minuscule(c.libelle)}.');
+  }
+
+  Future<void> _choisirVitesse() async {
+    final avant = _reglageVoix;
+    final langue = _voixInstallees.entries.firstWhere((e) => e.value.isNotEmpty).key;
+    final c = await ouvrirVoletChoix<bool>(
+      context,
+      titre: 'Vitesse de la voix',
+      actuel: avant.lente,
+      choix: const [
+        Choix(false, 'Normale', explication: 'Réglée dans les paramètres d’Android.'),
+        Choix(true, 'Lente'),
+      ],
+      fin: (c) => HautParleur(
+        ecouter: () => _essayerVoix(langue, avant.avecVitesse(lente: c.valeur)),
+        libelle: 'Écouter la vitesse ${_minuscule(c.libelle)}',
+      ),
+    );
+    _voix.arreter();
+    if (c == null || c.valeur == avant.lente) return;
+    await _changerVoix(avant.avecVitesse(lente: c.valeur), 'Vitesse de la voix : ${_minuscule(c.libelle)}.');
+  }
+
+  /// Enregistre, et propose « Annuler » dans la notification (règle des champs).
+  Future<void> _changerVoix(ReglageVoix reglage, String message) async {
+    final avant = _reglageVoix;
+    await _garderVoix(reglage);
+    if (!mounted) return;
+    signaler(
+      context,
+      message,
+      action: ActionNotification(libelle: 'Annuler', icone: Icons.undo, faire: () => _garderVoix(avant)),
+    );
+  }
+
+  Future<void> _garderVoix(ReglageVoix reglage) async {
+    await widget.depotParametres.reglerVoix(reglage);
+    if (mounted) setState(() => _reglageVoix = reglage);
+  }
+
+  static String _minuscule(String t) => t[0].toLowerCase() + t.substring(1);
 
   Future<void> _charger() async {
     var cle = await widget.depotCle.lire();
@@ -434,6 +549,7 @@ class _EtatParametres extends State<EcranParametres> {
     plafond: _plafond,
     rythme: _rythme,
     choisirRythme: _choisirRythme,
+    lignesVoix: _lignesVoix(),
     modele: _modele,
     choisirModele: _choisirModele,
     cleOuverte: _cle == null || _ouvert,
@@ -464,6 +580,7 @@ class VueParametres extends StatelessWidget {
     this.reglerPlafond,
     this.rythme = RythmeMots.normal,
     this.choisirRythme,
+    this.lignesVoix = const [],
     this.modele,
     this.choisirModele,
     required this.controleur,
@@ -517,6 +634,9 @@ class VueParametres extends StatelessWidget {
   /// Le rythme des mots des cours de langue (US-59 CA-2).
   final RythmeMots rythme;
   final VoidCallback? choisirRythme;
+
+  /// La voix des cours de langue et sa vitesse (US-69) ; vide sans cours de langue, ou sans voix.
+  final List<Widget> lignesVoix;
   final String? modele;
   final VoidCallback? choisirModele;
   final TextEditingController controleur;
@@ -562,7 +682,9 @@ class VueParametres extends StatelessWidget {
                       BlocRepliable(
                         icone: Icons.school_outlined,
                         titre: 'Apprentissage',
-                        resume: rappel == null ? 'Rythme des mots' : 'Rappel du matin, rythme des mots',
+                        resume:
+                            '${rappel == null ? 'Rythme des mots' : 'Rappel du matin, rythme des mots'}'
+                            '${lignesVoix.isEmpty ? '' : ', voix'}',
                         ouvert: true,
                         children: [
                           LignesReglages(
@@ -582,6 +704,7 @@ class VueParametres extends StatelessWidget {
                                 appui: choisirRythme,
                                 aide: 'Pour les cours de langue.',
                               ),
+                              ...lignesVoix,
                             ],
                           ),
                         ],
@@ -828,6 +951,8 @@ const ceQuiEstEnvoye = [
   'Pour « Approfondir » : la carte, son éclaircissement et le texte de sa section.',
   'Vos sauvegardes, quand vous les faites.',
   'Les rapports de plantage et la vérification des mises à jour, sans contenu.',
+  'Quand vous lisez une phrase à voix haute : votre voix, si le service vocal de votre téléphone passe par internet. '
+      'L’enregistrement de Strata reste sur le téléphone et s’efface à la carte suivante.',
 ];
 
 /// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page

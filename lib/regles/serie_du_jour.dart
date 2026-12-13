@@ -1,6 +1,6 @@
 // Série du jour (US-11, RG-25) : règle pure, sans base ni écran. Les cartes candidates sont lues par
 // DepotSeances ; cette règle les choisit et les ordonne.
-import 'dart:math' show max, min;
+import 'dart:math' show Random, max, min;
 
 import '../configuration.dart' show cartesParSerie, cartesParSerieLangue, nouvellesParJour;
 
@@ -111,5 +111,17 @@ List<CarteCandidate> aTourDeRole(List<CarteCandidate> nouvelles) {
     for (var tour = 0; files.any((f) => tour < f.length); tour++)
       for (final f in files)
         if (tour < f.length) f[tour],
+  ];
+}
+
+/// L'ordre de passage des cartes d'une séance (US-73) : les cartes déjà notées de la [serie] devant, dans leur ordre,
+/// puis les [restantes] dans un ordre tiré au [hasard], à chaque ouverture de la séance. La série enregistrée, elle,
+/// garde l'ordre de sa composition (RG-25, RG-26).
+List<int> ordreDePassage(List<int> serie, Iterable<int> restantes, Random hasard) {
+  final aPasser = restantes.toSet();
+  return [
+    for (final c in serie)
+      if (!aPasser.contains(c)) c,
+    ...[...aPasser]..shuffle(hasard),
   ];
 }

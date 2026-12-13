@@ -5,7 +5,8 @@
       "name": "Strata (téléphone)",
       "request": "launch",
       "type": "dart",
-      "program": "lib/main.dart"
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define=STRATA_COULEURS_TEST=true"]
     }
   ]
 }

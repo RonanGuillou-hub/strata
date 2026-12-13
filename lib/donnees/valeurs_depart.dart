@@ -54,6 +54,8 @@ const List<TypeCarteMot> exercicesMot = [
     echelon: 6,
   ),
   (code: 'dictee', libelle: 'Dictée', jugePar: 'application', poids: 2, formeReponse: 'saisie', echelon: 7),
+  // Lire la phrase à voix haute (US-65), posée par la version 33.
+  (code: 'lecture', libelle: 'À voix haute', jugePar: 'application', poids: 2, formeReponse: 'saisie', echelon: 8),
 ];
 
 /// Les cartes d'un sujet de grammaire (US-56) : ses phrases à compléter, sans échelle. La règle n'est plus générée
@@ -66,6 +68,12 @@ const List<({String code, String libelle, String jugePar, int poids, String form
 
 /// Tous les types de carte d'un mot, dans l'ordre de l'échelle.
 const List<TypeCarteMot> typesDuMot = [...typesCarteMot, ...exercicesMot];
+
+/// Les types d'un cours qui n'en a pas choisi : tous, sauf la lecture à voix haute, que l’apprenant coche (US-65 CA-2).
+final List<String> typesDeDepart = [
+  for (final t in typesDuMot)
+    if (t.code != 'lecture') t.code,
+];
 
 /// Motifs de rejet (RG-18), version 1 du schéma ; règles (RG-09) et définition de « fausse » affinées par T-09
 /// (mise à jour version 2, consignes.dart).

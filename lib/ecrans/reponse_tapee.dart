@@ -11,12 +11,13 @@ const _police = TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte
 
 /// Le haut-parleur des cartes (US-52) : sans libellé, « Écouter » pour le lecteur d'écran.
 class HautParleur extends StatelessWidget {
-  const HautParleur({super.key, required this.ecouter});
+  const HautParleur({super.key, required this.ecouter, this.libelle = 'Écouter'});
   final VoidCallback ecouter;
+  final String libelle;
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Écouter',
+    tooltip: libelle,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
     onPressed: ecouter,
     icon: const Icon(Icons.volume_up, color: CouleursStrata.marine),
@@ -60,7 +61,13 @@ class ZoneReponseTapee extends StatelessWidget {
         if (saisie case final s?)
           ..._correction(s, ecoute)
         else if (carte.dictee) ...[
-          Center(child: _Reecouter(ecouter: ecoute)),
+          Center(
+            child: GrandBoutonRond(
+              icone: Icons.volume_up,
+              libelle: ecoute == null ? 'Pas de voix' : 'Réécouter',
+              action: ecoute,
+            ),
+          ),
           const SizedBox(height: 12),
           _champ(libelle: 'Phrase entendue'),
         ] else ...[
@@ -216,33 +223,36 @@ class ZoneReponseTapee extends StatelessWidget {
   );
 }
 
-/// Le grand haut-parleur de la dictée, « Réécouter » dessous : la phrase se lit seule une fois à l'arrivée.
-class _Reecouter extends StatelessWidget {
-  const _Reecouter({required this.ecouter});
-  final VoidCallback? ecouter;
+/// Le grand bouton rond d'une carte, son libellé dessous : « Réécouter » de la dictée, qui se lit seule une fois à
+/// l'arrivée, « Lire » de la lecture à voix haute (US-65).
+class GrandBoutonRond extends StatelessWidget {
+  const GrandBoutonRond({super.key, required this.icone, required this.libelle, required this.action});
+  final IconData icone;
+  final String libelle;
+  final VoidCallback? action;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    enabled: ecouter != null,
-    label: 'Réécouter',
+    enabled: action != null,
+    label: libelle,
     excludeSemantics: true,
-    onTap: ecouter,
+    onTap: action,
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: ecouter,
+      onTap: action,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Column(
           children: [
             CircleAvatar(
               radius: 32,
-              backgroundColor: ecouter == null ? CouleursStrata.grisMoyen : CouleursStrata.marine,
-              child: const Icon(Icons.volume_up, size: 34, color: CouleursStrata.blanc),
+              backgroundColor: action == null ? CouleursStrata.grisMoyen : CouleursStrata.marine,
+              child: Icon(icone, size: 34, color: CouleursStrata.blanc),
             ),
             const SizedBox(height: 4),
             Text(
-              ecouter == null ? 'Pas de voix' : 'Réécouter',
+              libelle,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
             ),
           ],

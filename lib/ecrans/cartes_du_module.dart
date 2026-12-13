@@ -349,7 +349,9 @@ class LigneCarte extends StatelessWidget {
       Decision.rejetee => 'rejetée${carte.motif == null ? '' : ', ${carte.motif!.toLowerCase()}'}',
     };
     final echelon = carte.echelon;
-    final lueEchelon = echelon == null ? '' : ', échelon ${echelon.rang} sur ${echelon.total}';
+    // Plus de rang (« 2 sur 5 ») : après la reconnaissance, les cartes d'un mot n'ont plus d'ordre (US-74 CA-5).
+    final attend = echelon?.enAttente ?? false;
+    final lueEchelon = attend ? ', après la reconnaissance' : '';
     return CadreLigneCarte(
       qcm: carte.qcm,
       type: carte.type,
@@ -371,7 +373,7 @@ class LigneCarte extends StatelessWidget {
       // Retenue : le fond vert, et une coche pour ne pas s'en remettre à la seule couleur (demande du 10/12).
       fond: carte.retenue ? CouleursStrata.etatVert : CouleursStrata.blanc,
       precisions: [
-        if (echelon != null && marche == null) '${echelon.rang} sur ${echelon.total}',
+        if (attend) 'Après la reconnaissance',
         // US-56 : le sujet de grammaire d'une phrase à compléter.
         ?carte.sujet,
         // US-46 CA-4 : une carte écrite par l'apprenant le dit.
@@ -588,8 +590,9 @@ class GroupeDuMot extends StatelessWidget {
   }
 }
 
-/// La marche d'une carte de mot : son numéro dans un rond, sur le fil qui relie les cartes du mot ; coche verte une
-/// fois retenue, marine plein pour celle qu'on révise en ce moment, contour pour celles qui attendent.
+/// La marche d'une carte de mot : un rond, sur le fil qui relie les cartes du mot ; coche verte une fois retenue, marine
+/// plein pour celles qu'on révise en ce moment, contour pour celles qui attendent. Sans numéro : après la
+/// reconnaissance, les cartes d'un mot n'ont plus d'ordre (US-74 CA-5) ; un tiret pour une carte rejetée.
 class _Marche extends StatelessWidget {
   const _Marche({required this.carte, required this.premiere, required this.derniere});
   final CarteAVerifier carte;
@@ -619,7 +622,7 @@ class _Marche extends StatelessWidget {
             child: carte.retenue
                 ? const Icon(Icons.check, key: ValueKey('retenue'), size: 18, color: CouleursStrata.blanc)
                 : Text(
-                    rang == null ? '–' : '$rang',
+                    rang == null ? '–' : '',
                     textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       fontSize: 13,

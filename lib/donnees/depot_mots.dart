@@ -86,6 +86,8 @@ class DepotMots {
   final Database _base;
 
   /// Les mots et les sujets de grammaire du module, du plus récent au plus ancien, avec le nombre de leurs cartes.
+  /// Rangés par identifiant, l'ordre d'ajout, et non par date : l'horloge peut reculer (WSL, téléphone remis à l'heure),
+  /// et deux mots ajoutés dans la même seconde ont la même date (T-21, tests instables).
   Future<List<Mot>> lister(int moduleId) async {
     final lignes = await _base.rawQuery(
       '''
@@ -93,7 +95,7 @@ class DepotMots {
              (SELECT COUNT(*) FROM carte c WHERE c.ressource_id = r.ressource_id) AS nb_cartes
       FROM ressource r JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       WHERE r.module_id = ? AND t.code IN ('mot', 'sujet')
-      ORDER BY r.date_creation DESC, r.ressource_id DESC''',
+      ORDER BY r.ressource_id DESC''',
       [moduleId],
     );
     return [
@@ -121,7 +123,7 @@ class DepotMots {
         JOIN module m ON m.module_id = r.module_id
       WHERE m.cours_id = ? AND t.code = 'mot'
         AND EXISTS (SELECT 1 FROM carte c WHERE c.ressource_id = r.ressource_id AND c.decision = 'acceptee')
-      ORDER BY r.date_creation DESC, r.ressource_id DESC
+      ORDER BY r.ressource_id DESC
       LIMIT ?''',
       [coursId, limite],
     );

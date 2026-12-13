@@ -45,8 +45,8 @@ Future<void> installerMiseAJour(BuildContext context, MiseAJour miseAJour) async
   signaler(context, 'Ouvrez l’e-mail de Firebase pour l’installer.', nature: NatureNotification.avertissement);
 }
 
-/// Dans « À propos », sous la version : « Version 1.0.0 (6) disponible », en ambre plein et texte marine (ce qui est
-/// à faire), avec « Installer » (CA-6). Rien si aucune version plus récente n'est connue.
+/// Dans « À propos », sous la version : « Version 1.2.0 (7) disponible » (T-21), en ambre plein et texte marine (ce
+/// qui est à faire), avec « Installer » (CA-6). Rien si aucune version plus récente n'est connue.
 class LigneVersionDisponible extends StatelessWidget {
   const LigneVersionDisponible({super.key});
 
@@ -67,7 +67,7 @@ class LigneVersionDisponible extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Version $disponible disponible',
+                disponible,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: CouleursStrata.marine),
               ),
             ),

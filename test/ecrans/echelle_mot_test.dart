@@ -39,15 +39,15 @@ void main() {
         .widget<Material>(find.descendant(of: find.byType(LigneCarte), matching: find.byType(Material)).first)
         .color!;
     await afficher(tester, const Echelon(rang: 2, total: 5, active: true));
-    expect(find.text('Question ouverte · Simple · 2 sur 5'), findsOneWidget);
+    expect(find.text('Question ouverte · Simple'), findsOneWidget, reason: 'US-74 CA-5 : plus de « 2 sur 5 »');
     expect(find.byKey(const ValueKey('retenue')), findsNothing);
     expect(fond(), CouleursStrata.blanc);
-    expect(find.bySemanticsLabel(RegExp('acceptée, échelon 2 sur 5 :')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('acceptée : ')), findsOneWidget);
     await afficher(tester, const Echelon(rang: 1, total: 5, acquise: true), retenue: true);
-    expect(find.text('Question ouverte · Simple · 1 sur 5'), findsOneWidget);
+    expect(find.text('Question ouverte · Simple'), findsOneWidget);
     expect(find.byKey(const ValueKey('retenue')), findsOneWidget);
     expect(fond(), CouleursStrata.etatVert);
-    expect(find.bySemanticsLabel(RegExp('acceptée, retenue, échelon 1 sur 5')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('acceptée, retenue : ')), findsOneWidget);
   });
 
   testWidgets('US-59 CA-5 : une autre carte n’a pas d’échelon', (tester) async {
@@ -119,10 +119,16 @@ void main() {
     expect(find.text('mot 1'), findsOneWidget);
     expect(find.text('1 sur 2 retenue'), findsOneWidget);
     expect(find.byKey(const ValueKey('retenue')), findsOneWidget, reason: 'une coche à la place du 1');
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('QCM · Simple'), findsNWidgets(2), reason: 'la marche remplace « 2 sur 2 »');
-    expect(find.bySemanticsLabel(RegExp('échelon 2 sur 2 : question 2')), findsOneWidget);
+    expect(find.text('2'), findsNothing, reason: 'US-74 CA-5 : plus de numéro de marche');
+    expect(find.text('QCM · Simple'), findsNWidgets(2));
+    expect(find.bySemanticsLabel(RegExp('acceptée : question 2')), findsOneWidget);
     await tester.tap(find.text('question 2'));
     expect(ouverte?.id, 2);
+  });
+
+  testWidgets('US-74 CA-5 : une carte qui attend la reconnaissance le dit, sans numéro', (tester) async {
+    await afficher(tester, const Echelon(rang: 2, total: 3, enAttente: true));
+    expect(find.text('Question ouverte · Simple · Après la reconnaissance'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('acceptée, après la reconnaissance : ')), findsOneWidget);
   });
 }

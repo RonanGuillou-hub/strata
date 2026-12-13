@@ -3,7 +3,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'depot_seances.dart' show resteDuJourDe;
-import 'exercices_mot.dart' show sansDicteeMuette;
+import 'exercices_mot.dart' show sansExerciceImpossible;
 import 'echelle_mot.dart' show echelonsDesMots;
 
 import '../configuration.dart' as configuration;
@@ -606,7 +606,7 @@ Future<Map<int, Retention>> retentionsDe(DatabaseExecutor base, int coursId) asy
     SELECT c.carte_id, c.module_id, t.poids, c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte,
       c.etape
     FROM carte c JOIN type_carte t USING (type_carte_id) JOIN module m USING (module_id)
-    WHERE m.cours_id = ? AND m.archive = 0 AND c.decision = 'acceptee' $sansDicteeMuette''',
+    WHERE m.cours_id = ? AND m.archive = 0 AND c.decision = 'acceptee' $sansExerciceImpossible''',
     [coursId],
   );
   final echelons = await echelonsDesMots(base, coursId: coursId);

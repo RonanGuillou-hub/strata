@@ -211,7 +211,7 @@ void main() {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
     await deplier(tester, 'Création des cartes');
-    expect(dansLigne('Types de cartes', '7 sur 7'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '7 sur 8'), findsOneWidget);
     await ouvrirVoletDe(tester, 'Types de cartes');
     expect(dansVolet('Types de cartes'), findsOneWidget);
     for (final t in [
@@ -258,11 +258,11 @@ void main() {
       findsOneWidget,
       reason: 'CA-4',
     );
-    expect(find.text('Types de cartes : 6 sur 7, pour les prochaines cartes.'), findsNothing, reason: 'à la fermeture');
+    expect(find.text('Types de cartes : 6 sur 8, pour les prochaines cartes.'), findsNothing, reason: 'à la fermeture');
     await tester.tapAt(const Offset(20, 40));
     await attendreBase(tester);
-    expect(dansLigne('Types de cartes', '6 sur 7'), findsOneWidget);
-    expect(find.text('Types de cartes : 6 sur 7, pour les prochaines cartes.'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '6 sur 8'), findsOneWidget);
+    expect(find.text('Types de cartes : 6 sur 8, pour les prochaines cartes.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await attendreBase(tester);
     expect((await depot.lire(anglais.id)).typesCarte, [
@@ -274,7 +274,7 @@ void main() {
       'phrase_a_reconstruire',
       'dictee',
     ]);
-    expect(dansLigne('Types de cartes', '7 sur 7'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '7 sur 8'), findsOneWidget);
   });
 
   testWidgets('US-57 CA-2 : tout type se décoche, sauf le dernier qui vaut pour tout mot', (tester) async {
@@ -332,8 +332,8 @@ void main() {
     );
     await tester.tapAt(const Offset(20, 20));
     await attendreBase(tester);
-    expect(dansLigne('Types de cartes', '7 sur 7, alternés'), findsOneWidget);
-    expect(find.text('Types de cartes : 7 sur 7, alternés, pour les prochaines cartes.'), findsOneWidget);
+    expect(dansLigne('Types de cartes', '7 sur 8, alternés'), findsOneWidget);
+    expect(find.text('Types de cartes : 7 sur 8, alternés, pour les prochaines cartes.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await attendreBase(tester);
     expect((await depot.lire(anglais.id)).alternerTypes, isFalse);

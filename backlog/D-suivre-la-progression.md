@@ -213,3 +213,19 @@ En tant qu'apprenant, je veux régler pour chaque cours quand le module suivant 
 
 Remarque : version 2, hors cahier des charges ; demande de l'utilisateur, 9 décembre 2026, après l'essai d'US-50 : un module d'un cours de langue ne prenait que 10 mots (plafond de 30 cartes, 3 par mot), et les mots du module suivant seraient restés bloqués jusqu'à 50 % de rétention. Le seuil devient un réglage de chaque cours, qui sert aussi à accélérer un cours de ressources ; le déblocage à la main (US-47) reste pour un module isolé. Plafond de Paramètres (US-22) gardé comme valeur de départ des cours « Ressources ». Pas de maquette : mêmes lignes, volets et « − N + » que la section « Langue » (US-49) et la règle des champs. Données : `cours.seuil_deblocage` (0, 30, 50, 70 ; vide : selon le type), `cours.plafond_cartes` (vide : selon le type), mise à jour du schéma. Codage (9 décembre 2026) : la ligne dit « À 50 % » ou « Dès ses cartes », le volet le texte entier ; un nombre est enregistré à chaque appui, sans notification ; avant toute séance, un module d'un cours « dès ses cartes » s'ouvre si le précédent est débloqué et a des cartes acceptées ; « Annuler » d'un seuil baissé ne rebloque pas ; à 70 %, la réglette de la fiche du module n'a qu'une légende (« 70 % déblocage · 80 % maîtrise »). Schéma 15. Pour essayer CA-3 : un cours dont un module est à 35 %, seuil passé de 50 % à 30 %. Lexique : seuil de déblocage.
 
+## US-71 Reconnaître mes cours d'un coup d'œil
+Épic D · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil (onglet Cours) · Dépend de : US-30, US-36
+
+En tant qu'apprenant, je veux que chaque cours soit une carte colorée avec sa barre de progression, afin de le distinguer d'un module et de voir aussitôt ce qu'il y a à faire.
+
+**Critères d'acceptation**
+1. Étant donné l'onglet Cours, alors chaque cours est une carte bleu pétrole, de la forme des cartes de l'onglet Progression : la toque, le nom, la coupe s'il est maîtrisé, « ⋮ » ; puis « 3 modules · 124 cartes ».
+2. Étant donné un cours, alors sa carte dit ce qu'il reste à faire : l'étiquette ambre « 17 à réviser aujourd'hui », sinon « À jour », « En préparation » ou « Aucun module ».
+3. Étant donné un cours avec des cartes actives, alors une barre montre sa rétention et, plus pâle, la part des cartes déjà vues, avec le pourcentage de rétention ; sans les seuils, qui valent pour un module.
+4. Étant donné plusieurs cours, alors ils sont classés dans l'ordre de leur création, le plus ancien d'abord, sur tous les écrans qui les listent ; les cours archivés aussi.
+5. Étant donné le lecteur d'écran, alors la carte se lit en une phrase (US-30 CA-5), et « ⋮ » se lit à part.
+6. Étant donné un cours archivé, alors sa carte est en gris bleu, au texte lisible.
+7. Étant donné la liste des modules d'un cours, alors les modules sont des lignes d'un bord à l'autre de l'écran, sans contour, sans coins arrondis et sans espace entre elles, séparées par un trait ; la bande de couleur est au bord gauche ; ouvrir, déplacer et « ⋮ » marchent comme avant.
+
+Remarque : version 2, hors cahier des charges (idée de l'utilisateur, 11 décembre 2026, ajoutée au sprint 10). Remplace la forme d'US-30 (CA-1 à CA-3) et l'ordre alphabétique d'US-01 CA-2. Rôle de chaque onglet : Cours dit quoi faire maintenant, Progression où j'en suis. Maquette : https://claude.ai/artifact/PTqm51NhrMz1aSMXbWTuSP, variante A ; liste des modules à plat (CA-7) : https://claude.ai/artifact/1zAkcxyWp4cdDeDS3J8AYq, variante A. Aucun coût d'IA.

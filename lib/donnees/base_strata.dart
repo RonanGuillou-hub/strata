@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 31;
+const versionSchema = 34;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -127,6 +127,18 @@ final migrationsStrata = <int, List<String>>{
   ],
   // US-68 : l'explication d'une réponse fausse, gardée avec la révision ; vide tant qu'elle n'est pas demandée.
   31: ['ALTER TABLE revision ADD COLUMN explication TEXT'],
+  // US-69 : la voix de chaque langue et leur vitesse ; vides : celles d'Android.
+  32: ['ALTER TABLE parametres ADD COLUMN voix TEXT', 'ALTER TABLE parametres ADD COLUMN vitesse_voix TEXT'],
+  // US-65 : la lecture à voix haute.
+  33: [
+    for (final t in exercicesMot)
+      'INSERT OR IGNORE INTO type_carte (code, libelle, juge_par, poids, forme_reponse, echelon) VALUES '
+          "('${t.code}', ${_texteSql(t.libelle)}, '${t.jugePar}', ${t.poids}, '${t.formeReponse}', ${t.echelon})",
+  ],
+  // US-66 : consigne « sujet » 1.3, QCM et traductions pour un sujet qui oppose des mots.
+  34: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.3', ${_texteSql(consigneSujetV13)}, 'sujet')",
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

@@ -82,7 +82,7 @@ List<String> _mots(String texte) => [
 ];
 
 /// Un texte réduit à ce qui compte pour juger (CA-3) : minuscules, une seule forme d'apostrophe, sans ponctuation.
-String _reduire(String texte) => texte
+String reduireTexte(String texte) => texte
     .toLowerCase()
     .replaceAll(RegExp('[’‘`´]'), "'")
     .replaceAll(RegExp(r"[^\p{L}\p{N}\s'-]", unicode: true), ' ')
@@ -92,7 +92,7 @@ String _reduire(String texte) => texte
 
 /// Les façons d'écrire un texte : en anglais, avec ses contractions courantes développées.
 Set<String> _variantes(String texte, String langue) {
-  final base = _reduire(texte);
+  final base = reduireTexte(texte);
   if (langue != 'en') return {base};
   final developpe = base
       .replaceAll(RegExp(r"\bcan't\b"), 'can not')
@@ -120,7 +120,7 @@ typedef MotCompare = ({String mot, bool differe});
 /// Les mots de chaque texte, ceux qui ne sont pas dans l'autre marqués (CA-4) : la plus longue suite commune reste.
 ({List<MotCompare> saisie, List<MotCompare> attendue}) differences(String saisie, String attendue) {
   final (a, b) = (_mots(saisie), _mots(attendue));
-  final (ra, rb) = ([for (final m in a) _reduire(m)], [for (final m in b) _reduire(m)]);
+  final (ra, rb) = ([for (final m in a) reduireTexte(m)], [for (final m in b) reduireTexte(m)]);
   final l = [for (var i = 0; i <= a.length; i++) List.filled(b.length + 1, 0)];
   for (var i = a.length - 1; i >= 0; i--) {
     for (var j = b.length - 1; j >= 0; j--) {

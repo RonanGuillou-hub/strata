@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show ImageByteFormat;
 
@@ -17,13 +18,14 @@ import 'donnees/sauvegarde.dart';
 import 'donnees/service_ia.dart';
 import 'donnees/plantages.dart' show ObservateurEcrans;
 import 'donnees/signalement.dart';
-import 'configuration.dart' show adresseRetour;
+import 'configuration.dart' show adresseRetour, couleursDeTest;
 import 'ecrans/accueil.dart';
 import 'ecrans/alerte_version.dart';
 import 'ecrans/carte_du_jour.dart' show dateLongue;
 import 'ecrans/image_rappel.dart';
 import 'ecrans/lancement.dart';
 import 'ecrans/notification.dart';
+import 'ecrans/version_de_test.dart';
 import 'theme/theme_strata.dart';
 
 /// L'application Strata : thème du design system, interface en français (ENF-06).
@@ -152,10 +154,11 @@ class _EtatStrataApp extends State<StrataApp> {
             child: RepaintBoundary(key: _zoneCapture, child: enfant),
           ),
         };
-        return switch (widget.miseAJour) {
+        final porte = switch (widget.miseAJour) {
           null => ecran,
           final m => PorteMiseAJour(miseAJour: m, child: ecran),
         };
+        return couleursDeTest ? BandeTest(child: porte) : porte;
       },
       debugShowCheckedModeBanner: false,
       theme: themeStrata(),
@@ -182,6 +185,7 @@ class _EtatStrataApp extends State<StrataApp> {
     depotParametres: DepotParametres(base),
     depotCle: DepotCle(coffre: widget.coffre, base: base, verificateur: widget.verificateur ?? VerificateurHttp()),
     serviceIa: widget.serviceIa,
+    melange: Random(),
     remplacerBase: _remplacer,
     rappels: widget.notifieur == null
         ? null

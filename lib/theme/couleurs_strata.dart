@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../configuration.dart' show couleursDeTest;
+
 /// Couleurs de Strata, tirées du design system (version 8), lui-même aligné sur la charte
 /// « Strata – Identité visuelle (logo et charte) ».
 abstract final class CouleursStrata {
@@ -27,7 +29,7 @@ abstract final class CouleursStrata {
   static const grisMoyen = Color(0xFF8C8C8C);
 
   /// Marine, couleur de Strata : titres, liens, bouton principal, état « débloqué ».
-  static const marine = Color(0xFF001749);
+  static const marine = couleursDeTest ? Color(0xFF4A0E5C) : Color(0xFF001749);
 
   /// Ambre, accent : toque, étoiles, chiffre clé. Jamais en texte sur blanc.
   static const ambre = Color(0xFFFFB000);
@@ -61,7 +63,7 @@ abstract final class CouleursStrata {
   static const etatVert = Color(0xFFDFF4E4);
 
   /// Débloqué.
-  static const etatBleu = Color(0xFFE6EBF5);
+  static const etatBleu = couleursDeTest ? Color(0xFFF3E6F7) : Color(0xFFE6EBF5);
 
   /// À consolider.
   static const etatOrange = Color(0xFFFCEBD5);

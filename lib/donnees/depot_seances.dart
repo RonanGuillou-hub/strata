@@ -11,8 +11,9 @@ import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
 import 'depot_cours.dart' show motsParJourDuCours;
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
+import 'depot_parametres.dart' show ReglageVoix, reglageVoixDe;
 import 'depot_verification.dart' show SectionOrigine;
-import 'exercices_mot.dart' show sansDicteeMuette;
+import 'exercices_mot.dart' show sansExerciceImpossible;
 import '../regles/exercices_mot.dart' show etiquettesMelangees, trou;
 import 'echelle_mot.dart';
 
@@ -66,6 +67,9 @@ class CarteDeSeance {
   bool get aCompleter => type == 'phrase_a_completer';
   bool get dictee => type == 'dictee';
 
+  /// La phrase se lit à voix haute (US-65).
+  bool get aVoixHaute => type == 'lecture';
+
   /// Les mots d'une phrase à remettre dans l'ordre (US-54).
   bool get aReconstruire => type == 'phrase_a_reconstruire';
 
@@ -76,7 +80,7 @@ class CarteDeSeance {
   String? get phraseSansIndice => phrase?.replaceFirst(_indice, trou);
 
   /// Une question ouverte, que l'apprenant note lui-même.
-  bool get ouverte => !qcm && !saisie && !aReconstruire;
+  bool get ouverte => !qcm && !saisie && !aReconstruire && !aVoixHaute;
 
   /// Le nom du module de la carte, pour la ligne de contexte (US-12 CA-9).
   final String module;
@@ -240,10 +244,12 @@ const _cartesActives = '''
     AND (m.etat_progression <> 'bloque' OR c.etat_memorisation <> 'nouvelle')
     AND c.decision = 'acceptee' ''';
 
-/// Les mêmes, une seule par mot dans un cours de langue : celle de son échelon (US-59 CA-1). Avec [maintenant], un mot
-/// dont une carte a été révisée aujourd'hui n'en donne pas d'autre : l'échelon suivant attend demain (CA-2).
+/// Les mêmes, dans un cours de langue, sans les cartes d'un mot qui ne sont pas actives (US-59, US-74). Avec
+/// [maintenant], un mot dont une carte a été révisée aujourd'hui n'en donne pas d'autre (US-59 CA-2), et un mot n'en
+/// donne qu'une : la carte à revoir la plus en retard, sinon une carte nouvelle tirée au hasard, la même toute la
+/// journée (US-74 CA-3).
 Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int coursId, {DateTime? maintenant}) async {
-  final lignes = await base.rawQuery('$_cartesActives $sansDicteeMuette', [coursId]);
+  final lignes = await base.rawQuery('$_cartesActives $sansExerciceImpossible', [coursId]);
   final echelons = await echelonsDesMots(base, coursId: coursId);
   if (echelons.isEmpty) return lignes;
   final motsDuJour = {
@@ -252,11 +258,49 @@ Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int cours
         if (echelons.containsKey(l['carte_id']) && revueAujourdhui(_date(l['date_revision']), maintenant))
           l['ressource_id'],
   };
-  return [
+  final actives = [
     for (final l in lignes)
       if (echelons[l['carte_id']] case final e when e == null || (e.active && !motsDuJour.contains(l['ressource_id'])))
         l,
   ];
+  if (maintenant == null) return actives;
+  final parMot = <Object?, List<Map<String, Object?>>>{};
+  for (final l in actives) {
+    if (echelons.containsKey(l['carte_id'])) (parMot[l['ressource_id']] ??= []).add(l);
+  }
+  final ecartees = <Object?>{
+    for (final cartes in parMot.values)
+      if (cartes.length > 1)
+        if (_carteDuJour(cartes, maintenant) case final garde)
+          for (final l in cartes)
+            if (l != garde) l['carte_id'],
+  };
+  return [
+    for (final l in actives)
+      if (!ecartees.contains(l['carte_id'])) l,
+  ];
+}
+
+/// La carte du jour d'un mot qui en a plusieurs d'actives (US-74 CA-3) : la carte à revoir la plus en retard ; sinon
+/// une carte nouvelle, tirée au hasard d'après le mot et le jour, pour que la série ne change pas dans la journée ;
+/// sinon aucune (elles ne sont pas dues).
+Map<String, Object?>? _carteDuJour(List<Map<String, Object?>> cartes, DateTime maintenant) {
+  final dues = [
+    for (final l in cartes)
+      if (l['etat_memorisation'] != 'nouvelle')
+        if (_date(l['date_echeance']) case final e? when aRevoirAujourdhui(e, maintenant)) (l, e),
+  ]..sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : (a.$1['carte_id']! as int) - (b.$1['carte_id']! as int));
+  if (dues.isNotEmpty) return dues.first.$1;
+  final nouvelles = [
+    for (final l in cartes)
+      if (l['etat_memorisation'] == 'nouvelle' || l['date_echeance'] == null) l,
+  ]..sort((a, b) => (a['carte_id']! as int) - (b['carte_id']! as int));
+  if (nouvelles.isEmpty) return null;
+  final jour = debutDuJour(maintenant);
+  final graine =
+      (cartes.first['ressource_id']! as int) * 40009 +
+      DateTime.utc(jour.year, jour.month, jour.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+  return nouvelles[Random(graine).nextInt(nouvelles.length)];
 }
 
 DateTime? _date(Object? texte) => texte == null ? null : DateTime.parse(texte as String);
@@ -419,6 +463,9 @@ class DepotSeances {
   /// L'instant présent, tel que le voit le dépôt.
   DateTime get maintenant => _horloge();
 
+  /// La voix réglée dans Paramètres, pour « Écouter » et la dictée (US-69).
+  Future<ReglageVoix> reglageVoix() => reglageVoixDe(_base);
+
   /// La série du jour du cours, composée maintenant (US-11, RG-25).
   Future<SerieDuJour> serieDuJour(int coursId) => serieDuJourDe(_base, coursId, _horloge());
 
@@ -428,7 +475,7 @@ class DepotSeances {
 
   /// Le cours a-t-il des cartes actives dans un module débloqué (même si aucune n'est à réviser aujourd'hui) ?
   Future<bool> revisable(int coursId) async =>
-      (await _base.rawQuery('$_cartesActives $sansDicteeMuette LIMIT 1', [coursId])).isNotEmpty;
+      (await _base.rawQuery('$_cartesActives $sansExerciceImpossible LIMIT 1', [coursId])).isNotEmpty;
 
   /// La prochaine révision prévue après aujourd'hui, ou null s'il n'y en a pas (US-11 CA-6).
   Future<ProchaineRevision?> prochaineRevision(int coursId) async {
@@ -684,6 +731,16 @@ class DepotSeances {
        WHERE seance_id = ?''',
     [_horloge().toUtc().toIso8601String(), _horloge().toUtc().toIso8601String(), seanceId],
   );
+
+  /// Retire de la séance des cartes pas encore notées (« Passer », US-65 CA-6) : la série n'a plus que [restent]. Une
+  /// séance vide disparaît.
+  Future<void> reduire(int seanceId, List<int> restent) => restent.isEmpty
+      ? _base.delete('seance', where: 'seance_id = ?', whereArgs: [seanceId])
+      : _base.rawUpdate('UPDATE seance SET serie = ?, date_modification = ? WHERE seance_id = ?', [
+          jsonEncode(restent),
+          _horloge().toUtc().toIso8601String(),
+          seanceId,
+        ]);
 
   /// Les cartes [ids], dans cet ordre, telles que la séance les affiche.
   Future<List<CarteDeSeance>> cartes(List<int> ids) async {

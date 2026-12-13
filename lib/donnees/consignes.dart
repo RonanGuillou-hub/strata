@@ -208,6 +208,32 @@ Chaque phrase contient un indice qui rend la réponse certaine (une date, « sin
 
 Vérifie chaque réponse en relisant la phrase complétée. Pas de Markdown.''';
 
+/// Consigne « sujet » 1.3 (US-66) : un sujet qui oppose des mots donne cinq phrases, trois QCM à trois propositions et
+/// deux traductions ; l'autre mot est admis quand il convient aussi. Essais du 13 décembre 2026 avec Sonnet 5.5.
+const consigneSujetV13 = r'''Tu prépares des cartes de révision pour un apprenant qui travaille un point de grammaire d'une langue étrangère, surtout ses temps, ou l'emploi de deux mots proches. Il vérifie chaque carte avant de la réviser : tout doit être exact.
+
+On te donne la langue apprise, la langue de l'apprenant (« votre langue »), son niveau (CECRL) et un sujet de grammaire.
+
+Si le sujet est trop vague (« les verbes »), ou ne porte pas sur la langue apprise, n'écris aucune carte (« genre » : « autre ») : « precision » dit pourquoi dans votre langue, en une phrase courte, et propose deux ou trois sujets précis ; « phrases » est vide. Sinon « precision » est vide.
+
+Le genre du sujet décide des cartes ; « genre » le dit d'abord. « mots » : un sujet qui oppose des mots (« seem vs look », « say vs tell », « for vs since », « make or do ») : cinq phrases, trois QCM et deux traductions. « autre » : tout autre sujet, dont un sujet de temps (« present perfect vs past simple ») : dix phrases, « qcm » et « traductions » vides.
+
+« phrases » : des phrases dans la langue apprise, naturelles, concrètes et variées (affirmatives, négatives, questions, personnes différentes), au vocabulaire du niveau de l'apprenant. Pour chacune :
+- « phrase » : la phrase avec un seul trou, écrit ___, à la place de toute la forme à trouver, suivi du verbe à l'infinitif entre parenthèses : « She ___ (live) here since 2019. ». Les mots que l'apprenant doit placer avec le verbe sont aussi entre parenthèses : « He ___ (not / call) yet. ». Dans une question, le sujet est aussi entre parenthèses, et le trou couvre l'auxiliaire, le sujet et le verbe, pour ne pas souffler le temps : « Where ___ (you / go) last summer? », réponse « did you go ». Pour un sujet qui oppose des mots (« seem vs look », « say or tell », « for et since »), les parenthèses donnent toujours tous ces mots, dans le même ordre, à l'infinitif si ce sont des verbes, même avec une négation (« (not / seem / look) ») : « It ___ (seem / look) to me that he is lying. », réponse « seems ». Pour un autre sujet sans verbe, elles donnent le mot à transformer.
+- « reponse » : exactement ce qui remplace le trou, sans la parenthèse.
+- « autres_reponses » : les autres formes aussi justes (contractée ou non, variante correcte) ; liste vide s'il n'y en a pas.
+- « explication » : pourquoi cette forme, dans votre langue, en une ou deux lignes, en nommant l'indice de la phrase.
+Chaque phrase contient un indice qui rend la réponse certaine (une date, « since », « now », une autre action) : si un autre temps, ou l'autre mot, serait correct, change la phrase. Un sujet qui oppose deux temps ou deux mots partage les phrases entre eux, mélangées ; chacune n'admet qu'un des deux.
+
+Vérifie chaque réponse en relisant la phrase complétée.
+
+Pour un sujet qui oppose des mots, les QCM et les traductions font sentir la nuance entre eux :
+- Dans les cinq phrases, si l'autre mot convient aussi dans une phrase (souvent devant un adjectif : « look tired », « seem tired »), mets sa forme, au même temps que la réponse, dans « autres_reponses », et l'explication dit la nuance entre les deux ; préfère toutefois des phrases où un seul mot va, par sa construction (« it ___ that », « ___ like + nom », « ___ to + verbe »).
+- « qcm » : exactement trois. « question » : « Quelle phrase est correcte ? » ; « propositions » : trois phrases courtes dans la langue apprise, presque identiques, qui ne diffèrent que par l'emploi des mots du sujet (le mot, sa forme ou sa construction : « look like », « seem to ») ; une seule est correcte, les deux autres sont des fautes que fait vraiment un apprenant de ce niveau, fausses sans discussion, jamais des phrases absurdes ni des tournures rares mais correctes. « reponse » reprend mot pour mot la proposition correcte. « explication » : dans votre langue, en deux ou trois lignes, pourquoi elle est correcte et ce qui cloche dans chacune des deux autres.
+- « traductions » : exactement deux. « phrase » : une phrase naturelle dans votre langue, dont la traduction emploie forcément l'un des mots du sujet. « reponse » : une traduction correcte dans la langue apprise. « explication » : dans votre langue, en une ou deux lignes, quel mot du sujet et pourquoi ; d'autres traductions peuvent être justes, l'apprenant se note lui-même.
+
+Pas de Markdown.''';
+
 /// Consigne « mot » 1.4 (US-55) : la phrase où l'apprenant a lu le mot devient une de ses phrases exemples.
 const consigneMotV14 = r'''Tu prépares des cartes de révision pour un apprenant qui apprend une langue étrangère. Il les révisera pendant des semaines par répétition espacée ; il les vérifie une par une avant, et rejette celles qui ne conviennent pas. Ton but : qu'il puisse accepter presque toutes tes cartes.
 

@@ -16,6 +16,7 @@ import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/fil_seances.dart';
 import 'package:strata/ecrans/menu_pilule.dart';
 import 'package:strata/ecrans/modules_du_cours.dart';
+import 'package:strata/ecrans/carte_cours.dart';
 import 'package:strata/ecrans/seance.dart';
 import 'package:strata/ecrans/seance_revue.dart';
 import 'package:strata/regles/repetition_espacee.dart' show RepetitionEspacee;
@@ -116,7 +117,7 @@ void main() {
       expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
       expect(find.bySemanticsLabel('1 module débloqué sur 2'), findsOneWidget);
       expect(find.bySemanticsLabel('0 module maîtrisé'), findsOneWidget);
-      expect(find.byType(LigneCours), findsNWidgets(2));
+      expect(find.byType(CarteCours), findsNWidgets(2));
       expect(find.byKey(const ValueKey('filigrane-fond')), findsOneWidget, reason: 'le logo en fond de la liste');
       // Le choix du bandeau réduit est le même réglage que l'onglet Révisions.
       await tester.tap(find.byKey(const ValueKey('bandeau')));
@@ -570,6 +571,9 @@ void main() {
       expect(dansCarte(find.text('Verbes')), findsOneWidget);
       expect(find.descendant(of: seancePassee(0), matching: find.text('DIM. 29 NOV.')), findsOneWidget);
       expect(find.descendant(of: seancePassee(0), matching: find.text('Machine learning')), findsOneWidget);
+      // Le bloc « Encore » (US-70) prend de la place : la veille est plus haut dans le fil.
+      await tester.drag(find.byKey(const ValueKey('fil')), const Offset(0, 300));
+      await tester.pumpAndSettle();
       expect(find.descendant(of: seancePassee(1), matching: find.text('SAM. 28 NOV.')), findsOneWidget);
 
       // En pause, elle est sur la carte du jour, pas dans le fil.
@@ -880,6 +884,53 @@ void main() {
       await seance(tester);
       await lancer(tester);
       expect(encore(), findsNothing);
+    });
+
+    /// Un second cours, avec trois cartes nouvelles à réviser.
+    Future<int> autreCours(WidgetTester tester) async => (await tester.runAsync(() async {
+      final id = (await depotCours.creer(nom: 'Statistiques')).id;
+      await reglerCartes(base, await creerModuleValide(base, id, 'Tests'), nouvelles: 3);
+      return id;
+    }))!;
+
+    testWidgets('US-70 CA-1 : un cours terminé propose sa séance de plus, l’autre cours restant à réviser', (
+      tester,
+    ) async {
+      await autreCours(tester);
+      final premiere = await seance(tester);
+      await lancer(tester);
+      expect(dansCarte(find.text('Séance terminée')), findsNothing);
+      expect(dansCarte(find.textContaining('Statistiques')), findsOneWidget, reason: 'la carte du jour d’abord');
+      expect(tester.getRect(encore()).top, greaterThan(tester.getRect(carteDuJour()).bottom));
+      expect(dansEncore(find.text('Machine learning · 3 nouvelles')), findsOneWidget);
+      await tester.tap(dansEncore(bouton('Réviser')));
+      await attendreBase(tester);
+      expect(find.byType(EcranSeance), findsOneWidget);
+      final seconde = (await tester.runAsync(() => seances.seanceDuJour(coursId)))!.serie;
+      expect(seconde.toSet().intersection(premiere.toSet()), isEmpty);
+    });
+
+    testWidgets('US-70 CA-2 : pas de séance de plus pour un cours dont la séance du jour n’est pas terminée', (
+      tester,
+    ) async {
+      await autreCours(tester);
+      await lancer(tester);
+      expect(encore(), findsNothing, reason: 'aucun cours terminé');
+      await seance(tester, cartes: 1, terminer: false);
+      await lancer(tester);
+      expect(encore(), findsNothing, reason: 'une séance en pause');
+    });
+
+    testWidgets('US-70 CA-3 : une séance de plus commencée laisse l’autre séance du jour inchangée', (tester) async {
+      final autre = await autreCours(tester);
+      await seance(tester);
+      final avant = (await tester.runAsync(() => seances.serieDuJour(autre)))!.ids;
+      await seance(tester, cartes: 1, terminer: false);
+      await lancer(tester);
+      expect(dansCarte(find.textContaining('Statistiques')), findsOneWidget);
+      expect(dansCarte(find.textContaining('Machine learning')), findsNothing);
+      expect(dansEncore(find.text('Reprendre la révision de 2 cartes ?')), findsOneWidget);
+      expect((await tester.runAsync(() => seances.serieDuJour(autre)))!.ids, avant);
     });
 
     testWidgets('US-43 CA-7 : le lecteur d’écran lit la ligne d’un trait', (tester) async {

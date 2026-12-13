@@ -1147,6 +1147,18 @@
           "nature": "Texte",
           "obligatoire": false,
           "description": "Rythme des mots des cours de langue : rapide, normal ou approfondi ; vide : normal (US-59, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "voix",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Voix choisie pour chaque langue apprise, en JSON (code de langue, voix du téléphone) ; vide : celle d'Android (US-69, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "vitesse_voix",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "« lente » si la voix lit lentement ; vide : la vitesse d'Android (US-69, version 2, hors cahier des charges)."
         }
       ]
     }

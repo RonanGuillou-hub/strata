@@ -177,4 +177,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(fond), avant, reason: 'fixe pendant le défilement');
   });
+
+  testWidgets('US-71 CA-7 : les modules sont des lignes d’un bord à l’autre, sans espace ni coins arrondis', (
+    tester,
+  ) async {
+    await afficher(tester);
+    final lignes = find.byType(LigneModule);
+    final largeur = tester.getSize(find.byType(Scaffold)).width;
+    expect(lignes.evaluate().length, greaterThan(1));
+    for (var i = 0; i < lignes.evaluate().length; i++) {
+      final r = tester.getRect(lignes.at(i));
+      expect((r.left, r.width), (0, largeur));
+      if (i > 0) expect(r.top, tester.getRect(lignes.at(i - 1)).bottom);
+      final carte = tester.widget<Card>(find.descendant(of: lignes.at(i), matching: find.byType(Card)));
+      expect(carte.shape, isA<Border>(), reason: 'un trait, pas de coins arrondis');
+    }
+  });
 }

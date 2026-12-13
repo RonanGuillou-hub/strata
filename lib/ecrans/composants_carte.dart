@@ -25,6 +25,7 @@ const paliersCarte = {
   'phrase_a_completer' => (Icons.rule, 'Phrase à compléter'),
   'phrase_a_reconstruire' => (Icons.reorder, 'Phrase à reconstruire'),
   'dictee' => (Icons.hearing, 'Dictée'),
+  'lecture' => (Icons.mic_none, 'À voix haute'),
   _ => qcm ? (Icons.checklist, 'QCM') : (Icons.short_text, 'Question ouverte'),
 };
 

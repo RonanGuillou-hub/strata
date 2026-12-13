@@ -310,8 +310,10 @@ Exigences : aucune (version 2, hors cahier des charges) · Dépend de : US-54, U
 2. Étant donné le jeu chargé, quand j'ouvre Strata, alors la carte du jour propose une séance d'essai courte, une dizaine de cartes, où chaque type de carte vient au moins une fois.
 3. Étant donné le script de chargement, alors il met le jeu dans « Strata dev », l'application de développement installée à côté de Strata, par l'adb de Windows ; la base de Strata n'est ni lue ni modifiée.
 4. Étant donné une story en cours, alors le jeu peut en mettre le cas rare en tête de séance, par une option de la commande.
+5. Étant donné « Strata dev », alors son icône et sa couleur principale sont violettes, pour ne pas la confondre avec Strata, qui reste marine.
+6. Étant donné « Strata dev », alors une fine bande « Version de test » reste en haut de tous les écrans, sans rien cacher ; Strata ne la montre pas.
 
-Remarque : version 2, hors cahier des charges ; décidée à la rétrospective du sprint 9 (11 décembre 2026), sur une idée de l'utilisateur : l'essai d'US-54 a demandé plusieurs échanges, l'alternance des types cachant l'exercice. Le jeu d'essai du 1er décembre n'a pas de cours de langue, et son chargement remplaçait la base de Strata. Ne remplace pas l'essai de la mise à jour du schéma sur une vraie sauvegarde avant chaque envoi. Aucun coût d'IA. Lexique : jeu d'essai.
+Remarque : version 2, hors cahier des charges ; décidée à la rétrospective du sprint 9 (11 décembre 2026), sur une idée de l'utilisateur : l'essai d'US-54 a demandé plusieurs échanges, l'alternance des types cachant l'exercice. Le jeu d'essai du 1er décembre n'a pas de cours de langue, et son chargement remplaçait la base de Strata. Ne remplace pas l'essai de la mise à jour du schéma sur une vraie sauvegarde avant chaque envoi. Aucun coût d'IA. Lexique : jeu d'essai. Couleur violette (CA-5) et bande (CA-6) demandées par l'utilisateur à l'essai. Faite, essai bon le 11 décembre 2026.
 
 ## T-21 Annoncer le vrai numéro de la nouvelle version
 Épic 0 · Version 2 · Taille S

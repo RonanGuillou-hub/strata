@@ -11,6 +11,7 @@ import io.flutter.plugin.common.MethodChannel
 // faux s'il n'est pas sur le téléphone (déclaré dans <queries> du manifeste, sinon Android 11+ ne le voit pas).
 class MainActivity : FlutterActivity() {
     private var voix: Voix? = null
+    private var ecoute: Ecoute? = null
 
     // US-55 : le texte partagé, jusqu'à ce que Dart le prenne.
     private var texte: String? = null
@@ -37,6 +38,9 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         voix = Voix(this).also { MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "strata/voix").setMethodCallHandler(it) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "strata/ecoute").let { canal ->
+            ecoute = Ecoute(this, canal).also { canal.setMethodCallHandler(it) }
+        }
         partage = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "strata/partage").also {
             it.setMethodCallHandler { appel, resultat ->
                 when (appel.method) {
@@ -81,8 +85,19 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(demande: Int, permissions: Array<out String>, reponses: IntArray) {
+        super.onRequestPermissionsResult(demande, permissions, reponses)
+        ecoute?.permission(demande, reponses)
+    }
+
+    override fun onStop() {
+        ecoute?.masquer()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         voix?.fermer()
+        ecoute?.fermer()
         // Sans écran, plus de génération (US-67).
         if (isFinishing) TravailService.arreter(this)
         super.onDestroy()
