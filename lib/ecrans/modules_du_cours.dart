@@ -298,7 +298,7 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
     });
     try {
       await widget.depotModules.deplacer(module.id, place);
-    } on PlaceInterdite catch (refus) {
+    } on ModuleImmobile catch (refus) {
       if (mounted) signaler(context, refus.toString(), nature: NatureNotification.avertissement);
     }
     await _charger();
@@ -457,8 +457,8 @@ class _EtatVueModulesDuCours extends State<VueModulesDuCours> {
     }
     final ancienne = liste.indexOf(glisse);
     final place = k > ancienne ? k - 1 : k;
-    final figes = liste.where((m) => !m.modifiable).length;
-    final cible = place == ancienne || place < figes ? null : k;
+    // Un module passe devant ou derrière n'importe quel autre, même bloqué (US-80 CA-1).
+    final cible = place == ancienne ? null : k;
     if (cible != _cible) setState(() => _cible = cible);
   }
 
@@ -789,8 +789,8 @@ class LigneModule extends StatelessWidget {
                         ? CouleursStrata.danger
                         : couleurPreparation(module.etatPreparation),
                   ),
-                  // Poignée en préparation ; sinon le nom suit la bande à 14 dp (version 15 : plus de décalage).
-                  if (module.modifiable)
+                  // Poignée d'un module qui se déplace (US-80 CA-1) ; sinon le nom suit la bande à 14 dp (version 15).
+                  if (!archive && module.deplacable)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Center(child: _iconeGauche()),
@@ -970,7 +970,7 @@ class LigneModule extends StatelessWidget {
     if (enGeneration) return const SizedBox(width: 2);
     final icone = Icon(
       Icons.drag_indicator,
-      key: const ValueKey('etat'),
+      key: const ValueKey('poignee'),
       color: enVol ? CouleursStrata.blanc : CouleursStrata.gris,
       semanticLabel: 'Glisser pour déplacer',
     );

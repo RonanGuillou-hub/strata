@@ -26,6 +26,8 @@ import 'signalement.dart';
 import 'reponse_tapee.dart';
 import 'selection_mot.dart';
 
+export 'selection_mot.dart' show AjouterMot;
+
 /// Écran 5, Séance (maquette de la séance, validée le 29/11/2026). En haut, le bandeau marine : nom du cours,
 /// « Carte N sur M » et la barre de la séance (un segment par carte, dans l'ordre : juste en vert, fausse en ambre). Au milieu, la carte, avec les
 /// composants de la vérification (US-12 CA-6). En bas, la barre fixe : « Pause » et le geste suivant.
@@ -33,7 +35,6 @@ import 'selection_mot.dart';
 /// US-15 : la feuille « Faire une pause ? », la reprise de la même séance et sa fin, à la dernière carte notée. La série est composée au lancement et ne change plus (RG-26).
 /// Ouvre « Ajouter un mot » (US-76) avec le [mot] lu dans une carte et la [phrase] d'où il vient ; rend le message à
 /// montrer (« « wander » ajouté à Semaine 2 »), ou null si rien n'est ajouté.
-typedef AjouterMot = Future<String?> Function(BuildContext context, String mot, String? phrase);
 
 class EcranSeance extends StatefulWidget {
   const EcranSeance({
@@ -1067,6 +1068,7 @@ class VueCarteSeance extends StatelessWidget {
     this.explicationAttendue = false,
     this.ecouter,
     this.ajouterAuxMots,
+    this.toutSelectionnable = false,
     this.juste = false,
     this.placees = const [],
     this.toucherEtiquette,
@@ -1136,6 +1138,10 @@ class VueCarteSeance extends StatelessWidget {
   /// de langue, ou en lecture : rien ne se sélectionne. La question et les propositions ne le sont jamais (CA-4).
   final void Function(String selection, String texte)? ajouterAuxMots;
 
+  /// Hors séance (revoir une séance, US-79 CA-1) : la question et les propositions se sélectionnent aussi ; en séance,
+  /// elles gardent leur rôle (US-76 CA-4).
+  final bool toutSelectionnable;
+
   @override
   Widget build(BuildContext context) {
     final ecoute = texteAEcouter(type: carte.type, question: carte.question, reponse: carte.reponse);
@@ -1201,12 +1207,15 @@ class VueCarteSeance extends StatelessWidget {
               )
             else
               _avecEcoute(
-                QuestionCarte(
-                  carte.dictee
-                      ? 'Écrivez ce que vous entendez.'
-                      : carte.aCompleter
-                      ? _enTete(carte.sujet) ?? 'Complétez la phrase.'
-                      : carte.question,
+                _selectionnable(
+                  carte.question,
+                  QuestionCarte(
+                    carte.dictee
+                        ? 'Écrivez ce que vous entendez.'
+                        : carte.aCompleter
+                        ? _enTete(carte.sujet) ?? 'Complétez la phrase.'
+                        : carte.question,
+                  ),
                 ),
                 ecoute.question,
               ),
@@ -1214,7 +1223,16 @@ class VueCarteSeance extends StatelessWidget {
             if (carte.qcm) ...[
               // Jamais avant la réponse : le son la donnerait (US-52 CA-2).
               _avecEcoute(const RubriqueCarte('Propositions'), repondu ? ecoute.reponse : null),
-              for (final p in carte.propositions) _proposition(p),
+              if (toutSelectionnable && repondu)
+                _selectionnable(
+                  carte.propositions.join('\n'),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [for (final p in carte.propositions) _proposition(p)],
+                  ),
+                )
+              else
+                for (final p in carte.propositions) _proposition(p),
             ] else if (carte.aVoixHaute) ...[
               if (lecture case final l?)
                 ZoneLecture(
@@ -1332,6 +1350,10 @@ class VueCarteSeance extends StatelessWidget {
       ],
     );
   }
+
+  /// La question ou les propositions, sélectionnables hors séance une fois la réponse donnée (US-79 CA-1).
+  Widget _selectionnable(String texte, Widget child) =>
+      toutSelectionnable && repondu ? ZoneSelectionnable(texte: texte, ajouter: ajouterAuxMots, child: child) : child;
 
   Widget _proposition(String p) {
     if (choix == null) return PropositionQcm(texte: p, toucher: repondre == null ? null : () => repondre!(p));

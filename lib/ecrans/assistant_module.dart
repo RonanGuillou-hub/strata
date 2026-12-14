@@ -198,6 +198,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
           depot: DepotVerification(widget.depotModules.base),
           etapeAssistant: 4,
           nomCours: cours.nom,
+          ajouterMot: ajouterMotDuCours(cours, widget.depotModules),
         ),
       ),
     );

@@ -78,50 +78,70 @@ void main() {
     expect((await depot.lire(anglais.id)).rythmeMots, isNull);
   });
 
-  testWidgets('US-58 CA-4 : mots nouveaux par jour, et la charge prévue qui suit', (tester) async {
+  const cartes = 'Cartes par jour';
+  const mots = 'Mots nouveaux par jour, au moins';
+
+  testWidgets('US-81 CA-6 : cartes par jour et mots nouveaux, l’encadré qui suit', (tester) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
-    final mots = nombre('Nouveaux mots à réviser par jour');
-    expect(find.descendant(of: mots, matching: find.text('10')), findsOneWidget);
-    expect(find.text('Charge prévue : environ 15 min de révision par jour d’ici 2 mois.'), findsOneWidget);
-    const alerte = 'Plus de 100 cartes par jour : prévoyez une séance de plus.';
+    expect(nombre('Nouveaux mots à réviser par jour'), findsNothing);
+    expect(find.descendant(of: nombre(cartes), matching: find.text('30')), findsOneWidget);
+    expect(find.descendant(of: nombre(mots), matching: find.text('3')), findsOneWidget);
+    expect(find.text('La taille habituelle de la série du jour.'), findsOneWidget);
+    expect(find.text('Même quand les cartes à revoir sont nombreuses.'), findsOneWidget);
+    expect(find.text('Environ 4 min par jour.'), findsOneWidget);
+    const alerte = 'D’ici 2 mois, les cartes à revoir dépasseront ce total : la série grandira.';
     expect(find.text(alerte), findsNothing);
-    await tester.tap(find.descendant(of: mots, matching: find.byTooltip('Un de plus')));
+    await tester.tap(find.descendant(of: nombre(cartes), matching: find.byTooltip('5 de plus')));
     await attendreBase(tester);
-    expect((await depot.lire(anglais.id)).motsParJour, 11);
-    expect(find.text(alerte), findsOneWidget);
+    expect((await depot.lire(anglais.id)).cartesParJour, 35);
+    expect(find.text('Environ 5 min par jour.'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.descendant(of: nombre(mots), matching: find.byTooltip('Un de plus')));
+      await attendreBase(tester);
+    }
+    expect((await depot.lire(anglais.id)).motsParJour, 5);
+    expect(find.text(alerte), findsOneWidget, reason: '5 × 10 = 50 cartes à revoir prévues, plus que 35');
   });
 
-  testWidgets('US-58 CA-1 : « − » grisé à 1, « + » grisé à 30', (tester) async {
+  testWidgets('US-81 CA-1 : chaque bouton grisé à sa borne', (tester) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
-    for (final (n, sens) in [(1, 'moins'), (30, 'plus')]) {
-      await depot.enregistrerReglages(anglais.id, (await depot.lire(anglais.id)).copie(motsChoisis: n));
+    for (final (c, m, sens) in [(10, 1, 'moins'), (100, 30, 'plus')]) {
+      await depot.enregistrerReglages(
+        anglais.id,
+        (await depot.lire(anglais.id)).copie(cartesChoisies: c, motsChoisis: m),
+      );
       await tester.pumpWidget(const SizedBox());
       await ouvrirFiche(tester);
       final b = find.ancestor(
         of: find.byIcon(sens == 'moins' ? Icons.remove : Icons.add),
         matching: find.byType(IconButton),
       );
-      final dans = find.descendant(of: nombre('Nouveaux mots à réviser par jour'), matching: b);
-      expect(tester.widget<IconButton>(dans).onPressed, isNull);
+      for (final libelle in [cartes, mots]) {
+        final dans = find.descendant(of: nombre(libelle), matching: b);
+        expect(tester.widget<IconButton>(dans).onPressed, isNull, reason: '$libelle à $sens');
+      }
     }
   });
 
-  testWidgets('US-58 CA-6 : un cours de ressources n’a pas de « Nouveaux mots à réviser par jour »', (tester) async {
+  testWidgets('US-58 CA-6 : un cours de ressources n’a ni cartes par jour ni encadré', (tester) async {
     await ouvrirFiche(tester);
-    expect(nombre('Nouveaux mots à réviser par jour'), findsNothing);
+    expect(nombre(cartes), findsNothing);
+    expect(nombre(mots), findsNothing);
     expect(find.byKey(const ValueKey('charge-prevue')), findsNothing);
   });
 
-  testWidgets('US-58 CA-7 : le réglage se lit avec sa valeur, puis la charge prévue', (tester) async {
+  testWidgets('US-81 CA-8 : chaque réglage se lit avec sa valeur, puis l’encadré', (tester) async {
     final semantique = tester.ensureSemantics();
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
     final lus = [for (final n in find.semantics.byPredicate((n) => n.label.isNotEmpty).evaluate()) n.label];
-    final i = lus.indexOf('Nouveaux mots à réviser par jour, 10, Parmi ceux que vous avez ajoutés.');
-    final j = lus.indexWhere((l) => l.startsWith('Charge prévue'));
+    final i = lus.indexOf('$cartes, 30, La taille habituelle de la série du jour.');
+    final j = lus.indexOf('$mots, 3, Même quand les cartes à revoir sont nombreuses.');
+    final k = lus.indexWhere((l) => l.startsWith('Environ 4 min par jour.'));
     expect(i, greaterThanOrEqualTo(0));
     expect(j, greaterThan(i));
+    expect(k, greaterThan(j));
     semantique.dispose();
   });
 
@@ -161,7 +181,10 @@ void main() {
     expect(dansLigne('Passer au module suivant', 'Dès les cartes acceptées'), findsOneWidget);
     await deplier(tester, 'Création des cartes');
     expect(find.descendant(of: nombre('Cartes au plus par module'), matching: find.text('100')), findsOneWidget);
-    expect(find.byTooltip('5 de plus'), findsOneWidget);
+    expect(
+      find.descendant(of: nombre('Cartes au plus par module'), matching: find.byTooltip('5 de plus')),
+      findsOneWidget,
+    );
     final plus = find.descendant(
       of: nombre('Cartes au plus par module'),
       matching: find.widgetWithIcon(IconButton, Icons.add),

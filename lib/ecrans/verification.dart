@@ -12,6 +12,7 @@ import 'notification.dart';
 import 'titre_barre.dart';
 import 'volet.dart';
 import 'signalement.dart';
+import 'selection_mot.dart';
 
 /// Écran 4, Vérification (US-07 ; maquette validée le 27/11/2026, variante A) : les cartes générées d'un module,
 /// une par une, en entier, avec la section d'origine repliée sous la carte ; « Rejeter » et « Accepter » fixés en
@@ -25,7 +26,11 @@ class EcranVerification extends StatefulWidget {
     required this.depot,
     this.etapeAssistant,
     this.nomCours,
+    this.ajouterMot,
   });
+
+  /// « Ajouter aux mots » d'un mot lu dans la carte, dans un cours de langue (US-79) ; null sinon.
+  final AjouterMot? ajouterMot;
 
   final int moduleId;
   final String nomModule;
@@ -345,6 +350,7 @@ class _EtatVerification extends State<EcranVerification> {
                                   carte: c,
                                   module: widget.nomModule,
                                   corriger: _occupe ? null : _corrigerPalier,
+                                  ajouterAuxMots: selectionVersMots(context, widget.ajouterMot),
                                 ),
                               ),
                             ),
@@ -472,7 +478,11 @@ class EcranCarteChoisie extends StatefulWidget {
     required this.depot,
     this.lecture = false,
     this.nomCours,
+    this.ajouterMot,
   });
+
+  /// « Ajouter aux mots » d'un mot lu dans la carte, dans un cours de langue (US-79) ; null sinon.
+  final AjouterMot? ajouterMot;
 
   final int carteId;
   final String nomModule;
@@ -581,6 +591,7 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
                     module: widget.nomModule,
                     corriger: _occupe ? null : _corrigerPalier,
                     palierModifiable: !widget.lecture,
+                    ajouterAuxMots: selectionVersMots(context, widget.ajouterMot),
                   ),
                   // Une carte écrite à la main n'a pas de section d'origine (US-46 CA-5).
                   if (carte.section case final section?) ...[
@@ -773,8 +784,13 @@ class _VueCarte extends StatelessWidget {
     required this.module,
     required this.corriger,
     this.palierModifiable = true,
+    this.ajouterAuxMots,
   });
   final CarteAVerifier carte;
+
+  /// La question, la réponse ou les propositions et « En savoir plus » se sélectionnent, dans un cours de langue
+  /// (US-79 CA-1).
+  final void Function(String selection, String texte)? ajouterAuxMots;
   final String module;
   final VoidCallback? corriger;
 
@@ -840,25 +856,43 @@ class _VueCarte extends StatelessWidget {
             const SizedBox(height: 10),
             LigneContexte(module: module, section: carte.section, sujet: carte.sujet),
             const SizedBox(height: 6),
-            // Les mêmes composants et les mêmes tailles qu'en séance (US-27 CA-3).
-            QuestionCarte(carte.question),
-            const SizedBox(height: 12),
-            if (carte.qcm) ...[
-              const RubriqueCarte('Propositions'),
-              for (final p in carte.propositions)
-                PropositionQcm(texte: p, etat: p == carte.reponse ? EtatProposition.juste : EtatProposition.neutre),
-            ] else ...[
-              const RubriqueCarte('Réponse'),
-              TexteAvecCode(carte.reponse),
-            ],
-            const SizedBox(height: 12),
-            const RubriqueCarte('En savoir plus'),
-            TexteAvecCode(eclaircissement(carte.eclaircissement)),
-            // L'approfondissement demandé en séance, avec sa mention (US-48 CA-6).
-            if (carte.approfondissement case final texte?) ...[
-              const SizedBox(height: 12),
-              BlocApprofondissement(texte: texte, sansCours: carte.section == null),
-            ],
+            // Les mêmes composants et les mêmes tailles qu'en séance (US-27 CA-3). Un seul bloc sélectionnable : la
+            // sélection peut aller de la question à « En savoir plus » (US-79 CA-1).
+            ZoneSelectionnable(
+              texte: [
+                carte.question,
+                if (carte.qcm) ...carte.propositions else carte.reponse,
+                eclaircissement(carte.eclaircissement),
+                ?carte.approfondissement,
+              ].join('\n'),
+              ajouter: ajouterAuxMots,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  QuestionCarte(carte.question),
+                  const SizedBox(height: 12),
+                  if (carte.qcm) ...[
+                    const RubriqueCarte('Propositions'),
+                    for (final p in carte.propositions)
+                      PropositionQcm(
+                        texte: p,
+                        etat: p == carte.reponse ? EtatProposition.juste : EtatProposition.neutre,
+                      ),
+                  ] else ...[
+                    const RubriqueCarte('Réponse'),
+                    TexteAvecCode(carte.reponse),
+                  ],
+                  const SizedBox(height: 12),
+                  const RubriqueCarte('En savoir plus'),
+                  TexteAvecCode(eclaircissement(carte.eclaircissement)),
+                  // L'approfondissement demandé en séance, avec sa mention (US-48 CA-6).
+                  if (carte.approfondissement case final texte?) ...[
+                    const SizedBox(height: 12),
+                    BlocApprofondissement(texte: texte, sansCours: carte.section == null),
+                  ],
+                ],
+              ),
+            ),
           ],
         ),
       ),

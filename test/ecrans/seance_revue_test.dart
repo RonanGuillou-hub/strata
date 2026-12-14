@@ -214,4 +214,40 @@ void main() {
     expect(find.text('Fausse 1 sur 2', findRichText: true), findsOneWidget);
     expect(find.text('Jamais'), findsOneWidget, reason: 'le QCM faux, sans passer par la carte juste');
   });
+
+  testWidgets('US-79 CA-1 : en revoyant une séance, la question et les propositions se sélectionnent', (tester) async {
+    await seanceDuJeudi();
+    final ajouts = <String>[];
+    tester.view.physicalSize = const Size(411 * 3, 891 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: EcranSeanceRevue(
+          depot: DepotSeances(base, horloge: () => maintenant),
+          jour: jeudi,
+          coursId: cours,
+          nomCours: 'Machine learning',
+          ajouterMot: (context, mot, phrase) async {
+            ajouts.add(mot);
+            return null;
+          },
+        ),
+      ),
+    );
+    await attendreBase(tester);
+    await tester.tap(ligne(1));
+    await attendreBase(tester);
+    await tester.longPress(find.byType(QuestionCarte));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajouter aux mots'), findsOneWidget);
+    await tester.tap(find.byType(QuestionCarte));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.textContaining('Jamais', findRichText: true).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter aux mots'));
+    await attendreBase(tester);
+    expect(ajouts, ['Jamais']);
+  });
 }

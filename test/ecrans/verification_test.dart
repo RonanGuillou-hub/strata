@@ -632,4 +632,72 @@ void main() {
       );
     });
   });
+
+  group('US-79 : ajouter un mot lu pendant la vérification', () {
+    late List<(String, String?)> ajouts;
+    Future<String?> ajouterMot(BuildContext context, String mot, String? phrase) async {
+      ajouts.add((mot, phrase));
+      return '« $mot » ajouté à Preprocessing';
+    }
+
+    Future<void> ouvrirLangue(WidgetTester tester) async {
+      ajouts = [];
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeStrata(),
+          home: EcranVerification(moduleId: module, nomModule: 'Preprocessing', depot: depot, ajouterMot: ajouterMot),
+        ),
+      );
+      await attendreBase(tester);
+    }
+
+    testWidgets('US-79 CA-1 : la question se sélectionne ; CA-3 : « Ajouter aux mots », puis la même carte', (
+      tester,
+    ) async {
+      await ouvrirLangue(tester);
+      await tester.longPress(find.byType(QuestionCarte));
+      await tester.pumpAndSettle();
+      expect(find.text('Ajouter aux mots'), findsOneWidget);
+      await tester.tap(find.text('Ajouter aux mots'));
+      await attendreBase(tester);
+      expect(ajouts, hasLength(1));
+      expect(ajouts.single.$2, isNotNull, reason: 'la phrase d’où vient le mot');
+      expect(find.textContaining('ajouté à Preprocessing'), findsOneWidget, reason: 'la notification');
+      expect(find.text(qcm), findsOneWidget, reason: 'la carte telle qu’on l’avait laissée');
+      expect(await decision(qcm), 'a_verifier', reason: 'aucune décision prise');
+    });
+
+    testWidgets('US-79 CA-1 : les propositions et « En savoir plus » se sélectionnent aussi', (tester) async {
+      await ouvrirLangue(tester);
+      for (final texte in [find.textContaining('Jamais', findRichText: true).first, find.byType(TexteAvecCode).last]) {
+        await tester.longPress(texte);
+        await tester.pumpAndSettle();
+        expect(find.text('Ajouter aux mots'), findsOneWidget);
+        await tester.tap(find.byType(QuestionCarte));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('US-79 CA-5 : l’appui long qui sélectionne ne déclenche pas le balayage', (tester) async {
+      await ouvrirLangue(tester);
+      final geste = await tester.startGesture(tester.getCenter(find.byType(QuestionCarte)));
+      await tester.pump(const Duration(milliseconds: 600));
+      await geste.moveBy(const Offset(300, 0));
+      await tester.pump();
+      await geste.up();
+      await tester.pumpAndSettle();
+      expect(await decision(qcm), 'a_verifier', reason: 'la carte n’est pas acceptée');
+      expect(find.text(qcm), findsOneWidget);
+    });
+
+    testWidgets('US-79 CA-4 : hors d’un cours de langue, rien ne se sélectionne', (tester) async {
+      await ouvrir(tester);
+      await tester.longPress(find.byType(QuestionCarte));
+      await tester.pumpAndSettle();
+      expect(find.text('Ajouter aux mots'), findsNothing);
+    });
+  });
 }

@@ -449,7 +449,25 @@ En tant qu'apprenant d'une langue, je veux régler combien de mots j'apprends pa
 6. Étant donné un cours qui n'est pas de langue, alors rien ne change.
 7. Étant donné le lecteur d'écran, alors le réglage se lit avec sa valeur, et la charge prévue est lue après lui.
 
-Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 ; l'apprenant travaille aujourd'hui 10 mots par jour en 15 minutes). Réécrite le 10 décembre 2026, d'accord avec l'utilisateur : « Cartes par série » supprimée (20 cartes ne suffisaient pas à 10 mots par jour), vérification des cartes hors de la charge prévue. Charge prévue : environ 10 révisions par jour pour un mot nouveau par jour après deux mois, à 8 secondes la carte ; ordre de grandeur, dans `configuration.dart`, à recaler à l'usage. Données : `cours.mots_par_jour`, schéma 23. Rétention visée par FSRS inchangée (90 %). Aucun effet sur le coût de l'IA. Pour essayer CA-5 : 11 mots par jour ou plus. Essai bon le 10 décembre 2026.
+Remarque : version 2, hors cahier des charges (T-16, 7 décembre 2026 ; l'apprenant travaille aujourd'hui 10 mots par jour en 15 minutes). Réécrite le 10 décembre 2026, d'accord avec l'utilisateur : « Cartes par série » supprimée (20 cartes ne suffisaient pas à 10 mots par jour), vérification des cartes hors de la charge prévue. Charge prévue : environ 10 révisions par jour pour un mot nouveau par jour après deux mois, à 8 secondes la carte ; ordre de grandeur, dans `configuration.dart`, à recaler à l'usage. Données : `cours.mots_par_jour`, schéma 23. Rétention visée par FSRS inchangée (90 %). Aucun effet sur le coût de l'IA. Pour essayer CA-5 : 11 mots par jour ou plus. Essai bon le 10 décembre 2026. CA-1 à CA-5 revus par US-81 le 14 décembre 2026 (cartes par jour, avec un minimum de mots nouveaux).
+
+## US-81 Régler les cartes par jour d'un cours de langue
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 10. Fiche du cours, accueil (carte du cours) · Dépend de : US-43, US-56, US-58, US-59
+
+En tant qu'apprenant d'une langue, je veux régler combien de cartes je révise par jour, avec une part toujours gardée aux mots nouveaux, afin que ma série du jour ait la taille que j'attends sans que l'apprentissage s'arrête.
+
+**Critères d'acceptation**
+1. Étant donné un cours de langue, alors le bloc « Apprentissage » de sa fiche remplace « Nouveaux mots à réviser par jour » par deux lignes réglées par « − » et « + » : « Cartes par jour » (30 par défaut, de 10 à 100 par pas de 5 ; aide : « La taille habituelle de la série du jour. ») et « Mots nouveaux par jour, au moins » (3 par défaut, de 1 à 30 ; aide : « Même quand les cartes à revoir sont nombreuses. ») ; enregistrées à chaque appui, le bouton grisé à la borne ; « Nouveau cours » les montre dans « Autres réglages ».
+2. Étant donné la série du jour d'un cours de langue, alors elle prend, dans l'ordre : toutes les cartes à revoir (jusqu'à 100, comme aujourd'hui), les cartes suivantes d'un mot déjà commencé (US-59 CA-2), la grammaire (3 cartes au plus, US-56 CA-6), puis les mots nouveaux : au moins le minimum, et autant qu'il reste de place jusqu'aux cartes par jour.
+3. Étant donné des cartes à revoir plus nombreuses que les cartes par jour, alors la série dépasse le total du minimum de mots nouveaux : aucune carte à revoir n'est reportée et l'apprentissage ne s'arrête jamais.
+4. Étant donné les mots nouveaux d'un module, alors les mots ajoutés le plus récemment passent en premier ; les mots d'un même ajout (une liste sur un thème, un lot) gardent leur ordre ; les modules restent servis à tour de rôle (US-47 CA-6).
+5. Étant donné la carte du cours sur l'accueil, avant la séance, alors la légende sous la barre dit la composition de la série, par exemple « 9 à revoir · 10 mots nouveaux · 3 de grammaire » (les cartes suivantes d'un mot commencé comptent avec les mots nouveaux) ; une part vide n'est pas dite ; un cours qui n'est pas de langue garde « N nouvelles ».
+6. Étant donné les réglages, alors l'encadré dessous dit la durée de la série (« Environ 4 min par jour. », à 8 secondes la carte) ; s'il est prévu que les cartes à revoir dépassent les cartes par jour d'ici 2 mois au rythme du minimum, il passe en ambre et dit « D'ici 2 mois, les cartes à revoir dépasseront ce total : la série grandira. »
+7. Étant donné un cours existant, alors la mise à jour lui donne 30 cartes par jour et un minimum de 3 mots nouveaux ; un cours qui n'est pas de langue ne change pas ; une séance de plus (US-43) ne change pas.
+8. Étant donné le lecteur d'écran, alors chaque réglage se lit avec sa valeur, l'encadré après eux, et la composition de la série avec la carte du cours.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026, après une série de 13 cartes pour un réglage de 10 mots (10 mots nouveaux + 3 cartes de grammaire, lu dans sa sauvegarde du jour) : « Nouveaux mots à réviser par jour » se lisait comme le total de la série. Revient sur US-58 CA-1 à CA-5 (décision de la version 2). Un total seul arrêtait l'apprentissage une fois les cartes à revoir nombreuses, et rendait inutile un mot ajouté : d'où le minimum de mots nouveaux (« un mix », choix de l'utilisateur). CA-4 répond à un défaut vu le même jour : un mot ajouté à la main attendait derrière les 141 cartes de mots de son module. Lexique : « cartes par jour », la taille habituelle de la série du jour d'un cours de langue. Valeurs de départ (30, 3) à recaler à l'usage, dans `configuration.dart` : un minimum de 5 aurait mis l'encadré en ambre dès le réglage par défaut (5 × 10 = 50 cartes à revoir prévues, plus que 30) ; minimum ramené à 3, choix de l'utilisateur du 14 décembre 2026. Les mots d'un même ajout sont ceux d'une même génération de cartes. Données : deux colonnes de `cours` au prochain schéma (`mots_par_jour` devient le minimum). Place de la composition (CA-5) : la légende existante de la carte du jour (maquette de l'accueil v10, inchangée), détaillée pour un cours de langue, choix de l'utilisateur du 14 décembre 2026. Aucun effet sur le coût de l'IA. Comment essayer : jeu d'essai avec un cours de langue de 40 cartes à revoir, puis 0. Remplace US-45 au sprint 12 (décision de l'utilisateur du 14 décembre 2026).
 
 ## US-75 Ajouter une liste de mots sur un thème
 Épic A · Version 2 · Taille L
@@ -494,4 +512,35 @@ En tant qu'apprenant d'une langue, je veux taper un mot dans ma langue et obteni
 4. Étant donné un mot inconnu, mal écrit ou ambigu (« avocat », « livre »), alors Strata le dit ou propose les sens possibles, sans rien ajouter.
 5. Étant donné un essai réel avec Sonnet 5.5, alors dix mots, dont des mots ambigus, donnent des traductions justes, relues avec l'utilisateur ; le coût d'une traduction est relevé.
 
-Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« ça me permet de demander une traduction »). Bouton explicite plutôt que détection : une détection coûterait un appel par mot tapé et se tromperait sur les mots communs aux deux langues. Reprend l'appel court d'US-75 (consigne fixée dans le code, arrêt, erreurs, mots déjà dans le cours). Coût de l'IA : un appel très court par traduction, de l'ordre de 0,002 $ avec Sonnet, effort bas ; aucune carte générée à cette étape. La liste des traductions est un composant nouveau : maquette courte (PDF ouvert dans le volet de droite), essai de consigne avant le code. Lexique : traduction.
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« ça me permet de demander une traduction »). Bouton explicite plutôt que détection : une détection coûterait un appel par mot tapé et se tromperait sur les mots communs aux deux langues. Reprend l'appel court d'US-75 (consigne fixée dans le code, arrêt, erreurs, mots déjà dans le cours). Coût de l'IA : un appel très court par traduction, mesuré à 0,003 $ avec Sonnet 5.5, effort bas (essai du 14/12 sur douze mots : 970 jetons lus, 90 écrits) ; aucune carte générée à cette étape. Maquette du 14/12, version B retenue : les traductions dans le volet de choix habituel ; bouton « Traduire » à l'icône globe, distincte de celle des mots ; un mot déjà dans la langue apprise est signalé sous le champ, comme un mot inconnu. Lexique : traduction.
+
+## US-79 Ajouter un mot lu partout où la langue apprise s'affiche
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 4. Vérification, cartes du module, revoir une séance, 5. Séance · Dépend de : US-76, US-09, US-31
+
+En tant qu'apprenant d'une langue, je veux ajouter à mes mots un mot lu dans n'importe quelle carte de mon cours de langue, afin de ne pas devoir attendre de le revoir en séance.
+
+**Critères d'acceptation**
+1. Étant donné une carte d'un cours de langue affichée en lecture, alors la question, la réponse, les propositions d'un QCM et « En savoir plus » sont sélectionnables, et le menu de sélection propose « Ajouter aux mots » : vérification des cartes (US-07), cartes du module (US-09), revoir une séance (US-31).
+2. Étant donné la séance, alors la règle d'US-76 reste : sélection après la réponse révélée seulement, la question et les propositions gardant leur rôle avant.
+3. Étant donné « Ajouter aux mots », alors la feuille d'US-55 s'ouvre remplie (le mot, la phrase d'où il vient, le cours et son module courant) ; après « Ajouter », on revient à la carte telle qu'on l'avait laissée, décision de vérification comprise.
+4. Étant donné un cours qui n'est pas de langue, alors rien ne change : pas de sélection ajoutée.
+5. Étant donné le balayage de la vérification (accepter, rejeter), alors l'appui long qui sélectionne ne le déclenche pas.
+6. Étant donné le menu de sélection d'Android dans une autre application, alors l'entrée de Strata (US-55) se lit « Ajouter dans Strata » (« Ajouter dans Strata dev » pour la version de développement) ; dans Strata, cette entrée n'apparaît pas : « Ajouter aux mots » la remplace, en tête du menu.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 après l'essai d'US-76 (« la sélection ne semble pas fonctionner lors de la vérification des cartes ») : partout où un texte de la langue apprise s'affiche en lecture. Réutilise la zone sélectionnable d'US-76 ; pas d'écran nouveau, pas de maquette. Coût de l'IA : aucun à cette étape.
+
+## US-80 Déplacer et renommer un module à tout moment
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 2. Liste des modules, 3. Fiche du module · Dépend de : US-02, US-17, US-32, US-47, US-61
+
+En tant qu'apprenant, je veux réordonner mes modules et les renommer quand je veux, afin que le cours suive l'ordre dans lequel je veux apprendre.
+
+**Critères d'acceptation**
+1. Étant donné un module actif qui n'est pas bloqué (en préparation, généré, validé débloqué, maîtrisé ou à consolider), alors sa poignée permet de le déplacer à n'importe quelle place parmi les modules actifs ; un module archivé ou bloqué n'a pas de poignée et ne se déplace pas.
+2. Étant donné un déplacement, alors un module déjà débloqué le reste : le nouvel ordre ne vaut que pour les déblocages à venir, on ne perd jamais l'accès à un module ouvert.
+3. Étant donné un cours dont le premier module en préparation précède un module validé, alors le premier module validé qui a des cartes est débloqué (cas vu dans la base de l'utilisateur le 14 décembre 2026 : module validé resté bloqué).
+4. Étant donné la fiche d'un module, quel que soit son état, alors son nom se modifie (champ directement modifiable, barre « Annuler » et « Enregistrer ») ; un nom déjà pris dans le cours est refusé, comme aujourd'hui.
+5. Étant donné un module en génération, alors il ne se déplace pas et ne se renomme pas tant qu'elle dure.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 (« Qu'est-ce qui empêcherait de déplacer l'ordre des modules qui ne sont pas validés ? », « on devrait pouvoir le faire tout le temps »). Revient sur RG-05 du cahier des charges (seul un module en préparation se renomme et change de place), qui reste figé comme document d'origine : décision de la version 2. Le nom d'un module n'entre pas dans les cartes : le changer est sans effet sur elles. Un module n'a pas de description : à décider à part si elle doit servir (envoyée au service d'IA, elle coûterait quelques jetons par génération). Pas d'écran nouveau, pas de maquette. Coût de l'IA : aucun.

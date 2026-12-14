@@ -13,6 +13,7 @@ import 'notification.dart';
 import 'titre_barre.dart';
 import 'verification.dart';
 import 'signalement.dart';
+import 'selection_mot.dart';
 
 /// Les filtres de la liste, en icônes avec leur nombre (CA-5, remarque de l'utilisateur) ; le lecteur d'écran dit
 /// leur nom.
@@ -38,7 +39,11 @@ class EcranCartesDuModule extends StatefulWidget {
     required this.depot,
     required this.lecture,
     this.nomCours,
+    this.ajouterMot,
   });
+
+  /// « Ajouter aux mots » depuis une carte ouverte, dans un cours de langue (US-79) ; null sinon.
+  final AjouterMot? ajouterMot;
 
   final int moduleId;
   final String nomModule;
@@ -79,6 +84,7 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
           depot: widget.depot,
           lecture: widget.lecture,
           nomCours: widget.nomCours,
+          ajouterMot: widget.ajouterMot,
         ),
       ),
     );
@@ -114,6 +120,7 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
           nomModule: widget.nomModule,
           depot: widget.depot,
           nomCours: widget.nomCours,
+          ajouterMot: widget.ajouterMot,
         ),
       ),
     );

@@ -464,6 +464,17 @@ class _Bloc extends StatelessWidget {
   Widget build(BuildContext context) {
     final revoir = serie.aRevoir.length;
     final nouvelles = serie.nouvelles.length;
+    // Les parts nouvelles de la légende : détaillées dans un cours de langue (US-81 CA-5), sinon « N nouvelles ».
+    final partsNouvelles = [
+      if (!serie.detaillee && nouvelles > 0) nouvelles > 1 ? '$nouvelles nouvelles' : '1 nouvelle',
+      if (serie.detaillee && serie.motsNouveaux > 0)
+        serie.motsNouveaux > 1 ? '${serie.motsNouveaux} mots nouveaux' : '1 mot nouveau',
+      if ((serie.deGrammaire ?? 0) > 0) '${serie.deGrammaire} de grammaire',
+    ];
+    // Ce que lit le lecteur d'écran : une part vide n'est pas dite dans un cours de langue (US-81 CA-8).
+    final composition = serie.detaillee
+        ? [if (revoir > 0) '$revoir à revoir', ...partsNouvelles].join(', ')
+        : '$revoir à revoir, ${nouvelles > 1 ? '$nouvelles nouvelles' : '$nouvelles nouvelle'}';
     Widget pastille(Color c) => Container(
       width: 10,
       height: 10,
@@ -479,9 +490,7 @@ class _Bloc extends StatelessWidget {
     );
     return Semantics(
       container: true,
-      label:
-          '${cours.nom} : ${_cartes(serie.taille)} ${reprise == null ? 'à réviser' : 'à reprendre'}, $revoir à revoir, '
-          '${nouvelles > 1 ? '$nouvelles nouvelles' : '$nouvelles nouvelle'}',
+      label: '${cours.nom} : ${_cartes(serie.taille)} ${reprise == null ? 'à réviser' : 'à reprendre'}, $composition',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -544,7 +553,7 @@ class _Bloc extends StatelessWidget {
               runSpacing: 4,
               children: [
                 if (revoir > 0) legende(CouleursStrata.ambre, '$revoir à revoir'),
-                if (nouvelles > 0) legende(vertBarre, nouvelles > 1 ? '$nouvelles nouvelles' : '1 nouvelle'),
+                for (final part in partsNouvelles) legende(vertBarre, part),
               ],
             ),
           ),

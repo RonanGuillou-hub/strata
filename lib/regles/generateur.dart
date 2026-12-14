@@ -18,6 +18,7 @@ import 'generation.dart';
 import 'generation_mots.dart';
 import 'generation_sujet.dart';
 import 'proposition_theme.dart';
+import 'traduction.dart';
 
 /// Étapes montrées pendant une génération (CA-1).
 enum EtapeGeneration {
@@ -143,6 +144,9 @@ class Generateur {
 
   /// Demande les mots d'un thème (US-75), avec le même service et la même clé.
   ProposeurTheme get proposeurTheme => ProposeurTheme(base: _base, service: _service, depotCle: _depotCle);
+
+  /// Traduit un mot tapé dans sa langue (US-77), avec le même service et la même clé.
+  Traducteur get traducteur => Traducteur(base: _base, service: _service, depotCle: _depotCle);
 
   /// Vrai si une clé d'accès est enregistrée : sans elle, l'assistant la demande avant de générer (US-40 CA-2).
   Future<bool> aUneCle() async => await _depotCle.lire() != null;

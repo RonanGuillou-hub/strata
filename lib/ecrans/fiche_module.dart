@@ -27,6 +27,7 @@ import 'titre_barre.dart';
 import 'types_cartes.dart';
 import 'verification.dart';
 import 'signalement.dart';
+import 'selection_mot.dart';
 
 part 'assistant_module.dart';
 
@@ -260,7 +261,10 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   String? _erreurNom;
 
   /// Un champ du module a changé sans être enregistré : la barre du bas propose « Annuler / Enregistrer » (CA-14).
-  bool get _modifie => _modifiable && _nom.text.trim() != _module.nom;
+  bool get _modifie => _renommable && _nom.text.trim() != _module.nom;
+
+  /// Le nom change dans tous les états, sauf pendant une génération (US-80 CA-4, CA-5).
+  bool get _renommable => !_enGeneration;
 
   Module get _module => _infos?.module ?? widget.module;
 
@@ -268,7 +272,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   EtatGeneration? _generation;
   bool get _enGeneration => _generation is GenerationEnCours;
 
-  /// Le nom et les ressources ne changent qu'en préparation (RG-05), et pas pendant la génération.
+  /// Les ressources ne changent qu'en préparation (RG-06), et pas pendant la génération.
   @override
   bool get _modifiable => _module.modifiable && !_enGeneration;
 
@@ -333,6 +337,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           nomModule: _module.nom,
           depot: DepotVerification(widget.depotModules.base),
           nomCours: _cours?.nom,
+          ajouterMot: ajouterMotDuCours(_cours, widget.depotModules),
         ),
       ),
     );
@@ -358,6 +363,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           depot: DepotVerification(widget.depotModules.base),
           lecture: _module.etatPreparation == EtatPreparation.valide,
           nomCours: _cours?.nom,
+          ajouterMot: ajouterMotDuCours(_cours, widget.depotModules),
         ),
       ),
     );
@@ -600,7 +606,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
 
   /// Ce qui se règle ou se consulte rarement, replié en bas de la fiche (US-63 CA-1, variante A).
   List<Widget> _blocsReplies(Module module) {
-    final nom = module.modifiable && !_enGeneration;
+    final nom = _renommable;
     final types = _deLangue && module.etatPreparation != EtatPreparation.genere;
     final valeurTypes = _typesPropres ? texteTypes(_pourModule!.typesCarte) : 'Ceux du cours';
     final infos = _infos!;
@@ -784,7 +790,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     await _charger();
   }
 
-  /// Le nom, modifiable tant que le module est en préparation (CA-15) ; ensuite, la barre du haut suffit (RG-05).
+  /// Le nom, modifiable dans tous les états sauf pendant une génération (CA-15, US-80 CA-4).
   Widget _champNom() {
     return TextField(
       controller: _nom,
@@ -1139,7 +1145,8 @@ class _Informations extends StatelessWidget {
           ),
         ),
       ('Préparation', EtiquetteEtat.preparation(m.etatPreparation)),
-      ('Progression', EtiquetteEtat.progression(m.etatProgression)),
+      // Comme le résumé du bloc : la progression ne vaut que pour un module validé (US-80 CA-3).
+      if (m.etatPreparation == EtatPreparation.valide) ('Progression', EtiquetteEtat.progression(m.etatProgression)),
       ('Créé le', valeurInfo(dateEnClair(infos.creation))),
       if (infos.generation != null) ('Généré le', valeurInfo(dateEnClair(infos.generation!))),
       if (infos.deblocage != null) ('Débloqué le', valeurInfo(dateEnClair(infos.deblocage!))),

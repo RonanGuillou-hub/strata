@@ -71,12 +71,14 @@ void main() {
 
   test('US-10 CA-5 : un module validé sans carte ne bloque pas le module suivant', () async {
     final suivant = await creerModuleGenere(base, coursId, 'Suivant');
-    expect((await lire(module)).etatProgression, EtatProgression.debloque);
+    expect((await lire(module)).etatProgression, EtatProgression.bloque, reason: 'pas encore validé (US-80 CA-3)');
     await toutDecider(module, rejets: 3);
     await depot.valider(module);
     final m = await lire(module);
     expect(m.sansCarte, isTrue);
     expect(m.etatProgression, EtatProgression.bloque);
+    await toutDecider(suivant);
+    await depot.valider(suivant);
     expect((await lire(suivant)).etatProgression, EtatProgression.debloque);
     expect((await lire(suivant)).sansCarte, isFalse);
   });

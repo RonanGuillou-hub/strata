@@ -210,33 +210,45 @@ void main() {
     },
   );
 
-  testWidgets('US-02 CA-3 : au-dessus d’un module généré ou validé, la ligne n’apparaît pas et rien ne bouge', (
-    tester,
-  ) async {
+  testWidgets('US-80 CA-1 : un module en préparation passe devant un module validé', (tester) async {
     await creer(['Bases', 'Fonctions', 'Classes']);
-    await marquer('Bases', 'valide');
+    await marquer('Bases', 'valide', progression: 'debloque');
     await ouvrirPython(tester);
 
     final geste = await glisser(tester, 'Classes', -2.2);
-    expect(find.byKey(const ValueKey('depot')), findsNothing);
+    expect(find.byKey(const ValueKey('depot')), findsOneWidget);
     await geste.up();
     await attendreBase(tester);
-    expect(nomsAffiches(tester), ['Bases', 'Fonctions', 'Classes']);
+    expect(nomsAffiches(tester), ['Classes', 'Bases', 'Fonctions']);
+    final bases = (await modules.lister(python)).firstWhere((m) => m.nom == 'Bases');
+    expect(bases.etatProgression, EtatProgression.debloque, reason: 'il le reste (CA-2)');
   });
 
-  testWidgets('US-02 CA-4 : un module généré ou validé n’a pas de poignée, et sa fiche ne le renomme pas', (
-    tester,
-  ) async {
-    await creer(['Bases', 'Fonctions']);
-    await marquer('Bases', 'valide');
+  testWidgets('US-80 CA-1 : seul un module validé et bloqué n’a pas de poignée', (tester) async {
+    await creer(['Bases', 'Fonctions', 'Classes', 'Fichiers']);
+    await marquer('Bases', 'valide', progression: 'debloque');
+    await marquer('Fonctions', 'valide', progression: 'bloque');
+    await marquer('Classes', 'genere');
     await ouvrirPython(tester);
-    expect(dansLigne('Bases', find.byIcon(Icons.drag_indicator)), findsNothing);
-    expect(dansLigne('Fonctions', find.byIcon(Icons.drag_indicator)), findsOneWidget);
+    for (final (nom, poignee) in [('Bases', true), ('Fonctions', false), ('Classes', true), ('Fichiers', true)]) {
+      expect(dansLigne(nom, find.byIcon(Icons.drag_indicator)), poignee ? findsOneWidget : findsNothing, reason: nom);
+    }
+  });
 
+  testWidgets('US-80 CA-4 : depuis sa fiche, un module validé se renomme', (tester) async {
+    await creer(['Bases']);
+    await marquer('Bases', 'valide', progression: 'debloque');
+    await ouvrirPython(tester);
     await tester.tap(ligne('Bases'));
     await attendreBase(tester);
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text('Bases'), findsWidgets, reason: 'nom en simple texte : il ne change plus');
+
+    await deplier(tester, 'Réglages du module');
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du module'), 'Les bases');
+    await tester.pump();
+    await tester.tap(bouton('Enregistrer'));
+    await attendreBase(tester);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Les bases')), findsOneWidget);
+    expect([for (final m in await modules.lister(python)) m.nom], ['Les bases']);
   });
 
   testWidgets('US-02 CA-5 : ni la liste ni la fiche n’offrent de quoi supprimer un module', (tester) async {
@@ -356,7 +368,7 @@ void main() {
     expect(find.bySemanticsLabel('En préparation, 1 sujet de grammaire'), findsOneWidget);
   });
 
-  testWidgets('US-02 CA-7 : bande de préparation, poignée seulement en préparation', (tester) async {
+  testWidgets('US-02 CA-7 : bande de préparation ; poignée sauf pour un module bloqué (US-80 CA-1)', (tester) async {
     await creer(['Validé', 'Généré', 'En préparation']);
     await marquer('Validé', 'valide', progression: 'debloque');
     await marquer('Généré', 'genere', progression: 'bloque');
@@ -367,10 +379,10 @@ void main() {
     expect(bande('Généré'), CouleursStrata.ambre);
     expect(bande('En préparation'), CouleursStrata.grisMoyen, reason: 'en préparation (US-03 CA-18)');
     expect(
-      tester.widget<Icon>(dansLigne('En préparation', find.byKey(const ValueKey('etat')))).icon,
+      tester.widget<Icon>(dansLigne('En préparation', find.byKey(const ValueKey('poignee')))).icon,
       Icons.drag_indicator,
     );
-    expect(dansLigne('Généré', find.byIcon(Icons.drag_indicator)), findsNothing);
+    expect(dansLigne('Généré', find.byIcon(Icons.drag_indicator)), findsOneWidget);
     expect(find.byTooltip('Ajouter un module'), findsOneWidget);
   });
 
@@ -477,7 +489,7 @@ void main() {
         Icons.toc,
       );
       expect(dansLigne(nom, find.byKey(const ValueKey('droite'))), findsNothing, reason: 'pas d’icône à droite');
-      expect(dansLigne(nom, find.byKey(const ValueKey('etat'))), findsNothing, reason: 'ni poignée ni progression');
+      expect(dansLigne(nom, find.byKey(const ValueKey('etat'))), findsNothing, reason: 'pas de progression');
     }
     expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, 3 à vérifier'), findsOneWidget);
     expect(find.bySemanticsLabel('Généré, 2 sections, 3 cartes, 2 à vérifier'), findsOneWidget);

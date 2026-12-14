@@ -9,7 +9,7 @@ import 'package:sqflite/sqflite.dart';
 import '../configuration.dart' show essaiExercices, grammaireParJour;
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
-import 'depot_cours.dart' show motsParJourDuCours;
+import 'depot_cours.dart' show rythmeDuJourDuCours;
 import 'depot_modules.dart' show EtatProgression, ajusterDeblocage;
 import 'depot_parametres.dart' show ReglageVoix, reglageVoixDe;
 import 'depot_verification.dart' show SectionOrigine;
@@ -238,7 +238,8 @@ class ChangementEtat {
 /// bloqué, seules les cartes déjà vues restent : celles d'un module bloqué à la main, qui continuent de revenir
 /// (US-47 CA-4) ; un module bloqué par la règle n'en a pas, le déblocage étant définitif.
 const _cartesActives = '''
-  SELECT c.carte_id, c.module_id, c.ressource_id, c.etat_memorisation, c.date_echeance, c.date_revision, m.rang
+  SELECT c.carte_id, c.module_id, c.ressource_id, c.generation_id, c.etat_memorisation, c.date_echeance, c.date_revision,
+    m.rang
   FROM carte c JOIN module m ON m.module_id = c.module_id
   WHERE m.cours_id = ? AND m.archive = 0 AND m.etat_preparation = 'valide'
     AND (m.etat_progression <> 'bloque' OR c.etat_memorisation <> 'nouvelle')
@@ -320,6 +321,8 @@ Future<SerieDuJour> serieDuJourDe(
   final lignes = await _lireActives(base, coursId, maintenant: maintenant);
   final aRevoir = <CarteCandidate>[];
   final nouvelles = <(CarteCandidate, int)>[];
+  // L'ajout de chaque carte nouvelle : sa génération, puis son mot (US-81 CA-4).
+  final ajout = <int, (int, int)>{};
   for (final l in lignes) {
     if (revueAujourdhui(_date(l['date_revision']), maintenant)) continue;
     final id = l['carte_id']! as int;
@@ -327,6 +330,7 @@ Future<SerieDuJour> serieDuJourDe(
     final echeance = _date(l['date_echeance']);
     if (l['etat_memorisation'] == 'nouvelle' || echeance == null) {
       nouvelles.add((CarteCandidate(id: id, moduleId: moduleId), l['rang']! as int));
+      ajout[id] = ((l['generation_id'] as int?) ?? 0, l['ressource_id']! as int);
     } else if (aRevoirAujourdhui(echeance, maintenant)) {
       aRevoir.add(CarteCandidate(id: id, moduleId: moduleId, echeance: echeance));
     }
@@ -337,11 +341,11 @@ Future<SerieDuJour> serieDuJourDe(
   });
   nouvelles.sort((a, b) => a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.id.compareTo(b.$1.id));
   // À tour de rôle entre les modules débloqués (US-47 CA-6).
-  final motsParJour = await motsParJourDuCours(base, coursId);
-  if (motsParJour == null) {
+  final rythme = await rythmeDuJourDuCours(base, coursId);
+  if (rythme == null) {
     return composerSerie(aRevoir: aRevoir, nouvelles: aTourDeRole([for (final c in nouvelles) c.$1]), enPlus: enPlus);
   }
-  // Un mot déjà commencé : sa carte nouvelle est un échelon suivant, qui ne compte pas dans les mots du jour (US-58).
+  // Un mot déjà commencé : sa carte nouvelle est un échelon suivant, qui passe avant les mots nouveaux (US-58, US-81).
   final commencees = {
     for (final l in await base.rawQuery(
       """
@@ -373,8 +377,17 @@ Future<SerieDuJour> serieDuJourDe(
     ))
       if (l['premier'] == _jourLocal(maintenant)) l['carte_id']! as int,
   }.intersection(duSujet).length;
+  // Les mots nouveaux : dans chaque module, l'ajout le plus récent d'abord, chaque ajout dans son ordre (US-81 CA-4).
+  final parAjout = [...nouvelles]
+    ..sort((a, b) {
+      if (a.$2 != b.$2) return a.$2.compareTo(b.$2);
+      final (ga, ra) = ajout[a.$1.id]!;
+      final (gb, rb) = ajout[b.$1.id]!;
+      if (ga != gb) return gb.compareTo(ga);
+      return ra != rb ? ra.compareTo(rb) : a.$1.id.compareTo(b.$1.id);
+    });
   List<CarteCandidate> tour({required bool commence}) => aTourDeRole([
-    for (final (c, _) in nouvelles)
+    for (final (c, _) in commence ? nouvelles : parAjout)
       if (!duSujet.contains(c.id) && commencees.contains(c.id) == commence) c,
   ]);
   return composerSerieLangue(
@@ -385,7 +398,8 @@ Future<SerieDuJour> serieDuJourDe(
         if (duSujet.contains(c.id)) c,
     ]).take(max(0, grammaireParJour - commenceesCeJour)).toList(),
     nouvelles: tour(commence: false),
-    motsParJour: motsParJour,
+    cartesParJour: rythme.cartes,
+    motsParJour: rythme.mots,
     enPlus: enPlus,
   );
 }

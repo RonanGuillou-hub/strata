@@ -408,3 +408,20 @@ final migrationExercicesV24 = <String>[
   'DROP TABLE carte',
   'ALTER TABLE carte_v24 RENAME TO carte',
 ];
+
+/// Mise à jour du schéma version 35 (US-78) : chaque appel au service d'IA, génération ou appel court, avec le modèle
+/// qui a répondu et ses jetons, pour dire le coût du mois. Les générations déjà faites y sont recopiées ; rejouée
+/// sur une base redescendue (T-04 CA-4), elle ne change rien.
+final migrationAppelsV35 = <String>[
+  '''CREATE TABLE IF NOT EXISTS appel_ia (
+  appel_ia_id INTEGER PRIMARY KEY,
+  modele TEXT NOT NULL,
+  jetons_entree INTEGER,
+  jetons_sortie INTEGER,
+  $_suivi
+)''',
+  'INSERT INTO appel_ia (modele, jetons_entree, jetons_sortie, date_creation, date_modification) '
+      'SELECT service_ia, jetons_entree, jetons_sortie, COALESCE(date_fin, date_debut), COALESCE(date_fin, date_debut) '
+      'FROM generation WHERE (jetons_entree IS NOT NULL OR jetons_sortie IS NOT NULL) '
+      'AND NOT EXISTS (SELECT 1 FROM appel_ia)',
+];

@@ -21,9 +21,15 @@ const plafondCartesMax = 100;
 const cartesParSerie = 20;
 const nouvellesParJour = 10;
 
-/// Cours de langue (US-58) : mots nouveaux par jour au départ et ses bornes ; la série prend toutes les cartes à
-/// revoir, dans la limite de 100 cartes, pour qu'un retour après une absence reste faisable.
-const motsParJourDepart = 10;
+/// Cours de langue (US-81, revenu sur US-58) : les cartes par jour, taille habituelle de la série du jour, et le
+/// minimum de mots nouveaux par jour, gardé même quand les cartes à revoir sont nombreuses ; valeurs de départ et
+/// bornes, à recaler à l'usage. La série prend toutes les cartes à revoir, 100 au plus, pour qu'un retour après une
+/// absence reste faisable.
+const cartesParJourDepart = 30;
+const cartesParJourMin = 10;
+const cartesParJourMax = 100;
+const cartesParJourPas = 5;
+const motsParJourDepart = 3;
 const motsParJourMin = 1;
 const motsParJourMax = 30;
 const cartesParSerieLangue = 100;
@@ -31,7 +37,7 @@ const cartesParSerieLangue = 100;
 /// Les cartes nouvelles d'un sujet de grammaire par jour et par cours, au plus (US-56 CA-6).
 const grammaireParJour = 3;
 
-/// Charge prévue d'un cours de langue (US-58 CA-4), un ordre de grandeur à recaler à l'essai : un mot nouveau par jour
+/// Charge prévue d'un cours de langue (US-81 CA-6), un ordre de grandeur à recaler à l'essai : un mot nouveau par jour
 /// donne environ 10 cartes à réviser par jour au bout de deux mois, à 8 secondes la carte.
 const revisionsParMotNouveau = 10;
 const secondesParRevision = 8;

@@ -19,10 +19,20 @@ class CarteCandidate {
 
 /// Les cartes d'une séance, composée au lancement et jamais recomposée ensuite (RG-26).
 class SerieDuJour {
-  const SerieDuJour({this.aRevoir = const [], this.nouvelles = const []});
+  const SerieDuJour({this.aRevoir = const [], this.nouvelles = const [], this.deGrammaire});
 
   final List<CarteCandidate> aRevoir;
   final List<CarteCandidate> nouvelles;
+
+  /// Dans un cours de langue composé par [composerSerieLangue], les cartes nouvelles d'un sujet de grammaire ; null
+  /// ailleurs, ou pour une série relue (US-81 CA-5).
+  final int? deGrammaire;
+
+  /// La série d'un cours de langue dit sa composition (US-81 CA-5).
+  bool get detaillee => deGrammaire != null;
+
+  /// Les cartes nouvelles des mots, celles d'un mot déjà commencé comprises (US-81 CA-5).
+  int get motsNouveaux => nouvelles.length - (deGrammaire ?? 0);
 
   static const vide = SerieDuJour();
 
@@ -79,22 +89,31 @@ SerieDuJour composerSerie({
   return SerieDuJour(aRevoir: revoir, nouvelles: nouvelles.take(place).toList());
 }
 
-/// Compose la série du jour d'un cours de langue (US-58 CA-2, CA-3) : toutes les cartes à revoir, puis les cartes
-/// [suivantes] (nouvelles, d'un mot déjà commencé), puis celles d'un sujet de [grammaire] (US-56), puis [motsParJour] cartes [nouvelles] au plus, une par mot ; 100
-/// cartes au plus en tout. Une séance de plus ([enPlus]) complète à 20 cartes, sans compter les mots.
+/// Compose la série du jour d'un cours de langue (US-81 CA-2, CA-3) : toutes les cartes à revoir, 100 au plus, puis
+/// les cartes [suivantes] (nouvelles, d'un mot déjà commencé), puis celles d'un sujet de [grammaire] (US-56), puis des
+/// cartes [nouvelles], une par mot : autant qu'il reste de place jusqu'aux [cartesParJour], et au moins [motsParJour],
+/// pour que l'apprentissage ne s'arrête jamais. Une séance de plus ([enPlus], US-43) complète à 20 cartes, sans
+/// compter les mots.
 SerieDuJour composerSerieLangue({
   required List<CarteCandidate> aRevoir,
   required List<CarteCandidate> suivantes,
   List<CarteCandidate> grammaire = const [],
   required List<CarteCandidate> nouvelles,
+  required int cartesParJour,
   required int motsParJour,
   bool enPlus = false,
 }) {
   final revoir = aRevoir.take(cartesParSerieLangue).toList();
-  final place = max(0, (enPlus ? cartesParSerie : cartesParSerieLangue) - revoir.length);
+  if (enPlus) {
+    final place = max(0, cartesParSerie - revoir.length);
+    final prises = [...suivantes, ...grammaire, ...nouvelles].take(place).toList();
+    return SerieDuJour(aRevoir: revoir, nouvelles: prises);
+  }
+  final mots = max(motsParJour, cartesParJour - revoir.length - suivantes.length - grammaire.length);
   return SerieDuJour(
     aRevoir: revoir,
-    nouvelles: [...suivantes, ...grammaire, ...enPlus ? nouvelles : nouvelles.take(motsParJour)].take(place).toList(),
+    nouvelles: [...suivantes, ...grammaire, ...nouvelles.take(mots)],
+    deGrammaire: grammaire.length,
   );
 }
 
