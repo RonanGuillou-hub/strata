@@ -21,6 +21,7 @@ import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'alerte_version.dart';
 import 'composants_fiche.dart';
+import 'lecture_qr_code.dart';
 import 'notification.dart';
 import 'reponse_tapee.dart' show HautParleur;
 import 'signalement.dart';
@@ -42,9 +43,13 @@ class EcranParametres extends StatefulWidget {
     this.rappels,
     this.choisirHeure = choisirHeureAvecAndroid,
     this.depotCouts,
+    this.lireQrCode = lireQrCodeAvecAppareil,
   });
 
   final DepotCle depotCle;
+
+  /// L'appareil photo, pour lire la clé dans un QR code (US-83) ; doublure dans les tests.
+  final LireQrCode lireQrCode;
 
   /// Les appels au service d'IA (US-78) ; sans lui, pas de ligne du coût.
   final DepotCouts? depotCouts;
@@ -302,6 +307,28 @@ class _EtatParametres extends State<EcranParametres> {
     } on CleVide catch (vide) {
       setState(() => (_erreur = '$vide', _enCours = false));
     }
+  }
+
+  /// « Scanner » : la clé lue dans un QR code remplit le champ et s'enregistre comme une clé collée (US-83 CA-2) ; un
+  /// QR code sans clé, ou l'appareil photo refusé, est dit sous le champ, sans appeler de service (CA-3).
+  Future<void> _scanner() async {
+    final String? lu;
+    try {
+      lu = await widget.lireQrCode(context);
+    } on AppareilPhotoRefuse {
+      if (mounted) {
+        setState(
+          () => _erreur =
+              'Strata n’a pas accès à l’appareil photo : autorisez-le dans les réglages d’Android, ou collez la clé.',
+        );
+      }
+      return;
+    }
+    if (!mounted || lu == null) return;
+    final cle = lu.trim();
+    if (fournisseurDeCle(cle) == null) return _refuser('Ce QR code ne contient pas de clé d’accès.');
+    _saisie.text = cle;
+    await _enregistrer();
   }
 
   /// Clé refusée ou non reconnue : message sous le champ, l'ancienne clé reste (US-21 CA-3).
@@ -579,6 +606,7 @@ class _EtatParametres extends State<EcranParametres> {
     saisieChangee: () => setState(() => _erreur = null),
     enregistrer: _enregistrer,
     annuler: _annuler,
+    scanner: _scanner,
   );
 }
 
@@ -608,6 +636,7 @@ class VueParametres extends StatelessWidget {
     required this.saisieChangee,
     required this.enregistrer,
     required this.annuler,
+    this.scanner,
     this.sauvegarde,
     this.sauvegardeEnCours = false,
     this.rappel,
@@ -667,6 +696,9 @@ class VueParametres extends StatelessWidget {
   final VoidCallback saisieChangee;
   final VoidCallback enregistrer;
   final VoidCallback annuler;
+
+  /// « Scanner » : lire la clé dans un QR code (US-83) ; null, pas de bouton.
+  final VoidCallback? scanner;
 
   @override
   Widget build(BuildContext context) {
@@ -902,6 +934,22 @@ class VueParametres extends StatelessWidget {
             ),
             onChanged: (_) => saisieChangee(),
           ),
+          if (scanner case final lire?) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                label: 'Lire la clé dans un QR code',
+                button: true,
+                excludeSemantics: true,
+                child: OutlinedButton.icon(
+                  onPressed: enCours ? null : lire,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Scanner'),
+                ),
+              ),
+            ),
+          ],
           // Sans clé, ce qui part vers le service, en une ligne (US-42 CA-3) ; le détail est dans « À propos ».
           if (cleActuelle == null) ...[
             const SizedBox(height: 6),

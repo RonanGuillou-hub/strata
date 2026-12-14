@@ -14,7 +14,7 @@ Merci d'essayer **Strata**, une application de révision qui transforme vos cour
 
 Strata utilise un service d'intelligence artificielle pour écrire les cartes. La **clé d'accès** est le code qui l'autorise à le faire ; vous la recevez de la personne qui vous a invité, avec une limite de dépense.
 
-Dans Strata : roue dentée en haut à droite (**Paramètres**), cadre « Clé d'accès au service d'IA », collez la clé, puis validez. Strata la vérifie avant de l'enregistrer. Ne la partagez pas. Si vous ne l'avez pas encore saisie, Strata vous la demande au moment de générer vos premières cartes (étape 3 de l'ajout d'un module, « Saisir »).
+Vous la recevez en général sous forme de **QR code**. Dans Strata : roue dentée en haut à droite (**Paramètres**), cadre « Clé d'accès au service d'IA », bouton **Scanner**, puis visez le QR code (Strata demande l'appareil photo la première fois). Vous pouvez aussi coller la clé dans le champ, puis valider ; pour la copier depuis un QR code sans Strata, ouvrez l'appareil photo d'Android ou Google Lens et appuyez sur « Copier le texte ». Strata la vérifie avant de l'enregistrer. Ne la partagez pas. Si vous ne l'avez pas encore saisie, Strata vous la demande au moment de générer vos premières cartes (étape 3 de l'ajout d'un module, « Saisir »).
 
 ## 3. Le parcours, en cinq étapes
 

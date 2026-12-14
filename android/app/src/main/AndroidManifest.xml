@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <!-- Lire une phrase à voix haute (US-65) ; demandé au premier appui sur « Lire ». -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- US-83 : lire la clé d'accès dans un QR code. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
         android:label="@string/app_name"
