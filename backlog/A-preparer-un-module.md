@@ -495,3 +495,33 @@ En tant qu'apprenant d'une langue, je veux taper un mot dans ma langue et obteni
 5. Étant donné un essai réel avec Sonnet 5.5, alors dix mots, dont des mots ambigus, donnent des traductions justes, relues avec l'utilisateur ; le coût d'une traduction est relevé.
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 13 décembre 2026 (« ça me permet de demander une traduction »). Bouton explicite plutôt que détection : une détection coûterait un appel par mot tapé et se tromperait sur les mots communs aux deux langues. Reprend l'appel court d'US-75 (consigne fixée dans le code, arrêt, erreurs, mots déjà dans le cours). Coût de l'IA : un appel très court par traduction, de l'ordre de 0,002 $ avec Sonnet, effort bas ; aucune carte générée à cette étape. La liste des traductions est un composant nouveau : maquette courte (PDF ouvert dans le volet de droite), essai de consigne avant le code. Lexique : traduction.
+
+## US-79 Ajouter un mot lu partout où la langue apprise s'affiche
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 4. Vérification, cartes du module, revoir une séance, 5. Séance · Dépend de : US-76, US-09, US-31
+
+En tant qu'apprenant d'une langue, je veux ajouter à mes mots un mot lu dans n'importe quelle carte de mon cours de langue, afin de ne pas devoir attendre de le revoir en séance.
+
+**Critères d'acceptation**
+1. Étant donné une carte d'un cours de langue affichée en lecture, alors la question, la réponse, les propositions d'un QCM et « En savoir plus » sont sélectionnables, et le menu de sélection propose « Ajouter aux mots » : vérification des cartes (US-07), cartes du module (US-09), revoir une séance (US-31).
+2. Étant donné la séance, alors la règle d'US-76 reste : sélection après la réponse révélée seulement, la question et les propositions gardant leur rôle avant.
+3. Étant donné « Ajouter aux mots », alors la feuille d'US-55 s'ouvre remplie (le mot, la phrase d'où il vient, le cours et son module courant) ; après « Ajouter », on revient à la carte telle qu'on l'avait laissée, décision de vérification comprise.
+4. Étant donné un cours qui n'est pas de langue, alors rien ne change : pas de sélection ajoutée.
+5. Étant donné le balayage de la vérification (accepter, rejeter), alors l'appui long qui sélectionne ne le déclenche pas.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 après l'essai d'US-76 (« la sélection ne semble pas fonctionner lors de la vérification des cartes ») : partout où un texte de la langue apprise s'affiche en lecture. Réutilise la zone sélectionnable d'US-76 ; pas d'écran nouveau, pas de maquette. Coût de l'IA : aucun à cette étape.
+
+## US-80 Déplacer et renommer un module à tout moment
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 2. Liste des modules, 3. Fiche du module · Dépend de : US-02, US-17, US-32, US-47, US-61
+
+En tant qu'apprenant, je veux réordonner mes modules et les renommer quand je veux, afin que le cours suive l'ordre dans lequel je veux apprendre.
+
+**Critères d'acceptation**
+1. Étant donné un module actif qui n'est pas bloqué (en préparation, généré, validé débloqué, maîtrisé ou à consolider), alors sa poignée permet de le déplacer à n'importe quelle place parmi les modules actifs ; un module archivé ou bloqué n'a pas de poignée et ne se déplace pas.
+2. Étant donné un déplacement, alors un module déjà débloqué le reste : le nouvel ordre ne vaut que pour les déblocages à venir, on ne perd jamais l'accès à un module ouvert.
+3. Étant donné un cours dont le premier module en préparation précède un module validé, alors le premier module validé qui a des cartes est débloqué (cas vu dans la base de l'utilisateur le 14 décembre 2026 : module validé resté bloqué).
+4. Étant donné la fiche d'un module, quel que soit son état, alors son nom se modifie (champ directement modifiable, barre « Annuler » et « Enregistrer ») ; un nom déjà pris dans le cours est refusé, comme aujourd'hui.
+5. Étant donné un module en génération, alors il ne se déplace pas et ne se renomme pas tant qu'elle dure.
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 (« Qu'est-ce qui empêcherait de déplacer l'ordre des modules qui ne sont pas validés ? », « on devrait pouvoir le faire tout le temps »). Revient sur RG-05 du cahier des charges (seul un module en préparation se renomme et change de place), qui reste figé comme document d'origine : décision de la version 2. Le nom d'un module n'entre pas dans les cartes : le changer est sans effet sur elles. Un module n'a pas de description : à décider à part si elle doit servir (envoyée au service d'IA, elle coûterait quelques jetons par génération). Pas d'écran nouveau, pas de maquette. Coût de l'IA : aucun.
