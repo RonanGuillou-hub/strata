@@ -7,7 +7,15 @@ import 'navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../configuration.dart'
-    show cartesParSerieLangue, cartesPourFiabilite, motsParJourMax, motsParJourMin, plafondCartesMax, plafondCartesMin;
+    show
+        cartesParJourMax,
+        cartesParJourMin,
+        cartesParJourPas,
+        cartesPourFiabilite,
+        motsParJourMax,
+        motsParJourMin,
+        plafondCartesMax,
+        plafondCartesMin;
 import '../donnees/cle_acces.dart' show Fournisseur;
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
@@ -425,14 +433,23 @@ class _EtatFicheCours extends State<EcranFicheCours> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LigneNombre(
-            libelle: 'Nouveaux mots à réviser par jour',
-            aide: 'Parmi ceux que vous avez ajoutés.',
+            libelle: 'Cartes par jour',
+            aide: 'La taille habituelle de la série du jour.',
+            valeur: r.cartesParJour,
+            min: cartesParJourMin,
+            max: cartesParJourMax,
+            pas: cartesParJourPas,
+            auChangement: (n) => _regler(r.copie(cartesChoisies: n), null),
+          ),
+          LigneNombre(
+            libelle: 'Mots nouveaux par jour, au moins',
+            aide: 'Même quand les cartes à revoir sont nombreuses.',
             valeur: r.motsParJour,
             min: motsParJourMin,
             max: motsParJourMax,
             auChangement: (n) => _regler(r.copie(motsChoisis: n), null),
           ),
-          _EncadreCharge(ChargePrevue(r.motsParJour)),
+          _EncadreCharge(ChargePrevue(cartesParJour: r.cartesParJour, motsParJour: r.motsParJour)),
         ],
       ),
       LigneReglage(libelle: 'Rythme des mots', valeur: _texteRythme(r.rythmeMots), appui: _choisirRythme),
@@ -891,14 +908,11 @@ class _EncadreCharge extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Charge prévue : ${charge.duree} de révision par jour d’ici 2 mois.',
-                  style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
-                ),
+                Text(charge.duree, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
                 if (charge.deborde) ...[
                   const SizedBox(height: 4),
                   const Text(
-                    'Plus de $cartesParSerieLangue cartes par jour : prévoyez une séance de plus.',
+                    'D’ici 2 mois, les cartes à revoir dépasseront ce total : la série grandira.',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                   ),
                 ],

@@ -3,7 +3,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../regles/alternance.dart';
-import '../configuration.dart' show motsParJourDepart, plafondCartesMax, seuilDeblocage;
+import '../configuration.dart' show cartesParJourDepart, motsParJourDepart, plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
 import 'valeurs_depart.dart' show exercicesMot, typesDeDepart, typesDuMot;
@@ -22,12 +22,12 @@ Future<int> seuilDuCours(DatabaseExecutor base, int coursId) async =>
     DepotCours._versCours((await base.query('cours', where: 'cours_id = ?', whereArgs: [coursId])).single)
         .seuilDeblocageDuCours;
 
-/// Les mots nouveaux par jour du cours [coursId] (US-58 CA-2), ou null : pas un cours de langue. Lu sur toute la ligne,
-/// pour une base d'avant la version 23.
-Future<int?> motsParJourDuCours(DatabaseExecutor base, int coursId) async {
+/// Les cartes par jour et le minimum de mots nouveaux du cours [coursId] (US-81 CA-2), ou null : pas un cours de
+/// langue. Lu sur toute la ligne, pour une base d'avant la version 36.
+Future<({int cartes, int mots})?> rythmeDuJourDuCours(DatabaseExecutor base, int coursId) async {
   final l = (await base.query('cours', where: 'cours_id = ?', whereArgs: [coursId])).firstOrNull;
   final cours = l == null ? null : DepotCours._versCours(l);
-  return cours != null && cours.deLangue ? cours.motsParJour : null;
+  return cours != null && cours.deLangue ? (cartes: cours.cartesParJour, mots: cours.motsParJour) : null;
 }
 
 /// Les cartes par module du cours [coursId] (US-61 CA-5, CA-6) : celles choisies sur sa fiche, sinon 100 pour un
@@ -68,6 +68,7 @@ class Cours {
     this.alternerTypes = false,
     this.rythmeMots,
     this.motsChoisis,
+    this.cartesChoisies,
   });
 
   final int id;
@@ -105,11 +106,18 @@ class Cours {
   /// Le rythme des mots du cours, ou null : celui des Paramètres (US-59 CA-2).
   final RythmeMots? rythmeMots;
 
-  /// Les mots nouveaux par jour choisis sur la fiche, ou null : 10 (US-58 CA-1).
+  /// Le minimum de mots nouveaux par jour choisi sur la fiche, ou null : 3 (US-81 CA-1).
   final int? motsChoisis;
 
-  /// Les mots nouveaux par jour d'un cours de langue (US-58 CA-1).
+  /// Les cartes par jour choisies sur la fiche, ou null : 30 (US-81 CA-1).
+  final int? cartesChoisies;
+
+  /// Le minimum de mots nouveaux par jour d'un cours de langue, même quand les cartes à revoir sont nombreuses
+  /// (US-81 CA-1).
   int get motsParJour => motsChoisis ?? motsParJourDepart;
+
+  /// Les cartes par jour d'un cours de langue : la taille habituelle de la série du jour (US-81 CA-1).
+  int get cartesParJour => cartesChoisies ?? cartesParJourDepart;
 
   /// Les types de carte cochés pour chaque mot, exercices compris (US-53), dans l'ordre de l'échelle. Au moins un vaut pour tout mot (US-57
   /// CA-2) : les formes seules laisseraient sans carte un mot qui n'est pas un verbe irrégulier.
@@ -156,6 +164,7 @@ class Cours {
     bool? alternerTypes,
     RythmeMots? Function()? rythmeMots,
     int? motsChoisis,
+    int? cartesChoisies,
   }) => Cours(
     id: id,
     nom: nom,
@@ -172,6 +181,7 @@ class Cours {
     alternerTypes: alternerTypes ?? this.alternerTypes,
     rythmeMots: rythmeMots == null ? this.rythmeMots : rythmeMots(),
     motsChoisis: motsChoisis ?? this.motsChoisis,
+    cartesChoisies: cartesChoisies ?? this.cartesChoisies,
   );
 }
 
@@ -267,6 +277,7 @@ class DepotCours {
     'alterner_types': reglages.alternerTypes ? 1 : 0,
     'rythme_mots': reglages.rythmeMots?.name,
     'mots_par_jour': reglages.motsChoisis,
+    'cartes_par_jour': reglages.cartesChoisies,
   });
 
   Future<Cours> _regler(int id, Map<String, Object?> valeurs) async {
@@ -336,5 +347,6 @@ class DepotCours {
     alternerTypes: l['alterner_types'] == 1,
     rythmeMots: RythmeMots.deCode(l['rythme_mots']),
     motsChoisis: l['mots_par_jour'] as int?,
+    cartesChoisies: l['cartes_par_jour'] as int?,
   );
 }

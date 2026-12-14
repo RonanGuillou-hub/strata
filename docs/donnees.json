@@ -93,7 +93,13 @@
           "nom": "mots_par_jour",
           "nature": "Entier",
           "obligatoire": false,
-          "description": "Mots nouveaux par jour d'un cours de langue, de 1 à 30 ; vide : 10 (US-58, version 2, hors cahier des charges)."
+          "description": "Minimum de mots nouveaux par jour d'un cours de langue, de 1 à 30 ; vide : 3 (US-58, revu par US-81, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "cartes_par_jour",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Cartes par jour d'un cours de langue, taille habituelle de la série du jour, de 10 à 100 par pas de 5 ; vide : 30 (US-81, version 2, hors cahier des charges)."
         },
         {
           "nom": "archive",

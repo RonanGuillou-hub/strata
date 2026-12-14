@@ -223,6 +223,19 @@ void main() {
     expect(cree.langueApprise, 'es');
   });
 
+  testWidgets('US-81 CA-1 : « Nouveau cours » de langue montre les cartes par jour dans « Autres réglages »', (
+    tester,
+  ) async {
+    await tester.pumpWidget(StrataApp(base: base, coffre: coffre));
+    await attendreBase(tester);
+    await ouvrirNouveauCours(tester);
+    await choisir(tester, 'Type', 'Langue');
+    await deplier(tester, 'Autres réglages');
+    expect(find.text('Cartes par jour'), findsOneWidget);
+    expect(find.text('Mots nouveaux par jour, au moins'), findsOneWidget);
+    expect(find.text('Environ 4 min par jour.'), findsOneWidget);
+  });
+
   testWidgets('US-49 CA-8 : chaque ligne se lit avec sa valeur', (tester) async {
     await ouvrirFiche(tester);
     expect(find.bySemanticsLabel('Type, Ressources'), findsOneWidget);

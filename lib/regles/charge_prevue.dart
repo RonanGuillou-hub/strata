@@ -1,21 +1,22 @@
-// La charge prévue d'un cours de langue (US-58 CA-4, CA-5) : règle pure, sans base ni écran. Les révisions seules, sans
-// la vérification des cartes.
+// La série du jour réglée d'un cours de langue (US-81 CA-6) : règle pure, sans base ni écran. Les révisions seules,
+// sans la vérification des cartes.
 import '../configuration.dart';
 
-/// Ce que [motsParJour] mots nouveaux par jour demanderont d'ici deux mois.
+/// Ce que donnent [cartesParJour] cartes par jour, avec au moins [motsParJour] mots nouveaux par jour.
 class ChargePrevue {
-  const ChargePrevue(this.motsParJour);
+  const ChargePrevue({required this.cartesParJour, required this.motsParJour});
+  final int cartesParJour;
   final int motsParJour;
 
-  /// Les cartes à réviser par jour.
-  int get cartes => motsParJour * revisionsParMotNouveau;
+  /// Les cartes à revoir par jour d'ici deux mois, au rythme du minimum de mots nouveaux.
+  int get aRevoirPrevues => motsParJour * revisionsParMotNouveau;
 
-  /// Plus de cartes que la série du jour n'en prend (CA-5).
-  bool get deborde => cartes > cartesParSerieLangue;
+  /// Les cartes à revoir dépasseront les cartes par jour : la série grandira.
+  bool get deborde => aRevoirPrevues > cartesParJour;
 
-  /// « environ 15 min », à 5 minutes près.
+  /// « Environ 4 min par jour. », à la minute près.
   String get duree {
-    final secondes = cartes * secondesParRevision;
-    return secondes < 300 ? 'moins de 5 min' : 'environ ${(secondes / 300).round() * 5} min';
+    final minutes = (cartesParJour * secondesParRevision / 60).round();
+    return 'Environ ${minutes < 1 ? 1 : minutes} min par jour.';
   }
 }

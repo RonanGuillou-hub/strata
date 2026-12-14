@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 35;
+const versionSchema = 36;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -141,6 +141,13 @@ final migrationsStrata = <int, List<String>>{
   ],
   // US-78 : chaque appel au service d'IA et ses jetons, pour le coût du mois ; les générations déjà faites recopiées.
   35: migrationAppelsV35,
+  // US-81 : les cartes par jour d'un cours de langue ; mots_par_jour devient le minimum de mots nouveaux. Les cours de
+  // langue existants passent à 30 cartes et 3 mots, une seule fois (colonne encore vide).
+  36: [
+    'ALTER TABLE cours ADD COLUMN cartes_par_jour INTEGER',
+    'UPDATE cours SET cartes_par_jour = 30, mots_par_jour = 3 '
+        'WHERE cartes_par_jour IS NULL AND langue_apprise IS NOT NULL',
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

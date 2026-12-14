@@ -88,8 +88,9 @@ void main() {
 
   test('US-59 CA-1 : une seule carte d’un mot dans la série, la première de l’échelle', () async {
     final c = await motAccepte('bank', ['definition', 'sens', 'reconnaissance']);
-    expect(await serie(), [...autres, c['reconnaissance']]);
-    expect((await seances.serieDePlus(coursId)).ids, [...autres, c['reconnaissance']]);
+    // Le mot, ajouté après les cartes du module, passe devant elles (US-81 CA-4).
+    expect(await serie(), [c['reconnaissance'], ...autres]);
+    expect((await seances.serieDePlus(coursId)).ids, [c['reconnaissance'], ...autres]);
   });
 
   test(
@@ -97,7 +98,7 @@ void main() {
     () async {
       final a = await motAccepte('bank', ['sens', 'definition']);
       final b = await motAccepte('wear', ['definition', 'formes']);
-      expect(await serie(), [...autres, a['sens'], b['definition']]);
+      expect(await serie(), [b['definition'], a['sens'], ...autres], reason: 'le plus récent d’abord (US-81 CA-4)');
     },
   );
 
@@ -177,7 +178,7 @@ void main() {
     await verification.rejeter(c['reconnaissance']!, 'fausse');
     await verification.accepter(c['sens']!);
     await verification.accepter(c['definition']!);
-    expect(await serie(), [...autres, c['sens']]);
+    expect(await serie(), [c['sens'], ...autres]);
     final cartes = await verification.cartes(module);
     expect(cartes.firstWhere((x) => x.id == c['reconnaissance']).echelon, isNull);
     final e = cartes.firstWhere((x) => x.id == c['sens']).echelon!;
