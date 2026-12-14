@@ -2,30 +2,50 @@
 
 [![Tests](https://github.com/RonanGuillou-hub/strata/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/RonanGuillou-hub/strata/actions/workflows/tests.yml)
 
-Application Android de révision « apprendre par étapes » (Flutter, Android 13 ou plus récent, SQLite, planification FSRS).
+Strata (« apprendre par étapes ») est une application Android de révision. Elle transforme un cours en cartes de questions grâce à un service d'IA, puis fait réviser chaque jour les cartes qui doivent l'être (répétition espacée FSRS). Un cours avance module par module : un module se débloque quand le précédent est assez retenu.
+
+Flutter, Android 13 ou plus récent, base SQLite sur le téléphone, en français.
+
+## Ce que fait Strata
+
+État de la version 1.3.0 (décembre 2026), complété par le sprint 12 sur `main`.
+
+- **Cours de ressources** : on ajoute des PDF et des notebooks, découpés en sections d'après leurs titres ; Strata génère les cartes (questions ouvertes, QCM), qu'on vérifie avant de les réviser.
+- **Cours de langue** : on ajoute des mots tapés, traduits depuis sa langue, lus dans une carte ou dans n'importe quelle application Android (« Ajouter dans Strata »), ou une liste de mots sur un thème ; chaque mot a son échelle de cartes et d'exercices (phrase à trous, phrase à reconstruire, dictée, lecture à voix haute) ; des sujets de grammaire ; un nombre de cartes par jour réglable.
+- **Révision** : la série du jour, une séance de plus si l'on veut, un rappel quotidien, la progression de chaque module, le fil des séances passées.
+- **Service d'IA** : Claude (Anthropic) ou Mistral, avec sa propre clé d'accès ; le coût du mois est affiché dans les Paramètres. Seul le texte nécessaire part au service choisi ; tout le reste reste sur le téléphone.
+- **Sauvegarde** dans un fichier à ranger où l'on veut, restauration, signalement d'un problème avec capture, rapport de plantage.
+
+## État du projet
+
+Strata est le cas pratique d'une méthode de business analyst : Lean Canvas, SIPOC, BPMN, cahier des charges, user stories, puis développement en sprints de deux jours, story par story, test d'abord, avec l'aide de Claude Code (`CLAUDE.md`). Ce dépôt contient le code, le backlog (`backlog/`) et le classeur des sprints (`sprints/`) ; l'analyse (cahier des charges, BPMN, guide de méthode) est dans un projet à part, non publié.
+
+Au 14 décembre 2026 : 12 sprints terminés, 103 stories au backlog, schéma de base 36 (15 tables), 1 067 tests automatiques. Pas de version publique : l'application est envoyée à quelques testeurs sur invitation (Firebase App Distribution, [`docs/testeurs.md`](docs/testeurs.md)).
+
+**Essayer depuis le code** : avec Flutter installé et un téléphone Android branché, `flutter run` installe « Strata dev », une application à part (voir plus bas). Il faut une clé d'accès Claude ou Mistral pour générer des cartes. La version signée (`flutter build apk --release`) demande la clé de diffusion, hors dépôt.
 
 ## Organisation
-
-État au 23 novembre 2026 : socle de T-02 en place. L'application démarre sur un accueil vide aux couleurs de Strata (logo, polices de la charte), en français ; les fonctions arrivent story par story.
 
 ```
 strata/
 ├── lib/                  code de l'application (Dart)
-├── test/                 tests automatiques
-├── android/              enveloppe Android générée par Flutter (identifiant fr.strata.strata, version minimale d'Android)
+├── test/                 tests automatiques (unitaires et d'écran)
+├── integration_test/     tests de bout en bout, lancés sur le téléphone
+├── android/              enveloppe Android (identifiant fr.strata.strata, partage, écoute, voix, travail en arrière-plan en Kotlin)
 ├── assets/               polices (avec leurs licences OFL), logo, sources de l'icône
+├── tool/                 jeux d'essai fabriqués sans IA (jeu_essai.dart, jeu_langue.dart)
 ├── pubspec.yaml          carte d'identité du projet : nom, version, bibliothèques, polices, icône
 ├── analysis_options.yaml règles de l'analyse du code (flutter analyze)
 ├── backlog/              stories en Markdown : fait foi pour le contenu (story, critères, exigences)
-├── sprints/              classeur des sprints : fait foi pour le sprint et l'état de chaque story
-├── docs/                 documents de développement (environnement.md : brancher le téléphone ; tests.md : tests et convention ; pdf-depuis-edge.md : enregistrer une page web en PDF ; spikes/ : conclusions des spikes ; donnees.json : dictionnaire des données exporté du cahier des charges)
-├── integration_test/     tests de bout en bout, lancés sur le téléphone
+├── sprints/              classeur des sprints : fait foi pour le sprint et l'état de chaque story, revue et rétrospective de chaque sprint
+├── docs/                 documents de développement : maquettes/ (maquettes validées des écrans), spikes/ (conclusions des spikes), donnees.json (dictionnaire des données), module-vivant.md, tests.md, environnement.md, testeurs.md
+├── diffusion/            notes de la dernière version envoyée aux testeurs
 ├── spikes/               prototypes jetables des spikes (exclus de l'analyse)
-├── scripts/              brancher-telephone.sh, tests.sh, tests-telephone.sh, chercher-tests.sh, copier-base.sh
+├── scripts/              tests.sh, tests-telephone.sh, chercher-tests.sh, brancher-telephone.sh, installer-telephone.sh, charger-jeu-essai.sh, copier-base.sh, diffuser.sh, publier-version.sh
 └── .vscode/              réglages VS Code (lancement par F5, chemin de Flutter)
 ```
 
-Les dossiers `.dart_tool/`, `build/`, `.idea/` et `.widget_preview/` sont fabriqués par Flutter et VS Code, et ignorés par git.
+Les dossiers `.dart_tool/`, `build/`, `coverage/`, `.idea/` et `.widget_preview/` sont fabriqués par Flutter et VS Code, et ignorés par git. Les ressources de cours (`import/`) et les copies de la base du téléphone (`bases/`) ne vont jamais dans le dépôt.
 
 Chaque critère d'acceptation du backlog devient au moins un test, dont le nom porte la référence (`US-12 CA-2`).
 
@@ -33,16 +53,16 @@ Chaque critère d'acceptation du backlog devient au moins un test, dont le nom p
 
 ```
 lib/
-├── main.dart     démarrage de l'application
-├── configuration.dart  valeurs fixes de la première version (plafond de cartes…), écrites une seule fois
-├── app.dart      l'application : thème, français, premier écran
-├── theme/        couleurs (couleurs_strata.dart) et thème (theme_strata.dart) du design system
-├── donnees/      base SQLite (sqflite) : schéma des 14 tables, valeurs de départ, ouverture et mises à jour (T-04)
-├── regles/       règles métier sans écran : séance, série du jour, FSRS, plafond (vide pour l'instant)
-└── ecrans/       les écrans du cahier des charges (pour l'instant accueil.dart)
+├── main.dart           démarrage de l'application
+├── configuration.dart  valeurs fixes (plafond de cartes, série du jour, modèles d'IA…), écrites une seule fois
+├── app.dart            l'application : thème, français, premier écran
+├── theme/              couleurs (couleurs_strata.dart) et thème (theme_strata.dart) du design system
+├── donnees/            base SQLite (sqflite) : schéma des 15 tables et ses mises à jour, dépôts (cours, modules, séances, mots, coûts…), service d'IA, sauvegarde
+├── regles/             règles métier sans écran : série du jour, FSRS, charge prévue, consignes des appels à l'IA (traduction, thème…)
+└── ecrans/             les écrans : accueil, fiches du cours et du module, séance, vérification, mots, paramètres…
 ```
 
-Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android). Tests : à chaque envoi sur GitHub, l'intégration continue (`.github/workflows/tests.yml`) lance l'analyse et les tests unitaires et d'écran ; en local, `scripts/tests.sh` (avec la couverture) et `scripts/tests-telephone.sh` (bout en bout) ; voir [`docs/tests.md`](docs/tests.md).
+Chaque couche n'appelle que celle du dessous (écrans → règles → données) : les règles se testent sans écran ni téléphone. `test/` reprend la même découpe, plus `test/socle/` pour les vérifications sur les fichiers du projet (polices, icône, version d'Android, convention des noms de tests). Tests : à chaque envoi sur GitHub, l'intégration continue (`.github/workflows/tests.yml`) lance l'analyse et les tests unitaires et d'écran ; en local, `scripts/tests.sh` (avec la couverture, `--rapide` sans) et `scripts/tests-telephone.sh` (bout en bout) ; voir [`docs/tests.md`](docs/tests.md).
 
 ### Applications séparées sur le téléphone : développement et usage réel
 
@@ -144,7 +164,7 @@ keytool -list -v -keystore ~/.strata/strata-diffusion.jks -alias strata | grep S
 
 **Passer un téléphone de l'ancienne signature à la nouvelle (une seule fois, T-11 CA-5).** Jusqu'au sprint 6, « Strata » était signée par la clé de débogage : Android refusera d'installer la version signée par-dessus. Il faut donc :
 
-1. Dans « Strata » : Paramètres, « Sauvegarder », envoyer le fichier dans OneDrive ; vérifier qu'il y est (US-34). **Ne désinstaller qu'après avoir vu le fichier du jour** dans `OneDrive/Strata/Sauvegardes` (depuis WSL : `ls -l /mnt/c/Users/<compte>/OneDrive/Strata/Sauvegardes/`) : la désinstallation efface la base, et la sauvegarde automatique d'Android est désactivée sur le Galaxy (base perdue le 4 décembre 2026, l'utilisateur est reparti de zéro).
+1. Dans « Strata » : Paramètres, « Sauvegarder », envoyer le fichier dans OneDrive ; vérifier qu'il y est (US-34). **Ne désinstaller qu'après avoir vu le fichier du jour** dans `OneDrive/Strata/Sauvegardes` (depuis WSL : `ls -l /mnt/c/Users/<compte>/OneDrive/Strata/Sauvegardes/`) : la désinstallation efface la base, et la sauvegarde automatique d'Android est désactivée sur le Galaxy.
 2. Retrouver sa clé d'accès au service d'IA (elle n'est pas dans la sauvegarde).
 3. Désinstaller « Strata » : `adb uninstall fr.strata.strata` (« Strata dev » n'est pas touchée).
 4. Installer la version signée : `flutter build apk --release`, puis `adb install build/app/outputs/flutter-apk/app-release.apk`.
@@ -190,9 +210,9 @@ Une erreur Dart ne ferme pas l'application : le rapport part **au lancement suiv
 
 | Quoi | Où |
 |---|---|
-| Écrans prévus (contenu, enchaînement) | cahier des charges, partie 4 : 9 écrans et schéma de navigation (`../iFastLearn/docs/`) |
-| Style visé (couleurs, polices, logo) | design system Strata (artifact claude.ai, lien dans `../iFastLearn/REPRISE.md`), aligné sur la charte `../iFastLearn/docs/Strata – Identité visuelle (logo et charte).pdf` ; logos dans `../iFastLearn/identite/` |
-| Code d'un écran | `lib/` (plus tard `lib/ecrans/`) |
+| Écrans prévus (contenu, enchaînement) | maquettes validées dans [`docs/maquettes/`](docs/maquettes/) ; cahier des charges, partie 4 (projet d'analyse, non publié) |
+| Style visé (couleurs, polices, logo) | `lib/theme/` ; charte d'identité visuelle dans le projet d'analyse (non publié) |
+| Code d'un écran | `lib/ecrans/` |
 | Écran en vrai | sur le téléphone, F5 dans VS Code ; une modification apparaît en une seconde environ |
 
 ### Messages de commit
@@ -220,14 +240,12 @@ Le corps du message, après une ligne vide, détaille le changement en français
 
 ### Branches et tags
 
-Règle choisie le 23 novembre 2026, appliquée à partir du sprint 1 :
+Règle en vigueur depuis le sprint 4 (elle remplace la branche par story des premiers sprints) :
 
 - **`main` reste toujours dans un état qui marche** : on n'y travaille pas directement.
-- **Une branche par story**, partie de `main`, nommée `type/story-description` avec les types des messages de commit : `feat/US-01-creer-un-cours`, `spike/T-09-consigne`, `fix/T-01-reconnexion`. L'intégration continue la teste à chaque envoi sur GitHub.
-- **Fusion dans `main` par une demande de fusion** (pull request) sur GitHub, quand la story est acceptée et que les tests de la branche sont verts ; la branche est ensuite supprimée. La demande de fusion se crée depuis la page du dépôt sur GitHub (bouton « Compare & pull request » qui apparaît après l'envoi de la branche).
-- **Un tag par sprint**, posé sur `main` après la rétrospective, qui clôt le sprint : `sprint-0`, `sprint-1`… Un tag publié ne se déplace pas (seule exception : `sprint-0`, posé sur la revue avant que la règle ne change). Un **tag** est une étiquette fixe sur un commit : il permet de retrouver le code tel qu'il était à la fin du sprint (`git checkout sprint-0`).
-
-Pas de branche par sprint : la story est l'unité de livraison, et le tag marque la fin du sprint.
+- **Une branche par sprint**, `sprint/N`, partie de `main`. Chaque story acceptée y fait un commit (`feat(US-81): …`), poussé aussitôt ; l'intégration continue la teste à chaque envoi.
+- **Une seule fusion dans `main` par sprint**, à la revue, par une demande de fusion (pull request) sur GitHub ; la branche est ensuite supprimée.
+- Le tag `sprint-0` marque la fin du sprint 0 ; les sprints suivants se retrouvent par leur commit de fusion (« Merge pull request #n from …/sprint/N »).
 
 #### Mode opératoire : fusionner une branche dans `main`
 
@@ -235,7 +253,7 @@ Une **demande de fusion** (pull request) demande que les commits d'une branche e
 
 **1. Ouvrir la demande de fusion.** Après l'envoi de la branche, page du dépôt sur GitHub → bandeau « Compare & pull request » (ou le lien `…/pull/new/<branche>` affiché par `git push`).
 - Vérifier le sens : **base: `main` ← compare: `<branche>`** (la branche entre dans `main`, pas l'inverse) ; « ✓ Able to merge » signifie pas de conflit.
-- Titre : celui proposé, au format des messages de commit (`type(story): description`) ; description : une phrase.
+- Titre : « Sprint N : objectif » ; description : objectif, nouveautés (une ligne par story), technique, vérifications.
 - « Create pull request ».
 
 **2. Relire ce qui va entrer dans `main`**, dans les onglets de la demande :
@@ -297,4 +315,8 @@ Vérification : `flutter doctor` est vert (Flutter, chaîne Android, ressources 
 
 ## Documents de référence
 
-Le cahier des charges, le BPMN et la méthode sont dans le projet voisin `../iFastLearn/docs/` (fichiers Word, non versionnés ici).
+Le cahier des charges, le BPMN, la matrice de traçabilité et le guide de méthode sont dans le projet d'analyse voisin (`../iFastLearn/docs/`, fichiers Word, non publiés). Le backlog de ce dépôt en est tiré et fait foi pour le contenu des stories.
+
+## Licence
+
+Aucune licence n'est accordée pour l'instant : le code est visible, mais tous droits réservés. Les polices de `assets/polices/` restent sous leur licence OFL.
