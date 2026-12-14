@@ -570,26 +570,28 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 4. Fiche du 
 En tant qu'apprenant, je veux pouvoir générer les cartes d'un module moins cher, quitte à attendre, afin de dépenser moins.
 
 **Critères d'acceptation**
-1. Étant donné le lancement d'une génération, alors je choisis « Maintenant » ou « En différé, moitié prix » (prêt en général en moins d'une heure, au plus en 24 h) ; le dernier choix est retenu.
-2. Étant donné une génération en différé, alors la demande part en lot chez le fournisseur ; Strata vérifie où elle en est à l'ouverture et en arrière-plan, puis range les cartes comme une génération normale.
+1. Étant donné le lancement d'une génération, dans la fenêtre « Générer » de la fiche comme à l'étape 3 de l'assistant de création, alors je choisis « Maintenant » ou « En différé, moitié prix » (prêt en général en moins d'une heure, au plus en 24 h) ; le dernier choix est retenu.
+2. Étant donné une génération en différé, alors la demande part en lot chez le fournisseur (Anthropic ou Mistral) ; Strata vérifie où elle en est à l'ouverture, au retour sur l'application et en arrière-plan, même fermée (tâche de fond d'Android, environ tous les quarts d'heure), puis range les cartes comme une génération normale ; un lot échoué ou expiré laisse le module en préparation, avec un message qui propose de relancer « Maintenant ».
 3. Étant donné des cartes prêtes, alors une notification dit « Cartes de « module » prêtes à vérifier ».
 4. Étant donné un module en attente, alors sa fiche dit « Génération en différé, envoyée à 14 h 05 » ; « Annuler » arrête la demande.
 5. Étant donné une génération en différé terminée, alors « Coût ce mois-ci » compte le prix réduit.
 6. Étant donné l'acceptation, alors un essai réel avec Sonnet 5.5 a mesuré le délai et le coût.
 
-Remarque : version 2, hors cahier des charges ; proposée le 14 décembre 2026 pour diminuer le coût de l'IA. Anthropic facture les lots 50 % moins cher ; le service par lot de Mistral est à vérifier avant le code. Coût de l'IA : la génération des cartes divisée par deux. Données : la demande en lot à suivre, au prochain schéma.
+Remarque : version 2, hors cahier des charges ; proposée le 14 décembre 2026 pour diminuer le coût de l'IA. Anthropic et Mistral facturent les lots 50 % moins cher. Essai du 14 décembre (module « Preprocessing », 19 sections) : Sonnet 5.5, 29 cartes en 1,5 min, 0,061 $ au lieu de 0,123 $ ; Mistral Large, 21 cartes en 2,4 min, environ 0,031 $. Modules à ressources seulement : les cartes de mots, demandées par petites séries, se génèrent toujours « Maintenant ». Un lot n'a pas le repli du service sur un autre modèle (US-39). Tâche de fond : WorkManager (outil d'Android qui lance une tâche même quand l'application est fermée), choisi par l'utilisateur le 14 décembre. Coût de l'IA : la génération des cartes divisée par deux. Données : la demande en lot à suivre, au prochain schéma.
 
-## US-86 Importer des cartes depuis un fichier CSV ou Excel
-Épic A · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 4. Fiche du module · Dépend de : US-07, US-50
+## US-86 Partager un cours avec un autre Strata
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 2. Cours (volet d'un cours, « Importer un cours ») et un écran nouveau « Aperçu de l'import » · Dépend de : US-09, US-50, US-80
 
-En tant qu'apprenant, je veux importer des cartes déjà écrites, afin de ne pas les ressaisir.
+En tant qu'apprenant, je veux partager un cours avec un autre Strata et en recevoir un, afin de réviser des cartes déjà vérifiées sans les générer.
 
 **Critères d'acceptation**
-1. Étant donné un module, alors « Importer des cartes » accepte un fichier CSV (séparé par des virgules ou des points-virgules) ou Excel (première feuille).
-2. Étant donné le fichier, alors il a trois colonnes : question, réponse, propositions (vide pour une question ouverte, séparées par « | » pour un QCM) ; un modèle de fichier est proposé.
-3. Étant donné des cartes importées, alors elles sont à vérifier comme des cartes générées ; un doublon est écarté (DT-13).
-4. Étant donné une ligne fautive, alors elle est écartée avec son numéro et la raison ; le bilan dit « 42 cartes importées, 2 lignes écartées ».
-5. Étant donné le lecteur d'écran, alors il lit le bilan.
+1. Étant donné le volet « ⋮ » d'un cours, alors « Partager le cours » fabrique un fichier « Python.strata » et ouvre le volet de partage d'Android (messagerie, courriel, Drive).
+2. Étant donné le fichier, alors il contient le cours (nom, type, réglages), ses modules dans leur ordre, leurs cartes acceptées (question, réponse, propositions, palier, « En savoir plus ») et, pour un cours de langue, ses mots ; ni la progression, ni les séances, ni la clé d'accès, ni le texte des ressources.
+3. Étant donné un fichier « .strata » reçu, alors il s'ouvre par trois chemins : le toucher puis choisir Strata dans « Ouvrir avec » (Strata vérifie le contenu et refuse ce qui n'est pas un cours Strata), le « Partager » vers Strata, ou « + » de l'onglet Cours puis « Importer un cours » (choix du fichier dans le téléphone) ; un aperçu dit alors ce qui arrive (« Python : 6 modules, 180 cartes ») avec « Annuler » et « Importer ».
+4. Étant donné l'import, alors les cartes sont prêtes à réviser, sans vérification ; les modules arrivent validés et suivent le déblocage du cours.
+5. Étant donné un cours du même nom déjà présent, alors le cours reçu arrive à côté, nommé « Python (2) » ; rien n'est remplacé.
+6. Étant donné un fichier abîmé, ou venu d'une version plus récente de Strata, alors il est refusé avec un message, et rien n'est ajouté.
+7. Étant donné le lecteur d'écran, alors il lit l'aperçu et le bilan de l'import.
 
-Remarque : version 2, hors cahier des charges (idée V2-37). Aucun appel au service d'IA : aucun effet sur son coût.
+Remarque : version 2, hors cahier des charges. Remplace le 14 décembre 2026, à la demande de l'utilisateur, l'import de cartes depuis un fichier CSV ou Excel (idée V2-37, jugée inutile), et tranche l'idée « partager un cours avec un autre Strata » : un fichier, pas de base dans le nuage. Le texte des ressources n'est pas envoyé : fichier plus léger, et pas de diffusion du contenu de cours dont l'utilisateur n'a pas les droits ; chez celui qui reçoit, une carte n'ouvre donc pas sa section d'origine et un module reçu ne se régénère pas. Android ne reconnaît pas l'extension « .strata » : une messagerie ou un courriel annoncent souvent le fichier comme un fichier quelconque ; d'où les trois chemins de CA-3, à essayer en début de story sur le Galaxy avec un faux fichier envoyé par messagerie, courriel et Drive. Aperçu de l'import : écran nouveau, maquette à une variante (choix du 14 décembre ; `docs/maquettes/us-86-partager-un-cours.pdf`). Coût de l'IA : nul pour celui qui reçoit, qui n'a aucune carte à générer. Lexique : fichier d'échange (fichier « .strata » qui porte un cours d'un Strata à l'autre).
