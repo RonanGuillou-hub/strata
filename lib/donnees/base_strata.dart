@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 36;
+const versionSchema = 37;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -148,6 +148,12 @@ final migrationsStrata = <int, List<String>>{
     'UPDATE cours SET cartes_par_jour = 30, mots_par_jour = 3 '
         'WHERE cartes_par_jour IS NULL AND langue_apprise IS NOT NULL',
   ],
+  // US-84 : la génération en différé ; le lot envoyé au fournisseur, l'appel compté à moitié prix, le dernier choix.
+  37: [
+    'ALTER TABLE generation ADD COLUMN lot_id TEXT',
+    'ALTER TABLE appel_ia ADD COLUMN par_lot INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE parametres ADD COLUMN generation_differee INTEGER NOT NULL DEFAULT 0',
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.
@@ -173,11 +179,13 @@ const nomFichierBase = String.fromEnvironment('STRATA_BASE', defaultValue: 'stra
 ///
 /// [fabrique] et [chemin] servent aux tests (base sur le PC) ; [version] et [migrations] permettent d'éprouver
 /// une mise à jour du schéma.
+/// [connexionAPart] : une connexion à soi, pour la tâche de fond.
 Future<Database> ouvrirBase({
   DatabaseFactory? fabrique,
   String? chemin,
   int version = versionSchema,
   Map<int, List<String>>? migrations,
+  bool connexionAPart = false,
 }) async {
   final etapes = migrations ?? migrationsStrata;
   final f = fabrique ?? databaseFactory;
@@ -205,6 +213,9 @@ Future<Database> ouvrirBase({
     fichier,
     options: OpenDatabaseOptions(
       version: version,
+      // La tâche de fond (US-84) ouvre sa propre connexion : la fermer ne ferme pas celle de l'application, que sqflite
+      // partagerait sinon entre les deux.
+      singleInstance: !connexionAPart,
       // SQLite ne contrôle les identifiants externes que si on le lui demande, à chaque ouverture : après la création
       // ou la mise à jour, car refaire une table demande de les laisser de côté, et la consigne est sans effet dans
       // une transaction (procédure de SQLite, « Making Other Kinds Of Table Schema Changes »).

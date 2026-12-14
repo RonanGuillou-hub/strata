@@ -25,8 +25,12 @@ class NotifieurAndroid implements Notifieur {
   /// Le canal des rappels, réglable par l'apprenant dans Android.
   static const _canal = 'rappel_du_matin';
 
+  /// Vrai une fois les notifications préparées dans ce processus (l'application, ou la tâche de fond, US-84).
+  static var _pret = false;
+
   @override
   Future<void> initialiser(void Function() ouvrir) async {
+    _pret = true;
     await _plugin.initialize(
       settings: const InitializationSettings(android: AndroidInitializationSettings('ic_notification')),
       // Toucher la notification, ou « Réviser » : l'accueil, sur la carte du jour. « Plus tard » la ferme seulement.
@@ -85,4 +89,29 @@ class NotifieurAndroid implements Notifieur {
       );
     }
   }
+}
+
+/// « Cartes de « module » prêtes à vérifier » (US-84 CA-3), envoyée par l'application ou par la tâche de fond. La
+/// toucher ouvre Strata.
+Future<void> annoncerCartesPretes(String nomModule) async {
+  if (!NotifieurAndroid._pret) {
+    NotifieurAndroid._pret = true;
+    await NotifieurAndroid._plugin.initialize(
+      settings: const InitializationSettings(android: AndroidInitializationSettings('ic_notification')),
+    );
+  }
+  await NotifieurAndroid._plugin.show(
+    id: 200 + nomModule.hashCode.abs() % 1000,
+    title: 'Cartes de « $nomModule » prêtes à vérifier',
+    body: 'La génération en différé est finie.',
+    notificationDetails: const NotificationDetails(
+      android: AndroidNotificationDetails(
+        'cartes_pretes',
+        'Cartes prêtes',
+        channelDescription: 'Les cartes générées en différé sont prêtes à vérifier.',
+        icon: 'ic_notification',
+        color: Color(0xFF001749),
+      ),
+    ),
+  );
 }

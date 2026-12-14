@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widget_previews.dart';
@@ -21,10 +22,13 @@ import '../donnees/partage.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
 import '../donnees/service_ia.dart';
+import '../donnees/service_lot.dart';
+import '../donnees/tache_de_fond.dart';
 import '../donnees/travail.dart';
 import '../donnees/signalement.dart';
 import '../regles/approfondisseur.dart';
 import '../regles/generateur.dart';
+import '../regles/generation_differee.dart';
 import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
@@ -144,6 +148,8 @@ class EcranAccueil extends StatefulWidget {
     required this.depotCle,
     required this.depotParametres,
     this.serviceIa,
+    this.serviceLot,
+    this.fond,
     this.horloge = DateTime.now,
     this.melange,
     this.remplacerBase,
@@ -158,6 +164,11 @@ class EcranAccueil extends StatefulWidget {
 
   /// Service d'IA de la génération (US-05) : par internet, ou une doublure dans les tests.
   final ServiceIa? serviceIa;
+
+  /// Service par lot et tâche de fond de la génération en différé (US-84) : ceux d'Android quand [serviceIa] est
+  /// celui d'internet ; dans les tests, absents (seulement « Maintenant ») ou des doublures.
+  final ServiceLot? serviceLot;
+  final TacheDeFond? fond;
 
   /// L'instant présent (date de la carte du jour) : l'heure du téléphone, ou une heure fixe dans les tests.
   final DateTime Function() horloge;
@@ -212,7 +223,19 @@ class _EtatAccueil extends State<EcranAccueil> {
     service: _service,
     depotCle: widget.depotCle,
     travail: TravailAndroid(),
+    lots: widget.serviceLot ?? (widget.serviceIa == null ? ServiceLotHttp() : null),
+    fond: widget.fond ?? (widget.serviceIa == null ? const TacheDeFondAndroid() : null),
   );
+
+  /// Les lots en attente sont vérifiés au retour sur l'application et chaque minute tant qu'elle est à l'écran
+  /// (US-84 CA-2) ; la tâche de fond prend le relais quand elle est fermée.
+  late final _retour = AppLifecycleListener(onResume: _verifierLots);
+  Timer? _minute;
+
+  Future<void> _verifierLots() async {
+    await _generateur.verifierLots();
+    if (mounted) _charger();
+  }
 
   /// L'approfondissement d'une carte en séance (US-48), par le même service et la même clé que la génération.
   late final _approfondisseur = Approfondisseur(
@@ -226,6 +249,14 @@ class _EtatAccueil extends State<EcranAccueil> {
     super.initState();
     // Une génération restée « en cours » a été coupée par la fermeture de l'application (US-05 CA-7).
     DepotGenerations(widget.depotModules.base).nettoyerInterrompues();
+    // Les lots partis en différé : retrouvés, puis vérifiés (US-84 CA-2, CA-4).
+    if (_generateur.differePropose) {
+      _generateur.chargerAttentes().then((_) => _verifierLots());
+      _retour;
+      _minute = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (_generateur.enAttente) _verifierLots();
+      });
+    }
     _charger();
     // Un texte partagé par une autre application, au lancement ou pendant que Strata est ouverte (US-55).
     _partage.ecouter(_recevoirPartage);
@@ -234,6 +265,13 @@ class _EtatAccueil extends State<EcranAccueil> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) annoncerMiseAJour(context);
     });
+  }
+
+  @override
+  void dispose() {
+    _minute?.cancel();
+    if (_generateur.differePropose) _retour.dispose();
+    super.dispose();
   }
 
   final _partage = const Partage();

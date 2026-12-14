@@ -54,6 +54,7 @@ dependencies:
   path_provider: ^2.1.6
   firebase_remote_config: ^7.1.0
   mobile_scanner: ^7.5.1
+  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_test:

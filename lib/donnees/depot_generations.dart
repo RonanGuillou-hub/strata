@@ -116,6 +116,31 @@ class LeconsDuCours {
 /// Issue d'une génération qui ne s'est pas terminée (table generation, champ issue).
 enum IssueGeneration { interrompue, echouee }
 
+/// Une génération en différé envoyée en lot au fournisseur, pas encore reçue (US-84).
+class LotEnAttente {
+  const LotEnAttente({
+    required this.generationId,
+    required this.moduleId,
+    required this.nomModule,
+    required this.lotId,
+    required this.fournisseur,
+    required this.envoye,
+  });
+
+  final int generationId;
+  final int moduleId;
+  final String nomModule;
+
+  /// L'identifiant du lot chez le fournisseur.
+  final String lotId;
+
+  /// Code du fournisseur qui a reçu le lot (« claude » ou « mistral »).
+  final String fournisseur;
+
+  /// Heure d'envoi, en temps universel.
+  final DateTime envoye;
+}
+
 /// Générations des cartes d'un module (US-05) : début, fin, abandon, et cartes produites.
 ///
 /// Les cartes ne sont écrites qu'à la fin, en une seule transaction avec le passage du module à « généré » :
@@ -230,11 +255,44 @@ class DepotGenerations {
       l['question']! as String,
   ];
 
-  /// Enregistre le lancement d'une génération (issue « en_cours ») et rend son identifiant.
-  Future<int> commencer({required int moduleId, required String serviceIa, String sujet = 'module'}) async {
+  /// Enregistre le lancement d'une génération (issue « en_cours ») et rend son identifiant. [lotId] : la demande
+  /// envoyée en lot au fournisseur (US-84 CA-2), qui reste en attente jusqu'à sa réception.
+  Future<int> commencer({
+    required int moduleId,
+    required String serviceIa,
+    String sujet = 'module',
+    String? lotId,
+  }) async {
     final consigne = await consigneEnVigueur(sujet: sujet);
-    return _base.insert('generation', {'module_id': moduleId, 'consigne_id': consigne.id, 'service_ia': serviceIa});
+    return _base.insert('generation', {
+      'module_id': moduleId,
+      'consigne_id': consigne.id,
+      'service_ia': serviceIa,
+      'lot_id': ?lotId,
+    });
   }
+
+  /// Les générations en différé dont le lot n'est pas encore reçu (US-84 CA-2), les plus anciennes d'abord.
+  Future<List<LotEnAttente>> lotsEnAttente({int? moduleId}) async => [
+    for (final l in await _base.rawQuery(
+      'SELECT g.generation_id, g.module_id, m.nom, g.lot_id, g.service_ia, g.date_debut '
+      'FROM generation g JOIN module m USING (module_id) '
+      "WHERE g.issue = 'en_cours' AND g.lot_id IS NOT NULL ${moduleId == null ? '' : 'AND g.module_id = ?'} "
+      'ORDER BY g.generation_id',
+      [?moduleId],
+    ))
+      LotEnAttente(
+        generationId: l['generation_id']! as int,
+        moduleId: l['module_id']! as int,
+        nomModule: l['nom']! as String,
+        lotId: l['lot_id']! as String,
+        fournisseur: l['service_ia']! as String,
+        envoye: DateTime.parse(l['date_debut']! as String),
+      ),
+  ];
+
+  /// Le lot en attente d'un module, s'il y en a un (US-84 CA-4).
+  Future<LotEnAttente?> lotDuModule(int moduleId) async => (await lotsEnAttente(moduleId: moduleId)).firstOrNull;
 
   /// La génération en cours d'un module, s'il y en a une.
   Future<int?> enCours(int moduleId) async {
@@ -247,11 +305,12 @@ class DepotGenerations {
     return l.isEmpty ? null : l.first['generation_id']! as int;
   }
 
-  /// Termine une génération : écrit ses cartes et passe le module à « généré », tout ou rien.
+  /// Termine une génération : écrit ses cartes et passe le module à « généré », tout ou rien. Rend faux, sans rien
+  /// écrire, si elle n'est plus en cours : un lot reçu deux fois, par l'application et la tâche de fond (US-84 CA-2).
   /// [serviceIa] est le modèle qui a vraiment répondu (il peut différer du modèle demandé après un repli).
   /// [doublons] : cartes écartées comme doublons (RG-10, US-06 CA-3), comptées dans la génération.
   /// [jetonsEntree], [jetonsSortie] : ce que la génération a coûté, si le service l'a dit (T-17 CA-7).
-  Future<void> terminer(
+  Future<bool> terminer(
     int generationId, {
     required List<CarteGeneree> cartes,
     required String serviceIa,
@@ -260,6 +319,7 @@ class DepotGenerations {
     int? jetonsSortie,
   }) => _base.transaction((txn) async {
     final g = (await txn.query('generation', where: 'generation_id = ?', whereArgs: [generationId])).single;
+    if (g['issue'] != 'en_cours') return false;
     final types = {for (final t in await txn.query('type_carte')) t['code']! as String: t['type_carte_id']! as int};
     for (final c in cartes) {
       await txn.insert('carte', {
@@ -301,6 +361,7 @@ class DepotGenerations {
     // Généré, le module garde sa place : l'ordre est celui de l'apprenant (US-80 CA-1).
     final cours = await txn.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [g['module_id']]);
     await ajusterDeblocage(txn, cours.single['cours_id']! as int);
+    return true;
   });
 
   /// Une génération arrêtée par l'auteur (RG-53) ou échouée : aucune carte, le module reste en préparation.
@@ -318,7 +379,12 @@ class DepotGenerations {
   /// Elles passent à « interrompue », sans carte. Rend leur nombre.
   Future<int> nettoyerInterrompues() => _base.transaction((txn) async {
     final ids = [
-      for (final l in await txn.query('generation', columns: ['generation_id'], where: "issue = 'en_cours'"))
+      // Un lot envoyé en différé n'est pas coupé par la fermeture : il attend sa réception (US-84 CA-2).
+      for (final l in await txn.query(
+        'generation',
+        columns: ['generation_id'],
+        where: "issue = 'en_cours' AND lot_id IS NULL",
+      ))
         l['generation_id']! as int,
     ];
     for (final id in ids) {

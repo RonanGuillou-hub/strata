@@ -13,8 +13,10 @@ import '../donnees/depot_mots.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/modeles_ia.dart';
 import '../donnees/service_ia.dart';
+import '../donnees/service_lot.dart';
 import '../donnees/travail.dart';
 import 'generation.dart';
+import 'generation_differee.dart';
 import 'generation_mots.dart';
 import 'generation_sujet.dart';
 import 'proposition_theme.dart';
@@ -126,10 +128,36 @@ class GenerationArreteeEtat extends EtatGeneration {
   const GenerationArreteeEtat();
 }
 
+/// La demande est partie en lot chez le fournisseur, à [envoyee] (heure du téléphone) : on attend sa réponse (US-84).
+class GenerationEnAttente extends EtatGeneration {
+  const GenerationEnAttente(this.envoyee);
+  final DateTime envoyee;
+}
+
 class Generateur {
-  Generateur({required Database base, required this._service, required this._depotCle, this._travail})
-    : _base = base,
-      _depot = DepotGenerations(base);
+  Generateur({
+    required Database base,
+    required this._service,
+    required this._depotCle,
+    this._travail,
+    ServiceLot? lots,
+    TacheDeFond? fond,
+  }) : _base = base,
+       _depot = DepotGenerations(base),
+       _lots = lots,
+       _suiviLots = lots == null ? null : SuiviLots(base: base, service: lots, depotCle: _depotCle, fond: fond),
+       _fond = fond;
+
+  /// Le service par lot de la génération en différé (US-84) ; absent : seulement « Maintenant ».
+  final ServiceLot? _lots;
+  final SuiviLots? _suiviLots;
+  final TacheDeFond? _fond;
+
+  /// La génération en différé est-elle proposée ? (US-84 CA-1)
+  bool get differePropose => _lots != null;
+
+  /// Un lot au moins attend sa réponse (US-84).
+  bool get enAttente => _suivis.values.any((s) => s.value is GenerationEnAttente);
 
   final Database _base;
 
@@ -218,19 +246,7 @@ class Generateur {
     final annulation = _annulations[moduleId] = Annulation();
     int? generationId;
     try {
-      final ligneModule = (await _base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
-      final nom = ligneModule['nom']! as String;
-      final sections = await _depot.sections(moduleId);
-      final consigne = await _depot.consigneEnVigueur();
-      final motifs = await _depot.motifs();
-      final plafond = await plafondDuModule(_base, moduleId); // celui du cours (US-61 CA-6)
-      // Le modèle du cours, dans la gamme de la clé, passe avant celui des Paramètres (US-49 CA-4).
-      final gamme = (await DepotCours(_base).lire(ligneModule['cours_id']! as int)).modele;
-      final modele = gamme == null
-          ? await DepotParametres(_base).modele(cle.fournisseur)
-          : modelesProposes[cle.fournisseur]![gamme.index].id;
-      final lecons = texteLecons(await _depot.lecons(moduleId));
-      final questionsDuCours = await _depot.questionsDuCours(moduleId);
+      final demande = await DemandeModule.lire(_base, moduleId, cle.fournisseur);
       generationId = await _depot.commencer(
         moduleId: moduleId,
         serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
@@ -241,10 +257,10 @@ class Generateur {
       final reponse = await _service.generer(
         cle: cle.cle,
         fournisseur: cle.fournisseur,
-        consigne: consigneSysteme(consigne.contenu, motifs),
-        message: messageModule(nomModule: nom, sections: sections, plafond: plafond, lecons: lecons),
+        consigne: demande.consigne,
+        message: demande.message,
         schema: schemaCartes,
-        modele: modele,
+        modele: demande.modele,
         annulation: annulation,
         progression: (recu) {
           final n = compterCartesRedigees(recu);
@@ -258,7 +274,12 @@ class Generateur {
       if (annulation.annulee) throw const GenerationArretee();
 
       suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigees);
-      final lues = lireCartes(reponse.texte, sections: sections, plafond: plafond, questionsDuCours: questionsDuCours);
+      final lues = lireCartes(
+        reponse.texte,
+        sections: demande.sections,
+        plafond: demande.plafond,
+        questionsDuCours: demande.questionsDuCours,
+      );
       await _depot.terminer(
         generationId,
         cartes: lues.cartes,
@@ -295,6 +316,83 @@ class Generateur {
     } finally {
       _annulations.remove(moduleId);
     }
+  }
+
+  // ------------------------------------------------------------------------------------- en différé (US-84)
+
+  /// « En différé » : envoie la demande en lot et attend sa réponse, que [verifierLots] range (CA-2).
+  Future<void> lancerEnDiffere(int moduleId) async {
+    final lots = _lots!;
+    if (enCours(moduleId) || _suivis[moduleId]?.value is GenerationEnAttente) return;
+    final suivi = _suivi(moduleId);
+    _causes.remove(moduleId);
+    suivi.value = const GenerationEnCours(EtapeGeneration.preparation);
+    final cle = await _depotCle.pourAppeler();
+    if (cle == null) {
+      suivi.value = const GenerationEchoueeEtat(
+        'Aucune clé d’accès au service d’IA n’est enregistrée. Ajoutez-la dans les Paramètres.',
+        versParametres: true,
+      );
+      return;
+    }
+    try {
+      final demande = await DemandeModule.lire(_base, moduleId, cle.fournisseur);
+      final lotId = await lots.envoyer(
+        cle: cle.cle,
+        fournisseur: cle.fournisseur,
+        consigne: demande.consigne,
+        message: demande.message,
+        schema: schemaCartes,
+        modele: demande.modele,
+      );
+      await _depot.commencer(moduleId: moduleId, serviceIa: cle.fournisseur.code, lotId: lotId);
+      await _fond?.suivre();
+      suivi.value = GenerationEnAttente(DateTime.now());
+    } on ErreurServiceIa catch (e) {
+      _causes[moduleId] = derniereCause = CauseEchec.de(e);
+      suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService || e is ModeleRefuse);
+    } catch (e, pile) {
+      debugPrint('US-84 envoi en lot : erreur inattendue : $e\n$pile');
+      _causes[moduleId] = derniereCause = CauseEchec.reponse;
+      suivi.value = const GenerationEchoueeEtat('La génération a échoué. Relancez-la.');
+    }
+  }
+
+  /// Les lots partis avant un redémarrage : la fiche du module les retrouve (CA-4).
+  Future<void> chargerAttentes() async {
+    for (final lot in await _depot.lotsEnAttente()) {
+      final suivi = _suivi(lot.moduleId);
+      if (suivi.value == null) suivi.value = GenerationEnAttente(lot.envoye.toLocal());
+    }
+  }
+
+  /// Vérifie les lots en attente (à l'ouverture, au retour sur l'application) ; ceux qui ont fini sont annoncés sur
+  /// la fiche de leur module (CA-2).
+  Future<void> verifierLots() async {
+    final suivi = _suiviLots;
+    if (suivi == null) return;
+    for (final MapEntry(key: moduleId, value: issue) in (await suivi.verifier()).entries) {
+      if (issue is GenerationEchoueeEtat) _causes[moduleId] = derniereCause = CauseEchec.reponse;
+      _suivi(moduleId).value = issue;
+    }
+  }
+
+  /// « Annuler » : arrête le lot chez le fournisseur ; le module reste en préparation (CA-4). Sans connexion, la
+  /// demande d'arrêt n'arrive pas : le lot pourra encore être facturé, mais ses cartes ne seront pas rangées.
+  Future<void> annulerDiffere(int moduleId) async {
+    final lot = await _depot.lotDuModule(moduleId);
+    if (lot == null) return;
+    final cle = await _depotCle.pourAppeler();
+    if (cle != null && cle.fournisseur.code == lot.fournisseur) {
+      try {
+        await _lots?.annuler(cle: cle.cle, fournisseur: cle.fournisseur, lotId: lot.lotId);
+      } on ErreurServiceIa catch (e) {
+        debugPrint('US-84 annulation du lot ${lot.lotId} : $e');
+      }
+    }
+    await _depot.abandonner(lot.generationId, IssueGeneration.interrompue);
+    if ((await _depot.lotsEnAttente()).isEmpty) await _fond?.arreter();
+    _suivi(moduleId).value = const GenerationArreteeEtat();
   }
 
   /// Lance la génération des cartes des mots en attente d'un module d'un cours de langue (US-51), par lots de

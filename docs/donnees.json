@@ -830,6 +830,12 @@
           "nature": "Date-heure",
           "obligatoire": true,
           "description": "Dernière modification de la ligne."
+        },
+        {
+          "nom": "lot_id",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Identifiant du lot chez le fournisseur, pour une génération en différé (US-84, version 2, hors cahier des charges) ; vide : génération directe. Un lot en attente garde l'issue « en_cours » jusqu'à sa réception."
         }
       ]
     },
@@ -1165,6 +1171,12 @@
           "nature": "Texte",
           "obligatoire": false,
           "description": "« lente » si la voix lit lentement ; vide : la vitesse d'Android (US-69, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "generation_differee",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "Le dernier choix pour générer les cartes d'un module : « En différé » (vrai) ou « Maintenant » (US-84, version 2, hors cahier des charges)."
         }
       ]
     },
@@ -1207,6 +1219,12 @@
           "nature": "Date-heure",
           "obligatoire": true,
           "description": "Dernière modification de la ligne."
+        },
+        {
+          "nom": "par_lot",
+          "nature": "Booléen",
+          "obligatoire": true,
+          "description": "L'appel vient d'un lot, facturé à moitié prix (US-84, version 2, hors cahier des charges)."
         }
       ]
     }

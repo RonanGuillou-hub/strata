@@ -49,6 +49,9 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   bool _enCours = false;
   int _plafond = 0;
 
+  /// « En différé » choisi à l'étape 3 (US-84 CA-1), le dernier choix retenu au départ.
+  bool _differee = false;
+
   EtatGeneration? _generation;
   ValueListenable<EtatGeneration?>? _suivi;
   bool get _enGeneration => _generation is GenerationEnCours;
@@ -155,6 +158,11 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   Future<void> _versGeneration() async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     _plafond = await plafondDuModule(widget.depotModules.base, _module!.id); // celui du cours (US-61 CA-6)
+    final generateur = widget.generateur;
+    _differee =
+        generateur != null &&
+        generateur.differePropose &&
+        await DepotParametres(widget.depotModules.base).generationDifferee();
     if (mounted) setState(() => _etape = 3);
   }
 
@@ -179,9 +187,20 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
     }
   }
 
-  void _generer() {
+  Future<void> _generer() async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    widget.generateur!.lancer(_module!.id);
+    final generateur = widget.generateur!;
+    if (generateur.differePropose) {
+      await DepotParametres(widget.depotModules.base).reglerGenerationDifferee(differee: _differee);
+    }
+    if (!_differee) {
+      generateur.lancer(_module!.id);
+      return;
+    }
+    // En différé (US-84) : une fois le lot envoyé, la fiche du module montre l'attente et « Annuler » ; un envoi
+    // refusé reste ici, avec son erreur.
+    await generateur.lancerEnDiffere(_module!.id);
+    if (mounted && generateur.suivre(_module!.id).value is GenerationEnAttente) _versFiche();
   }
 
   /// « Commencer » (CA-4) : la vérification, avec la jauge « Étape 4 sur 4 » ; une fois le module validé (US-10),
@@ -378,8 +397,12 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
                 ],
               ),
               const SizedBox(height: 12),
+              if (widget.generateur?.differePropose ?? false) ...[
+                ChoixDiffere(differee: _differee, choisir: (choix) => setState(() => _differee = choix)),
+                const SizedBox(height: 12),
+              ],
               Text(
-                '$nbRessources, ${_sections(_nbSections)} · $_plafond cartes au plus · une à deux minutes.',
+                '$nbRessources, ${_sections(_nbSections)} · $_plafond cartes au plus · ${ChoixDiffere.delai(_differee)}',
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
             ],
