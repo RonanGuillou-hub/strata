@@ -197,7 +197,7 @@ void main() {
       expect(bouton('Vérifier'), findsOneWidget);
       expect(bouton('Générer'), findsNothing);
       expect(bouton('Ajouter'), findsNothing);
-      expect(find.byType(TextField), findsNothing, reason: 'un module généré ne se renomme plus (RG-05)');
+      expect(find.text('Réglages du module'), findsOneWidget, reason: 'US-80 CA-4 : un module généré se renomme');
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     },
@@ -262,6 +262,26 @@ void main() {
     await attendreQue(tester, () => find.text('2 cartes générées').evaluate().isNotEmpty);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('US-80 CA-5 : pendant la génération, la ligne n’a pas de poignée et la fiche ne renomme pas', (
+    tester,
+  ) async {
+    await ressource();
+    final navigateur = await ouvrir(tester);
+    await lancer(tester);
+    expect(find.text('Réglages du module'), findsNothing, reason: 'pas de champ du nom');
+
+    navigateur.currentState!.pop();
+    await attendreQue(tester, () => find.bySemanticsLabel(RegExp('Génération en cours')).evaluate().isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byIcon(Icons.drag_indicator), findsNothing);
+
+    service.repondre(reponse(2));
+    await attendreQue(tester, () => find.text('2 cartes générées').evaluate().isNotEmpty);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.drag_indicator), findsOneWidget, reason: 'un module généré se déplace');
   });
 
   testWidgets('US-05 CA-6 : après une génération échouée, la ligne du module a une bande rouge', (tester) async {

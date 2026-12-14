@@ -215,12 +215,11 @@ void main() {
       expect(find.text('En préparation'), findsOneWidget, reason: 'résumé du bloc replié (US-63 CA-1)');
       await deplier(tester, 'Informations');
       expect(find.text('En préparation'), findsOneWidget);
-      expect(find.text('Débloqué'), findsOneWidget);
+      expect(find.text('Progression'), findsNothing, reason: 'seulement pour un module validé (US-80 CA-3)');
       expect(find.text('Créé le'), findsOneWidget);
-      expect(find.text('Débloqué le'), findsOneWidget, reason: 'premier module, débloqué dès sa création (RG-50)');
       expect(
         find.textContaining(RegExp(r'\d{1,2} \S+ \d{4}')),
-        findsNWidgets(2),
+        findsOneWidget,
         reason: 'mois accentués compris (décembre)',
       );
       expect(find.text('Aucune'), findsOneWidget, reason: 'aucune carte');

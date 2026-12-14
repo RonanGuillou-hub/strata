@@ -57,8 +57,17 @@ void main() {
     expect(await noms(), ['Bases']);
   });
 
-  test('US-02 CA-2 : le premier module est débloqué d’office, les suivants sont bloqués', () async {
+  /// Valide les modules [noms] (sans cartes : ils comptent, comme un module validé qui en a), puis recalcule.
+  Future<void> valider(List<String> noms) async {
+    for (final nom in noms) {
+      await marquer(nom, 'valide');
+    }
+    await ajusterDeblocage(base, python);
+  }
+
+  test('US-02 CA-2 : le premier module validé est débloqué d’office, les suivants sont bloqués', () async {
     await creer(['Bases', 'Fonctions', 'Classes']);
+    await valider(['Bases', 'Fonctions', 'Classes']);
     expect(await progression(), {
       'Bases': EtatProgression.debloque,
       'Fonctions': EtatProgression.bloque,
@@ -68,52 +77,71 @@ void main() {
     expect(date, isNotNull, reason: 'date de déblocage notée');
   });
 
-  test('US-02 CA-2 : tant que le premier module est en préparation, le déblocage suit l’ordre', () async {
-    await creer(['Bases', 'Fonctions', 'Classes']);
-    final classes = (await depot.lister(python)).last;
-    await depot.deplacer(classes.id, 0);
-    expect(await noms(), ['Classes', 'Bases', 'Fonctions']);
+  test('US-80 CA-3 : un module non validé est sauté ; le premier module validé est débloqué', () async {
+    await creer(['Bases', 'Fonctions', 'Classes', 'Fichiers']);
+    await marquer('Fonctions', 'genere');
+    await valider(['Classes', 'Fichiers']);
     expect(await progression(), {
-      'Classes': EtatProgression.debloque,
       'Bases': EtatProgression.bloque,
       'Fonctions': EtatProgression.bloque,
-    });
-    final date = (await base.query('module', where: "nom = 'Bases'")).single['date_deblocage'];
-    expect(date, isNull, reason: 'déblocage retiré au module redevenu bloqué');
+      'Classes': EtatProgression.debloque,
+      'Fichiers': EtatProgression.bloque,
+    }, reason: 'cas vu le 14/12 : un module en préparation en tête bloquait le module validé');
   });
 
-  test('US-02 CA-3 : un module en préparation se renomme et change de place', () async {
-    await creer(['Bases', 'Fonctions', 'Classes']);
-    final fonctions = (await depot.lister(python))[1];
-    await depot.renommer(fonctions.id, 'Les fonctions');
-    await depot.deplacer(fonctions.id, 2);
-    expect(await noms(), ['Bases', 'Classes', 'Les fonctions']);
-    expect([for (final m in await depot.lister(python)) m.rang], [1, 2, 3], reason: 'rangs suivis, sans trou');
-    await expectLater(depot.renommer(fonctions.id, 'bases'), throwsA(isA<NomDejaPris>()));
-    await depot.renommer(fonctions.id, 'LES FONCTIONS');
-    expect((await noms()).last, 'LES FONCTIONS', reason: 'changer la casse de son propre nom est permis');
-  });
-
-  test('US-02 CA-3 : un module en préparation ne passe pas avant un module généré ou validé', () async {
-    await creer(['Bases', 'Fonctions', 'Classes']);
-    await marquer('Bases', 'valide');
+  test('US-80 CA-1 : un module ni bloqué ni archivé se déplace à n’importe quelle place', () async {
+    await creer(['Bases', 'Fonctions', 'Classes', 'Fichiers']);
+    await valider(['Bases']);
     await marquer('Fonctions', 'genere');
-    final classes = (await depot.lister(python)).last;
-    for (final place in [0, 1]) {
-      await expectLater(depot.deplacer(classes.id, place), throwsA(isA<PlaceInterdite>()), reason: 'place $place');
-    }
-    expect(await noms(), ['Bases', 'Fonctions', 'Classes']);
+    final liste = await depot.lister(python);
+    await depot.deplacer(liste[3].id, 0); // en préparation, devant un module validé
+    expect(await noms(), ['Fichiers', 'Bases', 'Fonctions', 'Classes']);
+    await depot.deplacer(liste[1].id, 3); // généré
+    expect(await noms(), ['Fichiers', 'Bases', 'Classes', 'Fonctions']);
+    await depot.deplacer(liste[0].id, 2); // validé et débloqué
+    expect(await noms(), ['Fichiers', 'Classes', 'Bases', 'Fonctions']);
+    expect([for (final m in await depot.lister(python)) m.rang], [1, 2, 3, 4], reason: 'rangs suivis, sans trou');
   });
 
-  test('US-02 CA-4 : un module généré ou validé ne se renomme ni ne se déplace', () async {
+  test('US-80 CA-1 : un module validé et bloqué ne se déplace pas ; les autres passent devant lui', () async {
+    await creer(['Bases', 'Fonctions', 'Classes']);
+    await valider(['Bases', 'Fonctions']);
+    final liste = await depot.lister(python);
+    expect([for (final m in liste) m.deplacable], [true, false, true]);
+    await expectLater(depot.deplacer(liste[1].id, 0), throwsA(isA<ModuleImmobile>()));
+    await depot.deplacer(liste[2].id, 0);
+    expect(await noms(), ['Classes', 'Bases', 'Fonctions']);
+  });
+
+  test('US-80 CA-2 : un module débloqué le reste quand un autre passe devant lui', () async {
     await creer(['Bases', 'Fonctions']);
-    await marquer('Bases', 'genere');
-    await marquer('Fonctions', 'valide');
+    await valider(['Bases']);
+    await valider(['Fonctions']);
+    final fonctions = (await depot.lister(python)).last;
+    expect(fonctions.etatProgression, EtatProgression.bloque);
+    await depot.debloquerALaMain(fonctions.id);
+    await base.update('module', {'choix_manuel': null}, where: 'nom = ?', whereArgs: ['Fonctions']);
+    final bases = (await depot.lister(python)).first;
+    await depot.deplacer(bases.id, 1);
+    expect(await noms(), ['Fonctions', 'Bases']);
+    expect(await progression(), {
+      'Fonctions': EtatProgression.debloque,
+      'Bases': EtatProgression.debloque,
+    }, reason: 'on ne perd jamais l’accès à un module ouvert');
+  });
+
+  test('US-80 CA-4 : un module se renomme quel que soit son état ; un nom pris est refusé', () async {
+    await creer(['Bases', 'Fonctions', 'Classes']);
+    await valider(['Bases', 'Fonctions']);
+    await marquer('Classes', 'genere');
     for (final m in await depot.lister(python)) {
-      expect(m.modifiable, isFalse, reason: m.nom);
-      await expectLater(depot.renommer(m.id, 'Autre'), throwsA(isA<ModuleFige>()), reason: m.nom);
-      await expectLater(depot.deplacer(m.id, 1), throwsA(isA<ModuleFige>()), reason: m.nom);
+      await depot.renommer(m.id, '${m.nom} (2)');
     }
+    expect(await noms(), ['Bases (2)', 'Fonctions (2)', 'Classes (2)']);
+    final classes = (await depot.lister(python)).last;
+    await expectLater(depot.renommer(classes.id, 'bases (2)'), throwsA(isA<NomDejaPris>()));
+    await depot.renommer(classes.id, 'CLASSES (2)');
+    expect((await noms()).last, 'CLASSES (2)', reason: 'changer la casse de son propre nom est permis');
   });
 
   test('US-02 CA-5 : aucune action ne supprime un module (RG-14)', () async {

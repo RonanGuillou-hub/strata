@@ -95,7 +95,9 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('reglette-remplie'))).width,
       moreOrLessEquals(reglette.width * .75),
     );
-    // Sous le nom, avant les informations et les ressources (maquette, A10).
+    // Sous le nom, avant les informations et les ressources (maquette, A10). Depuis US-80, « Réglages du module »
+    // (le nom) les repousse plus bas : on les fait venir à l'écran.
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('bloc-Informations')), 200);
     expect(tester.getTopLeft(bloc).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('bloc-Informations'))).dy));
     expect(find.textContaining('Maîtrisé depuis'), findsNothing);
   });

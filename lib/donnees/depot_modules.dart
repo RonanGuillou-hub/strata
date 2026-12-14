@@ -126,8 +126,12 @@ class Module {
   bool get blocable =>
       etatPreparation == EtatPreparation.valide && !sansCarte && etatProgression == EtatProgression.debloque;
 
-  /// Seul un module en préparation se renomme et change de place (RG-05).
+  /// Seul un module en préparation reçoit ou perd des ressources (RG-06). Le nom et la place, eux, changent à tout
+  /// moment (US-80, version 2, revient sur RG-05) ; pendant une génération, l'écran les fige (CA-5).
   bool get modifiable => etatPreparation == EtatPreparation.enPreparation;
+
+  /// Sa poignée le déplace (US-80 CA-1) : tout module actif, sauf un module validé et bloqué.
+  bool get deplacable => !(etatPreparation == EtatPreparation.valide && etatProgression == EtatProgression.bloque);
 
   /// Module validé dont toutes les cartes ont été rejetées (US-10 CA-5, RG-23) : il ne bloque pas le suivant.
   bool get sansCarte => etatPreparation == EtatPreparation.valide && nbCartes == 0 && nbCartesGenerees > 0;
@@ -151,18 +155,18 @@ class Fiabilite {
   String get texte => '$acceptees sur $verifiees · $pourcentage\u00a0%';
 }
 
-/// Refus : le module est généré ou validé, il ne se renomme ni ne se déplace plus (US-02 CA-4).
+/// Refus : le module est généré ou validé, ses ressources ne changent plus (RG-06).
 class ModuleFige implements Exception {
   const ModuleFige();
   @override
-  String toString() => 'Ce module est généré ou validé : il ne change plus.';
+  String toString() => 'Ce module est généré ou validé : ses ressources ne changent plus.';
 }
 
-/// Refus : un module en préparation ne passe pas avant un module généré ou validé (US-02 CA-3).
-class PlaceInterdite implements Exception {
-  const PlaceInterdite();
+/// Refus : un module validé et bloqué garde sa place (US-80 CA-1).
+class ModuleImmobile implements Exception {
+  const ModuleImmobile();
   @override
-  String toString() => 'Un module en préparation reste après les modules générés ou validés.';
+  String toString() => 'Un module bloqué garde sa place.';
 }
 
 /// Refus : le module ne peut pas être débloqué (ou bloqué) à la main dans son état (US-47 CA-1, CA-2).
@@ -410,14 +414,14 @@ class DepotModules {
   });
 
   /// Réactive un module archivé (US-32 CA-7) : il reprend sa place (son rang, que les autres ont contourné), avec ses
-  /// cartes et leur mémoire ; les modules figés restent en tête, et aucun déblocage n'est retiré.
+  /// cartes et leur mémoire ; aucun déblocage n'est retiré.
   Future<void> reactiver(int moduleId) => _base.transaction((txn) async {
     await txn.rawUpdate(
       'UPDATE module SET archive = 0, date_archivage = NULL, date_modification = $maintenant WHERE module_id = ?',
       [moduleId],
     );
     final cours = await txn.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [moduleId]);
-    await rangerModules(txn, cours.single['cours_id']! as int);
+    await ajusterDeblocage(txn, cours.single['cours_id']! as int);
   });
 
   /// Crée un module à la fin du cours, « en préparation ». Le nom est obligatoire et unique dans le cours,
@@ -434,10 +438,9 @@ class DepotModules {
     return (await lister(coursId)).firstWhere((m) => m.id == id);
   }
 
-  /// Renomme un module en préparation.
+  /// Renomme un module, quel que soit son état (US-80 CA-4) : son nom n'entre pas dans les cartes.
   Future<void> renommer(int moduleId, String nom) async {
     final module = await _lire(moduleId);
-    if (!module.modifiable) throw const ModuleFige();
     final propre = await _nomLibre(module.coursId, nom, sauf: moduleId);
     await _base.rawUpdate('UPDATE module SET nom = ?, date_modification = $maintenant WHERE module_id = ?', [
       propre,
@@ -445,14 +448,13 @@ class DepotModules {
     ]);
   }
 
-  /// Place un module en préparation à la position [place] (0 = premier) parmi les modules du cours.
+  /// Place un module à la position [place] (0 = premier) parmi les modules actifs du cours (US-80 CA-1). Un module
+  /// débloqué le reste : le nouvel ordre ne vaut que pour les déblocages à venir (CA-2).
   Future<void> deplacer(int moduleId, int place) async {
     final module = await _lire(moduleId);
-    if (!module.modifiable) throw const ModuleFige();
+    if (!module.deplacable) throw const ModuleImmobile();
     await _base.transaction((txn) async {
       final liste = await lister(module.coursId, executeur: txn);
-      final figes = liste.where((m) => !m.modifiable).length;
-      if (place < figes) throw const PlaceInterdite();
       final ordre = [...liste]..removeWhere((m) => m.id == moduleId);
       ordre.insert(place.clamp(0, ordre.length), module);
       // Les modules actifs se répartissent les rangs qu'ils occupent déjà : un module archivé garde le sien, pour
@@ -498,17 +500,16 @@ class DepotModules {
 /// Déblocage et progression des modules du cours [coursId], à rappeler après chaque changement qui peut les
 /// toucher : carte notée (US-17 CA-3, RG-36), module créé, déplacé, rangé ou validé (CA-12).
 ///
-/// Avant toute séance dans le cours (US-02 CA-2, décision du 27/11/2026), le premier module de la liste est
-/// débloqué et les autres sont bloqués, quel que soit leur état de préparation ; l'écran ne montre cet état que pour
-/// un module validé. Un module validé « sans carte » ne compte pas : il reste bloqué et le suivant prend sa place
-/// (US-10 CA-5, RG-23).
+/// Avant toute séance dans le cours (US-02 CA-2), le premier module validé est débloqué et les autres sont bloqués.
+/// Un module qui n'est pas validé, ou validé « sans carte », ne compte pas : il reste bloqué et le suivant prend sa
+/// place (US-80 CA-3, US-10 CA-5, RG-23). Un module débloqué le reste (US-80 CA-2).
 ///
 /// Ensuite, la progression décide ([_progresser]). [seanceId] est la séance pendant laquelle un changement a lieu,
 /// gardée dans le journal (CA-8) ; [quand] en donne l'heure (l'horloge du dépôt), l'heure réelle à défaut.
 Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId, DateTime? quand}) async {
   final liste = await txn.rawQuery(
     '''
-    SELECT module_id, etat_progression, choix_manuel,
+    SELECT module_id, etat_progression, choix_manuel, etat_preparation = 'valide' AS valide,
       etat_preparation = 'valide' AND EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id)
         AND NOT EXISTS (SELECT 1 FROM carte c WHERE c.module_id = m.module_id AND c.decision = 'acceptee')
         AS sans_carte
@@ -518,7 +519,8 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId,
   final seuil = await seuilDuCours(txn, coursId);
   final seances = await txn.rawQuery('SELECT 1 FROM seance WHERE cours_id = ? LIMIT 1', [coursId]);
   if (seances.isNotEmpty) return _progresser(txn, coursId, liste, seuil, seanceId, quand);
-  final premier = liste.indexWhere((m) => m['sans_carte'] == 0);
+  bool compte(Map<String, Object?> m) => m['valide'] == 1 && m['sans_carte'] == 0;
+  final premier = liste.indexWhere(compte);
   // « Dès ses cartes acceptées » (US-61) : avant toute séance, un module suit le précédent s'il est débloqué et a des
   // cartes acceptées ; sinon, seul le premier est débloqué (US-02 CA-2).
   final retentions = seuil == 0 ? await retentionsDe(txn, coursId) : const <int, Retention>{};
@@ -530,9 +532,11 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId,
     final voulu = switch (m['choix_manuel']) {
       'bloque' => EtatProgression.bloque,
       'debloque' => EtatProgression.debloque,
+      _ when compte(m) && m['etat_progression'] == EtatProgression.debloque.code => EtatProgression.debloque,
+      _ when m['valide'] == 0 => EtatProgression.bloque,
       _ => i == premier || suit ? EtatProgression.debloque : EtatProgression.bloque,
     };
-    if (m['sans_carte'] == 0) (precedent, idPrecedent) = (voulu, m['module_id'] as int?);
+    if (compte(m)) (precedent, idPrecedent) = (voulu, m['module_id'] as int?);
     if (m['etat_progression'] == voulu.code) continue;
     await txn.rawUpdate(
       'UPDATE module SET etat_progression = ?, date_deblocage = ${voulu == EtatProgression.debloque ? maintenant : 'NULL'}, '
@@ -545,7 +549,8 @@ Future<void> ajusterDeblocage(DatabaseExecutor txn, int coursId, {int? seanceId,
 /// Progression, une fois une séance commencée dans le cours (US-17) : dans l'ordre, un module bloqué dont le
 /// précédent est débloqué et à 50 % de rétention ou plus est débloqué, définitivement (RG-39, CA-4, CA-12) ; puis
 /// chaque module révisable prend l'état que donne sa rétention (maîtrisé, à consolider : RG-37, RG-38). Un module
-/// « sans carte » est sauté : celui qui le suit prend sa place (RG-23, CA-7). Chaque changement va au journal (CA-8).
+/// « sans carte » ou pas encore validé est sauté : celui qui le suit prend sa place (RG-23, CA-7, US-80 CA-3).
+/// Chaque changement va au journal (CA-8).
 /// Un module bloqué à la main n'est jamais débloqué par la règle (US-47 CA-5).
 Future<void> _progresser(
   DatabaseExecutor txn,
@@ -577,7 +582,7 @@ Future<void> _progresser(
   EtatProgression? precedent;
   int? idPrecedent;
   for (final m in liste) {
-    if (m['sans_carte'] == 1) continue;
+    if (m['sans_carte'] == 1 || m['valide'] == 0) continue;
     final id = m['module_id']! as int;
     var etat = EtatProgression.deCode(m['etat_progression']! as String);
     if (etat == EtatProgression.bloque &&
@@ -621,35 +626,6 @@ Future<Map<int, Retention>> retentionsDe(DatabaseExecutor base, int coursId) asy
     );
   }
   return {for (final e in parModule.entries) e.key: Retention.de(e.value)};
-}
-
-/// Les modules figés (générés ou validés) restent groupés en tête du cours, dans leur ordre ; les modules en
-/// préparation suivent (US-05, décision du 27/11/2026). Appelé quand un module devient « généré » : il passe
-/// juste après le dernier module figé. Le déblocage est ajusté ensuite.
-Future<void> rangerModules(DatabaseExecutor txn, int coursId) async {
-  final liste = await txn.query(
-    'module',
-    columns: ['module_id', 'rang', 'etat_preparation'],
-    where: 'cours_id = ? AND archive = 0',
-    whereArgs: [coursId],
-    orderBy: 'rang',
-  );
-  bool fige(Map<String, Object?> m) => m['etat_preparation'] != EtatPreparation.enPreparation.code;
-  final ordre = [...liste.where(fige), ...liste.where((m) => !fige(m))];
-  final inchange = [for (final (i, m) in ordre.indexed) m['module_id'] == liste[i]['module_id']].every((v) => v);
-  if (!inchange) {
-    // Les modules actifs se répartissent les rangs qu'ils occupent : un module archivé garde le sien (US-32 CA-7).
-    // Rangs uniques dans un cours : on passe par des rangs négatifs pour éviter les collisions.
-    final rangs = [for (final m in liste) m['rang']! as int];
-    for (final (i, m) in ordre.indexed) {
-      await txn.update('module', {'rang': -(i + 1)}, where: 'module_id = ?', whereArgs: [m['module_id']]);
-    }
-    for (final (i, m) in ordre.indexed) {
-      final date = m['rang'] != rangs[i] ? ', date_modification = $maintenant' : '';
-      await txn.rawUpdate('UPDATE module SET rang = ?$date WHERE module_id = ?', [rangs[i], m['module_id']]);
-    }
-  }
-  await ajusterDeblocage(txn, coursId);
 }
 
 /// Un module maîtrisé qui reçoit au moins une carte acceptée encore jamais vue (carte écrite à la main, mot) redevient

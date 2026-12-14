@@ -285,6 +285,8 @@ void main() {
         reason: 'en tête du bloc « Informations »',
       );
 
+      await tester.ensureVisible(crayon);
+      await tester.pumpAndSettle();
       await tester.tap(crayon);
       await attendreBase(tester);
       expect(find.byType(EcranFicheCours), findsOneWidget);

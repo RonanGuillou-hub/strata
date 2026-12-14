@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../configuration.dart' show leconsExemplesMax, leconsPaliersMax, leconsRejetsMax;
-import 'depot_modules.dart' show rangerModules;
+import 'depot_modules.dart' show ajusterDeblocage;
 import 'schema.dart';
 
 /// Une section du module telle qu'elle est envoyée au service d'IA : numérotée de 1 à n dans tout le module
@@ -298,9 +298,9 @@ class DepotGenerations {
       "WHERE module_id = ? AND etat_preparation = 'en_preparation'",
       [g['module_id']],
     );
-    // Généré, le module rejoint les modules figés en tête du cours (décision du 27/11/2026).
+    // Généré, le module garde sa place : l'ordre est celui de l'apprenant (US-80 CA-1).
     final cours = await txn.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [g['module_id']]);
-    await rangerModules(txn, cours.single['cours_id']! as int);
+    await ajusterDeblocage(txn, cours.single['cours_id']! as int);
   });
 
   /// Une génération arrêtée par l'auteur (RG-53) ou échouée : aucune carte, le module reste en préparation.

@@ -173,27 +173,40 @@ void main() {
     expect((await retentionsDe(base, cours)).containsKey(sansCarte), isFalse, reason: 'pas de rétention');
   });
 
-  test('US-17 CA-12 : un module créé derrière un module déjà à 50 % est débloqué aussitôt', () async {
+  test('US-17 CA-12 : un module validé derrière un module déjà à 50 % est débloqué aussitôt', () async {
     final premier = await creerModuleValide(base, cours, 'Preprocessing');
     await memoriser((await cartesDe(premier)).first);
     await recalculer(await commencerSeance());
-    final nouveau = await modules.creer(coursId: cours, nom: 'Linear regressions');
-    expect(nouveau.etatProgression, EtatProgression.debloque);
-    final autre = await modules.creer(coursId: cours, nom: 'Classification');
-    expect(autre.etatProgression, EtatProgression.bloque, reason: 'son précédent n’a aucune rétention');
+    final nouveau = await creerModuleValide(base, cours, 'Linear regressions');
+    expect(await etat(nouveau), 'debloque');
+    final autre = await creerModuleValide(base, cours, 'Classification');
+    expect(await etat(autre), 'bloque', reason: 'son précédent n’a aucune rétention');
   });
+
+  test(
+    'US-80 CA-3 : après une séance, un module en préparation est sauté ; le module validé qui suit est débloqué',
+    () async {
+      final premier = await creerModuleValide(base, cours, 'Preprocessing');
+      await memoriser((await cartesDe(premier)).first);
+      final seance = await commencerSeance();
+      final enPreparation = await modules.creer(coursId: cours, nom: 'Linear regressions');
+      final valide = await creerModuleValide(base, cours, 'Classification');
+      await recalculer(seance);
+      expect(await etat(enPreparation.id), 'bloque', reason: 'un module sans cartes n’ouvre rien');
+      expect(await etat(valide), 'debloque');
+    },
+  );
 
   test('US-17 CA-12 : un module déplacé juste derrière un module déjà à 50 % est débloqué aussitôt', () async {
     final premier = await creerModuleValide(base, cours, 'Preprocessing');
     await memoriser((await cartesDe(premier)).first);
     final seance = await commencerSeance();
-    final deuxieme = await modules.creer(coursId: cours, nom: 'Linear regressions');
-    final troisieme = await modules.creer(coursId: cours, nom: 'Classification');
-    expect(await etat(troisieme.id), 'bloque');
+    final deuxieme = await creerModuleValide(base, cours, 'Linear regressions');
+    final troisieme = await creerModuleValide(base, cours, 'Classification');
     await recalculer(seance);
-    expect(await etat(deuxieme.id), 'debloque');
-    await modules.deplacer(troisieme.id, 1);
-    expect(await etat(troisieme.id), 'debloque');
-    expect(await etat(deuxieme.id), 'debloque', reason: 'le déblocage est définitif');
+    expect([await etat(deuxieme), await etat(troisieme)], ['debloque', 'bloque']);
+    await modules.deplacer(deuxieme, 2); // US-80 : un module débloqué se déplace
+    expect(await etat(troisieme), 'debloque');
+    expect(await etat(deuxieme), 'debloque', reason: 'le déblocage est définitif (US-80 CA-2)');
   });
 }

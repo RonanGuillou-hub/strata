@@ -104,9 +104,9 @@ void main() {
     final troisieme = await modules.creer(coursId: cours, nom: 'Semaine 3');
     expect(await etat(premier), 'debloque');
     expect(await etat(deuxieme), 'debloque');
-    expect(await etat(troisieme.id), 'debloque', reason: 'Semaine 2 est débloquée et a des cartes acceptées');
-    final quatrieme = await modules.creer(coursId: cours, nom: 'Semaine 4');
-    expect(await etat(quatrieme.id), 'bloque', reason: 'Semaine 3, en préparation, n’a aucune carte acceptée');
+    expect(await etat(troisieme.id), 'bloque', reason: 'en préparation : sauté (US-80 CA-3)');
+    final quatrieme = await creerModuleValide(base, cours, 'Semaine 4');
+    expect(await etat(quatrieme), 'debloque', reason: 'Semaine 2 est débloquée et a des cartes acceptées');
   });
 
   test('US-61 CA-4 : le prochain cap vise le seuil du cours ; dès ses cartes, pas de cap de déblocage', () async {
