@@ -11,6 +11,7 @@ import '../donnees/service_ia.dart' show Annulation, GenerationArretee;
 import '../regles/generateur.dart';
 import '../regles/generation_mots.dart' show motsParDemande;
 import '../regles/proposition_theme.dart';
+import '../regles/traduction.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'composants_fiche.dart';
@@ -19,6 +20,7 @@ import 'navigation.dart';
 import 'notification.dart';
 import 'signalement.dart';
 import 'titre_barre.dart';
+import 'volet.dart';
 
 /// L'écran « Mots » du module [moduleId] (CA-3 à CA-9). [langue] : le nom de la langue apprise (« anglais »).
 /// [generateur] : « Générer » (US-51) ; une fois la génération lancée, l'écran se ferme et [lance] est appelé avec
@@ -82,6 +84,9 @@ class _EtatMots extends State<EcranMots> {
   PropositionTheme? _proposition;
   Annulation? _annulation;
 
+  /// La traduction en cours (US-77 CA-2), que « Arrêter » coupe.
+  Annulation? _enTraduction;
+
   /// Le mot proposé dont on corrige le sens, et son champ (CA-3).
   MotPropose? _edition;
   final _sensEdite = TextEditingController();
@@ -111,6 +116,7 @@ class _EtatMots extends State<EcranMots> {
     _sensEdite.dispose();
     _focusSensEdite.dispose();
     _annulation?.annuler();
+    _enTraduction?.annuler();
     super.dispose();
   }
 
@@ -234,6 +240,60 @@ class _EtatMots extends State<EcranMots> {
     } finally {
       if (mounted && identical(_annulation, annulation)) setState(() => _annulation = null);
     }
+  }
+
+  /// « Traduire » (US-77) : un appel court, puis le volet des traductions ; celle choisie remplit le mot, le mot tapé
+  /// devient le sens voulu (CA-3). Un mot inconnu est dit sous le champ (CA-4).
+  Future<void> _traduire() async {
+    final generateur = widget.generateur;
+    final tape = _mot.text.trim();
+    if (generateur == null || tape.isEmpty || _enTraduction != null) return;
+    FocusScope.of(context).unfocus();
+    final annulation = Annulation();
+    setState(() => (_enTraduction = annulation, _erreur = null));
+    try {
+      final traductions = await generateur.traducteur.traduire(_moduleId, tape, annulation: annulation);
+      if (!mounted || annulation.annulee) return;
+      setState(() => _enTraduction = null);
+      final choix = await ouvrirVoletChoix<String>(
+        context,
+        titre: 'Traduire « $tape »',
+        actuel: '',
+        choix: [
+          for (final t in traductions)
+            Choix(
+              t.mot,
+              t.mot,
+              explication: switch ([if (t.nuance.isNotEmpty) t.nuance, if (t.dejaLa) 'Déjà dans le cours']) {
+                [] => null,
+                final l => l.join(' · '),
+              },
+            ),
+        ],
+      );
+      if (choix == null || !mounted) return;
+      setState(() {
+        _mot.text = choix.valeur;
+        _sens.text = tape;
+      });
+    } on TraductionImpossible catch (e) {
+      if (!mounted || annulation.annulee) return;
+      if (e.sousLeChamp) {
+        setState(() => _erreur = e.message);
+        _focusMot.requestFocus();
+      } else {
+        signaler(context, e.message, nature: NatureNotification.erreur);
+      }
+    } on GenerationArretee {
+      // « Arrêter » : rien à dire.
+    } finally {
+      if (mounted && identical(_enTraduction, annulation)) setState(() => _enTraduction = null);
+    }
+  }
+
+  void _arreterTraduction() {
+    _enTraduction?.annuler();
+    setState(() => _enTraduction = null);
   }
 
   void _arreter() {
@@ -397,7 +457,12 @@ class _EtatMots extends State<EcranMots> {
       decoration: InputDecoration(
         labelText: _sujet ? 'Sujet de grammaire' : 'Mot ou expression en ${widget.langue.toLowerCase()}',
         hintText: _sujet ? 'present perfect ou past simple' : null,
-        helperText: _sujet ? 'Dix phrases à compléter.' : null,
+        helperText: _sujet
+            ? 'Dix phrases à compléter.'
+            : widget.generateur == null
+            ? null
+            : 'Un mot dans votre langue ? « Traduire » le donne en ${widget.langue.toLowerCase()}.',
+        helperMaxLines: 2,
         errorText: _erreur,
         errorMaxLines: 2,
       ),
@@ -416,14 +481,43 @@ class _EtatMots extends State<EcranMots> {
     if (!_sujet) const SizedBox(height: 10),
     if (_plein case final plein?)
       _AlertePlein(nomModule: _nomModule, mot: _mot.text.trim(), sujet: _sujet, suivant: plein, continuer: _continuer)
+    else if (_enTraduction != null)
+      Row(
+        children: [
+          const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Strata traduit « ${_mot.text.trim()} »…',
+              style: const TextStyle(fontSize: 15, color: CouleursStrata.texte),
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: _arreterTraduction,
+            icon: const Icon(Icons.close),
+            label: const Text('Arrêter'),
+          ),
+        ],
+      )
     else
-      Align(
-        alignment: Alignment.centerRight,
-        child: FilledButton.icon(
-          onPressed: _motCommence && !_occupe ? _ajouter : null,
-          icon: const Icon(Icons.add),
-          label: const Text('Ajouter'),
-        ),
+      Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (!_sujet && widget.generateur != null)
+            OutlinedButton.icon(
+              key: const ValueKey('traduire'),
+              onPressed: _motCommence && !_occupe ? _traduire : null,
+              icon: const Icon(Icons.language),
+              label: const Text('Traduire'),
+            ),
+          FilledButton.icon(
+            onPressed: _motCommence && !_occupe ? _ajouter : null,
+            icon: const Icon(Icons.add),
+            label: const Text('Ajouter'),
+          ),
+        ],
       ),
   ];
 
