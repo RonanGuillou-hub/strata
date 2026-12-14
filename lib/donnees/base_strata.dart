@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 34;
+const versionSchema = 35;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -139,6 +139,8 @@ final migrationsStrata = <int, List<String>>{
   34: [
     "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.3', ${_texteSql(consigneSujetV13)}, 'sujet')",
   ],
+  // US-78 : chaque appel au service d'IA et ses jetons, pour le coût du mois ; les générations déjà faites recopiées.
+  35: migrationAppelsV35,
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

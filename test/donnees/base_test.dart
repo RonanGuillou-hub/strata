@@ -34,13 +34,13 @@ void main() {
   Future<Database> ouvrir({int version = versionSchema, Map<int, List<String>>? migrations}) =>
       ouvrirBase(fabrique: databaseFactoryFfi, chemin: chemin, version: version, migrations: migrations);
 
-  test('T-04 CA-1 : la base neuve a les 14 tables du dictionnaire, avec leurs champs, types et obligations', () async {
+  test('T-04 CA-1 : la base neuve a les 15 tables du dictionnaire, avec leurs champs, types et obligations', () async {
     final base = await ouvrir();
     final tables = (await base.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
     )).map((t) => t['name']).toSet();
     expect(tables, dictionnaire.map((t) => t['nom']).toSet());
-    expect(tables, hasLength(14));
+    expect(tables, hasLength(15));
 
     for (final table in dictionnaire) {
       final colonnes = {for (final c in await base.rawQuery('PRAGMA table_info(${table['nom']})')) c['name']: c};

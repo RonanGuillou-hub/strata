@@ -10,6 +10,7 @@ import '../donnees/cle_acces.dart';
 import '../donnees/depot_mots.dart';
 import '../donnees/langues.dart';
 import '../donnees/criteres.dart';
+import '../donnees/depot_couts.dart';
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_generations.dart';
 import '../donnees/depot_modules.dart';
@@ -204,7 +205,8 @@ class _EtatAccueil extends State<EcranAccueil> {
   var _bandeauReduit = false;
 
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
-  late final _service = widget.serviceIa ?? ServiceIaHttp();
+  /// Chaque réponse du service est notée, pour le coût du mois (US-78 CA-3).
+  late final _service = ServiceIaCompte(widget.serviceIa ?? ServiceIaHttp(), DepotCouts(widget.depotModules.base));
   late final _generateur = Generateur(
     base: widget.depotModules.base,
     service: _service,
@@ -556,6 +558,7 @@ class _EtatAccueil extends State<EcranAccueil> {
   Future<void> _parametres() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => EcranParametres(
+        depotCouts: DepotCouts(widget.depotModules.base),
         depotCle: widget.depotCle,
         depotParametres: widget.depotParametres,
         depotSauvegarde: widget.remplacerBase == null

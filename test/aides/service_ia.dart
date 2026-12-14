@@ -47,8 +47,8 @@ class ServiceIaFactice implements ServiceIa {
   /// Le service a envoyé [recu] jusque-là.
   void recevoir(String recu) => _progression?.call(recu);
 
-  void repondre(String texte, {String modele = 'claude-opus-5-5'}) =>
-      _reponse!.complete(ReponseIa(texte: texte, modele: modele));
+  void repondre(String texte, {String modele = 'claude-opus-5-5', int? jetonsEntree, int? jetonsSortie}) => _reponse!
+      .complete(ReponseIa(texte: texte, modele: modele, jetonsEntree: jetonsEntree, jetonsSortie: jetonsSortie));
 
   void echouer(Object erreur) => _reponse!.completeError(erreur);
 }

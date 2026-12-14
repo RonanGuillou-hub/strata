@@ -1161,6 +1161,48 @@
           "description": "« lente » si la voix lit lentement ; vide : la vitesse d'Android (US-69, version 2, hors cahier des charges)."
         }
       ]
+    },
+    {
+      "nom": "appel_ia",
+      "role": "Un appel au service d'IA, génération ou appel court, pour dire ce qu'il coûte (US-78, version 2, hors cahier des charges).",
+      "champs": [
+        {
+          "nom": "appel_ia_id",
+          "nature": "Identifiant",
+          "obligatoire": true,
+          "description": "Identifiant unique de l'appel."
+        },
+        {
+          "nom": "modele",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Modèle qui a vraiment répondu ; son prix est tenu dans le code."
+        },
+        {
+          "nom": "jetons_entree",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Jetons envoyés, lus dans la réponse ; vide si le service ne le dit pas."
+        },
+        {
+          "nom": "jetons_sortie",
+          "nature": "Entier",
+          "obligatoire": false,
+          "description": "Jetons écrits, réflexion comprise, lus dans la réponse ; vide si le service ne le dit pas."
+        },
+        {
+          "nom": "date_creation",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Création de la ligne : moment de la réponse."
+        },
+        {
+          "nom": "date_modification",
+          "nature": "Date-heure",
+          "obligatoire": true,
+          "description": "Dernière modification de la ligne."
+        }
+      ]
     }
   ]
 }
