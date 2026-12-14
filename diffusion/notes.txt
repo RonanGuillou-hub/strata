@@ -1,5 +1,7 @@
-Strata 1.3.0 (8) : enrichir son vocabulaire.
-- Nouveau dans « Ajouter des mots » : le choix « Thème ». Écrivez un thème (« la cuisine, niveau B2 »), Strata vous propose 10, 20 ou 30 mots avec leur sens ; gardez ceux que vous voulez, corrigez un sens si besoin, puis « Ajouter ».
-- Les mots déjà dans votre cours sont retirés d'avance de la liste.
-- Un mot lu dans une carte vous intéresse ? Pendant une séance, appuyez longuement sur la réponse ou sur « En savoir plus », sélectionnez le mot, puis « Ajouter aux mots ».
+Strata 1.4.0 (9) : traduire un mot, voir le coût, régler ses cartes par jour.
+- Dans « Ajouter des mots » : tapez un mot dans votre langue, puis « Traduire » ; choisissez la traduction qui convient.
+- Un mot lu dans une autre application (navigateur, e-mail…) : sélectionnez-le, puis « Ajouter dans Strata ».
+- Paramètres : « Coût ce mois-ci » estime la dépense du service d'IA (la facture du fournisseur fait foi).
+- Cours de langue : « Cartes par jour » et « Mots nouveaux par jour, au moins » remplacent l'ancien réglage ; vos derniers mots ajoutés passent en premier ; la carte du jour dit la composition de la série.
+- Un module se déplace et se renomme à tout moment.
 - Installez-la par-dessus la version précédente, sans désinstaller Strata : vos cours, cartes et séances sont gardés.
