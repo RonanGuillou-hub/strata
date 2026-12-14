@@ -11,6 +11,8 @@ coverage/
 android/.gradle/
 android/local.properties
 android/key.properties
+# QR codes des clés d'accès remises aux testeurs : secrets, jamais dans le dépôt
+cles/
 # Adresse des signalements des testeurs (US-41), passée à la construction par scripts/diffuser.sh
 diffusion/adresse-retour.txt
 *.jks
