@@ -13,6 +13,7 @@ import 'navigation.dart';
 import 'seance.dart' show VueCarteSeance, niveaux;
 import 'titre_barre.dart';
 import 'signalement.dart';
+import 'selection_mot.dart';
 
 /// Les filtres de la séance revue, ceux de l'écran 9 (CA-2) : toutes, fausses, justes.
 enum FiltreRevue {
@@ -82,9 +83,13 @@ class EcranSeanceRevue extends StatefulWidget {
     required this.jour,
     required this.coursId,
     required this.nomCours,
+    this.ajouterMot,
   });
 
   final DepotSeances depot;
+
+  /// « Ajouter aux mots » d'un mot lu dans une carte, dans un cours de langue (US-79) ; null sinon.
+  final AjouterMot? ajouterMot;
 
   /// Le jour de la séance, en date locale.
   final DateTime jour;
@@ -116,6 +121,7 @@ class _EtatSeanceRevue extends State<EcranSeanceRevue> {
         cartes: visibles,
         index: index,
         filtre: _filtre,
+        ajouterMot: widget.ajouterMot,
       ),
     ),
   );
@@ -292,7 +298,11 @@ class EcranCarteRevue extends StatefulWidget {
     required this.cartes,
     required this.index,
     required this.filtre,
+    this.ajouterMot,
   });
+
+  /// « Ajouter aux mots » (US-79) ; null hors d'un cours de langue.
+  final AjouterMot? ajouterMot;
 
   final DateTime jour;
   final String nomCours;
@@ -360,6 +370,8 @@ class _EtatCarteRevue extends State<EcranCarteRevue> {
                     repondu: true,
                     verdict: EtiquetteVerdict(juste: revue.juste),
                     niveau: carte.ouverte ? revue.etoiles : null,
+                    ajouterAuxMots: selectionVersMots(context, widget.ajouterMot),
+                    toutSelectionnable: true,
                   ),
                   if (carte.section case final section?) ...[
                     const SizedBox(height: 10),

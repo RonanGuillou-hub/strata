@@ -526,6 +526,7 @@ En tant qu'apprenant d'une langue, je veux ajouter à mes mots un mot lu dans n'
 3. Étant donné « Ajouter aux mots », alors la feuille d'US-55 s'ouvre remplie (le mot, la phrase d'où il vient, le cours et son module courant) ; après « Ajouter », on revient à la carte telle qu'on l'avait laissée, décision de vérification comprise.
 4. Étant donné un cours qui n'est pas de langue, alors rien ne change : pas de sélection ajoutée.
 5. Étant donné le balayage de la vérification (accepter, rejeter), alors l'appui long qui sélectionne ne le déclenche pas.
+6. Étant donné le menu de sélection d'Android dans une autre application, alors l'entrée de Strata (US-55) se lit « Ajouter dans Strata » (« Ajouter dans Strata dev » pour la version de développement) ; dans Strata, cette entrée n'apparaît pas : « Ajouter aux mots » la remplace, en tête du menu.
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 après l'essai d'US-76 (« la sélection ne semble pas fonctionner lors de la vérification des cartes ») : partout où un texte de la langue apprise s'affiche en lecture. Réutilise la zone sélectionnable d'US-76 ; pas d'écran nouveau, pas de maquette. Coût de l'IA : aucun à cette étape.
 

@@ -47,6 +47,7 @@ import 'seance.dart';
 import 'seance_revue.dart';
 import 'titre_barre.dart';
 import 'signalement.dart';
+import 'selection_mot.dart';
 
 /// Un cours tel que l'accueil le montre : ses modules, sa série du jour et sa prochaine révision.
 class CoursDuJour {
@@ -482,18 +483,7 @@ class _EtatAccueil extends State<EcranAccueil> {
             seance: seance!,
             melange: widget.melange,
             approfondisseur: _approfondisseur,
-            ajouterMot: (context, mot, phrase) => Navigator.of(context).push(
-              MaterialPageRoute<String>(
-                builder: (_) => EcranPartage(
-                  texte: mot,
-                  phrase: phrase,
-                  coursId: cours.id,
-                  depotCours: widget.depotCours,
-                  depotModules: widget.depotModules,
-                  ouvrirCours: () {},
-                ),
-              ),
-            ),
+            ajouterMot: ajouterMotDuCours(cours, widget.depotModules),
           ),
         ),
       );
@@ -534,11 +524,21 @@ class _EtatAccueil extends State<EcranAccueil> {
   }
 
   /// La séance revue d'un jour sur un cours (US-31 CA-1), en lecture seule : rien à recharger au retour.
-  Future<void> _revoir(DateTime jour, int coursId, String nomCours) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => EcranSeanceRevue(depot: widget.depotSeances, jour: jour, coursId: coursId, nomCours: nomCours),
-    ),
-  );
+  Future<void> _revoir(DateTime jour, int coursId, String nomCours) async {
+    final cours = await widget.depotCours.lire(coursId);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranSeanceRevue(
+          depot: widget.depotSeances,
+          jour: jour,
+          coursId: coursId,
+          nomCours: nomCours,
+          ajouterMot: ajouterMotDuCours(cours, widget.depotModules),
+        ),
+      ),
+    );
+  }
 
   /// Le signalement (US-41) apprend de l'accueil le service de la clé et la dernière erreur de génération (CA-4).
   @override

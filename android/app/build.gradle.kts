@@ -51,6 +51,8 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", "Strata")
+        // US-79 CA-6 : l'entrée de Strata dans le menu de sélection des autres applications (US-55).
+        resValue("string", "ajouter_dans", "Ajouter dans Strata")
     }
 
     // T-04 CA-6 : les versions de développement et de profil s'installent à côté de la version d'usage réel, comme
@@ -74,12 +76,14 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             resValue("string", "app_name", "Strata dev")
+            resValue("string", "ajouter_dans", "Ajouter dans Strata dev")
         }
         // Construction profile (mesure des performances, flutter run --profile), créée par le plugin Flutter :
         // à part elle aussi, sinon elle s'installerait comme une mise à jour de « Strata », sur les vraies données.
         getByName("profile") {
             applicationIdSuffix = ".profile"
             resValue("string", "app_name", "Strata profil")
+            resValue("string", "ajouter_dans", "Ajouter dans Strata profil")
         }
         release {
             signingConfig = signingConfigs.findByName("diffusion")

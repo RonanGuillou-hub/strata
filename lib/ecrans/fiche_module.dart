@@ -27,6 +27,7 @@ import 'titre_barre.dart';
 import 'types_cartes.dart';
 import 'verification.dart';
 import 'signalement.dart';
+import 'selection_mot.dart';
 
 part 'assistant_module.dart';
 
@@ -336,6 +337,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           nomModule: _module.nom,
           depot: DepotVerification(widget.depotModules.base),
           nomCours: _cours?.nom,
+          ajouterMot: ajouterMotDuCours(_cours, widget.depotModules),
         ),
       ),
     );
@@ -361,6 +363,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           depot: DepotVerification(widget.depotModules.base),
           lecture: _module.etatPreparation == EtatPreparation.valide,
           nomCours: _cours?.nom,
+          ajouterMot: ajouterMotDuCours(_cours, widget.depotModules),
         ),
       ),
     );

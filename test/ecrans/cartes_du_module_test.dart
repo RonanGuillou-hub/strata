@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:strata/ecrans/composants_carte.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/depot_cours.dart';
 import 'package:strata/donnees/depot_modules.dart';
@@ -172,5 +173,38 @@ void main() {
     await tester.pumpAndSettle();
     final derniere = tester.getRect(find.byType(LigneCarte).last);
     expect(derniere.bottom, lessThanOrEqualTo(420 - 48), reason: 'au-dessus de la barre d’Android');
+  });
+
+  testWidgets('US-79 CA-1 : la carte ouverte depuis la liste se sélectionne et propose « Ajouter aux mots »', (
+    tester,
+  ) async {
+    final ajouts = <String>[];
+    tester.view.physicalSize = const Size(411 * 3, 891 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: EcranCartesDuModule(
+          moduleId: module,
+          nomModule: 'Preprocessing',
+          depot: depot,
+          lecture: true,
+          ajouterMot: (context, mot, phrase) async {
+            ajouts.add(mot);
+            return null;
+          },
+        ),
+      ),
+    );
+    await attendreBase(tester);
+    await tester.tap(ligne(0));
+    await attendreBase(tester);
+    await tester.longPress(find.byType(QuestionCarte));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter aux mots'));
+    await attendreBase(tester);
+    expect(ajouts, hasLength(1));
+    expect(find.byType(EcranCarteChoisie), findsOneWidget, reason: 'on reste sur la carte');
   });
 }
