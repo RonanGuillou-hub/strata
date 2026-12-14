@@ -544,3 +544,52 @@ En tant qu'apprenant, je veux réordonner mes modules et les renommer quand je v
 5. Étant donné un module en génération, alors il ne se déplace pas et ne se renomme pas tant qu'elle dure.
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 (« Qu'est-ce qui empêcherait de déplacer l'ordre des modules qui ne sont pas validés ? », « on devrait pouvoir le faire tout le temps »). Revient sur RG-05 du cahier des charges (seul un module en préparation se renomme et change de place), qui reste figé comme document d'origine : décision de la version 2. Le nom d'un module n'entre pas dans les cartes : le changer est sans effet sur elles. Un module n'a pas de description : à décider à part si elle doit servir (envoyée au service d'IA, elle coûterait quelques jetons par génération). Pas d'écran nouveau, pas de maquette. Coût de l'IA : aucun.
+
+## US-82 Ajouter un cours en photos
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 4. Fiche du module (ajout d'une ressource), écran nouveau « Photos à transcrire » · Dépend de : US-03, US-05, US-21, US-78
+
+En tant qu'apprenant, je veux photographier les pages d'un cours imprimé, afin d'en tirer des cartes comme d'un PDF.
+
+**Critères d'acceptation**
+1. Étant donné l'ajout d'une ressource à un module, alors un type « Photos » s'ajoute à PDF, notebook et Markdown : je prends les pages avec l'appareil photo ou je les choisis dans la galerie, plusieurs à la fois ; un conseil dit « Cadrez toute la page, bien à plat. »
+2. Étant donné des photos choisies, alors elles s'affichent en vignettes dans l'ordre des pages ; je peux en retirer une, en ajouter et changer leur ordre ; une photo en double est signalée.
+3. Étant donné l'écran des photos, alors une ligne dit le modèle et l'effort de la transcription (par exemple « Sonnet 5.5 · effort bas ») ; un appui ouvre un volet qui propose les modèles qui lisent les images et l'effort bas, moyen ou élevé, avec le coût estimé d'une page pour chaque modèle Claude ; le choix est retenu pour la fois suivante (au départ : Sonnet 5.5, effort bas).
+4. Étant donné « Transcrire », alors chaque photo part au service d'IA en un appel, réduite à 1 568 pixels de côté, et revient en Markdown (titres, listes, tableaux, formules, sans en-têtes ni numéros de page, un passage illisible ou coupé par le bord marqué) ; la progression se voit page par page ; « Arrêter » garde les pages déjà transcrites.
+5. Étant donné les pages transcrites, alors elles forment une ressource « Photos », découpée en sections d'après ses titres, générée et vérifiée comme un PDF ; son texte se relit dans la ressource ; Strata garde le texte, pas les photos.
+6. Étant donné une clé d'accès absente pour le fournisseur choisi, alors l'application le dit ; une page en échec se relance seule ; chaque appel compte dans « Coût ce mois-ci » (US-78).
+7. Étant donné l'acceptation, alors la transcription a été essayée sur les 10 photos de l'essai du 14 décembre 2026 avec chaque modèle proposé ; un modèle Mistral n'est proposé que si son essai est bon.
+8. Étant donné le lecteur d'écran, alors chaque vignette se lit avec son numéro de page, la ligne du modèle avec sa valeur, et la progression.
+
+Remarque : version 2, hors cahier des charges (idée V2-09) ; demandée par l'utilisateur le 14 décembre 2026, avec le choix du modèle et de l'effort. Essai du 14 décembre 2026 (spike, 10 photos d'un guide imprimé : pages penchées, surlignées, une floue, un doublon) : Sonnet 5.5, effort bas, fidèle, environ 1 800 jetons lus, 0,014 $ et 5 s par page ; Haiku 5.5 à 0,001 $ par page complète le texte coupé, invente un titre et se trompe de numéro : proposé avec cet avertissement dans le volet. Coût de l'IA : environ 0,14 $ pour un cours de 10 pages, une seule fois ; la génération des cartes coûte ensuite autant qu'avec un PDF. Les photos ne sont pas gardées (base et sauvegarde plus légères) : la vérification des cartes montre le texte transcrit, pas l'image. Données : type de ressource « photos », modèle et effort retenus, au prochain schéma. Écran nouveau : maquette à deux variantes. Lexique : « transcription », le texte d'une photo de page rendu par le service d'IA.
+
+## US-84 Générer les cartes en différé, à moitié prix
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 4. Fiche du module · Dépend de : US-05, US-51, US-78
+
+En tant qu'apprenant, je veux pouvoir générer les cartes d'un module moins cher, quitte à attendre, afin de dépenser moins.
+
+**Critères d'acceptation**
+1. Étant donné le lancement d'une génération, alors je choisis « Maintenant » ou « En différé, moitié prix » (prêt en général en moins d'une heure, au plus en 24 h) ; le dernier choix est retenu.
+2. Étant donné une génération en différé, alors la demande part en lot chez le fournisseur ; Strata vérifie où elle en est à l'ouverture et en arrière-plan, puis range les cartes comme une génération normale.
+3. Étant donné des cartes prêtes, alors une notification dit « Cartes de « module » prêtes à vérifier ».
+4. Étant donné un module en attente, alors sa fiche dit « Génération en différé, envoyée à 14 h 05 » ; « Annuler » arrête la demande.
+5. Étant donné une génération en différé terminée, alors « Coût ce mois-ci » compte le prix réduit.
+6. Étant donné l'acceptation, alors un essai réel avec Sonnet 5.5 a mesuré le délai et le coût.
+
+Remarque : version 2, hors cahier des charges ; proposée le 14 décembre 2026 pour diminuer le coût de l'IA. Anthropic facture les lots 50 % moins cher ; le service par lot de Mistral est à vérifier avant le code. Coût de l'IA : la génération des cartes divisée par deux. Données : la demande en lot à suivre, au prochain schéma.
+
+## US-86 Importer des cartes depuis un fichier CSV ou Excel
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 4. Fiche du module · Dépend de : US-07, US-50
+
+En tant qu'apprenant, je veux importer des cartes déjà écrites, afin de ne pas les ressaisir.
+
+**Critères d'acceptation**
+1. Étant donné un module, alors « Importer des cartes » accepte un fichier CSV (séparé par des virgules ou des points-virgules) ou Excel (première feuille).
+2. Étant donné le fichier, alors il a trois colonnes : question, réponse, propositions (vide pour une question ouverte, séparées par « | » pour un QCM) ; un modèle de fichier est proposé.
+3. Étant donné des cartes importées, alors elles sont à vérifier comme des cartes générées ; un doublon est écarté (DT-13).
+4. Étant donné une ligne fautive, alors elle est écartée avec son numéro et la raison ; le bilan dit « 42 cartes importées, 2 lignes écartées ».
+5. Étant donné le lecteur d'écran, alors il lit le bilan.
+
+Remarque : version 2, hors cahier des charges (idée V2-37). Aucun appel au service d'IA : aucun effet sur son coût.

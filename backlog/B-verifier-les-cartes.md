@@ -114,3 +114,19 @@ En tant qu'apprenant, je veux écrire moi-même une carte dans un module, afin d
 7. Étant donné le lecteur d'écran, alors chaque champ est annoncé avec son nom et, s'il manque, ce qui manque.
 
 Remarque : version 2, hors cahier des charges (idée V2-36, demande de l'utilisateur du 2 décembre 2026, retenue après le sprint 6). Écart assumé avec la v1 : une carte n'est jamais modifiée à la vérification (RG-02, RG-03) ; ici, c'est l'apprenant qui l'écrit. Une carte ajoutée à la main ne se modifie pas non plus après coup. Données : la base des apports de T-17 (`carte.origine`, ressource et génération facultatives) ; `carte.section_id` est déjà facultatif. Réécrite le 7 décembre 2026 après T-16 : le formulaire ne sert qu'aux cartes écrites ; un mot a sa propre saisie (US-50). Pas de maquette (décision de l'utilisateur, 5 décembre 2026) : formulaire plein écran sur le modèle de la fiche du module (champs, barre « Enregistrer » en bas, confirmation d'abandon), question ouverte et QCM, enregistrement sans aperçu ; jugé à l'essai. Lexique : carte ajoutée à la main.
+
+## US-85 Chercher dans les cartes
+Épic B · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran nouveau « Recherche », ouvert de l'onglet Cours · Dépend de : US-09
+
+En tant qu'apprenant, je veux chercher un mot dans toutes mes cartes, afin de retrouver une notion sans parcourir les modules.
+
+**Critères d'acceptation**
+1. Étant donné l'onglet Cours, alors une loupe ouvre la recherche.
+2. Étant donné un mot cherché, alors la recherche porte sur la question, la réponse et l'éclaircissement de toutes les cartes acceptées, sans tenir compte des majuscules ni des accents.
+3. Étant donné des résultats, alors ils sont groupés par cours et par module, le mot trouvé en gras.
+4. Étant donné un résultat touché, alors la carte s'ouvre en lecture (US-09).
+5. Étant donné aucun résultat, alors l'application le dit.
+6. Étant donné le lecteur d'écran, alors il lit chaque résultat avec son module.
+
+Remarque : version 2, hors cahier des charges (idée V2-21). La recherche se fait dans la base, sur le téléphone : aucun effet sur le coût de l'IA. Écran nouveau : maquette à deux variantes.
