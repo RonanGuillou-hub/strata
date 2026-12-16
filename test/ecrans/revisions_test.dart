@@ -429,10 +429,11 @@ void main() {
     });
 
     /// Une séance passée du [jour] (« 2026-11-26 »), avec une révision par résultat.
-    Future<void> seance(String jour, List<bool> resultats, {int duree = 30}) async {
+    Future<void> seance(String jour, List<bool> resultats, {int duree = 30, DateTime? debut}) async {
       final id = await base.insert('seance', {
         'cours_id': cours,
         'date_jour': jour,
+        'date_debut': ?debut?.toUtc().toIso8601String(),
         'nb_cartes_prevues': resultats.length,
         'nb_cartes_revisees': resultats.length,
         'comptee': 1,
@@ -456,13 +457,16 @@ void main() {
       await seance('2026-11-27', [true]);
       await seance('2026-11-28', [true, true, false]);
       await lancer(tester);
-      final hauts = [for (var i = 0; i < 3; i++) tester.getTopLeft(seancePassee(i)).dy];
-      expect(hauts[0], greaterThan(hauts[1]), reason: 'la plus récente en bas');
-      expect(hauts[1], greaterThan(hauts[2]));
-      expect(tester.getTopLeft(carteDuJour()).dy, greaterThan(hauts[0]), reason: 'la carte du jour termine le fil');
+      double haut(int i) => tester.getTopLeft(seancePassee(i)).dy;
+      expect(haut(0), greaterThan(haut(1)), reason: 'la plus récente en bas');
+      expect(tester.getTopLeft(carteDuJour()).dy, greaterThan(haut(0)), reason: 'la carte du jour termine le fil');
+      // Avec l'heure et le temps passé (US-88), la plus ancienne est plus haut que l'écran du test.
+      await tester.drag(find.byKey(const ValueKey('fil')), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(haut(1), greaterThan(haut(2)));
       expect(find.byIcon(Icons.check), findsNothing, reason: 'une séance du fil est toujours faite (11/12)');
       expect(find.byType(LienDuFil), findsNWidgets(3));
-      expect(find.text('SAM. 28 NOV.'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^SAM. 28 NOV.')), findsOneWidget);
       // Sur toute la largeur, comme la carte du jour.
       expect(tester.getSize(seancePassee(0)).width, tester.getSize(carteDuJour()).width);
     });
@@ -537,7 +541,11 @@ void main() {
       expect(seancePassee(24), findsNothing);
       await tester.dragUntilVisible(seancePassee(24), find.byKey(const ValueKey('fil')), const Offset(0, 300));
       await attendreBase(tester);
-      expect(find.text('JEU. 1 OCT.'), findsOneWidget, reason: 'la plus ancienne, chargée en remontant');
+      expect(
+        find.textContaining(RegExp(r'^JEU. 1 OCT.')),
+        findsOneWidget,
+        reason: 'la plus ancienne, chargée en remontant',
+      );
     });
 
     testWidgets('US-26 CA-5 : la séance d’aujourd’hui reste dans la carte du jour, pas dans le fil', (tester) async {
@@ -569,19 +577,25 @@ void main() {
       await creerModuleValide(base, autre, 'Semaine 1');
       await lancer(tester);
       expect(dansCarte(find.text('Verbes')), findsOneWidget);
-      expect(find.descendant(of: seancePassee(0), matching: find.text('DIM. 29 NOV.')), findsOneWidget);
+      expect(
+        find.descendant(of: seancePassee(0), matching: find.textContaining(RegExp(r'^DIM. 29 NOV.'))),
+        findsOneWidget,
+      );
       expect(find.descendant(of: seancePassee(0), matching: find.text('Machine learning')), findsOneWidget);
       // Le bloc « Encore » (US-70) prend de la place : la veille est plus haut dans le fil.
       await tester.drag(find.byKey(const ValueKey('fil')), const Offset(0, 300));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: seancePassee(1), matching: find.text('SAM. 28 NOV.')), findsOneWidget);
+      expect(
+        find.descendant(of: seancePassee(1), matching: find.textContaining(RegExp(r'^SAM. 28 NOV.'))),
+        findsOneWidget,
+      );
 
       // En pause, elle est sur la carte du jour, pas dans le fil.
       await base.update('seance', {'date_fin': null}, where: 'seance_id = ?', whereArgs: [id]);
       await tester.pumpWidget(const SizedBox());
       await lancer(tester);
       expect(dansCarte(find.text('Machine learning')), findsOneWidget);
-      expect(find.text('DIM. 29 NOV.'), findsNothing);
+      expect(find.textContaining(RegExp(r'^DIM. 29 NOV.')), findsNothing);
     });
 
     testWidgets('US-26 CA-6 : le lecteur d’écran dit une séance en une phrase, et lit la carte du jour en premier', (
@@ -589,9 +603,41 @@ void main() {
     ) async {
       await seance('2026-11-26', List.generate(18, (i) => i >= 2));
       await lancer(tester);
-      expect(find.bySemanticsLabel('jeudi 26 novembre, Machine learning, 16 justes sur 18'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^jeudi 26 novembre, .*Machine learning, 16 justes sur 18')), findsOneWidget);
       final fil = tester.widget<ListView>(find.byKey(const ValueKey('fil')));
       expect(fil.reverse, isTrue, reason: 'la carte du jour est le premier élément de la liste');
+    });
+
+    test('US-88 CA-2 : le temps passé s’arrondit à la minute ; moins d’une minute se dit', () {
+      expect(tempsPasse(const Duration(seconds: 25)), 'moins d’1 min');
+      expect(tempsPasse(const Duration(seconds: 90)), '2 min');
+      expect(tempsPasse(const Duration(minutes: 75)), '75 min');
+    });
+
+    test('US-88 CA-1 : l’heure s’écrit à la française, minutes sur deux chiffres', () {
+      expect(heureCourte(DateTime(2026, 11, 26, 0, 5)), '0 h 05');
+      expect(heureCourte(DateTime(2026, 11, 26, 18, 42)), '18 h 42');
+    });
+
+    testWidgets('US-88 CA-1 : l’en-tête d’une séance passée donne l’heure de son début', (tester) async {
+      await seance('2026-11-26', [true, false], debut: DateTime(2026, 11, 26, 18, 42));
+      await lancer(tester);
+      expect(find.descendant(of: seancePassee(0), matching: find.text('JEU. 26 NOV. · 18 h 42')), findsOneWidget);
+    });
+
+    testWidgets('US-88 CA-2 : le temps passé s’affiche près du score', (tester) async {
+      await seance('2026-11-26', List.filled(12, true), duree: 60);
+      await lancer(tester);
+      expect(find.descendant(of: seancePassee(0), matching: find.text('12 min')), findsOneWidget);
+    });
+
+    testWidgets('US-88 CA-5 : le lecteur d’écran dit l’heure et le temps passé avec la séance', (tester) async {
+      await seance('2026-11-26', List.generate(18, (i) => i >= 2), debut: DateTime(2026, 11, 26, 18, 42));
+      await lancer(tester);
+      expect(
+        find.bySemanticsLabel('jeudi 26 novembre, à 18 h 42, Machine learning, 16 justes sur 18, en 9 min'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('US-26 CA-7 : la carte du jour estime la durée de la séance d’après les séances passées', (

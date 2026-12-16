@@ -7,6 +7,7 @@ import '../donnees/depot_seances.dart';
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'carte_du_jour.dart' show FiligraneFond, dateLongue;
+import 'fil_seances.dart' show heureCourte, tempsPasse;
 import 'cartes_du_module.dart' show BoutonFiltre, CadreLigneCarte, RangeeFiltres;
 import 'composants_carte.dart';
 import 'navigation.dart';
@@ -62,10 +63,18 @@ class EtiquetteVerdict extends StatelessWidget {
 }
 
 /// La barre du haut de la séance revue : la date, le cours en sous-titre, la flèche et la maison (CA-2, US-33).
-AppBar _barre(DateTime jour, String nomCours) => AppBar(
+/// Le sous-titre donne aussi l'heure du début et le temps passé, une fois lus (US-88 CA-4).
+AppBar _barre(DateTime jour, String nomCours, [HoraireSeance? horaire]) => AppBar(
   leading: const RetourEtAccueil(),
   leadingWidth: largeurRetourEtAccueil,
-  title: TitreBarre('Séance du ${dateLongue(jour)}', sousTitre: nomCours),
+  title: TitreBarre(
+    'Séance du ${dateLongue(jour)}',
+    sousTitre: [
+      nomCours,
+      if (horaire?.debut case final d?) heureCourte(d),
+      if (horaire case final h? when h.duree > Duration.zero) tempsPasse(h.duree),
+    ].join(' · '),
+  ),
   actions: const [BoutonSignaler()],
 );
 
@@ -102,6 +111,7 @@ class EcranSeanceRevue extends StatefulWidget {
 
 class _EtatSeanceRevue extends State<EcranSeanceRevue> {
   List<CarteRevue>? _cartes;
+  HoraireSeance? _horaire;
   var _filtre = FiltreRevue.toutes;
 
   @override
@@ -109,6 +119,9 @@ class _EtatSeanceRevue extends State<EcranSeanceRevue> {
     super.initState();
     widget.depot.cartesRevues(jour: widget.jour, coursId: widget.coursId).then((cartes) {
       if (mounted) setState(() => _cartes = cartes);
+    });
+    widget.depot.horaire(jour: widget.jour, coursId: widget.coursId).then((horaire) {
+      if (mounted) setState(() => _horaire = horaire);
     });
   }
 
@@ -131,7 +144,7 @@ class _EtatSeanceRevue extends State<EcranSeanceRevue> {
     final cartes = _cartes;
     final visibles = cartes?.where(_filtre.garde).toList() ?? const <CarteRevue>[];
     return Scaffold(
-      appBar: _barre(widget.jour, widget.nomCours),
+      appBar: _barre(widget.jour, widget.nomCours, _horaire),
       backgroundColor: CouleursStrata.grisClair,
       body: cartes == null
           ? const Center(child: CircularProgressIndicator())
