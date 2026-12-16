@@ -271,9 +271,9 @@ En tant qu'apprenant, je veux gagner des flammes qui comptent mon effort et ma r
 2. Étant donné les jours de suite, alors ce sont les jours (heure du téléphone, coupure à minuit) avec au moins une séance terminée.
 3. Étant donné un jour sans séance terminée, alors la suite est interrompue et la flamme repart de 0 ; un seul jour manqué sur 7 jours glissants (jour de grâce) n'interrompt pas la suite, sans compter comme un jour de suite, et c'est dit.
 4. Étant donné l'accueil, alors la barre du haut montre seulement la flamme et son nombre, sur les trois onglets, sur fond rouge clair quand la flamme est à 0 ; le bandeau ne change pas.
-5. Étant donné une séance à faire (série du jour ou séance de plus), alors sa carte dit seulement ce qu'elle rapportera une fois terminée (« Terminez cette séance : +72 flammes »), sans le calcul.
+5. Étant donné une séance à faire (série du jour ou séance de plus), alors sa carte montre ce qu'elle rapportera une fois terminée, en pastille dans son coin haut droit (flamme « +72 »), comme la séance terminée, sans le calcul ; chaque séance de l'historique montre aussi les flammes qu'elle a rapportées.
 6. Étant donné une séance terminée, alors la carte du jour montre seulement le gain, en pastille dans son coin haut droit (flamme « +72 ») ; le nouveau total se lit en haut.
-7. Étant donné le lendemain d'un jour de grâce ou d'une suite interrompue, alors la carte du jour le dit (« Hier sans séance : jour de grâce utilisé, la suite continue », « Deux jours sans séance : votre flamme est repartie de 0 »).
+7. Étant donné le lendemain d'un jour de grâce ou d'une suite interrompue, alors à l'ouverture une bulle sous la flamme du haut le dit pendant quelques secondes (« Hier sans séance : jour de grâce utilisé, votre suite continue. », « Deux jours sans séance : votre flamme est repartie de 0. »), sur fond rouge clair pour la suite interrompue.
 8. Étant donné la flamme touchée, alors un volet donne le total, les jours de suite, la règle en trois lignes, le multiplicateur d'aujourd'hui, les jours qui restent avant le suivant et le record de flammes.
 9. Étant donné la première ouverture après la mise à jour, alors la flamme compte la suite en cours d'après les séances déjà faites.
 10. Étant donné la flamme, alors rien ne pousse à réviser plus que la série du jour (RG-25).
