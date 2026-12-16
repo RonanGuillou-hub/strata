@@ -335,23 +335,28 @@ class Generateur {
       );
       return;
     }
+    int? generationId;
     try {
       final demande = await DemandeModule.lire(_base, moduleId, cle.fournisseur);
+      final id = generationId = await _depot.commencer(moduleId: moduleId, serviceIa: cle.fournisseur.code);
       final lotId = await lots.envoyer(
         cle: cle.cle,
         fournisseur: cle.fournisseur,
-        consigne: demande.consigne,
-        message: demande.message,
-        schema: schemaCartes,
         modele: demande.modele,
+        demandes: [
+          DemandeLot(id: idDemande(id), consigne: demande.consigne, message: demande.message, schema: schemaCartes),
+        ],
       );
-      await _depot.commencer(moduleId: moduleId, serviceIa: cle.fournisseur.code, lotId: lotId);
+      await _depot.attacherLot([id], lotId);
+      generationId = null;
       await _fond?.suivre();
       suivi.value = GenerationEnAttente(DateTime.now());
     } on ErreurServiceIa catch (e) {
+      if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
       _causes[moduleId] = derniereCause = CauseEchec.de(e);
       suivi.value = GenerationEchoueeEtat(e.message, versParametres: e is CleRefuseeParLeService || e is ModeleRefuse);
     } catch (e, pile) {
+      if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.echouee);
       debugPrint('US-84 envoi en lot : erreur inattendue : $e\n$pile');
       _causes[moduleId] = derniereCause = CauseEchec.reponse;
       suivi.value = const GenerationEchoueeEtat('La génération a échoué. Relancez-la.');
@@ -390,15 +395,95 @@ class Generateur {
         debugPrint('US-84 annulation du lot ${lot.lotId} : $e');
       }
     }
-    await _depot.abandonner(lot.generationId, IssueGeneration.interrompue);
+    for (final demande in await _depot.lotsEnAttente(moduleId: moduleId)) {
+      if (demande.lotId == lot.lotId) await _depot.abandonner(demande.generationId, IssueGeneration.interrompue);
+    }
     if ((await _depot.lotsEnAttente()).isEmpty) await _fond?.arreter();
     _suivi(moduleId).value = const GenerationArreteeEtat();
+  }
+
+  /// « En différé » pour les mots et les sujets de grammaire (US-87) : toutes les demandes de la génération directe
+  /// partent dans un seul lot, une génération par demande, que [verifierLots] range.
+  Future<void> lancerMotsEnDiffere(int moduleId) async {
+    final lots = _lots!;
+    if (enCours(moduleId) || _suivis[moduleId]?.value is GenerationEnAttente) return;
+    final suivi = _suivi(moduleId);
+    _causes.remove(moduleId);
+    suivi.value = const GenerationEnCours(EtapeGeneration.preparation);
+    final cle = await _depotCle.pourAppeler();
+    if (cle == null) {
+      suivi.value = const GenerationEchoueeEtat(
+        'Aucune clé d’accès au service d’IA n’est enregistrée. Ajoutez-la dans les Paramètres.',
+        versParametres: true,
+      );
+      return;
+    }
+    final generations = <int>[];
+    try {
+      final d = await DemandesMots.lire(_base, moduleId, cle.fournisseur);
+      Future<int> commencer(String sujet) async {
+        final id = await _depot.commencer(moduleId: moduleId, serviceIa: cle.fournisseur.code, sujet: sujet);
+        generations.add(id);
+        return id;
+      }
+
+      final demandes = [
+        for (final paquet in d.paquets)
+          DemandeLot(
+            id: idDemande(await commencer('mot')),
+            consigne: d.consigneMots,
+            message: d.messagePaquet(paquet),
+            schema: schemaCartesMots,
+          ),
+        for (final sujet in d.sujets)
+          DemandeLot(
+            id: idDemande(await commencer('sujet'), sujet: sujet.id),
+            consigne: d.consigneSujet,
+            message: d.messageDuSujet(sujet),
+            schema: schemaCartesSujet,
+            effort: effortSujet,
+          ),
+      ];
+      if (demandes.isEmpty) {
+        suivi.value = null;
+        return;
+      }
+      final lotId = await lots.envoyer(
+        cle: cle.cle,
+        fournisseur: cle.fournisseur,
+        modele: d.modele,
+        demandes: demandes,
+      );
+      await _depot.attacherLot(generations, lotId);
+      await _fond?.suivre();
+      suivi.value = GenerationEnAttente(DateTime.now());
+    } catch (e, pile) {
+      // Rien n'est parti : aucune génération ne reste en cours.
+      for (final id in generations) {
+        await _depot.abandonner(id, IssueGeneration.echouee);
+      }
+      if (e is ErreurServiceIa) {
+        _causes[moduleId] = derniereCause = CauseEchec.de(e);
+        suivi.value = GenerationEchoueeEtat(
+          e.message,
+          versParametres: e is CleRefuseeParLeService || e is ModeleRefuse,
+        );
+      } else {
+        debugPrint('US-87 envoi en lot : erreur inattendue : $e\n$pile');
+        _causes[moduleId] = derniereCause = CauseEchec.reponse;
+        suivi.value = const GenerationEchoueeEtat('La génération a échoué. Relancez-la.');
+      }
+    }
   }
 
   /// Lance la génération des cartes des mots en attente d'un module d'un cours de langue (US-51), par lots de
   /// [motsParDemande] mots, les plus anciens d'abord ; se termine quand elle est finie, quelle qu'en soit l'issue.
   /// Les lots déjà reçus sont gardés si un lot suivant échoue ; les mots sans carte restent en attente (CA-5).
-  Future<void> lancerMots(int moduleId) => _auTravail(moduleId, () => _lancerMots(moduleId));
+  /// Rien tant qu'un lot du module attend sa réponse : ses mots y sont déjà (US-87 CA-5).
+  Future<void> lancerMots(int moduleId) async {
+    if (_suivis[moduleId]?.value is GenerationEnAttente) return;
+    await _auTravail(moduleId, () => _lancerMots(moduleId));
+  }
 
   Future<void> _lancerMots(int moduleId) async {
     final suivi = _suivi(moduleId);
@@ -417,30 +502,10 @@ class Generateur {
     final annulation = _annulations[moduleId] = Annulation();
     int? generationId;
     try {
-      final cours = await coursPourModule(_base, moduleId); // avec les types de cartes du module (US-62)
-      // Sans les exercices, que l'application fabrique (US-53) ; ceux du mot s'ils alternent (US-64).
-      List<String> typesDe(int? motId) => [
-        for (final c in motId == null ? cours.typesCarte : cours.typesPour(motId))
-          if (codesCarteMot.contains(c)) c,
-      ];
-      final enAttente = [
-        for (final m in (await DepotMots(_base).lister(moduleId)).reversed)
-          if (m.enAttente && !m.sujet) m,
-      ];
-      final sujets = [
-        for (final m in (await DepotMots(_base).lister(moduleId)).reversed)
-          if (m.enAttente && m.sujet) m,
-      ];
-      final dejaAppris = await DepotMots(_base).motsAppris(cours.id);
-      final consigne = await _depot.consigneEnVigueur(sujet: 'mot');
-      final motifs = await _depot.motifs();
-      final modele = cours.modele == null
-          ? await DepotParametres(_base).modele(cle.fournisseur)
-          : modelesProposes[cle.fournisseur]![cours.modele!.index].id;
-      final prevues = [...enAttente, ...sujets].fold(0, (total, m) => total + m.prevues(cours.cartesParMot));
+      final d = await DemandesMots.lire(_base, moduleId, cle.fournisseur);
+      final cours = d.cours, enAttente = d.mots, sujets = d.sujets;
       var cartes = 0, ecartees = 0, servis = 0, redigeesAvant = 0;
-      for (var debut = 0; debut < enAttente.length; debut += motsParDemande) {
-        final lot = enAttente.skip(debut).take(motsParDemande).toList();
+      for (final lot in d.paquets) {
         generationId = await _depot.commencer(
           moduleId: moduleId,
           serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
@@ -451,31 +516,23 @@ class Generateur {
         final reponse = await _service.generer(
           cle: cle.cle,
           fournisseur: cle.fournisseur,
-          consigne: consigneSysteme(consigne.contenu, motifs),
-          message: messageMots(
-            langueApprise: cours.langueApprise ?? 'en',
-            langueApprenant: cours.langueApprenant,
-            niveau: cours.niveau,
-            mots: lot,
-            dejaAppris: dejaAppris,
-            types: typesDe(null),
-            typesDe: cours.alternerTypes ? typesDe : null,
-          ),
+          consigne: d.consigneMots,
+          message: d.messagePaquet(lot),
           schema: schemaCartesMots,
-          modele: modele,
+          modele: d.modele,
           annulation: annulation,
           progression: (recu) {
             final n = compterCartesRedigees(recu);
             if (n != redigees && !annulation.annulee) {
               redigees = n;
               suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: redigeesAvant + n);
-              _travail?.avancer(cartes + n, total: prevues);
+              _travail?.avancer(cartes + n, total: d.prevues);
             }
           },
         );
         if (annulation.annulee) throw const GenerationArretee();
         suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigeesAvant + redigees);
-        final lues = lireCartesMots(reponse.texte, mots: lot, types: cours.typesCarte, typesDe: typesDe);
+        final lues = lireCartesMots(reponse.texte, mots: lot, types: cours.typesCarte, typesDe: d.typesDe);
         await _depot.terminer(
           generationId,
           cartes: lues.cartes,
@@ -491,9 +548,7 @@ class Generateur {
       }
       // Un appel court par sujet de grammaire (US-56 CA-2) ; un sujet trop vague ne donne aucune carte (CA-7).
       final aPreciser = <String>[];
-      final exercices = exercicesDuSujet(cours.typesCarte); // ceux du module, ou du cours (US-89 CA-1)
       for (final sujet in sujets) {
-        final consigneSujet = await _depot.consigneEnVigueur(sujet: 'sujet');
         generationId = await _depot.commencer(
           moduleId: moduleId,
           serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
@@ -504,38 +559,23 @@ class Generateur {
         final reponse = await _service.generer(
           cle: cle.cle,
           fournisseur: cle.fournisseur,
-          consigne: consigneSujet.contenu,
-          message: messageSujet(
-            langueApprise: cours.langueApprise ?? 'en',
-            langueApprenant: cours.langueApprenant,
-            niveau: cours.niveau,
-            sujet: sujet.mot,
-            qcm: exercices.qcm,
-            traductions: exercices.traductions,
-          ),
+          consigne: d.consigneSujet,
+          message: d.messageDuSujet(sujet),
           schema: schemaCartesSujet,
-          modele: modele,
-          // Essai du 10/12 avec Sonnet : l'effort bas suffisait aux phrases. Essais du 13/12 (US-66) : il ne choisit
-          // pas sûrement entre les phrases seules et les QCM et traductions ; l'effort moyen, si (environ 0,025 $
-          // au lieu de 0,015 $ par sujet de mots opposés).
-          effort: 'medium',
+          modele: d.modele,
+          effort: effortSujet,
           annulation: annulation,
           progression: (recu) {
             final n = compterCartesSujet(recu);
             if (n != redigees && !annulation.annulee) {
               redigees = n;
               suivi.value = GenerationEnCours(EtapeGeneration.redaction, cartesRedigees: n, sujet: sujet.mot);
-              _travail?.avancer(cartes + n, total: prevues);
+              _travail?.avancer(cartes + n, total: d.prevues);
             }
           },
         );
         if (annulation.annulee) throw const GenerationArretee();
-        final lues = lireCartesSujet(
-          reponse.texte,
-          sujet: sujet,
-          qcm: exercices.qcm,
-          traductions: exercices.traductions,
-        );
+        final lues = d.lireSujet(reponse.texte, sujet);
         if (lues.precision case final precision?) {
           await _depot.abandonner(generationId, IssueGeneration.echouee);
           generationId = null;
@@ -559,15 +599,7 @@ class Generateur {
         motsEnAttente: enAttente.length - servis,
         duree: ecoule(moduleId),
       );
-      suivi.value = aPreciser.isEmpty
-          ? terminee
-          : GenerationEchoueeEtat(
-              [
-                if (cartes > 0) '${terminee.annonce}.',
-                ...aPreciser,
-                'Retirez ce sujet, puis ajoutez-en un plus précis.',
-              ].join('\n'),
-            );
+      suivi.value = issueDesMots(terminee, aPreciser);
     } on GenerationArretee {
       if (generationId != null) await _depot.abandonner(generationId, IssueGeneration.interrompue);
       suivi.value = const GenerationArreteeEtat();
@@ -591,4 +623,109 @@ class Generateur {
       _annulations.remove(moduleId);
     }
   }
+}
+
+/// Essai du 10/12 avec Sonnet : l'effort bas suffisait aux phrases d'un sujet de grammaire. Essais du 13/12 (US-66) :
+/// il ne choisit pas sûrement entre les phrases seules et les QCM et traductions ; l'effort moyen, si (environ
+/// 0,025 $ au lieu de 0,015 $ par sujet de mots opposés).
+const effortSujet = 'medium';
+
+/// L'issue d'une génération de mots : le bandeau de fin, ou les sujets trop vagues à préciser (US-56 CA-7).
+EtatGeneration issueDesMots(GenerationTerminee terminee, List<String> aPreciser) => aPreciser.isEmpty
+    ? terminee
+    : GenerationEchoueeEtat(
+        [
+          if (terminee.cartes > 0) '${terminee.annonce}.',
+          ...aPreciser,
+          'Retirez ce sujet, puis ajoutez-en un plus précis.',
+        ].join('\n'),
+      );
+
+/// Ce qu'envoie la génération des mots et des sujets d'un module, directe (US-51, US-56) ou en différé (US-87), et ce
+/// qu'il faut pour lire les réponses : les mêmes demandes dans les deux cas.
+class DemandesMots {
+  DemandesMots._({
+    required this.cours,
+    required this.mots,
+    required this.sujets,
+    required this.consigneMots,
+    required this.consigneSujet,
+    required this.modele,
+    required this._dejaAppris,
+  });
+
+  /// Avec les types de cartes du module (US-62).
+  final Cours cours;
+
+  /// Les mots en attente, les plus anciens d'abord.
+  final List<Mot> mots;
+
+  /// Les sujets de grammaire en attente, les plus anciens d'abord.
+  final List<Mot> sujets;
+  final String consigneMots;
+  final String consigneSujet;
+  final String modele;
+  final List<String> _dejaAppris;
+
+  static Future<DemandesMots> lire(Database base, int moduleId, Fournisseur fournisseur) async {
+    final cours = await coursPourModule(base, moduleId);
+    final depot = DepotGenerations(base);
+    final tous = (await DepotMots(base).lister(moduleId)).reversed;
+    return DemandesMots._(
+      cours: cours,
+      mots: [
+        for (final m in tous)
+          if (m.enAttente && !m.sujet) m,
+      ],
+      sujets: [
+        for (final m in tous)
+          if (m.enAttente && m.sujet) m,
+      ],
+      consigneMots: consigneSysteme((await depot.consigneEnVigueur(sujet: 'mot')).contenu, await depot.motifs()),
+      consigneSujet: (await depot.consigneEnVigueur(sujet: 'sujet')).contenu,
+      modele: cours.modele == null
+          ? await DepotParametres(base).modele(fournisseur)
+          : modelesProposes[fournisseur]![cours.modele!.index].id,
+      dejaAppris: await DepotMots(base).motsAppris(cours.id),
+    );
+  }
+
+  /// Les mots par paquets de [motsParDemande], une demande chacun.
+  List<List<Mot>> get paquets => [
+    for (var debut = 0; debut < mots.length; debut += motsParDemande) mots.skip(debut).take(motsParDemande).toList(),
+  ];
+
+  /// Les cartes attendues, pour l'avancement (US-67).
+  int get prevues => [...mots, ...sujets].fold(0, (total, m) => total + m.prevues(cours.cartesParMot));
+
+  /// Les types demandés : sans les exercices, que l'application fabrique (US-53) ; ceux du mot s'ils alternent (US-64).
+  List<String> typesDe(int? motId) => [
+    for (final c in motId == null ? cours.typesCarte : cours.typesPour(motId))
+      if (codesCarteMot.contains(c)) c,
+  ];
+
+  /// Les exercices voulus d'un sujet : ceux du module, ou du cours (US-89 CA-1).
+  ({bool qcm, bool traductions}) get exercices => exercicesDuSujet(cours.typesCarte);
+
+  String messagePaquet(List<Mot> paquet) => messageMots(
+    langueApprise: cours.langueApprise ?? 'en',
+    langueApprenant: cours.langueApprenant,
+    niveau: cours.niveau,
+    mots: paquet,
+    dejaAppris: _dejaAppris,
+    types: typesDe(null),
+    typesDe: cours.alternerTypes ? typesDe : null,
+  );
+
+  String messageDuSujet(Mot sujet) => messageSujet(
+    langueApprise: cours.langueApprise ?? 'en',
+    langueApprenant: cours.langueApprenant,
+    niveau: cours.niveau,
+    sujet: sujet.mot,
+    qcm: exercices.qcm,
+    traductions: exercices.traductions,
+  );
+
+  CartesDuSujet lireSujet(String texte, Mot sujet) =>
+      lireCartesSujet(texte, sujet: sujet, qcm: exercices.qcm, traductions: exercices.traductions);
 }

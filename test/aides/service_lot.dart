@@ -5,7 +5,7 @@ import 'package:strata/donnees/service_lot.dart';
 import 'package:strata/regles/generation_differee.dart';
 
 class ServiceLotFactice implements ServiceLot {
-  final envois = <({Fournisseur fournisseur, String consigne, String message, String modele})>[];
+  final envois = <({Fournisseur fournisseur, String modele, List<DemandeLot> demandes})>[];
   final annulations = <String>[];
 
   /// L'état rendu pour chaque lot ; en cours par défaut.
@@ -14,17 +14,23 @@ class ServiceLotFactice implements ServiceLot {
   /// Une erreur à lever au prochain appel.
   ErreurServiceIa? erreur;
 
+  /// Le lot [lotId] fini, avec ces réponses et ces échecs, par identifiant de demande (US-87).
+  void recevoir(String lotId, Map<String, ReponseIa> reponses, {Map<String, String> echecs = const {}}) =>
+      etats[lotId] = LotRecu(reponses, echecs: echecs);
+
+  /// Le lot [lotId] fini, la même [reponse] pour chacune de ses demandes (un module à ressources, US-84).
+  void repondre(String lotId, ReponseIa reponse) =>
+      recevoir(lotId, {for (final d in envois[int.parse(lotId.split('-').last) - 1].demandes) d.id: reponse});
+
   @override
   Future<String> envoyer({
     required String cle,
     required Fournisseur fournisseur,
-    required String consigne,
-    required String message,
-    required Map<String, Object> schema,
     required String modele,
+    required List<DemandeLot> demandes,
   }) async {
     if (erreur case final e?) throw e;
-    envois.add((fournisseur: fournisseur, consigne: consigne, message: message, modele: modele));
+    envois.add((fournisseur: fournisseur, modele: modele, demandes: demandes));
     return 'lot-${envois.length}';
   }
 

@@ -12,12 +12,14 @@ import '../donnees/cle_acces.dart';
 import '../donnees/depot_cours.dart';
 import '../donnees/depot_couts.dart';
 import '../donnees/depot_generations.dart';
+import '../donnees/depot_mots.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/modeles_ia.dart';
 import '../donnees/service_ia.dart';
 import '../donnees/service_lot.dart';
 import 'generateur.dart';
 import 'generation.dart';
+import 'generation_mots.dart';
 
 /// Ce que la génération d'un module envoie au service, directe ou en différé (US-05, US-84), et ce qu'il faut pour
 /// lire la réponse.
@@ -87,6 +89,17 @@ Duration? delaiRapproche(int essai) => switch (essai) {
   _ => null,
 };
 
+/// L'identifiant d'une demande dans son lot : « g » et sa génération, et le sujet de grammaire qu'elle demande
+/// (« g12-s45 », US-87), seul moyen de le retrouver à la réception.
+String idDemande(int generationId, {int? sujet}) => 'g$generationId${sujet == null ? '' : '-s$sujet'}';
+
+/// La génération et le sujet d'un identifiant de demande ; null s'il n'est pas de cette forme.
+({int generation, int? sujet})? lireIdDemande(String id) {
+  final m = RegExp(r'^g(\d+)(?:-s(\d+))?$').firstMatch(id);
+  if (m == null) return null;
+  return (generation: int.parse(m[1]!), sujet: m[2] == null ? null : int.parse(m[2]!));
+}
+
 /// Message d'un lot qui n'aboutit pas : le module reste en préparation (CA-2).
 const messageLotEchoue =
     'La génération en différé n’a pas abouti. Relancez-la « Maintenant » : les cartes arrivent en une à deux minutes.';
@@ -116,10 +129,16 @@ class SuiviLots {
     final enAttente = await _depot.lotsEnAttente();
     if (enAttente.isEmpty) return issues;
     final cle = await _depotCle.pourAppeler();
-    for (final lot in enAttente) {
+    // Un lot de mots porte une génération par demande (US-87).
+    final parLot = <String, List<LotEnAttente>>{};
+    for (final d in enAttente) {
+      (parLot[d.lotId] ??= []).add(d);
+    }
+    for (final demandes in parLot.values) {
+      final lot = demandes.first;
       // La clé a changé de fournisseur depuis l'envoi : ce lot ne peut plus être lu.
       if (cle == null || cle.fournisseur.code != lot.fournisseur) {
-        await _depot.abandonner(lot.generationId, IssueGeneration.echouee);
+        await _abandonner(demandes);
         issues[lot.moduleId] = const GenerationEchoueeEtat(messageLotEchoue);
         continue;
       }
@@ -129,10 +148,15 @@ class SuiviLots {
             break;
           case LotEchoue(:final detail):
             debugPrint('US-84 lot ${lot.lotId} : $detail');
-            await _depot.abandonner(lot.generationId, IssueGeneration.echouee);
+            await _abandonner(demandes);
             issues[lot.moduleId] = const GenerationEchoueeEtat(messageLotEchoue);
-          case LotRecu(:final reponse):
-            issues[lot.moduleId] = await _ranger(lot, reponse, cle.fournisseur);
+          case final LotRecu recu:
+            for (final MapEntry(:key, :value) in recu.echecs.entries) {
+              debugPrint('US-87 lot ${lot.lotId}, demande $key : $value');
+            }
+            issues[lot.moduleId] = lot.sujet == 'module'
+                ? await _ranger(lot, _reponse(recu, lot)?.value, cle.fournisseur)
+                : await _rangerMots(demandes, recu);
         }
       } on ErreurServiceIa catch (e) {
         injoignable = true;
@@ -143,7 +167,101 @@ class SuiviLots {
     return issues;
   }
 
-  Future<EtatGeneration> _ranger(LotEnAttente lot, ReponseIa reponse, Fournisseur fournisseur) async {
+  Future<void> _abandonner(List<LotEnAttente> demandes) async {
+    for (final d in demandes) {
+      await _depot.abandonner(d.generationId, IssueGeneration.echouee);
+    }
+  }
+
+  /// La réponse de la demande de [d], sous son identifiant ; un lot envoyé avant US-87 n'a qu'une demande, « module ».
+  MapEntry<String, ReponseIa>? _reponse(LotRecu recu, LotEnAttente d) {
+    for (final e in recu.reponses.entries) {
+      if (lireIdDemande(e.key)?.generation == d.generationId || e.key == 'module') return e;
+    }
+    return null;
+  }
+
+  /// Range les cartes de chaque paquet de mots et de chaque sujet, comme la génération directe (US-87 CA-3) ; une
+  /// demande sans réponse laisse ses mots en attente de la génération suivante (CA-4).
+  Future<EtatGeneration> _rangerMots(List<LotEnAttente> demandes, LotRecu recu) async {
+    final moduleId = demandes.first.moduleId;
+    final d = await DemandesMots.lire(_base, moduleId, Fournisseur.claude);
+    final tous = await DepotMots(_base).lister(moduleId);
+    // Seulement ceux qui attendent encore leurs cartes : un mot servi depuis n'en reçoit pas de nouvelles.
+    final mots = [
+      for (final m in tous)
+        if (!m.sujet && m.enAttente) m,
+    ];
+    var cartes = 0, ecartees = 0, nouvelles = false;
+    final aPreciser = <String>[];
+    for (final demande in demandes) {
+      final entree = _reponse(recu, demande);
+      if (entree == null) {
+        await _depot.abandonner(demande.generationId, IssueGeneration.echouee);
+        continue;
+      }
+      final reponse = entree.value;
+      try {
+        final List<CarteGeneree> lues;
+        if (demande.sujet == 'sujet') {
+          final id = lireIdDemande(entree.key)?.sujet;
+          final sujet = tous.where((m) => m.id == id).firstOrNull;
+          if (sujet == null) {
+            // Retiré pendant l'attente.
+            await _depot.abandonner(demande.generationId, IssueGeneration.echouee);
+            continue;
+          }
+          final l = d.lireSujet(reponse.texte, sujet);
+          if (l.precision case final precision?) {
+            await _depot.abandonner(demande.generationId, IssueGeneration.echouee);
+            aPreciser.add('« ${sujet.mot} » : $precision');
+            await _noter(reponse);
+            continue;
+          }
+          lues = l.cartes;
+          ecartees += l.ecartees;
+        } else {
+          final l = lireCartesMots(reponse.texte, mots: mots, types: d.cours.typesCarte, typesDe: d.typesDe);
+          lues = l.cartes;
+          ecartees += l.ecartees;
+        }
+        cartes += lues.length;
+        final rangees = await _depot.terminer(
+          demande.generationId,
+          cartes: lues,
+          serviceIa: reponse.modele,
+          jetonsEntree: reponse.jetonsEntree,
+          jetonsSortie: reponse.jetonsSortie,
+        );
+        // Rangé par l'autre côté (application ou tâche de fond) : coût et notification sont déjà faits.
+        if (!rangees) continue;
+        nouvelles = true;
+        await _noter(reponse);
+      } on GenerationEchouee catch (e) {
+        debugPrint('US-87 demande ${entree.key} : ${e.message}');
+        await _depot.abandonner(demande.generationId, IssueGeneration.echouee);
+      }
+    }
+    if (cartes == 0 && aPreciser.isEmpty) return const GenerationEchoueeEtat(messageLotEchoue);
+    if (nouvelles) await fond?.annoncer(demandes.first.nomModule);
+    final restants = (await DepotMots(_base).lister(moduleId)).where((m) => m.enAttente && !m.sujet).length;
+    return issueDesMots(GenerationTerminee(cartes: cartes, ecartees: ecartees, motsEnAttente: restants), aPreciser);
+  }
+
+  /// Le coût d'une réponse, à moitié prix (US-84 CA-5) ; il n'est qu'une indication.
+  Future<void> _noter(ReponseIa reponse) async {
+    try {
+      await DepotCouts(_base).noter(reponse, parLot: true);
+    } on DatabaseException {
+      // Le coût n'est qu'une indication.
+    }
+  }
+
+  Future<EtatGeneration> _ranger(LotEnAttente lot, ReponseIa? reponse, Fournisseur fournisseur) async {
+    if (reponse == null) {
+      await _depot.abandonner(lot.generationId, IssueGeneration.echouee);
+      return const GenerationEchoueeEtat(messageLotEchoue);
+    }
     final demande = await DemandeModule.lire(_base, lot.moduleId, fournisseur);
     final CartesLues lues;
     try {
@@ -168,11 +286,7 @@ class SuiviLots {
     final terminee = GenerationTerminee(cartes: lues.cartes.length, ecartees: lues.ecartees, doublons: lues.doublons);
     // Rangé par l'autre côté (application ou tâche de fond) : coût et notification sont déjà faits.
     if (!rangees) return terminee;
-    try {
-      await DepotCouts(_base).noter(reponse, parLot: true); // à moitié prix (CA-5)
-    } on DatabaseException {
-      // Le coût n'est qu'une indication.
-    }
+    await _noter(reponse);
     await fond?.annoncer(lot.nomModule);
     return terminee;
   }

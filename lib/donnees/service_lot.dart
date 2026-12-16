@@ -4,6 +4,9 @@
 //
 // Un lot n'a pas le repli du service sur un autre modèle (US-39) : refusé, il échoue, et l'auteur relance
 // « Maintenant ».
+//
+// US-87 : un lot porte toutes les demandes d'une génération (un paquet de mots, un sujet de grammaire chacun), chacune
+// sous son identifiant ; les deux services les acceptent et rendent un résultat par demande.
 import 'dart:async';
 import 'dart:convert';
 
@@ -23,10 +26,30 @@ class LotEnCours extends EtatLot {
   const LotEnCours();
 }
 
-/// Fini : la réponse, comme celle d'une génération directe.
+/// Fini : la réponse de chaque demande, par identifiant, comme celle d'une génération directe ; [echecs] : celles qui
+/// n'en ont pas, avec le détail pour le journal (US-87 CA-4).
 class LotRecu extends EtatLot {
-  const LotRecu(this.reponse);
-  final ReponseIa reponse;
+  const LotRecu(this.reponses, {this.echecs = const {}});
+  final Map<String, ReponseIa> reponses;
+  final Map<String, String> echecs;
+}
+
+/// Une demande d'un lot, sous son identifiant [id] (lettres, chiffres, « - » et « _ », 64 au plus).
+class DemandeLot {
+  const DemandeLot({
+    required this.id,
+    required this.consigne,
+    required this.message,
+    required this.schema,
+    this.effort,
+  });
+  final String id;
+  final String consigne;
+  final String message;
+  final Map<String, Object> schema;
+
+  /// L'effort de Claude, s'il diffère du réglage commun (un sujet de grammaire, US-66).
+  final String? effort;
 }
 
 /// Fini sans réponse utilisable : échoué, expiré ou annulé chez le fournisseur ; [detail] va au journal.
@@ -37,14 +60,12 @@ class LotEchoue extends EtatLot {
 
 /// Le service par lot, remplacé par une doublure dans les tests.
 abstract interface class ServiceLot {
-  /// Envoie la demande en lot ; rend l'identifiant du lot.
+  /// Envoie les [demandes] en un lot ; rend l'identifiant du lot.
   Future<String> envoyer({
     required String cle,
     required Fournisseur fournisseur,
-    required String consigne,
-    required String message,
-    required Map<String, Object> schema,
     required String modele,
+    required List<DemandeLot> demandes,
   });
 
   Future<EtatLot> etat({required String cle, required Fournisseur fournisseur, required String lotId});
@@ -61,58 +82,55 @@ class ServiceLotHttp implements ServiceLot {
   static const _claude = 'https://api.anthropic.com/v1/messages/batches';
   static const _mistral = 'https://api.mistral.ai/v1/batch/jobs';
 
-  /// Une seule demande par lot : un module.
-  static const _id = 'module';
-
   @override
   Future<String> envoyer({
     required String cle,
     required Fournisseur fournisseur,
-    required String consigne,
-    required String message,
-    required Map<String, Object> schema,
     required String modele,
+    required List<DemandeLot> demandes,
   }) async {
     final corps = switch (fournisseur) {
       // Les réglages de la génération directe (service_ia.dart), sans flux ni repli.
       Fournisseur.claude => {
         'requests': [
-          {
-            'custom_id': _id,
-            'params': {
-              'model': modele,
-              'max_tokens': 64000,
-              'system': consigne,
-              'messages': [
-                {'role': 'user', 'content': message},
-              ],
-              'thinking': {'type': 'adaptive'},
-              'output_config': {
-                'effort': effortClaude,
-                'format': {'type': 'json_schema', 'schema': schema},
+          for (final d in demandes)
+            {
+              'custom_id': d.id,
+              'params': {
+                'model': modele,
+                'max_tokens': 64000,
+                'system': d.consigne,
+                'messages': [
+                  {'role': 'user', 'content': d.message},
+                ],
+                'thinking': {'type': 'adaptive'},
+                'output_config': {
+                  'effort': d.effort ?? effortClaude,
+                  'format': {'type': 'json_schema', 'schema': d.schema},
+                },
               },
             },
-          },
         ],
       },
       Fournisseur.mistral => {
         'endpoint': '/v1/chat/completions',
         'model': modele,
         'requests': [
-          {
-            'custom_id': _id,
-            'body': {
-              'max_tokens': 32000,
-              'messages': [
-                {'role': 'system', 'content': consigne},
-                {'role': 'user', 'content': message},
-              ],
-              'response_format': {
-                'type': 'json_schema',
-                'json_schema': {'name': 'cartes', 'schema': schema, 'strict': true},
+          for (final d in demandes)
+            {
+              'custom_id': d.id,
+              'body': {
+                'max_tokens': 32000,
+                'messages': [
+                  {'role': 'system', 'content': d.consigne},
+                  {'role': 'user', 'content': d.message},
+                ],
+                'response_format': {
+                  'type': 'json_schema',
+                  'json_schema': {'name': 'cartes', 'schema': d.schema, 'strict': true},
+                },
               },
             },
-          },
         ],
       },
     };
@@ -134,13 +152,17 @@ class ServiceLotHttp implements ServiceLot {
   Future<EtatLot> _etatClaude(String cle, String lotId) async {
     final lot = jsonDecode(await _appeler(cle, Fournisseur.claude, 'GET', '$_claude/$lotId')) as Map<String, Object?>;
     if (lot['processing_status'] != 'ended') return const LotEnCours();
-    final ligne = _premiereLigne(await _appeler(cle, Fournisseur.claude, 'GET', lot['results_url']! as String));
-    final resultat = ligne['result']! as Map<String, Object?>;
-    if (resultat['type'] != 'succeeded') return LotEchoue('Claude : ${jsonEncode(resultat)}');
-    final m = resultat['message']! as Map<String, Object?>;
-    final usage = m['usage'] as Map<String, Object?>?;
-    return LotRecu(
-      ReponseIa(
+    final reponses = <String, ReponseIa>{}, echecs = <String, String>{};
+    for (final ligne in _lignes(await _appeler(cle, Fournisseur.claude, 'GET', lot['results_url']! as String))) {
+      final id = ligne['custom_id']! as String;
+      final resultat = ligne['result']! as Map<String, Object?>;
+      if (resultat['type'] != 'succeeded') {
+        echecs[id] = 'Claude : ${jsonEncode(resultat)}';
+        continue;
+      }
+      final m = resultat['message']! as Map<String, Object?>;
+      final usage = m['usage'] as Map<String, Object?>?;
+      reponses[id] = ReponseIa(
         texte: [
           for (final b in m['content']! as List)
             if ((b as Map)['type'] == 'text') b['text'] as String,
@@ -148,26 +170,32 @@ class ServiceLotHttp implements ServiceLot {
         modele: m['model']! as String,
         jetonsEntree: usage?['input_tokens'] as int?,
         jetonsSortie: usage?['output_tokens'] as int?,
-      ),
-    );
+      );
+    }
+    return LotRecu(reponses, echecs: echecs);
   }
 
   Future<EtatLot> _etatMistral(String cle, String lotId) async {
     final lot = jsonDecode(await _appeler(cle, Fournisseur.mistral, 'GET', '$_mistral/$lotId')) as Map<String, Object?>;
     final statut = lot['status'];
     if (statut == 'QUEUED' || statut == 'RUNNING' || statut == 'CANCELLATION_REQUESTED') return const LotEnCours();
+    // Fini, même en partie échoué : le fichier des résultats porte ceux des demandes qui ont abouti (US-87 CA-4).
     final fichier = lot['output_file'] as String?;
-    if (statut != 'SUCCESS' || fichier == null) return LotEchoue('Mistral : $statut, ${jsonEncode(lot['errors'])}');
-    final ligne = _premiereLigne(
+    if (fichier == null) return LotEchoue('Mistral : $statut, ${jsonEncode(lot['errors'])}');
+    final reponses = <String, ReponseIa>{}, echecs = <String, String>{};
+    for (final ligne in _lignes(
       await _appeler(cle, Fournisseur.mistral, 'GET', 'https://api.mistral.ai/v1/files/$fichier/content'),
-    );
-    final reponse = ligne['response']! as Map<String, Object?>;
-    if (reponse['status_code'] != 200) return LotEchoue('Mistral : ${jsonEncode(reponse)}');
-    final corps = reponse['body']! as Map<String, Object?>;
-    final contenu = (((corps['choices']! as List).first as Map)['message']! as Map)['content'];
-    final usage = corps['usage'] as Map<String, Object?>?;
-    return LotRecu(
-      ReponseIa(
+    )) {
+      final id = ligne['custom_id']! as String;
+      final reponse = ligne['response'] as Map<String, Object?>?;
+      if (reponse == null || reponse['status_code'] != 200) {
+        echecs[id] = 'Mistral : ${jsonEncode(ligne)}';
+        continue;
+      }
+      final corps = reponse['body']! as Map<String, Object?>;
+      final contenu = (((corps['choices']! as List).first as Map)['message']! as Map)['content'];
+      final usage = corps['usage'] as Map<String, Object?>?;
+      reponses[id] = ReponseIa(
         // Large réfléchit : son contenu est une liste de blocs, la réflexion puis le texte.
         texte: contenu is String
             ? contenu
@@ -178,17 +206,20 @@ class ServiceLotHttp implements ServiceLot {
         modele: corps['model']! as String,
         jetonsEntree: usage?['prompt_tokens'] as int?,
         jetonsSortie: usage?['completion_tokens'] as int?,
-      ),
-    );
+      );
+    }
+    return LotRecu(reponses, echecs: echecs);
   }
 
   @override
   Future<void> annuler({required String cle, required Fournisseur fournisseur, required String lotId}) =>
       _appeler(cle, fournisseur, 'POST', '${fournisseur == Fournisseur.claude ? _claude : _mistral}/$lotId/cancel');
 
-  /// Les résultats viennent en lignes JSON ; le lot n'a qu'une demande.
-  Map<String, Object?> _premiereLigne(String texte) =>
-      jsonDecode(const LineSplitter().convert(texte).firstWhere((l) => l.trim().isNotEmpty)) as Map<String, Object?>;
+  /// Les résultats viennent en lignes JSON, une par demande.
+  List<Map<String, Object?>> _lignes(String texte) => [
+    for (final l in const LineSplitter().convert(texte))
+      if (l.trim().isNotEmpty) jsonDecode(l) as Map<String, Object?>,
+  ];
 
   Future<String> _appeler(String cle, Fournisseur fournisseur, String methode, String url, [Object? corps]) async {
     final client = _client();

@@ -29,10 +29,8 @@ void main() {
     final id = await service.envoyer(
       cle: 'sk-ant-x',
       fournisseur: Fournisseur.claude,
-      consigne: 'Consigne',
-      message: 'Module',
-      schema: _schema,
       modele: 'claude-sonnet-5-5',
+      demandes: [const DemandeLot(id: 'g1', consigne: 'Consigne', message: 'Module', schema: _schema)],
     );
     expect(id, 'msgbatch_1');
     expect(recue.url.toString(), 'https://api.anthropic.com/v1/messages/batches');
@@ -60,10 +58,8 @@ void main() {
     final id = await service.envoyer(
       cle: 'mistral-x',
       fournisseur: Fournisseur.mistral,
-      consigne: 'Consigne',
-      message: 'Module',
-      schema: _schema,
       modele: 'mistral-large-latest',
+      demandes: [const DemandeLot(id: 'g1', consigne: 'Consigne', message: 'Module', schema: _schema)],
     );
     expect(id, 'lot-7');
     expect(recue.url.toString(), 'https://api.mistral.ai/v1/batch/jobs');
@@ -113,10 +109,11 @@ void main() {
     expect(await etat(), isA<LotEnCours>());
     fini = true;
     final recu = await etat() as LotRecu;
-    expect(recu.reponse.texte, '{"cartes":[]}');
-    expect(recu.reponse.modele, 'claude-sonnet-5-5');
-    expect(recu.reponse.jetonsEntree, 6901);
-    expect(recu.reponse.jetonsSortie, 10894);
+    final reponse = recu.reponses['module']!;
+    expect(reponse.texte, '{"cartes":[]}');
+    expect(reponse.modele, 'claude-sonnet-5-5');
+    expect(reponse.jetonsEntree, 6901);
+    expect(reponse.jetonsSortie, 10894);
   });
 
   test('US-84 CA-2 : un lot Mistral fini est lu dans son fichier de résultats, sans la réflexion', () async {
@@ -156,10 +153,11 @@ void main() {
       }),
     );
     final recu = await service.etat(cle: 'k', fournisseur: Fournisseur.mistral, lotId: 'lot-7') as LotRecu;
-    expect(recu.reponse.texte, '{"cartes":[]}');
-    expect(recu.reponse.modele, 'mistral-large-latest');
-    expect(recu.reponse.jetonsEntree, 4488);
-    expect(recu.reponse.jetonsSortie, 13363);
+    final reponse = recu.reponses['module']!;
+    expect(reponse.texte, '{"cartes":[]}');
+    expect(reponse.modele, 'mistral-large-latest');
+    expect(reponse.jetonsEntree, 4488);
+    expect(reponse.jetonsSortie, 13363);
   });
 
   test('US-84 CA-2 : un lot expiré ou échoué est rendu comme tel, chez les deux fournisseurs', () async {
@@ -179,7 +177,9 @@ void main() {
         });
       }),
     );
-    expect(await claude.etat(cle: 'k', fournisseur: Fournisseur.claude, lotId: 'b'), isA<LotEchoue>());
+    final expire = await claude.etat(cle: 'k', fournisseur: Fournisseur.claude, lotId: 'b') as LotRecu;
+    expect(expire.reponses, isEmpty);
+    expect(expire.echecs.keys, ['module'], reason: 'la demande expirée, sans réponse');
     for (final statut in ['FAILED', 'TIMEOUT_EXCEEDED', 'CANCELLED']) {
       final mistral = ServiceLotHttp(client: () => MockClient((_) async => json({'status': statut})));
       expect(
@@ -189,6 +189,89 @@ void main() {
       );
     }
   });
+
+  test('US-87 CA-2 : un lot porte plusieurs demandes, chacune sous son identifiant, avec son effort', () async {
+    late http.Request recue;
+    final service = ServiceLotHttp(
+      client: () => MockClient((r) async {
+        recue = r;
+        return json({'id': 'msgbatch_2', 'processing_status': 'in_progress'});
+      }),
+    );
+    await service.envoyer(
+      cle: 'sk-ant-x',
+      fournisseur: Fournisseur.claude,
+      modele: 'claude-sonnet-5-5',
+      demandes: [
+        const DemandeLot(id: 'g1', consigne: 'Mots', message: 'Paquet', schema: _schema),
+        const DemandeLot(id: 'g2-s9', consigne: 'Sujet', message: 'Present perfect', schema: _schema, effort: 'medium'),
+      ],
+    );
+    final demandes = ((jsonDecode(recue.body) as Map)['requests'] as List).cast<Map<String, Object?>>();
+    expect([for (final d in demandes) d['custom_id']], ['g1', 'g2-s9']);
+    Map<String, Object?> params(int i) => demandes[i]['params']! as Map<String, Object?>;
+    expect(params(1)['system'], 'Sujet');
+    expect((params(0)['output_config']! as Map)['effort'], 'high', reason: 'le réglage commun');
+    expect((params(1)['output_config']! as Map)['effort'], 'medium');
+  });
+
+  test(
+    'US-87 CA-4 : un lot fini rend la réponse de chaque demande et ses échecs, chez les deux fournisseurs',
+    () async {
+      String claude(String id, bool ok) => jsonEncode({
+        'custom_id': id,
+        'result': ok
+            ? {
+                'type': 'succeeded',
+                'message': {
+                  'model': 'claude-sonnet-5-5',
+                  'content': [
+                    {'type': 'text', 'text': '{"cartes":["$id"]}'},
+                  ],
+                },
+              }
+            : {'type': 'errored'},
+      });
+      final c = ServiceLotHttp(
+        client: () => MockClient((r) async {
+          if (r.url.path.endsWith('/results')) return lignes('${claude('g1', true)}\n${claude('g2-s9', false)}\n');
+          return json({
+            'processing_status': 'ended',
+            'results_url': 'https://api.anthropic.com/v1/messages/batches/b/results',
+          });
+        }),
+      );
+      final recuClaude = await c.etat(cle: 'k', fournisseur: Fournisseur.claude, lotId: 'b') as LotRecu;
+      expect(recuClaude.reponses.keys, ['g1']);
+      expect(recuClaude.reponses['g1']!.texte, '{"cartes":["g1"]}');
+      expect(recuClaude.echecs.keys, ['g2-s9']);
+
+      String mistral(String id, int statut) => jsonEncode({
+        'custom_id': id,
+        'response': {
+          'status_code': statut,
+          'body': {
+            'model': 'mistral-large-latest',
+            'choices': [
+              {
+                'message': {'content': '{"cartes":["$id"]}'},
+              },
+            ],
+          },
+        },
+      });
+      final m = ServiceLotHttp(
+        client: () => MockClient((r) async {
+          if (r.url.path == '/v1/files/f-2/content') return lignes('${mistral('g1', 500)}\n${mistral('g2', 200)}');
+          // Fini en partie échoué : le fichier des résultats existe quand même.
+          return json({'status': 'FAILED', 'output_file': 'f-2'});
+        }),
+      );
+      final recuMistral = await m.etat(cle: 'k', fournisseur: Fournisseur.mistral, lotId: 'l') as LotRecu;
+      expect(recuMistral.reponses.keys, ['g2']);
+      expect(recuMistral.echecs.keys, ['g1']);
+    },
+  );
 
   test('US-84 CA-2 : une clé refusée ou un service injoignable lèvent les erreurs de la génération', () async {
     final refusee = ServiceLotHttp(client: () => MockClient((_) async => json({'error': 'x'}, 401)));

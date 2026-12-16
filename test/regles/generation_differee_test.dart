@@ -82,9 +82,10 @@ void main() {
     expect(service.appels, isEmpty, reason: 'pas d’appel direct');
     final envoi = lots.envois.single;
     expect(envoi.fournisseur, Fournisseur.claude);
-    expect(envoi.consigne, contains('Motifs pour lesquels l’auteur rejette une carte'));
-    expect(envoi.message, contains('Module : Preprocessing'));
-    expect(envoi.message, contains('On sépare les données.'));
+    final demande = envoi.demandes.single;
+    expect(demande.consigne, contains('Motifs pour lesquels l’auteur rejette une carte'));
+    expect(demande.message, contains('Module : Preprocessing'));
+    expect(demande.message, contains('On sépare les données.'));
     expect(generateur.suivre(module).value, isA<GenerationEnAttente>());
     expect((await DepotGenerations(base).lotDuModule(module))?.lotId, 'lot-1');
     expect(fond.actif, isTrue, reason: 'la tâche de fond suit le lot');
@@ -97,7 +98,8 @@ void main() {
     expect(generateur.suivre(module).value, isA<GenerationEnAttente>());
     expect(await nbCartes(), 0);
 
-    lots.etats['lot-1'] = LotRecu(
+    lots.repondre(
+      'lot-1',
       ReponseIa(texte: cartes(3), modele: 'claude-sonnet-5-5', jetonsEntree: 1000, jetonsSortie: 2000),
     );
     await generateur.verifierLots();
@@ -110,14 +112,14 @@ void main() {
 
   test('US-84 CA-3 : des cartes prêtes sont annoncées par une notification qui nomme le module', () async {
     await generateur.lancerEnDiffere(module);
-    lots.etats['lot-1'] = LotRecu(ReponseIa(texte: cartes(2), modele: 'claude-sonnet-5-5'));
+    lots.repondre('lot-1', ReponseIa(texte: cartes(2), modele: 'claude-sonnet-5-5'));
     await generateur.verifierLots();
     expect(fond.annonces, ['Preprocessing']);
   });
 
   test('US-84 CA-2 : la tâche de fond range les cartes sans l’application, une seule fois', () async {
     await generateur.lancerEnDiffere(module);
-    lots.etats['lot-1'] = LotRecu(ReponseIa(texte: cartes(2), modele: 'claude-sonnet-5-5'));
+    lots.repondre('lot-1', ReponseIa(texte: cartes(2), modele: 'claude-sonnet-5-5'));
     final suiviDeFond = SuiviLots(base: base, service: lots, depotCle: depotCle, fond: fond);
     await suiviDeFond.verifier();
     await generateur.verifierLots();
@@ -175,7 +177,8 @@ void main() {
 
   test('US-84 CA-5 : la génération en différé compte à moitié prix dans le coût du mois', () async {
     await generateur.lancerEnDiffere(module);
-    lots.etats['lot-1'] = LotRecu(
+    lots.repondre(
+      'lot-1',
       ReponseIa(texte: cartes(1), modele: 'claude-sonnet-5-5', jetonsEntree: 1000000, jetonsSortie: 100000),
     );
     await generateur.verifierLots();

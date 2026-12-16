@@ -116,10 +116,12 @@ class LeconsDuCours {
 /// Issue d'une génération qui ne s'est pas terminée (table generation, champ issue).
 enum IssueGeneration { interrompue, echouee }
 
-/// Une génération en différé envoyée en lot au fournisseur, pas encore reçue (US-84).
+/// Une génération en différé envoyée en lot au fournisseur, pas encore reçue (US-84). Un lot de mots en porte
+/// plusieurs, une par demande, sous le même [lotId] (US-87).
 class LotEnAttente {
   const LotEnAttente({
     required this.generationId,
+    this.sujet = 'module',
     required this.moduleId,
     required this.nomModule,
     required this.lotId,
@@ -130,6 +132,9 @@ class LotEnAttente {
   final int generationId;
   final int moduleId;
   final String nomModule;
+
+  /// Ce que la demande génère : « module » (ses ressources), « mot » (un paquet de mots) ou « sujet » (US-87).
+  final String sujet;
 
   /// L'identifiant du lot chez le fournisseur.
   final String lotId;
@@ -275,14 +280,15 @@ class DepotGenerations {
   /// Les générations en différé dont le lot n'est pas encore reçu (US-84 CA-2), les plus anciennes d'abord.
   Future<List<LotEnAttente>> lotsEnAttente({int? moduleId}) async => [
     for (final l in await _base.rawQuery(
-      'SELECT g.generation_id, g.module_id, m.nom, g.lot_id, g.service_ia, g.date_debut '
-      'FROM generation g JOIN module m USING (module_id) '
+      'SELECT g.generation_id, g.module_id, m.nom, g.lot_id, g.service_ia, g.date_debut, c.sujet '
+      'FROM generation g JOIN module m USING (module_id) JOIN consigne c USING (consigne_id) '
       "WHERE g.issue = 'en_cours' AND g.lot_id IS NOT NULL ${moduleId == null ? '' : 'AND g.module_id = ?'} "
       'ORDER BY g.generation_id',
       [?moduleId],
     ))
       LotEnAttente(
         generationId: l['generation_id']! as int,
+        sujet: l['sujet']! as String,
         moduleId: l['module_id']! as int,
         nomModule: l['nom']! as String,
         lotId: l['lot_id']! as String,
@@ -290,6 +296,14 @@ class DepotGenerations {
         envoye: DateTime.parse(l['date_debut']! as String),
       ),
   ];
+
+  /// Les générations [ids], commencées avant l'envoi, attendent le lot [lotId] (US-87 CA-2).
+  Future<void> attacherLot(List<int> ids, String lotId) => _base.update(
+    'generation',
+    {'lot_id': lotId, 'date_modification': _maintenant},
+    where: 'generation_id IN (${List.filled(ids.length, '?').join(', ')})',
+    whereArgs: ids,
+  );
 
   /// Le lot en attente d'un module, s'il y en a un (US-84 CA-4).
   Future<LotEnAttente?> lotDuModule(int moduleId) async => (await lotsEnAttente(moduleId: moduleId)).firstOrNull;
