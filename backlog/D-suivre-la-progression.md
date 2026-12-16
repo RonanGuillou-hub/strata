@@ -260,18 +260,23 @@ En tant qu'apprenant qui suit des cours de langue et des cours tirés de ressour
 
 Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 16 décembre 2026 ; CA-1, CA-2 et CA-5 complétés à l'essai du même jour : le cours de ressources se distingue aussi, et l'étiquette repassait à gauche en revenant à la ligne). Une icône seule ne dirait pas quelle langue : d'où la langue en tête de ligne. Écran existant, pas de maquette. Aucun coût d'IA.
 
-## US-92 Garder la flamme des jours de révision
-Épic D · Version 2 · Taille M
-Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil (onglet Révisions, bandeau) · Dépend de : US-15, US-18, US-26
+## US-92 Gagner des flammes en révisant chaque jour
+Épic D · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil (barre du haut, carte du jour à faire et terminée, séance de plus) · Dépend de : US-15, US-16, US-18, US-26, US-43
 
-En tant qu'apprenant, je veux voir depuis combien de jours je révise sans m'arrêter, afin d'avoir envie de garder le rythme.
+En tant qu'apprenant, je veux gagner des flammes qui comptent mon effort et ma régularité, afin d'avoir envie de réviser tous les jours, sans interruption.
 
 **Critères d'acceptation**
-1. Étant donné l'onglet Révisions, alors le bandeau montre une flamme et le nombre de jours d'affilée avec au moins une séance terminée, tous cours confondus ; une séance de plus le même jour ne compte qu'une fois.
-2. Étant donné aucune séance encore faite aujourd'hui, alors la flamme garde le compte d'hier, en contour ; elle devient pleine après la première séance du jour.
-3. Étant donné un seul jour manqué sur les 7 derniers, alors la flamme ne s'éteint pas (jour de grâce) ; au deuxième, elle repart de zéro.
-4. Étant donné la flamme touchée, alors un volet court donne la suite en cours, la meilleure suite et la règle du jour de grâce.
-5. Étant donné la flamme, alors aucun message ni aucune notification ne pousse à réviser plus que la série du jour.
-6. Étant donné le lecteur d'écran, alors il lit la flamme, par exemple « Flamme : 12 jours d'affilée, séance du jour faite ».
+1. Étant donné une séance terminée, alors elle rapporte la somme des paliers de ses cartes révisées (simple 1, intermédiaire 2, expert 3), justes ou fausses, multipliée par les jours de suite, ce jour compris, jusqu'à ×30 ; une séance de plus le même jour rapporte au même multiplicateur.
+2. Étant donné les jours de suite, alors ce sont les jours (heure du téléphone, coupure à minuit) avec au moins une séance terminée.
+3. Étant donné un jour sans séance terminée, alors la suite est interrompue et la flamme repart de 0 ; un seul jour manqué sur 7 jours glissants (jour de grâce) n'interrompt pas la suite, sans compter comme un jour de suite, et c'est dit.
+4. Étant donné l'accueil, alors la barre du haut montre seulement la flamme et son nombre, sur les trois onglets ; le bandeau ne change pas.
+5. Étant donné une séance à faire (série du jour ou séance de plus), alors sa carte dit ce qu'elle rapportera une fois terminée (« Terminez cette séance : +468 flammes (36 points × 13 jours de suite) »).
+6. Étant donné une séance terminée, alors la carte du jour montre le gain, son calcul et le nouveau total.
+7. Étant donné le lendemain d'un jour de grâce ou d'une suite interrompue, alors la carte du jour le dit (« Hier sans séance : jour de grâce utilisé, la suite continue », « Deux jours sans séance : votre flamme est repartie de 0 »).
+8. Étant donné la flamme touchée, alors un volet donne le total, les jours de suite, la règle en trois lignes, le multiplicateur d'aujourd'hui et le record de flammes.
+9. Étant donné la première ouverture après la mise à jour, alors la flamme compte la suite en cours d'après les séances déjà faites.
+10. Étant donné la flamme, alors rien ne pousse à réviser plus que la série du jour (RG-25).
+11. Étant donné le lecteur d'écran, alors il lit la flamme (« 1 240 flammes, 12 jours de suite, séance du jour à faire »).
 
-Remarque : version 2, hors cahier des charges (idée V2-33, retenue par l'utilisateur le 16 décembre 2026). Calculée à partir des séances enregistrées : pas d'évolution du schéma, aucun coût d'IA. Petite adaptation d'un écran existant : pas de maquette, elle se juge à l'essai. On ne sait pas après coup si un jour passé n'avait rien à réviser : un tel jour compte comme manqué, le jour de grâce le couvre. Lexique : « flamme », le nombre de jours d'affilée avec au moins une séance.
+Remarque : version 2, hors cahier des charges (idée V2-33, règles définies avec l'utilisateur le 16 décembre 2026 : une seule notion, la flamme, qui tient compte de l'effort, le palier de chaque carte, et de la régularité, les jours de suite ; elle repart de 0 quand la suite est interrompue). Maquette `docs/maquettes/us-92-flammes.html`, version 2 : la flamme dans la barre du haut, réduite à son nombre (choix de l'utilisateur) ; pour le reste, la variante A (l'enjeu et le gain dans la carte du jour). Le poids d'un type de carte (RG-35) n'est pas retenu : il dit si l'application juge la réponse, pas l'effort. Le plafond à ×30 garde des nombres lisibles. Le palier d'une carte de mot est donné à la génération d'après la rareté du mot, celui d'un exercice reprend celui de sa carte : pas de biais entre cours de langue et de ressources. Le gain annoncé (CA-5) se calcule sur les cartes de la séance, dont les paliers sont connus d'avance. Tout se calcule à partir des séances et des révisions enregistrées : pas d'évolution du schéma, aucun coût d'IA. Le rappel du soir est une autre story, à décider. Lexique : « flamme », le total gagné en révisant depuis le début de la suite en cours ; « jours de suite », le multiplicateur des flammes (« suite » et non « série », réservé à la série du jour) ; « record », la plus grande flamme atteinte.
