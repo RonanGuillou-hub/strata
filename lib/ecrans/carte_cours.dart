@@ -1,10 +1,16 @@
 // La carte d'un cours de l'onglet Cours (US-71, maquette « Cartes de cours », variante A).
 import 'package:material_ui/material_ui.dart';
 
+import '../donnees/depot_cours.dart';
 import '../donnees/depot_modules.dart';
+import '../donnees/langues.dart' show nomLangue;
 import '../theme/couleurs_strata.dart';
 import 'accueil.dart' show EtiquetteAFaire;
 import 'carte_du_jour.dart' show FiligraneCarte, vertBarre;
+
+/// « Anglais B1 » pour un cours de langue (US-90) ; null pour un cours de ressources.
+String? langueDuCours(Cours cours) =>
+    cours.langueApprise == null ? null : '${nomLangue(cours.langueApprise!)} ${cours.niveau}';
 
 /// Le dégradé de la carte : un bleu pétrole, ni le marine de la carte du jour, ni l'ardoise de Progression ; un gris bleu
 /// pour un cours archivé, où le blanc reste lisible (5:1 au moins).
@@ -23,8 +29,12 @@ class CarteCours extends StatelessWidget {
     required this.ouvrir,
     this.plusActions,
     this.archive = false,
+    this.langue,
   });
   final String nom;
+
+  /// Un cours de langue : sa langue apprise et son niveau, « Anglais B1 » (US-90) ; null pour un cours de ressources.
+  final String? langue;
   final List<Module> modules;
   final int cartesDuJour;
   final VoidCallback? ouvrir;
@@ -46,9 +56,14 @@ class CarteCours extends StatelessWidget {
     final retention = Retention.somme([for (final m in valides) m.retention]);
     final cartes = modules.fold<int>(0, (s, m) => s + m.nbCartes);
     final maitrise = valides.isNotEmpty && valides.every((m) => m.etatProgression == EtatProgression.maitrise);
-    final compte = modules.isEmpty
+    final modulesEtCartes = modules.isEmpty
         ? 'Aucun module'
         : [n(modules.length, 'module'), if (cartes > 0) n(cartes, 'carte')].join(' · ');
+    // Ce qui définit le cours, en tête de ligne (US-90 CA-2) : sa langue et son niveau, ou ses ressources, sans les
+    // mots ni les sujets de grammaire.
+    final ressources = modules.fold<int>(0, (s, m) => s + m.nbRessources - m.nbMots - m.nbSujets);
+    final sorte = langue ?? (ressources == 0 ? 'Aucune ressource' : n(ressources, 'ressource'));
+    final compte = [sorte, modulesEtCartes].join(' · ');
     final String? reste = modules.isEmpty
         ? null
         : cartesDuJour > 0
@@ -58,7 +73,8 @@ class CarteCours extends StatelessWidget {
         : 'En préparation';
     final phrase = [
       nom,
-      compte.replaceAll(' · ', ', '),
+      '${sorte[0].toLowerCase()}${sorte.substring(1)}', // « anglais B1 », « 2 ressources » (US-90 CA-4)
+      modulesEtCartes.replaceAll(' · ', ', '),
       if (reste != null) '${reste[0].toLowerCase()}${reste.substring(1)}',
       if (maitrise) 'maîtrisé',
       if (retention.mesurable) 'rétention ${retention.pourcentage} %, cartes vues ${retention.pourcentageVues} %',
@@ -76,7 +92,8 @@ class CarteCours extends StatelessWidget {
             padding: EdgeInsets.only(right: plusActions == null ? 0 : 36),
             child: Row(
               children: [
-                Icon(Icons.school, size: 22, color: ambre),
+                // La traduction pour un cours de langue, le livre ouvert pour un cours de ressources (US-90 CA-1).
+                Icon(langue == null ? Icons.menu_book : Icons.translate, size: 22, color: ambre),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -94,13 +111,13 @@ class CarteCours extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
+          // L'étiquette reste calée à droite ; trop longue, c'est la ligne qui passe à la ligne (US-90 CA-5).
+          Row(
             children: [
-              Text(compte, style: const TextStyle(fontSize: 15, color: Color(0xE6FFFFFF))),
+              Expanded(
+                child: Text(compte, style: const TextStyle(fontSize: 15, color: Color(0xE6FFFFFF))),
+              ),
+              const SizedBox(width: 8),
               if (reste != null && cartesDuJour > 0)
                 EtiquetteAFaire(key: const ValueKey('a-faire'), texte: reste)
               else if (reste != null)

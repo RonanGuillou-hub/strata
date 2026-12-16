@@ -43,7 +43,7 @@ void main() {
       m(1, EtatPreparation.valide, EtatProgression.debloque, cartes: 3, retention: r1),
       m(2, EtatPreparation.genere, EtatProgression.bloque, cartes: 5),
     ], duJour: 3);
-    expect(find.text('2 modules · 8 cartes'), findsOneWidget);
+    expect(find.text('Aucune ressource · 2 modules · 8 cartes'), findsOneWidget);
     final etiquette = find.byKey(const ValueKey('a-faire'));
     expect(find.descendant(of: etiquette, matching: find.text('3 à réviser aujourd’hui')), findsOneWidget);
     final fond = tester.widget<Container>(find.descendant(of: etiquette, matching: find.byType(Container)));
@@ -57,7 +57,7 @@ void main() {
     expect(find.text('En préparation'), findsOneWidget);
     expect(find.byKey(const ValueKey('jauge-retention')), findsNothing, reason: 'pas de carte active : pas de jauge');
     await afficher(tester, const []);
-    expect(find.text('Aucun module'), findsOneWidget);
+    expect(find.text('Aucune ressource · Aucun module'), findsOneWidget);
   });
 
   testWidgets(
@@ -96,7 +96,7 @@ void main() {
     ], duJour: 4);
     expect(
       find.bySemanticsLabel(
-        'Machine learning, 2 modules, 6 cartes, 4 à réviser aujourd’hui, rétention 25 %, cartes vues 62 %',
+        'Machine learning, aucune ressource, 2 modules, 6 cartes, 4 à réviser aujourd’hui, rétention 25 %, cartes vues 62 %',
       ),
       findsOneWidget,
     );
@@ -127,5 +127,35 @@ void main() {
       findsOne,
     );
     semantique.dispose();
+  });
+
+  testWidgets('US-90 CA-5 : l’étiquette des cartes du jour reste à droite quand la ligne est trop longue', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeStrata(),
+        home: Scaffold(
+          body: Center(
+            // La police des tests donne à chaque lettre la largeur de sa taille : l'étiquette y est large.
+            child: SizedBox(
+              width: 420,
+              child: CarteCours(
+                nom: 'Londres',
+                langue: 'Anglais B1',
+                modules: [m(1, EtatPreparation.valide, EtatProgression.debloque, cartes: 132, retention: r1)],
+                cartesDuJour: 12,
+                ouvrir: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final carte = tester.getRect(find.byType(CarteCours));
+    final etiquette = tester.getRect(find.byKey(const ValueKey('a-faire')));
+    final ligne = tester.getRect(find.text('Anglais B1 · 1 module · 132 cartes'));
+    expect(carte.right - etiquette.right, closeTo(16, 1), reason: 'calée à droite, dans la marge de la carte');
+    expect(etiquette.left, greaterThan(ligne.left), reason: 'pas repassée à gauche, sous la ligne');
   });
 }

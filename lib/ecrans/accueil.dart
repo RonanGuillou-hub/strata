@@ -1129,6 +1129,7 @@ class _EtatListeCours extends State<_ListeCours> {
                           child: CarteCours(
                             key: ValueKey('cours-${c.cours.id}'),
                             nom: c.cours.nom,
+                            langue: langueDuCours(c.cours),
                             modules: c.modules,
                             cartesDuJour: c.aReviser,
                             ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
@@ -1143,6 +1144,7 @@ class _EtatListeCours extends State<_ListeCours> {
                           child: CarteCours(
                             key: ValueKey('cours-archive-${c.cours.id}'),
                             nom: c.cours.nom,
+                            langue: langueDuCours(c.cours),
                             modules: c.modules,
                             cartesDuJour: 0,
                             archive: true,

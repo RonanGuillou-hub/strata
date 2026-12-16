@@ -117,7 +117,7 @@ void main() {
       expect(find.bySemanticsLabel('3 cartes à réviser aujourd’hui'), findsOneWidget);
       expect(find.bySemanticsLabel('1 module débloqué sur 2'), findsOneWidget);
       expect(find.bySemanticsLabel('0 module maîtrisé'), findsOneWidget);
-      expect(find.byType(CarteCours), findsNWidgets(2));
+      expect(find.byType(CarteCours, skipOffstage: false), findsNWidgets(2));
       expect(find.byKey(const ValueKey('filigrane-fond')), findsOneWidget, reason: 'le logo en fond de la liste');
       // Le choix du bandeau réduit est le même réglage que l'onglet Révisions.
       await tester.tap(find.byKey(const ValueKey('bandeau')));
@@ -139,7 +139,7 @@ void main() {
     await lancer(tester);
     await ongletCours(tester);
     expect(find.text('Machine learning'), findsOneWidget);
-    expect(find.text('Aucun module'), findsOneWidget);
+    expect(find.text('Aucune ressource · Aucun module', skipOffstage: false), findsOneWidget);
     final etiquette = find.ancestor(of: find.text('3 à réviser aujourd’hui'), matching: find.byType(Container)).first;
     expect(
       tester.widget<Container>(etiquette).decoration,

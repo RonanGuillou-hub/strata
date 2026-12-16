@@ -244,3 +244,18 @@ En tant qu'apprenant, je veux voir à quelle heure j'ai révisé et combien de t
 5. Étant donné le lecteur d'écran, alors il dit l'heure et le temps passé avec le reste de la séance (US-26 CA-6).
 
 Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026). Tout est déjà enregistré (début de la séance, temps de chaque réponse) : pas d'évolution du schéma de la base, pas d'écran nouveau, donc pas de maquette. Moins d'une minute s'écrit « moins d'1 min ». Aucun coût d'IA.
+
+## US-90 Distinguer d'un coup d'œil un cours de langue et un cours de ressources
+Épic D · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil (onglet Cours) · Dépend de : US-71, US-49
+
+En tant qu'apprenant qui suit des cours de langue et des cours tirés de ressources, je veux les distinguer dans l'onglet Cours, afin de savoir sans les ouvrir lequel est lequel.
+
+**Critères d'acceptation**
+1. Étant donné un cours dans l'onglet Cours, alors sa carte porte une icône de sa sorte : la traduction (文A) pour un cours de langue, le livre ouvert pour un cours de ressources ; la toque n'y est plus.
+2. Étant donné un cours, alors sa ligne commence par ce qui le définit : la langue apprise et le niveau pour un cours de langue (« Anglais B1 · 3 modules · 132 cartes »), le nombre de ses ressources pour un cours de ressources (« 2 ressources · 3 modules · 90 cartes », « Aucune ressource » sans ressource) ; les mots et les sujets de grammaire n'en sont pas.
+3. Étant donné un cours archivé, alors il garde la même distinction.
+4. Étant donné le lecteur d'écran, alors il dit la langue et le niveau, ou le nombre de ressources, avec le reste de la carte (US-71 CA-5).
+5. Étant donné l'étiquette des cartes à réviser (« 12 à réviser aujourd'hui ») ou l'état du cours (« À jour »), alors elle reste calée à droite, même quand la ligne est trop longue pour les deux : c'est la ligne qui passe à la ligne.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 16 décembre 2026 ; CA-1, CA-2 et CA-5 complétés à l'essai du même jour : le cours de ressources se distingue aussi, et l'étiquette repassait à gauche en revenant à la ligne). Une icône seule ne dirait pas quelle langue : d'où la langue en tête de ligne. Écran existant, pas de maquette. Aucun coût d'IA.
