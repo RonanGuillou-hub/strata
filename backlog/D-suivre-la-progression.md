@@ -270,7 +270,7 @@ En tant qu'apprenant, je veux gagner des flammes qui comptent mon effort et ma r
 1. Étant donné une séance terminée, alors elle rapporte la somme des paliers de ses cartes révisées (simple 1, intermédiaire 2, expert 3), justes ou fausses, multipliée selon les jours de suite, ce jour compris : ×1 jusqu'au 6e jour, ×2 du 7e au 29e, ×3 dès le 30e ; une séance de plus le même jour rapporte au même multiplicateur.
 2. Étant donné les jours de suite, alors ce sont les jours (heure du téléphone, coupure à minuit) avec au moins une séance terminée.
 3. Étant donné un jour sans séance terminée, alors la suite est interrompue et la flamme repart de 0 ; un seul jour manqué sur 7 jours glissants (jour de grâce) n'interrompt pas la suite, sans compter comme un jour de suite, et c'est dit.
-4. Étant donné l'accueil, alors la barre du haut montre seulement la flamme et son nombre, sur les trois onglets ; le bandeau ne change pas.
+4. Étant donné l'accueil, alors la barre du haut montre seulement la flamme et son nombre, sur les trois onglets, sur fond rouge clair quand la flamme est à 0 ; le bandeau ne change pas.
 5. Étant donné une séance à faire (série du jour ou séance de plus), alors sa carte dit seulement ce qu'elle rapportera une fois terminée (« Terminez cette séance : +72 flammes »), sans le calcul.
 6. Étant donné une séance terminée, alors la carte du jour montre seulement le gain, en pastille dans son coin haut droit (flamme « +72 ») ; le nouveau total se lit en haut.
 7. Étant donné le lendemain d'un jour de grâce ou d'une suite interrompue, alors la carte du jour le dit (« Hier sans séance : jour de grâce utilisé, la suite continue », « Deux jours sans séance : votre flamme est repartie de 0 »).
