@@ -315,7 +315,7 @@ Map<String, Object?>? _carteDuJour(List<Map<String, Object?>> cartes, DateTime m
   if (nouvelles.isEmpty) return null;
   final jour = debutDuJour(maintenant);
   final graine =
-      (cartes.first['ressource_id']! as int) * 40009 +
+      ((cartes.first['ressource_id'] as int?) ?? 0) * 40009 +
       DateTime.utc(jour.year, jour.month, jour.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
   return nouvelles[Random(graine).nextInt(nouvelles.length)];
 }
@@ -346,7 +346,10 @@ Future<SerieDuJour> serieDuJourDe(
     final echeance = _date(l['date_echeance']);
     if (l['etat_memorisation'] == 'nouvelle' || echeance == null) {
       nouvelles.add((CarteCandidate(id: id, moduleId: moduleId), l['rang']! as int));
-      ajout[id] = ((l['generation_id'] as int?) ?? 0, l['ressource_id']! as int);
+      ajout[id] = (
+        (l['generation_id'] as int?) ?? 0,
+        (l['ressource_id'] as int?) ?? 0,
+      ); // sans mot : à la main, reçue (US-86)
     } else if (aRevoirAujourdhui(echeance, maintenant)) {
       aRevoir.add(CarteCandidate(id: id, moduleId: moduleId, echeance: echeance));
     }

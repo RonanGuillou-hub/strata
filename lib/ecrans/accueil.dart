@@ -18,6 +18,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/depot_seances.dart';
+import '../donnees/echange_cours.dart';
 import '../donnees/partage.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
@@ -40,6 +41,7 @@ import 'fil_seances.dart';
 import 'fiche_cours.dart';
 import 'mots.dart';
 import 'fiche_module.dart';
+import 'import_cours.dart';
 import 'lancement.dart';
 import 'menu_pilule.dart';
 import 'modules_du_cours.dart';
@@ -50,7 +52,9 @@ import 'parametres.dart';
 import 'partage.dart';
 import 'seance.dart';
 import 'seance_revue.dart';
+import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
+import 'volet.dart' show ChoixVolet, TeteVolet;
 import 'signalement.dart';
 import 'selection_mot.dart';
 
@@ -154,6 +158,8 @@ class EcranAccueil extends StatefulWidget {
     this.melange,
     this.remplacerBase,
     this.rappels,
+    this.partagerCours,
+    this.choisirCours,
   });
 
   final DepotCours depotCours;
@@ -184,6 +190,11 @@ class EcranAccueil extends StatefulWidget {
   /// Le rappel du matin (US-35) : reprogrammé à chaque chargement de l'accueil, donc à l'ouverture et en fin de
   /// séance ; sans lui, Paramètres n'a pas de section « Rappel du matin ».
   final Rappels? rappels;
+
+  /// Le partage d'Android pour « Partager le cours », et le sélecteur de fichiers pour « Importer un cours »
+  /// (US-86) ; des doublures dans les tests.
+  final PartagerCours? partagerCours;
+  final ChoisirFichier? choisirCours;
 
   @override
   State<EcranAccueil> createState() => _EtatAccueil();
@@ -270,6 +281,7 @@ class _EtatAccueil extends State<EcranAccueil> {
   @override
   void dispose() {
     _minute?.cancel();
+    _finMiseEnAvant?.cancel();
     if (_generateur.differePropose) _retour.dispose();
     super.dispose();
   }
@@ -279,6 +291,11 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// « Ajouter un mot » par-dessus l'écran ouvert, puis retour à l'application d'où vient le texte (US-55).
   Future<void> _recevoirPartage() async {
+    // Un fichier « .strata » touché ou partagé : son aperçu, avant l'import (US-86 CA-3).
+    if (await _partage.prendreFichier() case final f?) {
+      await _importer(f.nom, f.octets);
+      return;
+    }
     final texte = await _partage.prendre();
     if (texte == null || !mounted) return;
     final navigateur = Navigator.of(context);
@@ -393,6 +410,91 @@ class _EtatAccueil extends State<EcranAccueil> {
       ),
     );
     await _charger();
+  }
+
+  /// « + » de l'onglet Cours (US-86 CA-3) : « Créer un cours » ou « Importer un cours ».
+  Future<void> _plus() async {
+    final choix = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (contexte) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const TeteVolet('Ajouter un cours'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.add,
+                  libelle: 'Créer un cours',
+                  explication: 'Un cours vide, à remplir de vos modules.',
+                  choisir: () => Navigator.of(contexte).pop(false),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.download,
+                  libelle: 'Importer un cours',
+                  explication: 'Un fichier « .strata » reçu d’un autre Strata, ses cartes prêtes à réviser.',
+                  choisir: () => Navigator.of(contexte).pop(true),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choix == false) await _ajouter();
+    if (choix == true) {
+      final fichier = await (widget.choisirCours ?? choisirAvecAndroid)();
+      if (fichier != null) await _importer(fichier.nom, fichier.octets);
+    }
+  }
+
+  /// Le cours importé, entouré de vert un instant (US-86 CA-4).
+  int? _misEnAvant;
+  Timer? _finMiseEnAvant;
+
+  /// L'aperçu d'un fichier reçu, puis l'import (US-86 CA-3, CA-4).
+  Future<void> _importer(String nomFichier, Uint8List octets) async {
+    if (!mounted) return;
+    final importe = await Navigator.of(context).push<CoursImporte>(
+      MaterialPageRoute(
+        builder: (_) => EcranImportCours(base: widget.depotModules.base, nomFichier: nomFichier, octets: octets),
+      ),
+    );
+    if (importe == null || !mounted) return;
+    setState(() {
+      _onglet = Onglet.cours;
+      _misEnAvant = importe.id;
+    });
+    await _charger();
+    if (!mounted) return;
+    signaler(context, annonceImport(importe));
+    _finMiseEnAvant?.cancel();
+    _finMiseEnAvant = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _misEnAvant = null);
+    });
+  }
+
+  /// « Partager le cours » (US-86 CA-1) : le fichier « Python.strata », par le partage d'Android.
+  Future<void> _partagerCours(Cours cours) async {
+    final octets = await exporterCours(widget.depotModules.base, cours.id);
+    final nom = '${cours.nom.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-')}.strata';
+    final (sujet, texte) = messagePartage(cours.nom, nom, octets);
+    await (widget.partagerCours ??
+        (n, o, {required sujet, required texte}) => partagerAvecAndroid(
+          n,
+          o,
+          titre: 'Partager un cours',
+          sujet: sujet,
+          texte: texte,
+        ))(nom, octets, sujet: sujet, texte: texte);
   }
 
   /// Le fournisseur de la clé, pour nommer les modèles sur la fiche du cours (US-49 CA-4).
@@ -616,6 +718,9 @@ class _EtatAccueil extends State<EcranAccueil> {
     choisirOnglet: (o) => setState(() => _onglet = o),
     aujourdhui: widget.horloge(),
     ajouter: _ajouter,
+    plus: _plus,
+    partagerCours: _partagerCours,
+    misEnAvant: _misEnAvant,
     ouvrirCours: _ouvrirCours,
     modifierCours: _modifierCours,
     ajouterMots: (ou: _ouIrontLesMots, ouvrir: _ajouterMots),
@@ -649,6 +754,9 @@ class VueAccueil extends StatelessWidget {
     required this.cours,
     required this.ajouter,
     required this.aujourdhui,
+    this.plus,
+    this.partagerCours,
+    this.misEnAvant,
     this.onglet = Onglet.revisions,
     this.choisirOnglet,
     this.ouvrirCours,
@@ -706,6 +814,15 @@ class VueAccueil extends StatelessWidget {
   final ValueChanged<Onglet>? choisirOnglet;
   final DateTime aujourdhui;
   final VoidCallback ajouter;
+
+  /// Le « + » de l'onglet Cours : « Créer » ou « Importer » (US-86 CA-3) ; à défaut, [ajouter].
+  final VoidCallback? plus;
+
+  /// « Partager le cours » du volet d'un cours (US-86 CA-1).
+  final void Function(Cours)? partagerCours;
+
+  /// Le cours qui vient d'être importé, entouré de vert (US-86 CA-4).
+  final int? misEnAvant;
   final void Function(Cours)? ouvrirCours;
 
   /// « Modifier » du volet d'un cours : sa fiche (US-25 CA-2).
@@ -794,6 +911,8 @@ class VueAccueil extends StatelessWidget {
                         ouvrir: ouvrirCours,
                         modifier: modifierCours,
                         ajouterMots: ajouterMots,
+                        partager: partagerCours,
+                        misEnAvant: misEnAvant,
                         bandeauReduit: bandeauReduit,
                         basculerBandeau: basculerBandeau ?? () {},
                       ),
@@ -814,7 +933,7 @@ class VueAccueil extends StatelessWidget {
                 right: 16,
                 bottom: basMenu + 64 + 12,
                 child: FloatingActionButton(
-                  onPressed: ajouter,
+                  onPressed: plus ?? ajouter,
                   tooltip: 'Ajouter un cours',
                   child: const Icon(Icons.add),
                 ),
@@ -1035,9 +1154,15 @@ class _ListeCours extends StatefulWidget {
     this.archives = const [],
     this.archiver,
     this.reactiver,
+    this.partager,
+    this.misEnAvant,
   });
 
   final List<CoursDuJour> cours;
+
+  /// « Partager le cours » (US-86 CA-1), et le cours qui vient d'être importé (CA-4).
+  final void Function(Cours)? partager;
+  final int? misEnAvant;
   final bool bandeauReduit;
   final VoidCallback basculerBandeau;
   final void Function(Cours)? ouvrir;
@@ -1067,7 +1192,15 @@ class _EtatListeCours extends State<_ListeCours> {
     final mots = widget.ajouterMots;
     final ou = cours.deLangue && mots != null ? await mots.ou(cours) : null;
     if (!mounted) return;
-    switch (await ouvrirVoletCours(context, cours, archiver: widget.archiver != null, ajouterMots: ou)) {
+    switch (await ouvrirVoletCours(
+      context,
+      cours,
+      archiver: widget.archiver != null,
+      ajouterMots: ou,
+      partager: widget.partager != null,
+    )) {
+      case ActionVolet.partager:
+        widget.partager?.call(cours);
       case ActionVolet.ajouterMots:
         mots?.ouvrir(cours);
       case ActionVolet.modifier:
@@ -1132,6 +1265,7 @@ class _EtatListeCours extends State<_ListeCours> {
                             langue: langueDuCours(c.cours),
                             modules: c.modules,
                             cartesDuJour: c.aReviser,
+                            misEnAvant: w.misEnAvant == c.cours.id,
                             ouvrir: w.ouvrir == null ? null : () => w.ouvrir!(c.cours),
                             plusActions: w.modifier == null ? null : () => _plusActions(c.cours),
                           ),

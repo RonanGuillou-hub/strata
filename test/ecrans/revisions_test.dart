@@ -162,6 +162,8 @@ void main() {
     await attendreBase(tester);
     await tester.tap(find.byTooltip('Ajouter un cours'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Créer un cours')); // ou « Importer un cours » (US-86 CA-3)
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Nouveau cours'), findsOneWidget);
   });
 

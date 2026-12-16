@@ -192,6 +192,8 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
     );
     if (!mounted) return;
     switch (action) {
+      case ActionVolet.partager:
+        break; // un cours seulement (US-86)
       case ActionVolet.modifier:
         await _ouvrir(module);
       case ActionVolet.debloquer:

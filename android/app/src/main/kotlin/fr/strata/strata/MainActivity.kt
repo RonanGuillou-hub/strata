@@ -28,8 +28,17 @@ class MainActivity : FlutterActivity() {
         if (garder(intent)) partage?.invokeMethod("arrive", null)
     }
 
+    // US-86 : le fichier reçu (sa copie et son nom), jusqu'à ce que Dart le prenne.
+    private var fichier: Map<String, String>? = null
+
     private fun garder(intention: Intent): Boolean {
         if (intention.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        val chemin = intention.getStringExtra(FICHIER_PARTAGE)
+        if (chemin != null) {
+            fichier = mapOf("chemin" to chemin, "nom" to (intention.getStringExtra(NOM_FICHIER) ?: "fichier reçu"))
+            intention.removeExtra(FICHIER_PARTAGE)
+            return true
+        }
         texte = intention.getStringExtra(TEXTE_PARTAGE) ?: return false
         intention.removeExtra(TEXTE_PARTAGE)
         return true
@@ -45,6 +54,7 @@ class MainActivity : FlutterActivity() {
             it.setMethodCallHandler { appel, resultat ->
                 when (appel.method) {
                     "prendre" -> resultat.success(texte.also { texte = null })
+                    "prendreFichier" -> resultat.success(fichier.also { fichier = null })
                     // Retour à l'application d'où venait le texte.
                     "fermer" -> {
                         appel.argument<String>("message")?.let { m -> Toast.makeText(applicationContext, m, Toast.LENGTH_LONG).show() }
@@ -105,6 +115,8 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val TEXTE_PARTAGE = "fr.strata.texte_partage"
+        const val FICHIER_PARTAGE = "fr.strata.fichier_partage"
+        const val NOM_FICHIER = "fr.strata.nom_fichier"
         private const val APP_TESTER = "dev.firebase.appdistribution"
     }
 }

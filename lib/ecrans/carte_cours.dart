@@ -30,6 +30,7 @@ class CarteCours extends StatelessWidget {
     this.plusActions,
     this.archive = false,
     this.langue,
+    this.misEnAvant = false,
   });
   final String nom;
 
@@ -44,6 +45,9 @@ class CarteCours extends StatelessWidget {
 
   /// Un cours archivé, en gris bleu (US-36 CA-3).
   final bool archive;
+
+  /// Entourée de vert un instant : le cours vient d'être importé (US-86 CA-4).
+  final bool misEnAvant;
 
   @override
   Widget build(BuildContext context) {
@@ -156,6 +160,18 @@ class CarteCours extends StatelessWidget {
     );
 
     return DecoratedBox(
+      key: misEnAvant ? const ValueKey('cours-mis-en-avant') : null,
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
+        border: misEnAvant ? Border.all(color: vertBarre, width: 3) : null,
+      ),
+      child: _cadre(contenu, phrase),
+    );
+  }
+
+  Widget _cadre(Widget contenu, String phrase) {
+    return DecoratedBox(
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.all(Radius.circular(22)),
         boxShadow: [BoxShadow(color: Color(0x4007414F), blurRadius: 14, offset: Offset(0, 5))],
@@ -193,7 +209,7 @@ class CarteCours extends StatelessWidget {
                     key: const ValueKey('plus-actions'),
                     tooltip: 'Plus d’actions pour $nom',
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    icon: const Icon(Icons.more_vert, color: blanc),
+                    icon: const Icon(Icons.more_vert, color: CouleursStrata.blanc),
                     onPressed: actions,
                   ),
                 ),

@@ -43,6 +43,7 @@ Future<ActionVolet?> ouvrirVoletCours(
   Cours cours, {
   bool archiver = true,
   bool archive = false,
+  bool partager = false,
   String? ajouterMots,
 }) => showModalBottomSheet<ActionVolet>(
   context: context,
@@ -60,6 +61,19 @@ Future<ActionVolet?> ouvrirVoletCours(
           if (archive)
             choixReactiver(contexte, 'Le remettre dans l’onglet Cours, avec ses modules et ses cartes.')
           else ...[
+            // En tête du volet (US-86 CA-1, maquette).
+            if (partager)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.share_outlined,
+                  libelle: 'Partager le cours',
+                  explication:
+                      'Un fichier à envoyer à un autre Strata : les modules et leurs cartes vérifiées, sans le '
+                      'texte des cours.',
+                  choisir: () => Navigator.of(contexte).pop(ActionVolet.partager),
+                ),
+              ),
             if (ajouterMots != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),

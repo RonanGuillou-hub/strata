@@ -45,11 +45,13 @@ Future<void> ongletCours(WidgetTester tester) async {
 }
 
 /// Ouvre la fiche « Nouveau cours » (US-38) depuis l'accueil : « Créer » sans cours (US-11 CA-12), sinon le « + »
-/// flottant de l'onglet Cours (US-30 CA-6).
+/// flottant de l'onglet Cours (US-30 CA-6), puis « Créer un cours » (US-86 CA-3).
 Future<void> ouvrirNouveauCours(WidgetTester tester) async {
   if (bouton('Créer').evaluate().isEmpty) {
     await ongletCours(tester);
     await tester.tap(find.byTooltip('Ajouter un cours'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Créer un cours')); // le « + » propose aussi d'importer (US-86 CA-3)
   } else {
     await tester.tap(bouton('Créer'));
   }

@@ -36,7 +36,7 @@ Future<bool> demanderArchivage(BuildContext context, {required String nom, requi
     false;
 
 /// Ce que l'on choisit dans le volet d'un module ou d'un cours.
-enum ActionVolet { ajouterMots, modifier, debloquer, bloquer, archiver, reactiver }
+enum ActionVolet { partager, ajouterMots, modifier, debloquer, bloquer, archiver, reactiver }
 
 /// Le choix « Réactiver » du volet d'un module ou d'un cours archivé (US-32 CA-6, US-36 CA-3).
 Widget choixReactiver(BuildContext contexte, String explication) => Padding(

@@ -32,13 +32,29 @@ Future<FichierChoisi?> choisirAvecAndroid() async {
 /// Envoie [octets], sous le nom [nom], là où l'apprenant le choisit (US-34 CA-2) ; false s'il renonce.
 typedef EnregistrerFichier = Future<bool> Function(String nom, Uint8List octets);
 
+/// Envoie le fichier d'un cours (US-86 CA-1), avec l'objet et le message d'un courriel, que l'apprenant peut changer.
+typedef PartagerCours = Future<bool> Function(
+  String nom,
+  Uint8List octets, {
+  required String sujet,
+  required String texte,
+});
+
 /// Le menu de partage d'Android (essai du 2/12/2026) : OneDrive y figure (« Charger dans OneDrive »), alors que le
 /// sélecteur, en mode « enregistrer », ne le propose pas (l'application OneDrive n'y accepte pas de nouveau fichier).
 /// Android dit seulement qu'une application a été choisie, pas que le fichier est arrivé.
-Future<bool> partagerAvecAndroid(String nom, Uint8List octets) async {
+Future<bool> partagerAvecAndroid(
+  String nom,
+  Uint8List octets, {
+  String titre = 'Sauvegarde de Strata',
+  String? sujet,
+  String? texte,
+}) async {
   final resultat = await SharePlus.instance.share(
     ShareParams(
-      title: 'Sauvegarde de Strata',
+      title: titre,
+      subject: sujet,
+      text: texte,
       files: [XFile.fromData(octets, name: nom, mimeType: 'application/octet-stream')],
       fileNameOverrides: [nom],
     ),

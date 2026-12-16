@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 38;
+const versionSchema = 39;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -158,6 +158,8 @@ final migrationsStrata = <int, List<String>>{
   38: [
     "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.4', ${_texteSql(consigneSujetV14)}, 'sujet')",
   ],
+  // US-86 : une carte peut venir d'un cours reçu d'un autre Strata.
+  39: migrationImportV39,
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.
