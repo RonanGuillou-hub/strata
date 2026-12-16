@@ -1,7 +1,7 @@
-Strata 1.4.0 (9) : traduire un mot, voir le coût, régler ses cartes par jour.
-- Dans « Ajouter des mots » : tapez un mot dans votre langue, puis « Traduire » ; choisissez la traduction qui convient.
-- Un mot lu dans une autre application (navigateur, e-mail…) : sélectionnez-le, puis « Ajouter dans Strata ».
-- Paramètres : « Coût ce mois-ci » estime la dépense du service d'IA (la facture du fournisseur fait foi).
-- Cours de langue : « Cartes par jour » et « Mots nouveaux par jour, au moins » remplacent l'ancien réglage ; vos derniers mots ajoutés passent en premier ; la carte du jour dit la composition de la série.
-- Un module se déplace et se renomme à tout moment.
+Strata 1.5.0 (10) : générer à moitié prix, partager un cours, clé par QR code.
+- Générer les cartes « en différé » : prêtes en quelques minutes à quelques heures, pour moitié prix ; une notification prévient. Vaut aussi pour les mots et les sujets de grammaire.
+- Partager un cours : « ⋮ » sur le cours, « Partager le cours » ; celui qui reçoit touche le fichier joint et choisit « Importer dans Strata » (ou onglet Cours, « + », « Importer un cours »).
+- La clé d'accès se lit dans un QR code.
+- Une séance passée montre son heure et son temps passé.
+- Les cours de langue et de ressources se distinguent d'un coup d'œil.
 - Installez-la par-dessus la version précédente, sans désinstaller Strata : vos cours, cartes et séances sont gardés.
