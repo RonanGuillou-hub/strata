@@ -1249,25 +1249,29 @@ class VueCarteSeance extends StatelessWidget {
                 Text.rich(motsMarques(m.comprise), style: const TextStyle(fontSize: 16, height: 1.5)),
               ],
             ] else if (carte.aReconstruire)
-              ZonePhraseAReconstruire(
-                carte: carte,
-                saisie: repondu ? choix ?? '' : null,
-                juste: juste,
-                placees: placees,
-                toucher: toucherEtiquette,
-                ecouter: ecouter,
-                compterJuste: compterJuste,
+              _correctionSelectionnable(
+                ZonePhraseAReconstruire(
+                  carte: carte,
+                  saisie: repondu ? choix ?? '' : null,
+                  juste: juste,
+                  placees: placees,
+                  toucher: toucherEtiquette,
+                  ecouter: ecouter,
+                  compterJuste: compterJuste,
+                ),
               )
             else if (carte.saisie)
-              ZoneReponseTapee(
-                carte: carte,
-                saisie: repondu ? choix ?? '' : null,
-                juste: juste,
-                controleur: controleur,
-                foyer: foyer,
-                verifier: verifier,
-                ecouter: ecouter,
-                compterJuste: compterJuste,
+              _correctionSelectionnable(
+                ZoneReponseTapee(
+                  carte: carte,
+                  saisie: repondu ? choix ?? '' : null,
+                  juste: juste,
+                  controleur: controleur,
+                  foyer: foyer,
+                  verifier: verifier,
+                  ecouter: ecouter,
+                  compterJuste: compterJuste,
+                ),
               )
             else ...[
               const RubriqueCarte('Réponse'),
@@ -1350,6 +1354,12 @@ class VueCarteSeance extends StatelessWidget {
       ],
     );
   }
+
+  /// La correction d'un exercice (phrase à trous, dictée, phrase à reconstruire), sélectionnable une fois la réponse
+  /// jugée, comme la réponse d'une autre carte (US-76 CA-1 ; oubli relevé par l'utilisateur le 16/12) ; jamais avant,
+  /// où le champ et les étiquettes attendent la réponse.
+  Widget _correctionSelectionnable(Widget zone) =>
+      repondu ? ZoneSelectionnable(texte: carte.texteComplet, ajouter: ajouterAuxMots, child: zone) : zone;
 
   /// La question ou les propositions, sélectionnables hors séance une fois la réponse donnée (US-79 CA-1).
   Widget _selectionnable(String texte, Widget child) =>

@@ -85,7 +85,7 @@ void main() {
           ])).single['carte_id']!
           as int;
 
-  Future<void> seance(WidgetTester tester, List<String> types) async {
+  Future<void> seance(WidgetTester tester, List<String> types, {AjouterMot? ajouterMot}) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -103,7 +103,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: themeStrata(),
-        home: EcranSeance(cours: cours, depot: depot, seance: ouverte!),
+        home: EcranSeance(cours: cours, depot: depot, seance: ouverte!, ajouterMot: ajouterMot),
       ),
     );
     await attendreBase(tester);
@@ -427,5 +427,48 @@ void main() {
     expect(find.bySemanticsLabel('wears, placé en 2'), findsOneWidget);
     expect(find.bySemanticsLabel('Votre phrase : she wears'), findsOneWidget);
     semantique.dispose();
+  });
+
+  group('US-76 : ajouter un mot de la correction d’un exercice', () {
+    late List<String> ajouts;
+    Future<String?> ajouter(BuildContext context, String mot, String? phrase) async {
+      ajouts.add(mot);
+      return null;
+    }
+
+    setUp(() => ajouts = []);
+
+    /// Un appui long sur le premier mot du texte : au milieu, il pourrait tomber sur une espace.
+    Future<void> appuyerLongtemps(WidgetTester tester, Finder texte) async {
+      await tester.ensureVisible(texte.first);
+      await tester.longPressAt(tester.getTopLeft(texte.first) + const Offset(12, 10));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('US-76 CA-1 : la bonne réponse d’une phrase à trous manquée se sélectionne', (tester) async {
+      await seance(tester, ['phrase_a_trous'], ajouterMot: ajouter);
+      await repondre(tester, 'wear');
+      await appuyerLongtemps(tester, find.textContaining('red hat', findRichText: true).last);
+      expect(find.text('Ajouter aux mots'), findsOneWidget);
+      await tester.tap(find.text('Ajouter aux mots'));
+      await attendreBase(tester);
+      expect(ajouts, hasLength(1));
+    });
+
+    testWidgets('US-76 CA-1 : la phrase d’une phrase à trous réussie se sélectionne', (tester) async {
+      await seance(tester, ['phrase_a_trous'], ajouterMot: ajouter);
+      await repondre(tester, 'wears');
+      await appuyerLongtemps(tester, find.textContaining('red hat', findRichText: true));
+      expect(find.text('Ajouter aux mots'), findsOneWidget);
+    });
+
+    testWidgets('US-76 CA-1 : la bonne réponse d’une phrase à reconstruire se sélectionne', (tester) async {
+      await seance(tester, ['phrase_a_reconstruire'], ajouterMot: ajouter);
+      await placer(tester, ['hat', 'she', 'wears', 'a', 'red']);
+      await tester.tap(find.text('Vérifier'));
+      await attendreBase(tester);
+      await appuyerLongtemps(tester, find.text('She wears a red hat.'));
+      expect(find.text('Ajouter aux mots'), findsOneWidget);
+    });
   });
 }
