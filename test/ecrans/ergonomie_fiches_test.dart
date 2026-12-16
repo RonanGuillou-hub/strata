@@ -237,6 +237,6 @@ void main() {
     expect(find.text('APPRENTISSAGE'), findsNothing);
     await deplier(tester, 'Autres réglages');
     expect(find.text('Passer au module suivant'), findsOneWidget);
-    expect(find.text('Intelligence artificielle'), findsOneWidget);
+    expect(find.text('Qualité'), findsOneWidget);
   });
 }

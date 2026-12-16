@@ -183,10 +183,10 @@ void main() {
   ) async {
     await ouvrirFiche(tester);
     await deplier(tester, 'Intelligence artificielle');
-    expect(dansLigne('Intelligence artificielle', 'Comme dans Paramètres'), findsOneWidget);
-    await choisir(tester, 'Intelligence artificielle', 'Économique');
-    expect(dansLigne('Intelligence artificielle', 'Économique'), findsOneWidget);
-    expect(find.text('Intelligence artificielle : Économique, pour les prochaines générations.'), findsOneWidget);
+    expect(dansLigne('Qualité', 'Comme dans Paramètres'), findsOneWidget);
+    await choisir(tester, 'Qualité', 'Économique');
+    expect(dansLigne('Qualité', 'Économique'), findsOneWidget);
+    expect(find.text('Qualité : Économique, pour les prochaines générations.'), findsOneWidget);
     expect((await depot.lire(anglais.id)).modele?.name, 'economique');
   });
 
@@ -202,7 +202,7 @@ void main() {
     );
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
-    await ouvrirVoletDe(tester, 'Intelligence artificielle');
+    await ouvrirVoletDe(tester, 'Qualité');
     expect(dansVolet('Comme dans Paramètres'), findsOneWidget);
     expect(dansVolet('Sonnet 5.5 · Suffit pour des mots'), findsOneWidget);
     expect(dansVolet('Haiku 5.5'), findsOneWidget);

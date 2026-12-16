@@ -309,7 +309,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     final modeles = _fournisseur == null ? null : modelesProposes[_fournisseur]!;
     final c = await ouvrirVoletChoix<GammeModele?>(
       context,
-      titre: 'Intelligence artificielle',
+      titre: 'Qualité',
       actuel: r.modele,
       choix: [
         const Choix(null, 'Comme dans Paramètres', explication: 'Le modèle choisi dans Paramètres.'),
@@ -328,7 +328,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     if (c == null || c.valeur == r.modele) return;
     await _regler(
       r.copie(modele: () => c.valeur),
-      'Intelligence artificielle : ${_texteModele(c.valeur)}, pour les prochaines générations.',
+      'Qualité : ${_texteModele(c.valeur)}, pour les prochaines générations.',
     );
   }
 
@@ -464,7 +464,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
   /// La création des cartes par l'IA : types (US-57), modèle (US-39) et nombre de cartes (US-61).
   List<Widget> _lignesCreation(Cours r) => [
     if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: _texteTypes(r), appui: _choisirTypes),
-    LigneReglage(libelle: 'Intelligence artificielle', valeur: _texteModele(r.modele), appui: _choisirModele),
+    LigneReglage(libelle: 'Qualité', valeur: _texteModele(r.modele), appui: _choisirModele),
     if (_plafondParametres case final p?)
       LigneNombre(
         libelle: 'Cartes au plus par module',

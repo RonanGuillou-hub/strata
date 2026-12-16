@@ -359,7 +359,7 @@ class _EtatParametres extends State<EcranParametres> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TeteVolet('Intelligence artificielle ${cle.fournisseur.nomCourt}'),
+              TeteVolet('Qualité (${cle.fournisseur.nomCourt})'),
               for (final (i, m) in modelesProposes[cle.fournisseur]!.indexed)
                 ChoixVolet(
                   icone: const [Icons.workspace_premium_outlined, Icons.balance_outlined, Icons.savings_outlined][i],
@@ -378,7 +378,7 @@ class _EtatParametres extends State<EcranParametres> {
     await widget.depotParametres.reglerModele(cle.fournisseur, choisi.id);
     if (!mounted) return;
     setState(() => _modele = choisi.id);
-    signaler(context, 'Intelligence artificielle : ${choisi.nom}');
+    signaler(context, 'Qualité : ${choisi.nom}');
   }
 
   /// « Rythme des mots » (US-59 CA-2) : un choix, enregistré aussitôt, « Annuler » dans la notification (règle des
@@ -820,11 +820,7 @@ class VueParametres extends StatelessWidget {
                         child: LignesReglages(
                           lignes: [
                             if (modele case final m?)
-                              LigneReglage(
-                                libelle: 'Intelligence artificielle',
-                                valeur: nomModele(m),
-                                appui: choisirModele,
-                              ),
+                              LigneReglage(libelle: 'Qualité', valeur: nomModele(m), appui: choisirModele),
                             if (cout case final c?) ligneCout(c),
                             _lignePlafond(),
                           ],

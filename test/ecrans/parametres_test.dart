@@ -133,7 +133,7 @@ void main() {
   /// Le cadre de la clé : un appui l'ouvre pour la remplacer.
   Finder cadreCle() => find.byKey(const ValueKey('cadre-cle'));
 
-  Finder ligneModele() => find.byKey(const ValueKey('reglage-Intelligence artificielle'));
+  Finder ligneModele() => find.byKey(const ValueKey('reglage-Qualité'));
 
   Future<void> ouvrirCle(WidgetTester tester) async {
     await tester.ensureVisible(cadreCle());
@@ -423,7 +423,7 @@ void main() {
       );
       await tester.tap(find.widgetWithText(ChoixVolet, 'Sonnet 5.5'));
       await attendreBase(tester);
-      expect(find.text('Intelligence artificielle : Sonnet 5.5'), findsOneWidget);
+      expect(find.text('Qualité : Sonnet 5.5'), findsOneWidget);
       expect(find.byType(ChoixVolet), findsNothing, reason: 'le volet se referme');
       expect(find.descendant(of: ligneModele(), matching: find.text('Sonnet 5.5')), findsOneWidget);
       expect(await DepotParametres(base).modele(Fournisseur.claude), 'claude-sonnet-5-5');
@@ -482,11 +482,11 @@ void main() {
     expect(ligneModele(), findsNothing);
   });
 
-  testWidgets('US-39 CA-7 : le lecteur d’écran lit « Intelligence artificielle, Opus 5.5 »', (tester) async {
+  testWidgets('US-39 CA-7 : le lecteur d’écran lit « Qualité, Opus 5.5 »', (tester) async {
     final semantique = tester.ensureSemantics();
     await depot().enregistrer(cleClaude);
     await ouvrirParametres(tester);
-    expect(find.bySemanticsLabel('Intelligence artificielle, Opus 5.5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Qualité, Opus 5.5'), findsOneWidget);
     semantique.dispose();
   });
 }
