@@ -180,3 +180,19 @@ En tant que testeur, je veux lire ma clé d'accès dans un QR code, afin de ne p
 4. Étant donné le lecteur d'écran, alors il lit le bouton « Lire la clé dans un QR code ».
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 : une clé par testeur (espace de travail Anthropic avec plafond mensuel, ou clé Mistral), remise par QR code, pour ne plus payer l'IA des testeurs. La lecture se fait sur le téléphone, sans internet (ML Kit de Google, version embarquée, par le paquet mobile_scanner ; autorisation de l'appareil photo demandée au premier appui). Libellé d'un mot, selon la charte des boutons. La notice des testeurs dit comment recevoir la clé (QR code, ou Google Lens avant l'installation). Aucun effet sur le coût de l'IA.
+
+## US-91 Choisir un affichage sombre
+Épic E · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : tous ; le réglage dans Paramètres · Dépend de : T-02, US-60
+
+En tant qu'apprenant, je veux un affichage sombre, afin de réviser le soir sans être ébloui.
+
+**Critères d'acceptation**
+1. Étant donné les Paramètres, alors un champ de choix « Thème » propose « Comme le téléphone », « Clair » et « Sombre » ; au départ : « Comme le téléphone ».
+2. Étant donné le thème sombre, alors tous les écrans passent en sombre, volets, dialogues et notifications « Annuler » compris.
+3. Étant donné le thème sombre, alors chaque couleur de la charte a sa version sombre, avec le même sens (ambre : à faire maintenant ; vert : l'autre part des barres ; rouge : erreurs et cartes rejetées), et le texte garde un contraste d'au moins 4,5 pour 1.
+4. Étant donné une carte avec une formule, un tableau ou du code, alors elle reste lisible en sombre.
+5. Étant donné un changement de thème, alors il s'applique tout de suite, sans relancer l'application.
+6. Étant donné la plus grande taille de police d'Android, alors l'accueil, la séance, la vérification et les Paramètres restent lisibles : aucun texte coupé, aucun bouton masqué.
+
+Remarque : version 2, hors cahier des charges (idée V2-23, retenue par l'utilisateur le 16 décembre 2026). Pas d'écran nouveau, donc pas de maquette ; la palette sombre est présentée sur des captures de quatre écrans (accueil, séance, vérification, Paramètres) et validée par l'utilisateur avant d'être appliquée partout. Taille L : 70 couleurs écrites en dur dans 21 écrans, à ramener aux couleurs du thème. Taille du texte : Strata suit déjà le réglage d'Android ; CA-6 vérifie qu'elle reste lisible plutôt que d'ajouter un réglage. Données : colonne `parametres.theme`, au schéma 40. Aucun coût d'IA. Lexique : « thème », l'ensemble des couleurs de l'application, claires ou sombres.

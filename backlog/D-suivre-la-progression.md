@@ -259,3 +259,19 @@ En tant qu'apprenant qui suit des cours de langue et des cours tirés de ressour
 5. Étant donné l'étiquette des cartes à réviser (« 12 à réviser aujourd'hui ») ou l'état du cours (« À jour »), alors elle reste calée à droite, même quand la ligne est trop longue pour les deux : c'est la ligne qui passe à la ligne.
 
 Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 16 décembre 2026 ; CA-1, CA-2 et CA-5 complétés à l'essai du même jour : le cours de ressources se distingue aussi, et l'étiquette repassait à gauche en revenant à la ligne). Une icône seule ne dirait pas quelle langue : d'où la langue en tête de ligne. Écran existant, pas de maquette. Aucun coût d'IA.
+
+## US-92 Garder la flamme des jours de révision
+Épic D · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil (onglet Révisions, bandeau) · Dépend de : US-15, US-18, US-26
+
+En tant qu'apprenant, je veux voir depuis combien de jours je révise sans m'arrêter, afin d'avoir envie de garder le rythme.
+
+**Critères d'acceptation**
+1. Étant donné l'onglet Révisions, alors le bandeau montre une flamme et le nombre de jours d'affilée avec au moins une séance terminée, tous cours confondus ; une séance de plus le même jour ne compte qu'une fois.
+2. Étant donné aucune séance encore faite aujourd'hui, alors la flamme garde le compte d'hier, en contour ; elle devient pleine après la première séance du jour.
+3. Étant donné un seul jour manqué sur les 7 derniers, alors la flamme ne s'éteint pas (jour de grâce) ; au deuxième, elle repart de zéro.
+4. Étant donné la flamme touchée, alors un volet court donne la suite en cours, la meilleure suite et la règle du jour de grâce.
+5. Étant donné la flamme, alors aucun message ni aucune notification ne pousse à réviser plus que la série du jour.
+6. Étant donné le lecteur d'écran, alors il lit la flamme, par exemple « Flamme : 12 jours d'affilée, séance du jour faite ».
+
+Remarque : version 2, hors cahier des charges (idée V2-33, retenue par l'utilisateur le 16 décembre 2026). Calculée à partir des séances enregistrées : pas d'évolution du schéma, aucun coût d'IA. Petite adaptation d'un écran existant : pas de maquette, elle se juge à l'essai. On ne sait pas après coup si un jour passé n'avait rien à réviser : un tel jour compte comme manqué, le jour de grâce le couvre. Lexique : « flamme », le nombre de jours d'affilée avec au moins une séance.
