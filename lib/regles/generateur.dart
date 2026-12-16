@@ -491,6 +491,7 @@ class Generateur {
       }
       // Un appel court par sujet de grammaire (US-56 CA-2) ; un sujet trop vague ne donne aucune carte (CA-7).
       final aPreciser = <String>[];
+      final exercices = exercicesDuSujet(cours.typesCarte); // ceux du module, ou du cours (US-89 CA-1)
       for (final sujet in sujets) {
         final consigneSujet = await _depot.consigneEnVigueur(sujet: 'sujet');
         generationId = await _depot.commencer(
@@ -509,6 +510,8 @@ class Generateur {
             langueApprenant: cours.langueApprenant,
             niveau: cours.niveau,
             sujet: sujet.mot,
+            qcm: exercices.qcm,
+            traductions: exercices.traductions,
           ),
           schema: schemaCartesSujet,
           modele: modele,
@@ -527,7 +530,12 @@ class Generateur {
           },
         );
         if (annulation.annulee) throw const GenerationArretee();
-        final lues = lireCartesSujet(reponse.texte, sujet: sujet);
+        final lues = lireCartesSujet(
+          reponse.texte,
+          sujet: sujet,
+          qcm: exercices.qcm,
+          traductions: exercices.traductions,
+        );
         if (lues.precision case final precision?) {
           await _depot.abandonner(generationId, IssueGeneration.echouee);
           generationId = null;

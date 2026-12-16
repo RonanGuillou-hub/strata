@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 37;
+const versionSchema = 38;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -153,6 +153,10 @@ final migrationsStrata = <int, List<String>>{
     'ALTER TABLE generation ADD COLUMN lot_id TEXT',
     'ALTER TABLE appel_ia ADD COLUMN par_lot INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE parametres ADD COLUMN generation_differee INTEGER NOT NULL DEFAULT 0',
+  ],
+  // US-89 : consigne « sujet » 1.4, les QCM et les traductions seulement s'ils sont voulus.
+  38: [
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('sujet 1.4', ${_texteSql(consigneSujetV14)}, 'sujet')",
   ],
 };
 

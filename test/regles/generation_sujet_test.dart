@@ -159,7 +159,7 @@ void main() {
     final s = await mots.ajouter(module, 'present perfect', sujet: true);
     await generer(reponseDe(dixPhrases));
     final appel = service.appels.single;
-    expect(appel.consigne, consigneSujetV13);
+    expect(appel.consigne, consigneSujetV14);
     expect(service.efforts.single, 'medium', reason: 'US-66 : l’effort bas ne choisit pas sûrement le format');
     expect(appel.message, allOf(contains('Niveau : B1'), contains('<sujet>present perfect</sujet>')));
     final l = await cartes();
@@ -276,13 +276,13 @@ void main() {
   });
 
   test('US-56 CA-5 : la consigne demande des phrases mélangées, d’une seule réponse possible', () {
-    expect(consigneSujetV13, contains('mélangées ; chacune n\'admet qu\'un des deux'));
+    expect(consigneSujetV14, contains('mélangées ; chacune n\'admet qu\'un des deux'));
   });
 
   test(
     'US-56 CA-9 : un sujet qui oppose deux mots : la consigne demande les deux au choix, la phrase jugée se lit',
     () async {
-      expect(consigneSujetV13, contains('les parenthèses donnent toujours tous ces mots'));
+      expect(consigneSujetV14, contains('les parenthèses donnent toujours tous ces mots'));
       await mots.ajouter(module, 'seem vs look', sujet: true);
       await generer(
         reponseDe([
@@ -338,7 +338,7 @@ void main() {
     test('US-66 CA-1 : un seul appel donne cinq phrases, trois QCM et deux traductions', () async {
       final s = await mots.ajouter(module, 'seem vs look', sujet: true);
       await generer(reponseOpposition());
-      expect(service.appels.single.consigne, consigneSujetV13);
+      expect(service.appels.single.consigne, consigneSujetV14);
       final l = await cartes();
       final codes = [for (final c in l) c['code']]..sort();
       expect(
@@ -358,7 +358,7 @@ void main() {
       expect((c.qcm, c.question, c.sujet), (true, 'Quelle phrase est correcte ?', 'seem vs look'));
       expect(c.propositions.toSet(), {'They seem to be happy.', 'They seem be happy.', 'They seems to be happy.'});
       expect(ligne['eclaircissement'], 'Pourquoi.');
-      expect(consigneSujetV13, contains('« propositions » : trois phrases courtes'));
+      expect(consigneSujetV14, contains('« propositions » : trois phrases courtes'));
     });
 
     test('US-66 CA-3 : une traduction est une question ouverte, notée par l’apprenant', () async {
@@ -376,12 +376,12 @@ void main() {
       final proprietes = schemaCartesSujet['properties']! as Map<String, Object>;
       expect(proprietes.keys.first, 'genre');
       expect((proprietes['genre']! as Map)['enum'], ['mots', 'autre']);
-      expect(consigneSujetV13, contains('« genre » le dit d\'abord'));
+      expect(consigneSujetV14, contains('« genre » le dit d\'abord'));
     });
 
     test('US-66 CA-4 : un sujet de temps garde ses dix phrases à compléter', () async {
       expect(
-        consigneSujetV13,
+        consigneSujetV14,
         contains(
           '« autre » : tout autre sujet, dont un sujet de temps (« present perfect vs past simple ») : dix phrases',
         ),
@@ -415,6 +415,58 @@ void main() {
       );
       expect([for (final c in await cartes()) c['code']]..sort(), ['phrase_a_completer', 'qcm']);
       expect((generateur.suivre(module).value! as GenerationTerminee).annonce, '2 cartes générées, 4 écartées');
+    });
+  });
+
+  group('US-89 : les sujets suivent les types de cartes cochés', () {
+    Future<void> typesDuCours(List<String> codes) async {
+      final depot = DepotCours(base);
+      await depot.enregistrerReglages(coursId, (await depot.lire(coursId)).copie(typesChoisis: () => codes));
+    }
+
+    const sansChoisir = ['reconnaissance', 'definition', 'phrase_a_trous'];
+    const sansRetrouver = ['reconnaissance', 'sens', 'phrase_a_trous'];
+
+    test('US-89 CA-1 : la demande dit les exercices voulus d’après les types du cours', () async {
+      for (final (codes, voulus, sujet) in [
+        (null, 'QCM, traductions', 'seem vs look'),
+        (sansChoisir, 'traductions', 'say vs tell'),
+        (sansRetrouver, 'QCM', 'make vs do'),
+        (['reconnaissance', 'phrase_a_trous'], 'aucun', 'for vs since'),
+      ]) {
+        module = (await DepotModules(base).creer(coursId: coursId, nom: 'Module $voulus')).id;
+        await mots.ajouter(module, sujet, sujet: true);
+        if (codes != null) await typesDuCours(codes);
+        await generer(reponseOpposition());
+        expect(service.appels.last.message, contains('Exercices voulus : $voulus\n'), reason: '$codes');
+      }
+    });
+
+    test('US-89 CA-1 : un module réglé à part suit ses propres types, pas ceux du cours', () async {
+      await mots.ajouter(module, 'seem vs look', sujet: true);
+      await mots.reglerTypes(module, sansChoisir);
+      await generer(reponseOpposition());
+      expect(service.appels.single.message, contains('Exercices voulus : traductions\n'));
+    });
+
+    test('US-89 CA-2 : un sujet garde toujours ses phrases à compléter', () {
+      expect(consigneSujetV14, contains('les autres en phrases'));
+      expect(consigneSujetV14, contains('dix sans aucun'));
+    });
+
+    test('US-89 CA-3 : les exercices écartés laissent leur place aux phrases : dix cartes', () {
+      expect(consigneSujetV14, contains('cinq phrases avec les deux, sept sans les traductions, huit sans les QCM'));
+      expect(consigneSujetV14, contains('un exercice qui n\'est pas voulu reste vide'));
+    });
+
+    test('US-89 CA-4 : une carte d’un type écarté n’est pas rangée, même renvoyée par le service', () async {
+      await mots.ajouter(module, 'seem vs look', sujet: true);
+      await typesDuCours(sansChoisir);
+      await generer(reponseOpposition());
+      final codes = [for (final c in await cartes()) c['code']];
+      expect(codes, isNot(contains('qcm')));
+      expect(codes, hasLength(7));
+      expect((generateur.suivre(module).value! as GenerationTerminee).annonce, '7 cartes générées');
     });
   });
 }
