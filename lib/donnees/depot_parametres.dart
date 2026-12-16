@@ -72,6 +72,16 @@ class DepotParametres {
     [reduit ? 1 : 0],
   );
 
+  /// Le dernier choix entre « Maintenant » et « En différé » pour générer les cartes d'un module (US-84 CA-1).
+  Future<bool> generationDifferee() async =>
+      (await _base.query('parametres', columns: ['generation_differee'])).single['generation_differee'] == 1;
+
+  /// Garde le choix pour la génération suivante (US-84 CA-1).
+  Future<void> reglerGenerationDifferee({required bool differee}) => _base.rawUpdate(
+    'UPDATE parametres SET generation_differee = ?, date_modification = $maintenant WHERE parametres_id = 1',
+    [differee ? 1 : 0],
+  );
+
   /// Le modèle de la génération pour ce fournisseur : celui choisi, sinon celui de la construction (US-39 CA-4, CA-5).
   Future<String> modele(Fournisseur fournisseur) async {
     final colonne = 'modele_${fournisseur.code}';

@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <!-- Lire une phrase à voix haute (US-65) ; demandé au premier appui sur « Lire ». -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- US-83 : lire la clé d'accès dans un QR code. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
         android:label="@string/app_name"
@@ -48,6 +50,20 @@
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
+            </intent-filter>
+            <!-- US-86 CA-3 : un fichier « .strata » reçu, touché (« Ouvrir avec ») ou partagé vers Strata. Android
+                 ne connaît pas l'extension : il le donne pour un fichier quelconque ; Strata en vérifie le contenu. -->
+            <intent-filter android:label="@string/importer_dans">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <intent-filter android:label="@string/importer_dans">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/octet-stream"/>
             </intent-filter>
             <!-- US-79 CA-6 : « Ajouter dans Strata » plutôt que le nom de l'application. -->
             <intent-filter android:label="@string/ajouter_dans">

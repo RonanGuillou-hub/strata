@@ -13,6 +13,15 @@ import 'carte_du_jour.dart' show dateCourte, dateLongue;
 const opaciteEnRetrait = .75;
 const _grisSeancePassee = Color(0xFF484848);
 
+/// L'heure d'une séance, à la française : « 18 h 42 », « 0 h 05 » (US-88 CA-1).
+String heureCourte(DateTime d) => '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
+
+/// Le temps passé, à la minute près : « 12 min », « moins d’1 min » (US-88 CA-2).
+String tempsPasse(Duration d) {
+  final minutes = (d.inSeconds / 60).round();
+  return minutes < 1 ? 'moins d’1 min' : '$minutes min';
+}
+
 /// Une séance passée : sa date, son cours, son score (cartes justes sur révisées) et la barre de la séance (la
 /// répartition des réponses), la même que sur la carte du jour (US-26 CA-3, composants identiques). Le lecteur
 /// d'écran la dit en une phrase (CA-6). À droite du score, l'œil ouvre la séance revue ; un appui
@@ -33,7 +42,7 @@ class CarteSeancePassee extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  dateCourte(s.jour).toUpperCase(),
+                  [dateCourte(s.jour).toUpperCase(), if (s.debut case final d?) heureCourte(d)].join(' · '),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -52,36 +61,55 @@ class CarteSeancePassee extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text.rich(
-            key: const ValueKey('score'),
-            TextSpan(
-              children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text.rich(
+                key: const ValueKey('score'),
                 TextSpan(
-                  text: '${s.justes}',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontSize: 26,
-                    height: 28 / 26,
-                    color: CouleursStrata.marine,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  children: [
+                    TextSpan(
+                      text: '${s.justes}',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontSize: 26,
+                        height: 28 / 26,
+                        color: CouleursStrata.marine,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    TextSpan(
+                      text: '/${s.revisees}',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontSize: 16, color: _grisSeancePassee),
+                    ),
+                    const TextSpan(
+                      text: '  justes',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _grisSeancePassee),
+                    ),
+                  ],
                 ),
-                TextSpan(
-                  text: '/${s.revisees}',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 16, color: _grisSeancePassee),
+              ),
+              // Le temps passé, sous le score (US-88 CA-2).
+              if (s.duree > Duration.zero)
+                Text(
+                  tempsPasse(s.duree),
+                  key: const ValueKey('temps-passe'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _grisSeancePassee),
                 ),
-                const TextSpan(
-                  text: '  justes',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _grisSeancePassee),
-                ),
-              ],
-            ),
+            ],
           ),
         ],
       ),
     );
     return Semantics(
       container: true,
-      label: '${dateLongue(s.jour)}, ${s.cours}, ${s.justes} ${s.justes > 1 ? 'justes' : 'juste'} sur ${s.revisees}',
+      label: [
+        dateLongue(s.jour),
+        if (s.debut case final d?) 'à ${heureCourte(d)}',
+        s.cours,
+        '${s.justes} ${s.justes > 1 ? 'justes' : 'juste'} sur ${s.revisees}',
+        if (s.duree > Duration.zero) 'en ${tempsPasse(s.duree)}',
+      ].join(', '),
       child: Opacity(
         key: const ValueKey('seance-en-retrait'),
         opacity: opaciteEnRetrait,

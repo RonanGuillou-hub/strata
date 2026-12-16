@@ -41,6 +41,7 @@ void main() {
       'nb_cartes_prevues': 3,
       'nb_cartes_revisees': 3,
       'comptee': 1,
+      'date_debut': DateTime(2026, 11, 26, 18, 42).toUtc().toIso8601String(),
     });
     final revisions = [
       (cartes[0], toutJuste ? 'bien' : 'a_revoir', toutJuste ? 'Avant toute transformation' : 'Jamais'),
@@ -79,13 +80,19 @@ void main() {
   Finder ligne(int rang) => find.byKey(ValueKey('ligne-revue-$rang'));
   Finder dans(Finder parent, Finder f) => find.descendant(of: parent, matching: f);
 
+  testWidgets('US-88 CA-4 : la séance revue donne l’heure du début et le temps passé, après le cours', (tester) async {
+    await seanceDuJeudi();
+    await ouvrir(tester);
+    expect(find.text('Machine learning · 18 h 42 · 2 min'), findsOneWidget);
+  });
+
   testWidgets('US-31 CA-2 : la date, le cours, le bandeau de la séance, les filtres, puis les cartes dans l’ordre', (
     tester,
   ) async {
     await seanceDuJeudi();
     await ouvrir(tester);
     expect(find.text('Séance du jeudi 26 novembre'), findsOneWidget);
-    expect(find.text('Machine learning'), findsOneWidget, reason: 'le cours en sous-titre');
+    expect(find.textContaining('Machine learning'), findsOneWidget, reason: 'le cours en sous-titre');
     expect(find.byKey(const ValueKey('accueil')), findsOneWidget, reason: 'la maison (US-33)');
     final bandeau = find.byKey(const ValueKey('bandeau-revue'));
     expect(dans(bandeau, find.text('3 cartes révisées', findRichText: true)), findsOneWidget);

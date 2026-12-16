@@ -51,16 +51,29 @@ final Map<String, Object> schemaCartesSujet = _objet({
 });
 
 /// Message de l'apprenant : les réglages du cours et le sujet, en une demande courte (coût).
+/// [qcm] et [traductions] : les exercices voulus en plus des phrases, d'après les types cochés (US-89 CA-1).
 String messageSujet({
   required String langueApprise,
   required String langueApprenant,
   required String niveau,
   required String sujet,
+  bool qcm = true,
+  bool traductions = true,
 }) =>
     'Langue apprise : ${nomLangue(langueApprise)}\n'
     'Votre langue : ${nomLangue(langueApprenant)}\n'
-    'Niveau : $niveau\n\n'
+    'Niveau : $niveau\n'
+    'Exercices voulus : ${[if (qcm) 'QCM', if (traductions) 'traductions'].join(', ').ifEmpty('aucun')}\n\n'
     '<sujet>${sujet.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</sujet>';
+
+extension on String {
+  String ifEmpty(String autre) => isEmpty ? autre : this;
+}
+
+/// Les exercices d'un sujet qui oppose des mots, d'après les types cochés (US-89 CA-1) : « Choisir » (choisir parmi
+/// plusieurs) donne les QCM, « Retrouver » (écrire dans la langue apprise) les traductions.
+({bool qcm, bool traductions}) exercicesDuSujet(List<String> types) =>
+    (qcm: types.contains('sens'), traductions: types.contains('definition'));
 
 /// Les cartes déjà rédigées dans une réponse en cours de réception : phrases et traductions, puis QCM (US-66).
 int compterCartesSujet(String recu) => RegExp(r'(?<!\\)"(phrase|question)"\s*:').allMatches(recu).length;
@@ -77,27 +90,29 @@ class CartesDuSujet {
 /// sans trois propositions différentes dont la réponse, une traduction vide (US-66 CA-6). Les cartes sont mélangées :
 /// celles d'un même temps ne se suivent pas (CA-5). « qcm » et « traductions » manquent dans les réponses d'avant la
 /// consigne 1.3.
-CartesDuSujet lireCartesSujet(String texte, {required Mot sujet}) {
+/// Les QCM ou les traductions écartés par les types cochés ne sont pas rangés, même renvoyés (US-89 CA-4), sans
+/// compter parmi les cartes écartées pour malfaçon.
+CartesDuSujet lireCartesSujet(String texte, {required Mot sujet, bool qcm = true, bool traductions = true}) {
   final String precision;
-  final List<Object?> brutes, qcm, traductions;
+  final List<Object?> brutes, qcmRecus, traductionsRecues;
   try {
     final json = jsonDecode(texte) as Map<String, Object?>;
     precision = (json['precision']! as String).trim();
     brutes = json['phrases']! as List<Object?>;
-    qcm = (json['qcm'] as List<Object?>?) ?? const [];
-    traductions = (json['traductions'] as List<Object?>?) ?? const [];
+    qcmRecus = qcm ? (json['qcm'] as List<Object?>?) ?? const [] : const [];
+    traductionsRecues = traductions ? (json['traductions'] as List<Object?>?) ?? const [] : const [];
   } catch (_) {
     throw const GenerationEchouee('La réponse du service d’IA est illisible. Relancez la génération.');
   }
-  final total = brutes.length + qcm.length + traductions.length;
+  final total = brutes.length + qcmRecus.length + traductionsRecues.length;
   if (total == 0 && precision.isNotEmpty) return CartesDuSujet(precision: precision);
 
   final vues = <String>{};
   final cartes = <CarteGeneree>[
     for (final c in [
       for (final b in brutes) _phrase(b, sujet.id),
-      for (final b in qcm) _qcm(b, sujet.id),
-      for (final b in traductions) _traduction(b, sujet.id),
+      for (final b in qcmRecus) _qcm(b, sujet.id),
+      for (final b in traductionsRecues) _traduction(b, sujet.id),
     ])
       if (c != null && vues.add('${c.question}|${c.reponse}'.toLowerCase())) c,
   ];

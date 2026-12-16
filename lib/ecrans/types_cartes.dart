@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/valeurs_depart.dart' show exercicesMot, typesDuMot;
 import '../regles/alternance.dart';
+import '../regles/generation_sujet.dart' show exercicesDuSujet;
 import 'volet.dart';
 
 /// Ce que l'apprenant fait devant chaque carte, avec un exemple : les noms des types (reconnaissance, définition) ne
@@ -40,11 +41,21 @@ String _pied(List<String> coches, bool alternes) {
       ? 'Un mot aura $cartes, ${n + 1} pour un verbe irrégulier.'
       : 'Un mot aura $cartes.';
   final texte = _pourTous(coches).length == 1 ? '$mot Il en faut au moins une.' : mot;
-  return switch (exercices) {
+  final duMot = switch (exercices) {
     0 => texte,
     1 => '$texte Et un exercice, sans vérification.',
     _ => '$texte Et $exercices exercices, sans vérification.',
   };
+  return '$duMot ${_piedSujet(coches)}';
+}
+
+/// Ce que donne un sujet de grammaire qui oppose deux mots (US-89 CA-5) : dix cartes, dont les QCM et les
+/// traductions voulus ; les phrases à compléter prennent le reste.
+String _piedSujet(List<String> coches) {
+  final e = exercicesDuSujet(coches);
+  final phrases = 10 - (e.qcm ? 3 : 0) - (e.traductions ? 2 : 0);
+  return 'Un sujet qui oppose deux mots : '
+      '${[('$phrases phrases'), if (e.qcm) '3 QCM', if (e.traductions) '2 traductions'].join(', ')}.';
 }
 
 /// « 2 sur 6 ».

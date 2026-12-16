@@ -46,7 +46,7 @@ void main() {
 
   /// Montre une ligne de réglage, repliée ou non (US-63).
   Future<void> montrer(WidgetTester tester, String libelle) async {
-    if (ligne(libelle).evaluate().isEmpty) await deplier(tester, 'Création des cartes');
+    if (ligne(libelle).evaluate().isEmpty) await deplier(tester, 'Intelligence artificielle');
     await tester.ensureVisible(ligne(libelle));
     await tester.pump();
   }
@@ -58,6 +58,10 @@ void main() {
   }
 
   Finder dansVolet(String texte) => find.descendant(of: find.byType(BottomSheet), matching: find.text(texte));
+
+  /// Le pied du volet, qui commence par ce que donne un mot ; ce que donne un sujet suit (US-89 CA-5).
+  Finder piedDuVolet(String debut) =>
+      find.descendant(of: find.byType(BottomSheet), matching: find.textContaining(RegExp('^${RegExp.escape(debut)}')));
 
   Finder nombre(String libelle) => find.byKey(ValueKey('nombre-$libelle'));
 
@@ -179,7 +183,7 @@ void main() {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
     expect(dansLigne('Passer au module suivant', 'Dès les cartes acceptées'), findsOneWidget);
-    await deplier(tester, 'Création des cartes');
+    await deplier(tester, 'Intelligence artificielle');
     expect(find.descendant(of: nombre('Cartes au plus par module'), matching: find.text('100')), findsOneWidget);
     expect(
       find.descendant(of: nombre('Cartes au plus par module'), matching: find.byTooltip('5 de plus')),
@@ -197,7 +201,7 @@ void main() {
     (tester) async {
       await DepotParametres(base).reglerPlafond(30);
       await ouvrirFiche(tester);
-      await deplier(tester, 'Création des cartes');
+      await deplier(tester, 'Intelligence artificielle');
       final ligneNombre = nombre('Cartes au plus par module');
       await tester.ensureVisible(ligneNombre);
       expect(find.descendant(of: ligneNombre, matching: find.text('30')), findsOneWidget);
@@ -220,7 +224,7 @@ void main() {
     final semantique = tester.ensureSemantics();
     await ouvrirFiche(tester);
     expect(find.bySemanticsLabel('Passer au module suivant, À 50 %'), findsOneWidget);
-    await deplier(tester, 'Création des cartes');
+    await deplier(tester, 'Intelligence artificielle');
     expect(find.bySemanticsLabel(RegExp(r'^Cartes au plus par module, \d+$')), findsOneWidget);
     expect(find.byTooltip('5 de moins'), findsOneWidget);
     semantique.dispose();
@@ -233,7 +237,7 @@ void main() {
   ) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
-    await deplier(tester, 'Création des cartes');
+    await deplier(tester, 'Intelligence artificielle');
     expect(dansLigne('Types de cartes', '7 sur 8'), findsOneWidget);
     await ouvrirVoletDe(tester, 'Types de cartes');
     expect(dansVolet('Types de cartes'), findsOneWidget);
@@ -263,7 +267,7 @@ void main() {
     ];
     expect(y, [...y]..sort());
     expect(
-      dansVolet('Un mot aura 3 cartes, 4 pour un verbe irrégulier. Et 3 exercices, sans vérification.'),
+      piedDuVolet('Un mot aura 3 cartes, 4 pour un verbe irrégulier. Et 3 exercices, sans vérification.'),
       findsOneWidget,
     );
     await tester.tap(dansVolet('Retrouver'));
@@ -277,7 +281,7 @@ void main() {
       'dictee',
     ], reason: 'aussitôt');
     expect(
-      dansVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier. Et 3 exercices, sans vérification.'),
+      piedDuVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier. Et 3 exercices, sans vérification.'),
       findsOneWidget,
       reason: 'CA-4',
     );
@@ -300,6 +304,29 @@ void main() {
     expect(dansLigne('Types de cartes', '7 sur 8'), findsOneWidget);
   });
 
+  testWidgets('US-89 CA-5 : le pied du volet dit aussi ce que donne un sujet qui oppose deux mots', (tester) async {
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
+    await deplier(tester, 'Intelligence artificielle');
+    await ouvrirVoletDe(tester, 'Types de cartes');
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.textContaining('Un sujet qui oppose deux mots : 5 phrases, 3 QCM, 2 traductions.'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(dansVolet('Choisir'));
+    await attendreBase(tester);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.textContaining('Un sujet qui oppose deux mots : 8 phrases, 2 traductions.'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('US-57 CA-2 : tout type se décoche, sauf le dernier qui vaut pour tout mot', (tester) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
@@ -318,7 +345,7 @@ void main() {
       'dictee',
     ]);
     expect(
-      dansVolet(
+      piedDuVolet(
         'Un mot aura 1 carte, 2 pour un verbe irrégulier. Il en faut au moins une. Et 3 exercices, sans vérification.',
       ),
       findsOneWidget,
@@ -350,7 +377,7 @@ void main() {
     await attendreBase(tester);
     expect((await depot.lire(anglais.id)).alternerTypes, isTrue);
     expect(
-      dansVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier. Et un exercice, sans vérification.'),
+      piedDuVolet('Un mot aura 2 cartes, 3 pour un verbe irrégulier. Et un exercice, sans vérification.'),
       findsOneWidget,
     );
     await tester.tapAt(const Offset(20, 20));

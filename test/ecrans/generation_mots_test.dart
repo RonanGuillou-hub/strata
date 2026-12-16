@@ -163,7 +163,7 @@ void main() {
     }
     await tester.tap(bouton('Générer'));
     await confirmer(tester);
-    expect(find.text('Création des cartes'), findsOneWidget);
+    expect(find.text('Intelligence artificielle'), findsOneWidget);
     expect(find.text('Préparation des mots'), findsOneWidget);
     expect(bouton('Arrêter'), findsOneWidget);
     await tester.binding.handlePopRoute();

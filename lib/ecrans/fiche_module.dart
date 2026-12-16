@@ -13,6 +13,7 @@ import '../donnees/depot_modules.dart';
 import '../donnees/depot_ressources.dart';
 import '../donnees/depot_verification.dart';
 import '../donnees/lecture_ressources.dart';
+import '../donnees/depot_parametres.dart';
 import '../regles/generateur.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
@@ -270,7 +271,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
 
   /// Où en est la génération des cartes de ce module (US-05) ; null s'il n'y en a pas.
   EtatGeneration? _generation;
-  bool get _enGeneration => _generation is GenerationEnCours;
+  bool get _enGeneration => _generation is GenerationEnCours || _generation is GenerationEnAttente;
 
   /// Les ressources ne changent qu'en préparation (RG-06), et pas pendant la génération.
   @override
@@ -379,37 +380,54 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     final plafond = await plafondDuModule(widget.depotModules.base, _idModule); // du cours (US-61 CA-6)
     if (!mounted) return;
     final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
+    // « Maintenant » ou « En différé », le dernier choix retenu (US-84 CA-1).
+    final generateur = widget.generateur!;
+    final parametres = DepotParametres(widget.depotModules.base);
+    var differee = generateur.differePropose && await parametres.generationDifferee();
+    if (!mounted) return;
     final confirme = await showDialog<bool>(
       context: context,
-      builder: (contexte) => AlertDialog(
-        title: const Text('Générer les cartes ?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Après la génération, les ressources de ce module ne pourront plus changer.'),
-            const SizedBox(height: 12),
-            Text(
-              '$nbRessources, ${_sections(sections)} · $plafond cartes au plus · une à deux minutes.',
-              style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+      builder: (contexte) => StatefulBuilder(
+        builder: (contexte, changer) => AlertDialog(
+          title: const Text('Générer les cartes ?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Après la génération, les ressources de ce module ne pourront plus changer.'),
+              if (generateur.differePropose) ...[
+                const SizedBox(height: 16),
+                ChoixDiffere(differee: differee, choisir: (choix) => changer(() => differee = choix)),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                '$nbRessources, ${_sections(sections)} · $plafond cartes au plus · ${ChoixDiffere.delai(differee)}',
+                style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+              ),
+            ],
+          ),
+          actions: [
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(contexte).pop(false),
+              icon: const Icon(Icons.close),
+              label: const Text('Annuler'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(contexte).pop(true),
+              icon: const Icon(Icons.auto_awesome),
+              label: const Text('Générer'),
             ),
           ],
         ),
-        actions: [
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(contexte).pop(false),
-            icon: const Icon(Icons.close),
-            label: const Text('Annuler'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(contexte).pop(true),
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('Générer'),
-          ),
-        ],
       ),
     );
-    if (confirme == true) widget.generateur!.lancer(widget.module.id);
+    if (confirme != true) return;
+    if (generateur.differePropose) await parametres.reglerGenerationDifferee(differee: differee);
+    if (differee) {
+      generateur.lancerEnDiffere(widget.module.id);
+    } else {
+      generateur.lancer(widget.module.id);
+    }
   }
 
   @override
@@ -530,6 +548,10 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                             ? 0
                             : (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections),
                       ),
+                      const SizedBox(height: 20),
+                    ],
+                    if (_generation case final GenerationEnAttente attente) ...[
+                      _EnAttente(attente.envoyee),
                       const SizedBox(height: 20),
                     ],
                     if (_generation case final GenerationEchoueeEtat erreur) ...[
@@ -816,6 +838,12 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     final generateur = widget.generateur;
     final etat = _module.etatPreparation;
     // « Arrêter » d'abord, aussi pour un module validé qui reçoit de nouveaux mots (essai du 10/12).
+    // En différé : « Annuler » arrête la demande (US-84 CA-4).
+    if (generateur != null && _generation is GenerationEnAttente) {
+      return _barreDe([
+        (icone: Icons.close, nom: 'Annuler', faire: () => generateur.annulerDiffere(widget.module.id)),
+      ], plein: false);
+    }
     if (generateur != null && _enGeneration) {
       return _barreDe([
         (icone: Icons.stop_circle_outlined, nom: 'Arrêter', faire: () => generateur.arreter(widget.module.id)),
@@ -1334,7 +1362,7 @@ class _Avancement extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Création des cartes', style: Theme.of(context).textTheme.titleMedium)),
+                Expanded(child: Text('Intelligence artificielle', style: Theme.of(context).textTheme.titleMedium)),
                 _TempsEcoule(ecoule),
               ],
             ),
@@ -1409,6 +1437,43 @@ class _EtatTempsEcoule extends State<_TempsEcoule> {
 
 /// Erreur de génération (US-05 CA-6), même format rouge clair que les refus ; le module reste en préparation et
 /// « Générer » relance. Clé absente ou refusée : un bouton mène aux Paramètres.
+/// La génération en différé attend sa réponse (US-84 CA-4) : l'heure d'envoi, ce qu'on peut attendre.
+class _EnAttente extends StatelessWidget {
+  const _EnAttente(this.envoyee);
+  final DateTime envoyee;
+
+  @override
+  Widget build(BuildContext context) => CadreFiche(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.schedule, color: CouleursStrata.marine),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Génération en différé, envoyée à ${envoyee.hour} h ${envoyee.minute.toString().padLeft(2, '0')}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Les cartes arrivent en général en moins d’une heure, 24 h au plus. Une notification vous '
+                  'préviendra ; vous pouvez fermer Strata.',
+                  style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _ErreurGeneration extends StatelessWidget {
   const _ErreurGeneration({required this.message, required this.fermer, this.parametres});
   final String message;
@@ -1459,6 +1524,33 @@ class _ErreurGeneration extends StatelessWidget {
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// « Maintenant » ou « En différé » (US-84 CA-1), le même dans la fenêtre « Générer » de la fiche et à l'étape 3 de
+/// l'assistant.
+class ChoixDiffere extends StatelessWidget {
+  const ChoixDiffere({super.key, required this.differee, required this.choisir});
+  final bool differee;
+  final ValueChanged<bool> choisir;
+
+  /// La fin du récapitulatif : le délai, et le prix pour le différé.
+  static String delai(bool differee) => differee
+      ? 'moitié prix, prêtes en général en moins d’une heure (24 h au plus) ; une notification vous préviendra.'
+      : 'une à deux minutes.';
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: false, icon: Icon(Icons.bolt), label: Text('Maintenant')),
+        ButtonSegment(value: true, icon: Icon(Icons.schedule), label: Text('En différé')),
+      ],
+      selected: {differee},
+      onSelectionChanged: (choix) => choisir(choix.single),
     ),
   );
 }

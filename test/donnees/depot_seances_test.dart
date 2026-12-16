@@ -409,10 +409,11 @@ void main() {
     });
 
     /// Une séance du [jour] sur le cours, avec une révision par résultat (true : « bien », false : « à revoir »).
-    Future<void> seance(String jour, List<bool> resultats, {int? surCours, int duree = 30}) async {
+    Future<void> seance(String jour, List<bool> resultats, {int? surCours, int duree = 30, DateTime? debut}) async {
       final id = await base.insert('seance', {
         'cours_id': surCours ?? cours,
         'date_jour': jour,
+        'date_debut': ?debut?.toUtc().toIso8601String(),
         'nb_cartes_prevues': resultats.length,
         'nb_cartes_revisees': resultats.length,
         'comptee': resultats.isEmpty ? 0 : 1,
@@ -464,6 +465,32 @@ void main() {
         expect(await depot.fil(), isEmpty);
       },
     );
+
+    test('US-88 CA-1 : une séance passée donne l’heure de son début, en heure locale', () async {
+      await seance('2026-11-26', [true], debut: DateTime(2026, 11, 26, 18, 42));
+      final [s] = await depot.fil();
+      expect(s.debut, DateTime(2026, 11, 26, 18, 42));
+    });
+
+    test('US-88 CA-2 : le temps passé est la somme des temps de réponse de ses cartes', () async {
+      await seance('2026-11-26', [true, false, true], duree: 50);
+      final [s] = await depot.fil();
+      expect(s.duree, const Duration(seconds: 150));
+    });
+
+    test('US-88 CA-3 : deux séances du même jour : l’heure de la première, la somme des temps', () async {
+      await seance('2026-11-27', [true, true], debut: DateTime(2026, 11, 27, 20, 5), duree: 40);
+      await seance('2026-11-27', [false], debut: DateTime(2026, 11, 27, 7, 30), duree: 20);
+      final [s] = await depot.fil();
+      expect((s.debut, s.duree), (DateTime(2026, 11, 27, 7, 30), const Duration(seconds: 100)));
+    });
+
+    test('US-88 CA-4 : l’horaire d’une séance revue est celui du fil', () async {
+      await seance('2026-11-27', [true, true], debut: DateTime(2026, 11, 27, 20, 5), duree: 40);
+      await seance('2026-11-27', [false], debut: DateTime(2026, 11, 27, 7, 30), duree: 20);
+      final h = await depot.horaire(jour: DateTime(2026, 11, 27), coursId: cours);
+      expect((h.debut, h.duree), (DateTime(2026, 11, 27, 7, 30), const Duration(seconds: 100)));
+    });
 
     test('US-26 CA-2 : le fil se lit par pages, des plus récentes aux plus anciennes', () async {
       for (var j = 1; j <= 5; j++) {

@@ -43,6 +43,7 @@ Future<ActionVolet?> ouvrirVoletCours(
   Cours cours, {
   bool archiver = true,
   bool archive = false,
+  bool partager = false,
   String? ajouterMots,
 }) => showModalBottomSheet<ActionVolet>(
   context: context,
@@ -60,6 +61,19 @@ Future<ActionVolet?> ouvrirVoletCours(
           if (archive)
             choixReactiver(contexte, 'Le remettre dans l’onglet Cours, avec ses modules et ses cartes.')
           else ...[
+            // En tête du volet (US-86 CA-1, maquette).
+            if (partager)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ChoixVolet(
+                  icone: Icons.share_outlined,
+                  libelle: 'Partager le cours',
+                  explication:
+                      'Un fichier à envoyer à un autre Strata : les modules et leurs cartes vérifiées, sans le '
+                      'texte des cours.',
+                  choisir: () => Navigator.of(contexte).pop(ActionVolet.partager),
+                ),
+              ),
             if (ajouterMots != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -309,7 +323,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     final modeles = _fournisseur == null ? null : modelesProposes[_fournisseur]!;
     final c = await ouvrirVoletChoix<GammeModele?>(
       context,
-      titre: 'Intelligence artificielle',
+      titre: 'Qualité',
       actuel: r.modele,
       choix: [
         const Choix(null, 'Comme dans Paramètres', explication: 'Le modèle choisi dans Paramètres.'),
@@ -328,7 +342,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     if (c == null || c.valeur == r.modele) return;
     await _regler(
       r.copie(modele: () => c.valeur),
-      'Intelligence artificielle : ${_texteModele(c.valeur)}, pour les prochaines générations.',
+      'Qualité : ${_texteModele(c.valeur)}, pour les prochaines générations.',
     );
   }
 
@@ -464,7 +478,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
   /// La création des cartes par l'IA : types (US-57), modèle (US-39) et nombre de cartes (US-61).
   List<Widget> _lignesCreation(Cours r) => [
     if (r.deLangue) LigneReglage(libelle: 'Types de cartes', valeur: _texteTypes(r), appui: _choisirTypes),
-    LigneReglage(libelle: 'Intelligence artificielle', valeur: _texteModele(r.modele), appui: _choisirModele),
+    LigneReglage(libelle: 'Qualité', valeur: _texteModele(r.modele), appui: _choisirModele),
     if (_plafondParametres case final p?)
       LigneNombre(
         libelle: 'Cartes au plus par module',
@@ -584,10 +598,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       const SizedBox(height: 12),
       BlocRepliable(
         icone: Icons.auto_awesome,
-        titre: 'Création des cartes',
-        resume: r.deLangue
-            ? 'Types de cartes, intelligence artificielle, nombre de cartes'
-            : 'Intelligence artificielle, nombre de cartes',
+        titre: 'Intelligence artificielle',
+        resume: r.deLangue ? 'Types de cartes, modèle, nombre de cartes' : 'Modèle, nombre de cartes',
         children: [LignesReglages(key: const ValueKey('creation'), lignes: _lignesCreation(r))],
       ),
       const SizedBox(height: 12),

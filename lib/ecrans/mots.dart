@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../donnees/depot_mots.dart';
 import '../donnees/service_ia.dart' show Annulation, GenerationArretee;
+import '../donnees/depot_parametres.dart';
 import '../regles/generateur.dart';
 import '../regles/generation_mots.dart' show motsParDemande;
 import '../regles/proposition_theme.dart';
@@ -15,7 +16,7 @@ import '../regles/traduction.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'composants_fiche.dart';
-import 'fiche_module.dart' show dateEnClair;
+import 'fiche_module.dart' show ChoixDiffere, dateEnClair;
 import 'navigation.dart';
 import 'notification.dart';
 import 'signalement.dart';
@@ -1037,37 +1038,65 @@ class _AlertePlein extends StatelessWidget {
   );
 }
 
-/// « Générer les cartes ? » (US-51 CA-1) : le nombre de mots en attente du module et de cartes attendues ; confirmé,
-/// la génération des mots est lancée. Rend vrai si elle l'est.
+/// « Générer les cartes ? » (US-51 CA-1) : le nombre de mots en attente du module et de cartes attendues, et
+/// « Maintenant » ou « En différé », le dernier choix retenu (US-87 CA-1) ; confirmé, la génération des mots est
+/// lancée. Rend vrai si elle l'est.
 Future<bool> genererLesMots(BuildContext context, {required Generateur generateur, required int moduleId}) async {
+  // Une génération en différé attend déjà son lot : les mots ajoutés depuis attendent la suivante (US-87 CA-5).
+  if (generateur.suivre(moduleId).value is GenerationEnAttente) {
+    signaler(context, 'Une génération en différé est en cours : ces mots attendront la suivante.');
+    return false;
+  }
   final attente = [...(await DepotMots(generateur.base).lister(moduleId)).where((m) => m.enAttente)];
   final n = attente.length;
   final parMot = await DepotMots(generateur.base).cartesParMot(moduleId); // US-57
   final prevues = attente.fold(0, (total, m) => total + m.prevues(parMot));
+  final parametres = DepotParametres(generateur.base);
+  var differee = generateur.differePropose && await parametres.generationDifferee();
   if (n == 0 || !context.mounted) return false;
+  final direct = n > motsParDemande || attente.where((m) => m.sujet).length > 1
+      ? 'quelques minutes'
+      : 'moins d’une minute';
   final confirme = await showDialog<bool>(
     context: context,
-    builder: (contexte) => AlertDialog(
-      title: const Text('Générer les cartes ?'),
-      content: Text(
-        '${compterMots(attente)} · environ ${_cartes(prevues)} à vérifier · '
-        '${n > motsParDemande || attente.where((m) => m.sujet).length > 1 ? 'quelques minutes' : 'moins d’une minute'}.',
+    builder: (contexte) => StatefulBuilder(
+      builder: (contexte, changer) => AlertDialog(
+        title: const Text('Générer les cartes ?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (generateur.differePropose) ...[
+              ChoixDiffere(differee: differee, choisir: (choix) => changer(() => differee = choix)),
+              const SizedBox(height: 12),
+            ],
+            Text(
+              '${compterMots(attente)} · environ ${_cartes(prevues)} à vérifier · '
+              '${differee ? ChoixDiffere.delai(true) : '$direct.'}',
+            ),
+          ],
+        ),
+        actions: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(false),
+            icon: const Icon(Icons.close),
+            label: const Text('Annuler'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(contexte).pop(true),
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Générer'),
+          ),
+        ],
       ),
-      actions: [
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(contexte).pop(false),
-          icon: const Icon(Icons.close),
-          label: const Text('Annuler'),
-        ),
-        FilledButton.icon(
-          onPressed: () => Navigator.of(contexte).pop(true),
-          icon: const Icon(Icons.auto_awesome),
-          label: const Text('Générer'),
-        ),
-      ],
     ),
   );
   if (confirme != true) return false;
-  generateur.lancerMots(moduleId);
+  if (generateur.differePropose) await parametres.reglerGenerationDifferee(differee: differee);
+  if (differee) {
+    generateur.lancerMotsEnDiffere(moduleId);
+  } else {
+    generateur.lancerMots(moduleId);
+  }
   return true;
 }

@@ -8,6 +8,7 @@ import 'donnees/exercices_mot.dart' show verifierVoix;
 import 'donnees/mise_a_jour.dart';
 import 'donnees/notifieur_android.dart';
 import 'donnees/plantages.dart';
+import 'donnees/tache_de_fond.dart';
 
 /// Démarrage : l'écran de lancement s'affiche tout de suite et ouvre la base (créée ou mise à jour si besoin, T-04),
 /// puis passe à l'accueil (T-10). Dans la version signée, les plantages sont rapportés (T-13) et une version plus
@@ -15,6 +16,8 @@ import 'donnees/plantages.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final rapporteur = await brancherRapports();
+  // La tâche de fond qui suit les lots de la génération en différé (US-84 CA-2).
+  await TacheDeFondAndroid.preparer();
   // Une version plus récente (US-44) : demandée sans attendre, pendant l'écran de lancement (CA-4).
   final miseAJour = verifierMiseAJour();
   runApp(

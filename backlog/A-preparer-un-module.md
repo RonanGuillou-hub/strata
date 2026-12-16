@@ -544,3 +544,84 @@ En tant qu'apprenant, je veux réordonner mes modules et les renommer quand je v
 5. Étant donné un module en génération, alors il ne se déplace pas et ne se renomme pas tant qu'elle dure.
 
 Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 (« Qu'est-ce qui empêcherait de déplacer l'ordre des modules qui ne sont pas validés ? », « on devrait pouvoir le faire tout le temps »). Revient sur RG-05 du cahier des charges (seul un module en préparation se renomme et change de place), qui reste figé comme document d'origine : décision de la version 2. Le nom d'un module n'entre pas dans les cartes : le changer est sans effet sur elles. Un module n'a pas de description : à décider à part si elle doit servir (envoyée au service d'IA, elle coûterait quelques jetons par génération). Pas d'écran nouveau, pas de maquette. Coût de l'IA : aucun.
+
+## US-82 Ajouter un cours en photos
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 4. Fiche du module (ajout d'une ressource), écran nouveau « Photos à transcrire » · Dépend de : US-03, US-05, US-21, US-78
+
+En tant qu'apprenant, je veux photographier les pages d'un cours imprimé, afin d'en tirer des cartes comme d'un PDF.
+
+**Critères d'acceptation**
+1. Étant donné l'ajout d'une ressource à un module, alors un type « Photos » s'ajoute à PDF, notebook et Markdown : je prends les pages avec l'appareil photo ou je les choisis dans la galerie, plusieurs à la fois ; un conseil dit « Cadrez toute la page, bien à plat. »
+2. Étant donné des photos choisies, alors elles s'affichent en vignettes dans l'ordre des pages ; je peux en retirer une, en ajouter et changer leur ordre ; une photo en double est signalée.
+3. Étant donné l'écran des photos, alors une ligne dit le modèle et l'effort de la transcription (par exemple « Sonnet 5.5 · effort bas ») ; un appui ouvre un volet qui propose les modèles qui lisent les images et l'effort bas, moyen ou élevé, avec le coût estimé d'une page pour chaque modèle Claude ; le choix est retenu pour la fois suivante (au départ : Sonnet 5.5, effort bas).
+4. Étant donné « Transcrire », alors chaque photo part au service d'IA en un appel, réduite à 1 568 pixels de côté, et revient en Markdown (titres, listes, tableaux, formules, sans en-têtes ni numéros de page, un passage illisible ou coupé par le bord marqué) ; la progression se voit page par page ; « Arrêter » garde les pages déjà transcrites.
+5. Étant donné les pages transcrites, alors elles forment une ressource « Photos », découpée en sections d'après ses titres, générée et vérifiée comme un PDF ; son texte se relit dans la ressource ; Strata garde le texte, pas les photos.
+6. Étant donné une clé d'accès absente pour le fournisseur choisi, alors l'application le dit ; une page en échec se relance seule ; chaque appel compte dans « Coût ce mois-ci » (US-78).
+7. Étant donné l'acceptation, alors la transcription a été essayée sur les 10 photos de l'essai du 14 décembre 2026 avec chaque modèle proposé ; un modèle Mistral n'est proposé que si son essai est bon.
+8. Étant donné le lecteur d'écran, alors chaque vignette se lit avec son numéro de page, la ligne du modèle avec sa valeur, et la progression.
+
+Remarque : version 2, hors cahier des charges (idée V2-09) ; demandée par l'utilisateur le 14 décembre 2026, avec le choix du modèle et de l'effort. Essai du 14 décembre 2026 (spike, 10 photos d'un guide imprimé : pages penchées, surlignées, une floue, un doublon) : Sonnet 5.5, effort bas, fidèle, environ 1 800 jetons lus, 0,014 $ et 5 s par page ; Haiku 5.5 à 0,001 $ par page complète le texte coupé, invente un titre et se trompe de numéro : proposé avec cet avertissement dans le volet. Coût de l'IA : environ 0,14 $ pour un cours de 10 pages, une seule fois ; la génération des cartes coûte ensuite autant qu'avec un PDF. Les photos ne sont pas gardées (base et sauvegarde plus légères) : la vérification des cartes montre le texte transcrit, pas l'image. Données : type de ressource « photos », modèle et effort retenus, au prochain schéma. Écran nouveau : maquette à deux variantes. Lexique : « transcription », le texte d'une photo de page rendu par le service d'IA.
+
+## US-84 Générer les cartes en différé, à moitié prix
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 4. Fiche du module · Dépend de : US-05, US-51, US-78
+
+En tant qu'apprenant, je veux pouvoir générer les cartes d'un module moins cher, quitte à attendre, afin de dépenser moins.
+
+**Critères d'acceptation**
+1. Étant donné le lancement d'une génération, dans la fenêtre « Générer » de la fiche comme à l'étape 3 de l'assistant de création, alors je choisis « Maintenant » ou « En différé, moitié prix » (prêt en général en moins d'une heure, au plus en 24 h) ; le dernier choix est retenu.
+2. Étant donné une génération en différé, alors la demande part en lot chez le fournisseur (Anthropic ou Mistral) ; Strata vérifie où elle en est à l'ouverture, au retour sur l'application et en arrière-plan, même fermée (tâche de fond d'Android, environ tous les quarts d'heure), puis range les cartes comme une génération normale ; un lot échoué ou expiré laisse le module en préparation, avec un message qui propose de relancer « Maintenant ».
+3. Étant donné des cartes prêtes, alors une notification dit « Cartes de « module » prêtes à vérifier ».
+4. Étant donné un module en attente, alors sa fiche dit « Génération en différé, envoyée à 14 h 05 » ; « Annuler » arrête la demande.
+5. Étant donné une génération en différé terminée, alors « Coût ce mois-ci » compte le prix réduit.
+6. Étant donné l'acceptation, alors un essai réel avec Sonnet 5.5 a mesuré le délai et le coût.
+
+Remarque : version 2, hors cahier des charges ; proposée le 14 décembre 2026 pour diminuer le coût de l'IA. Anthropic et Mistral facturent les lots 50 % moins cher. Essai du 14 décembre (module « Preprocessing », 19 sections) : Sonnet 5.5, 29 cartes en 1,5 min, 0,061 $ au lieu de 0,123 $ ; Mistral Large, 21 cartes en 2,4 min, environ 0,031 $. Modules à ressources seulement : les cartes de mots, demandées par petites séries, se génèrent toujours « Maintenant ». Un lot n'a pas le repli du service sur un autre modèle (US-39). Tâche de fond : WorkManager (outil d'Android qui lance une tâche même quand l'application est fermée), choisi par l'utilisateur le 14 décembre. Coût de l'IA : la génération des cartes divisée par deux. Données : la demande en lot à suivre, au prochain schéma.
+
+## US-86 Partager un cours avec un autre Strata
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 2. Cours (volet d'un cours, « Importer un cours ») et un écran nouveau « Aperçu de l'import » · Dépend de : US-09, US-50, US-80
+
+En tant qu'apprenant, je veux partager un cours avec un autre Strata et en recevoir un, afin de réviser des cartes déjà vérifiées sans les générer.
+
+**Critères d'acceptation**
+1. Étant donné le volet « ⋮ » d'un cours, alors « Partager le cours » fabrique un fichier « Python.strata » et ouvre le volet de partage d'Android (messagerie, courriel, Drive).
+2. Étant donné le fichier, alors il contient le cours (nom, type, réglages), ses modules dans leur ordre, leurs cartes acceptées (question, réponse, propositions, palier, « En savoir plus ») et, pour un cours de langue, ses mots ; ni la progression, ni les séances, ni la clé d'accès, ni le texte des ressources.
+3. Étant donné un fichier « .strata » reçu, alors il s'ouvre par trois chemins : le toucher puis choisir Strata dans « Ouvrir avec » (Strata vérifie le contenu et refuse ce qui n'est pas un cours Strata), le « Partager » vers Strata, ou « + » de l'onglet Cours puis « Importer un cours » (choix du fichier dans le téléphone) ; un aperçu dit alors ce qui arrive (« Python : 6 modules, 180 cartes ») avec « Annuler » et « Importer ».
+4. Étant donné l'import, alors les cartes sont prêtes à réviser, sans vérification ; les modules arrivent validés et suivent le déblocage du cours.
+5. Étant donné un cours du même nom déjà présent, alors le cours reçu arrive à côté, nommé « Python (2) » ; rien n'est remplacé.
+6. Étant donné un fichier abîmé, ou venu d'une version plus récente de Strata, alors il est refusé avec un message, et rien n'est ajouté.
+7. Étant donné le lecteur d'écran, alors il lit l'aperçu et le bilan de l'import.
+
+Remarque : version 2, hors cahier des charges. Remplace le 14 décembre 2026, à la demande de l'utilisateur, l'import de cartes depuis un fichier CSV ou Excel (idée V2-37, jugée inutile), et tranche l'idée « partager un cours avec un autre Strata » : un fichier, pas de base dans le nuage. Le texte des ressources n'est pas envoyé : fichier plus léger, et pas de diffusion du contenu de cours dont l'utilisateur n'a pas les droits ; chez celui qui reçoit, une carte n'ouvre donc pas sa section d'origine et un module reçu ne se régénère pas. Android ne reconnaît pas l'extension « .strata » : une messagerie ou un courriel annoncent souvent le fichier comme un fichier quelconque ; d'où les trois chemins de CA-3, à essayer en début de story sur le Galaxy avec un faux fichier envoyé par messagerie, courriel et Drive. Aperçu de l'import : écran nouveau, maquette à une variante (choix du 14 décembre ; `docs/maquettes/us-86-partager-un-cours.pdf`). Coût de l'IA : nul pour celui qui reçoit, qui n'a aucune carte à générer. Lexique : fichier d'échange (fichier « .strata » qui porte un cours d'un Strata à l'autre). Réalisation (16 décembre 2026) : le fichier est du JSON (format « strata-cours », version 1) ; Android le donne pour un fichier quelconque (« application/octet-stream », vu sur le Galaxy), d'où Strata proposé pour ces fichiers et le contenu vérifié avant l'aperçu ; une carte reçue a l'origine « import » (schéma 39), sans génération, sans ressource dans un cours de ressources, avec son mot dans un cours de langue ; les exercices des mots se fabriquent chez celui qui reçoit. L'essai séparé d'ouverture d'un faux fichier a été abandonné à la demande de l'utilisateur : les trois chemins s'essaient avec la story finie. Essai du 16/12 sur le Galaxy : l'ouverture depuis une application (« Ouvrir avec ») et le « Partager » vers Strata marchent ; dans Mes fichiers de Samsung, toucher un fichier d'extension inconnue mène au Play Store sans demander à Android (aucune intention envoyée) : il s'ouvre par appui long, « Ouvrir avec », ce que dit le message du partage. Le partage remplit l'objet et le message d'un courriel ; Strata s'annonce « Importer dans Strata ».
+
+## US-87 Générer en différé les cartes de mots et de sujets
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Fiche du module · Dépend de : US-84, US-51, US-56
+
+En tant qu'apprenant d'une langue, je veux choisir « En différé » aussi pour les cartes de mots et de sujets de grammaire, afin de payer moitié prix partout où Strata génère des cartes.
+
+**Critères d'acceptation**
+1. Étant donné « Générer » sur un module de mots ou de sujets de grammaire, alors la fenêtre propose « Maintenant » ou « En différé », comme pour un module à ressources (US-84 CA-1), avec le même dernier choix retenu.
+2. Étant donné « En différé », alors toutes les demandes de cette génération (un paquet de mots par demande, un sujet par demande) partent dans un seul lot, facturé moitié prix.
+3. Étant donné le lot reçu, alors les cartes de chaque mot et de chaque sujet sont rangées comme en génération immédiate (cartes à vérifier, mot servi, sujet trop vague signalé dans le bandeau de fin, US-56 CA-7), puis la notification « cartes prêtes » part (US-84 CA-3).
+4. Étant donné un lot dont une partie des demandes échoue, alors les cartes reçues sont gardées, et les mots ou sujets restés sans cartes attendent la génération suivante.
+5. Étant donné l'attente, alors la fiche du module la montre avec « Annuler », comme US-84 CA-4 ; des mots ajoutés pendant l'attente attendent la génération suivante.
+
+Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026 : « la génération doit systématiquement passer par la demande de génération a posteriori, peu importe d'où on l'appelle »). US-84 ne le proposait qu'aux modules à ressources. Hors champ : « Approfondir », « Expliquer » et la traduction, réponses attendues pendant la séance, qui ne créent pas de cartes. Un lot à plusieurs demandes : les deux services l'acceptent (un identifiant par demande). Coût de l'IA : moitié prix sur les cartes de mots et de sujets, en différé ; aucun appel de plus. Essai réel du 16/12 : un lot à deux demandes (« g1 », « g2-s9 », efforts différents) accepté et rendu demande par demande chez Claude (Sonnet 5.5) et Mistral, en moins de deux minutes ; coût de l'essai inférieur à 0,01 $. Chaque demande garde sa génération en base, sous le même lot : aucun changement de schéma.
+
+## US-89 Les sujets de grammaire suivent les types de cartes cochés
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Fiche du module · Dépend de : US-56, US-62, US-66
+
+En tant qu'apprenant d'une langue, je veux que les cartes d'un sujet de grammaire respectent les types de cartes que j'ai cochés, afin de ne pas recevoir d'exercices que j'ai écartés.
+
+**Critères d'acceptation**
+1. Étant donné les types du module (ou ceux du cours, si le module est réglé « comme ceux du cours », US-62), quand les cartes d'un sujet sont générées, alors les QCM ne sont demandés que si « Choisir » est coché, et les traductions que si « Retrouver » l'est.
+2. Étant donné un sujet, alors il garde toujours ses phrases à compléter : un sujet sans elles n'aurait plus d'exercice (US-56 CA-2).
+3. Étant donné un sujet qui oppose deux mots dont les QCM ou les traductions sont écartés, alors leur place revient aux phrases à compléter : il garde dix cartes (US-66 CA-1).
+4. Étant donné les cartes reçues, alors aucune carte d'un type écarté n'est rangée, même si le service en renvoie.
+5. Étant donné le volet des types d'un cours de langue, alors son pied dit ce que les types donnent aussi pour un sujet de grammaire.
+
+Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026 : des QCM dans un module de grammaire réglé comme le cours, où « Choisir » n'est pas coché). Jusqu'ici, les types ne valaient que pour les mots ; un sujet suivait US-66 quels que soient les types cochés. Correspondance : « Choisir » (choisir parmi plusieurs) donne les QCM, « Retrouver » (écrire dans la langue apprise) les traductions. La consigne des sujets passe à la version 1.4, par migration (schéma 38 ; règle des consignes) : la demande dit les exercices voulus (« Exercices voulus : QCM, traductions », ou « aucun »). Essai réel du 16 décembre 2026 avec Sonnet 5.5 : « seem vs look » sans « Choisir » donne 8 phrases et 2 traductions, « say vs tell » sans exercice 10 phrases, comme demandé ; qualité des phrases égale à la 1.3. Coût de l'IA : environ 0,03 $ par sujet, comme avant (dix cartes dans tous les cas), mais plus aucune carte écartée d'avance ; essai : 0,06 $.

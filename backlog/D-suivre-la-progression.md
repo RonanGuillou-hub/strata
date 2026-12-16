@@ -229,3 +229,33 @@ En tant qu'apprenant, je veux que chaque cours soit une carte colorée avec sa b
 7. Étant donné la liste des modules d'un cours, alors les modules sont des lignes d'un bord à l'autre de l'écran, sans contour, sans coins arrondis et sans espace entre elles, séparées par un trait ; la bande de couleur est au bord gauche ; ouvrir, déplacer et « ⋮ » marchent comme avant.
 
 Remarque : version 2, hors cahier des charges (idée de l'utilisateur, 11 décembre 2026, ajoutée au sprint 10). Remplace la forme d'US-30 (CA-1 à CA-3) et l'ordre alphabétique d'US-01 CA-2. Rôle de chaque onglet : Cours dit quoi faire maintenant, Progression où j'en suis. Maquette : https://claude.ai/artifact/PTqm51NhrMz1aSMXbWTuSP, variante A ; liste des modules à plat (CA-7) : https://claude.ai/artifact/1zAkcxyWp4cdDeDS3J8AYq, variante A. Aucun coût d'IA.
+
+## US-88 Voir l'heure et le temps passé d'une séance passée
+Épic D · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 1. Accueil, 5. Séance (séance revue) · Dépend de : US-26, US-31
+
+En tant qu'apprenant, je veux voir à quelle heure j'ai révisé et combien de temps, afin de savoir quand je travaille le mieux et ce que me coûte une séance.
+
+**Critères d'acceptation**
+1. Étant donné une séance passée dans le fil, alors son en-tête donne, après le jour, l'heure de son début (« MAR. 15 DÉC. · 18 h 42 »).
+2. Étant donné une séance passée, alors le temps passé (« 12 min ») s'affiche près du score : la somme des temps de réponse de ses cartes, sans les pauses.
+3. Étant donné deux séances du même jour sur le même cours, réunies dans le fil (US-26 CA-4), alors l'heure est celle de la première et le temps passé, leur somme.
+4. Étant donné une séance revue (US-31), alors son en-tête donne aussi l'heure et le temps passé.
+5. Étant donné le lecteur d'écran, alors il dit l'heure et le temps passé avec le reste de la séance (US-26 CA-6).
+
+Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026). Tout est déjà enregistré (début de la séance, temps de chaque réponse) : pas d'évolution du schéma de la base, pas d'écran nouveau, donc pas de maquette. Moins d'une minute s'écrit « moins d'1 min ». Aucun coût d'IA.
+
+## US-90 Distinguer d'un coup d'œil un cours de langue et un cours de ressources
+Épic D · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil (onglet Cours) · Dépend de : US-71, US-49
+
+En tant qu'apprenant qui suit des cours de langue et des cours tirés de ressources, je veux les distinguer dans l'onglet Cours, afin de savoir sans les ouvrir lequel est lequel.
+
+**Critères d'acceptation**
+1. Étant donné un cours dans l'onglet Cours, alors sa carte porte une icône de sa sorte : la traduction (文A) pour un cours de langue, le livre ouvert pour un cours de ressources ; la toque n'y est plus.
+2. Étant donné un cours, alors sa ligne commence par ce qui le définit : la langue apprise et le niveau pour un cours de langue (« Anglais B1 · 3 modules · 132 cartes »), le nombre de ses ressources pour un cours de ressources (« 2 ressources · 3 modules · 90 cartes », « Aucune ressource » sans ressource) ; les mots et les sujets de grammaire n'en sont pas.
+3. Étant donné un cours archivé, alors il garde la même distinction.
+4. Étant donné le lecteur d'écran, alors il dit la langue et le niveau, ou le nombre de ressources, avec le reste de la carte (US-71 CA-5).
+5. Étant donné l'étiquette des cartes à réviser (« 12 à réviser aujourd'hui ») ou l'état du cours (« À jour »), alors elle reste calée à droite, même quand la ligne est trop longue pour les deux : c'est la ligne qui passe à la ligne.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur, 16 décembre 2026 ; CA-1, CA-2 et CA-5 complétés à l'essai du même jour : le cours de ressources se distingue aussi, et l'étiquette repassait à gauche en revenant à la ligne). Une icône seule ne dirait pas quelle langue : d'où la langue en tête de ligne. Écran existant, pas de maquette. Aucun coût d'IA.

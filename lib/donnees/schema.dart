@@ -425,3 +425,45 @@ final migrationAppelsV35 = <String>[
       'FROM generation WHERE (jetons_entree IS NOT NULL OR jetons_sortie IS NOT NULL) '
       'AND NOT EXISTS (SELECT 1 FROM appel_ia)',
 ];
+
+/// Mise à jour du schéma version 39 (US-86) : une carte peut venir d'un cours reçu d'un autre Strata, origine
+/// « import ». Elle n'a pas de génération ; pas de ressource dans un cours de ressources (leur texte n'est pas
+/// envoyé), son mot dans un cours de langue.
+const _colonnesCarteV39 = '$_colonnesCarteV23, phrase, autres_reponses';
+final migrationImportV39 = <String>[
+  '''CREATE TABLE carte_v39 (
+  carte_id INTEGER PRIMARY KEY,
+  module_id INTEGER NOT NULL REFERENCES module (module_id),
+  ressource_id INTEGER REFERENCES ressource (ressource_id),
+  section_id INTEGER REFERENCES section (section_id),
+  generation_id INTEGER REFERENCES generation (generation_id),
+  ${_liste('origine', ['generation', 'main', 'exercice', 'import'], defaut: 'generation')},
+  type_carte_id INTEGER NOT NULL REFERENCES type_carte (type_carte_id),
+  question TEXT NOT NULL,
+  phrase TEXT,
+  reponse TEXT NOT NULL,
+  propositions TEXT,
+  ${_liste('palier', paliers)},
+  ${_liste('palier_corrige', paliers, obligatoire: false)},
+  eclaircissement TEXT NOT NULL,
+  approfondissement TEXT,
+  ${_liste('decision', ['a_verifier', 'acceptee', 'rejetee'], defaut: 'a_verifier')},
+  motif_rejet_id INTEGER REFERENCES motif_rejet (motif_rejet_id),
+  date_decision TEXT,
+  ${_liste('etat_memorisation', ['nouvelle', 'apprentissage', 'revision', 'reapprentissage'], defaut: 'nouvelle')},
+  date_echeance TEXT,
+  date_revision TEXT,
+  stabilite REAL,
+  difficulte REAL,
+  etape INTEGER,
+  $_suivi,
+  autres_reponses TEXT,
+  CHECK ((decision = 'rejetee') = (motif_rejet_id IS NOT NULL)),
+  CHECK (origine <> 'main' OR ressource_id IS NULL),
+  CHECK (origine IN ('main', 'import') OR ressource_id IS NOT NULL),
+  CHECK ((origine = 'generation') = (generation_id IS NOT NULL))
+)''',
+  'INSERT INTO carte_v39 ($_colonnesCarteV39) SELECT $_colonnesCarteV39 FROM carte',
+  'DROP TABLE carte',
+  'ALTER TABLE carte_v39 RENAME TO carte',
+];

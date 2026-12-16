@@ -165,7 +165,14 @@ class SeanceOuverte {
 /// Une séance passée dans le fil des séances (US-26) : un jour et un cours. Deux séances du même jour sur le même
 /// cours n'en font qu'une (CA-4, RG-33).
 class SeanceDuFil {
-  const SeanceDuFil({required this.jour, required this.coursId, required this.cours, required this.resultats});
+  const SeanceDuFil({
+    required this.jour,
+    required this.coursId,
+    required this.cours,
+    required this.resultats,
+    this.debut,
+    this.duree = Duration.zero,
+  });
 
   /// Le jour de la séance, en date locale (minuit).
   final DateTime jour;
@@ -175,9 +182,18 @@ class SeanceDuFil {
   /// Le résultat de chaque carte révisée, dans l'ordre : juste (true) ou fausse (false).
   final List<bool> resultats;
 
+  /// Le début de la première séance du jour sur le cours, en heure locale (US-88 CA-1, CA-3) ; null si inconnu.
+  final DateTime? debut;
+
+  /// Le temps passé : la somme des temps de réponse, sans les pauses (US-88 CA-2, CA-3).
+  final Duration duree;
+
   int get justes => resultats.where((r) => r).length;
   int get revisees => resultats.length;
 }
+
+/// L'heure et le temps passé d'une séance passée (US-88).
+typedef HoraireSeance = ({DateTime? debut, Duration duree});
 
 /// Une carte d'une séance passée, telle qu'elle a été notée (US-31) : son rang dans la séance, la carte entière, la
 /// note et, pour un QCM, la réponse choisie.
@@ -299,7 +315,7 @@ Map<String, Object?>? _carteDuJour(List<Map<String, Object?>> cartes, DateTime m
   if (nouvelles.isEmpty) return null;
   final jour = debutDuJour(maintenant);
   final graine =
-      (cartes.first['ressource_id']! as int) * 40009 +
+      ((cartes.first['ressource_id'] as int?) ?? 0) * 40009 +
       DateTime.utc(jour.year, jour.month, jour.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
   return nouvelles[Random(graine).nextInt(nouvelles.length)];
 }
@@ -330,7 +346,10 @@ Future<SerieDuJour> serieDuJourDe(
     final echeance = _date(l['date_echeance']);
     if (l['etat_memorisation'] == 'nouvelle' || echeance == null) {
       nouvelles.add((CarteCandidate(id: id, moduleId: moduleId), l['rang']! as int));
-      ajout[id] = ((l['generation_id'] as int?) ?? 0, l['ressource_id']! as int);
+      ajout[id] = (
+        (l['generation_id'] as int?) ?? 0,
+        (l['ressource_id'] as int?) ?? 0,
+      ); // sans mot : à la main, reçue (US-86)
     } else if (aRevoirAujourdhui(echeance, maintenant)) {
       aRevoir.add(CarteCandidate(id: id, moduleId: moduleId, echeance: echeance));
     }
@@ -514,7 +533,7 @@ class DepotSeances {
     final aujourdhui = _jourLocal(_horloge());
     final jours = await _base.rawQuery(
       '''
-      SELECT s.date_jour, s.cours_id, c.nom FROM seance s JOIN cours c USING (cours_id)
+      SELECT s.date_jour, s.cours_id, c.nom, MIN(s.date_debut) AS debut FROM seance s JOIN cours c USING (cours_id)
       WHERE (s.date_jour < ? OR (s.date_jour = ? AND s.cours_id IN (${finisDuJour.join(', ')})))
         AND s.nb_cartes_revisees > 0
       GROUP BY s.date_jour, s.cours_id ORDER BY s.date_jour DESC, c.nom LIMIT ? OFFSET ?''',
@@ -522,20 +541,46 @@ class DepotSeances {
     );
     return [
       for (final j in jours)
-        SeanceDuFil(
-          jour: DateTime.parse(j['date_jour']! as String),
+        await _seanceDuFil(
+          jour: j['date_jour']! as String,
           coursId: j['cours_id']! as int,
           cours: j['nom']! as String,
-          resultats: [
-            for (final r in await _base.rawQuery(
-              'SELECT r.resultat FROM revision r JOIN seance s USING (seance_id) '
-              'WHERE s.date_jour = ? AND s.cours_id = ? ORDER BY r.revision_id',
-              [j['date_jour'], j['cours_id']],
-            ))
-              r['resultat'] != Note.aRevoir.code,
-          ],
+          debut: j['debut'],
         ),
     ];
+  }
+
+  Future<SeanceDuFil> _seanceDuFil({
+    required String jour,
+    required int coursId,
+    required String cours,
+    required Object? debut,
+  }) async {
+    final revisions = await _base.rawQuery(
+      'SELECT r.resultat, r.duree_secondes FROM revision r JOIN seance s USING (seance_id) '
+      'WHERE s.date_jour = ? AND s.cours_id = ? ORDER BY r.revision_id',
+      [jour, coursId],
+    );
+    return SeanceDuFil(
+      jour: DateTime.parse(jour),
+      coursId: coursId,
+      cours: cours,
+      resultats: [for (final r in revisions) r['resultat'] != Note.aRevoir.code],
+      debut: _date(debut)?.toLocal(),
+      duree: Duration(seconds: revisions.fold(0, (n, r) => n + (r['duree_secondes'] as int? ?? 0))),
+    );
+  }
+
+  /// L'heure et le temps passé de la séance du [jour] sur le cours, comme dans le fil (US-88 CA-4) : deux séances du
+  /// même jour n'en font qu'une.
+  Future<HoraireSeance> horaire({required DateTime jour, required int coursId}) async {
+    final date = _jourLocal(jour);
+    final [l] = await _base.rawQuery(
+      'SELECT MIN(date_debut) AS debut FROM seance WHERE date_jour = ? AND cours_id = ?',
+      [date, coursId],
+    );
+    final s = await _seanceDuFil(jour: date, coursId: coursId, cours: '', debut: l['debut']);
+    return (debut: s.debut, duree: s.duree);
   }
 
   /// Les cartes de la séance du [jour] sur le cours, dans l'ordre où elles ont été notées, avec leur note et la

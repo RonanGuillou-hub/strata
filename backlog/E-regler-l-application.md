@@ -166,3 +166,17 @@ En tant qu'utilisateur qui paie sa clé d'accès, je veux voir ce que me coûte 
 5. Étant donné le coût affiché, alors il est dit « environ » et rappelle que la facture du fournisseur fait foi.
 
 Remarque : version 2, hors cahier des charges ; proposée le 13 décembre 2026 pour rendre visible la règle de diminuer le coût de l'IA. Aucun appel au service en plus : seulement des jetons enregistrés. Les appels courts ne sont pas notés aujourd'hui : une table de plus, donc une mise à jour du schéma. Prix par million de jetons tenus dans le code avec la liste des modèles (Sonnet 5.5 : 2 $ lus, 10 $ écrits), à revoir quand un prix change. Pas d'écran nouveau : une ligne dans un bloc existant, pas de maquette. Prépare la décision sur la génération en différé, à moitié prix. Réalisé le 14/12 : un seul point d'enregistrement autour du service (table `appel_ia`, schéma 35, générations déjà faites recopiées) ; ligne « Coût ce mois-ci » sous « Intelligence artificielle » ; prix de Mistral non tenus, donc non chiffrés.
+
+## US-83 Lire la clé d'accès dans un QR code
+Épic E · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètres · Dépend de : US-21
+
+En tant que testeur, je veux lire ma clé d'accès dans un QR code, afin de ne pas avoir à la recopier.
+
+**Critères d'acceptation**
+1. Étant donné le cadre de la clé dans les Paramètres, alors un bouton à contour « Scanner », avec l'icône d'un QR code, sous le champ, ouvre l'appareil photo (« Scanner la clé », « Visez le QR code de votre clé. »).
+2. Étant donné un QR code lu, alors il remplit le champ et la clé est vérifiée comme une clé collée (US-21).
+3. Étant donné un QR code qui ne contient pas de clé, ou l'accès à l'appareil photo refusé, alors l'application le dit en une phrase.
+4. Étant donné le lecteur d'écran, alors il lit le bouton « Lire la clé dans un QR code ».
+
+Remarque : version 2, hors cahier des charges ; demandée par l'utilisateur le 14 décembre 2026 : une clé par testeur (espace de travail Anthropic avec plafond mensuel, ou clé Mistral), remise par QR code, pour ne plus payer l'IA des testeurs. La lecture se fait sur le téléphone, sans internet (ML Kit de Google, version embarquée, par le paquet mobile_scanner ; autorisation de l'appareil photo demandée au premier appui). Libellé d'un mot, selon la charte des boutons. La notice des testeurs dit comment recevoir la clé (QR code, ou Google Lens avant l'installation). Aucun effet sur le coût de l'IA.

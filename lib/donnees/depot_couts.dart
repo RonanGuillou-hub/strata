@@ -15,18 +15,19 @@ class DepotCouts {
   DepotCouts(this._base);
   final Database _base;
 
-  /// Note une réponse reçue (CA-2, CA-3).
-  Future<void> noter(ReponseIa reponse) => _base.insert('appel_ia', {
+  /// Note une réponse reçue (CA-2, CA-3) ; [parLot] : reçue d'un lot, facturée à moitié prix (US-84 CA-5).
+  Future<void> noter(ReponseIa reponse, {bool parLot = false}) => _base.insert('appel_ia', {
     'modele': reponse.modele,
     'jetons_entree': reponse.jetonsEntree,
     'jetons_sortie': reponse.jetonsSortie,
+    'par_lot': parLot ? 1 : 0,
   });
 
   /// Le coût du mois de [jour], en heure du téléphone (CA-1).
   Future<CoutDuMois> duMois(DateTime jour) async {
     final mois = '${jour.year.toString().padLeft(4, '0')}-${jour.month.toString().padLeft(2, '0')}';
     final lignes = await _base.rawQuery(
-      'SELECT modele, jetons_entree, jetons_sortie FROM appel_ia '
+      'SELECT modele, jetons_entree, jetons_sortie, par_lot FROM appel_ia '
       "WHERE strftime('%Y-%m', date_creation, 'localtime') = ?",
       [mois],
     );
@@ -37,7 +38,7 @@ class DepotCouts {
       if (cout == null) {
         nonChiffres++;
       } else {
-        dollars += cout;
+        dollars += l['par_lot'] == 1 ? cout / 2 : cout;
       }
     }
     return (dollars: dollars, nonChiffres: nonChiffres, appels: lignes.length);

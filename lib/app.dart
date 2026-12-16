@@ -20,6 +20,7 @@ import 'donnees/plantages.dart' show ObservateurEcrans;
 import 'donnees/signalement.dart';
 import 'configuration.dart' show adresseRetour, couleursDeTest;
 import 'ecrans/accueil.dart';
+import 'ecrans/selecteur_fichier.dart' show ChoisirFichier, PartagerCours;
 import 'ecrans/alerte_version.dart';
 import 'ecrans/carte_du_jour.dart' show dateLongue;
 import 'ecrans/image_rappel.dart';
@@ -43,6 +44,8 @@ class StrataApp extends StatefulWidget {
     this.observateurs = const [],
     this.signalement,
     this.miseAJour,
+    this.partagerCours,
+    this.choisirCours,
   }) : ouvrir = null;
 
   /// Application au lancement (main.dart) : l'écran de lancement ouvre la base, puis passe à l'accueil (T-10).
@@ -56,6 +59,8 @@ class StrataApp extends StatefulWidget {
     this.observateurs = const [],
     this.signalement,
     this.miseAJour,
+    this.partagerCours,
+    this.choisirCours,
   }) : base = null;
 
   final Database? base;
@@ -84,6 +89,10 @@ class StrataApp extends StatefulWidget {
 
   /// Ce que Strata sait d'une version plus récente (US-44) : seulement dans la version signée ; sinon null (CA-7).
   final MiseAJour? miseAJour;
+
+  /// Le partage d'Android et le sélecteur de fichiers du partage d'un cours (US-86) ; des doublures dans les tests.
+  final PartagerCours? partagerCours;
+  final ChoisirFichier? choisirCours;
 
   @override
   State<StrataApp> createState() => _EtatStrataApp();
@@ -187,6 +196,8 @@ class _EtatStrataApp extends State<StrataApp> {
     serviceIa: widget.serviceIa,
     melange: Random(),
     remplacerBase: _remplacer,
+    partagerCours: widget.partagerCours,
+    choisirCours: widget.choisirCours,
     rappels: widget.notifieur == null
         ? null
         : Rappels(DepotRappel(base), widget.notifieur!, dessiner: dessinerCarteDuJour),

@@ -21,6 +21,7 @@ import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'alerte_version.dart';
 import 'composants_fiche.dart';
+import 'lecture_qr_code.dart';
 import 'notification.dart';
 import 'reponse_tapee.dart' show HautParleur;
 import 'signalement.dart';
@@ -42,9 +43,13 @@ class EcranParametres extends StatefulWidget {
     this.rappels,
     this.choisirHeure = choisirHeureAvecAndroid,
     this.depotCouts,
+    this.lireQrCode = lireQrCodeAvecAppareil,
   });
 
   final DepotCle depotCle;
+
+  /// L'appareil photo, pour lire la clé dans un QR code (US-83) ; doublure dans les tests.
+  final LireQrCode lireQrCode;
 
   /// Les appels au service d'IA (US-78) ; sans lui, pas de ligne du coût.
   final DepotCouts? depotCouts;
@@ -304,6 +309,28 @@ class _EtatParametres extends State<EcranParametres> {
     }
   }
 
+  /// « Scanner » : la clé lue dans un QR code remplit le champ et s'enregistre comme une clé collée (US-83 CA-2) ; un
+  /// QR code sans clé, ou l'appareil photo refusé, est dit sous le champ, sans appeler de service (CA-3).
+  Future<void> _scanner() async {
+    final String? lu;
+    try {
+      lu = await widget.lireQrCode(context);
+    } on AppareilPhotoRefuse {
+      if (mounted) {
+        setState(
+          () => _erreur =
+              'Strata n’a pas accès à l’appareil photo : autorisez-le dans les réglages d’Android, ou collez la clé.',
+        );
+      }
+      return;
+    }
+    if (!mounted || lu == null) return;
+    final cle = lu.trim();
+    if (fournisseurDeCle(cle) == null) return _refuser('Ce QR code ne contient pas de clé d’accès.');
+    _saisie.text = cle;
+    await _enregistrer();
+  }
+
   /// Clé refusée ou non reconnue : message sous le champ, l'ancienne clé reste (US-21 CA-3).
   void _refuser(String motif) {
     final actuelle = _cle == null ? '' : ' Votre clé actuelle (•••• ${_cle!.derniers}) reste en place.';
@@ -332,7 +359,7 @@ class _EtatParametres extends State<EcranParametres> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TeteVolet('Intelligence artificielle ${cle.fournisseur.nomCourt}'),
+              TeteVolet('Qualité (${cle.fournisseur.nomCourt})'),
               for (final (i, m) in modelesProposes[cle.fournisseur]!.indexed)
                 ChoixVolet(
                   icone: const [Icons.workspace_premium_outlined, Icons.balance_outlined, Icons.savings_outlined][i],
@@ -351,7 +378,7 @@ class _EtatParametres extends State<EcranParametres> {
     await widget.depotParametres.reglerModele(cle.fournisseur, choisi.id);
     if (!mounted) return;
     setState(() => _modele = choisi.id);
-    signaler(context, 'Intelligence artificielle : ${choisi.nom}');
+    signaler(context, 'Qualité : ${choisi.nom}');
   }
 
   /// « Rythme des mots » (US-59 CA-2) : un choix, enregistré aussitôt, « Annuler » dans la notification (règle des
@@ -579,6 +606,7 @@ class _EtatParametres extends State<EcranParametres> {
     saisieChangee: () => setState(() => _erreur = null),
     enregistrer: _enregistrer,
     annuler: _annuler,
+    scanner: _scanner,
   );
 }
 
@@ -608,6 +636,7 @@ class VueParametres extends StatelessWidget {
     required this.saisieChangee,
     required this.enregistrer,
     required this.annuler,
+    this.scanner,
     this.sauvegarde,
     this.sauvegardeEnCours = false,
     this.rappel,
@@ -668,6 +697,9 @@ class VueParametres extends StatelessWidget {
   final VoidCallback enregistrer;
   final VoidCallback annuler;
 
+  /// « Scanner » : lire la clé dans un QR code (US-83) ; null, pas de bouton.
+  final VoidCallback? scanner;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -684,7 +716,7 @@ class VueParametres extends StatelessWidget {
                 if (cle == null) ...[
                   BlocRepliable(
                     icone: Icons.auto_awesome,
-                    titre: 'Création des cartes',
+                    titre: 'Intelligence artificielle',
                     resume: 'Clé d’accès, nombre de cartes',
                     aFaire: 'Clé à ajouter',
                     ouvert: true,
@@ -752,8 +784,8 @@ class VueParametres extends StatelessWidget {
                 if (cle case final c?) ...[
                   BlocRepliable(
                     icone: Icons.auto_awesome,
-                    titre: 'Création des cartes',
-                    resume: 'Clé d’accès, intelligence artificielle, nombre de cartes',
+                    titre: 'Intelligence artificielle',
+                    resume: 'Clé d’accès, modèle, coût, nombre de cartes',
                     aFaire: switch (c.etat) {
                       EtatCle.refusee => 'Clé refusée',
                       EtatCle.nonVerifiee => 'Clé non vérifiée',
@@ -788,11 +820,7 @@ class VueParametres extends StatelessWidget {
                         child: LignesReglages(
                           lignes: [
                             if (modele case final m?)
-                              LigneReglage(
-                                libelle: 'Intelligence artificielle',
-                                valeur: nomModele(m),
-                                appui: choisirModele,
-                              ),
+                              LigneReglage(libelle: 'Qualité', valeur: nomModele(m), appui: choisirModele),
                             if (cout case final c?) ligneCout(c),
                             _lignePlafond(),
                           ],
@@ -902,6 +930,22 @@ class VueParametres extends StatelessWidget {
             ),
             onChanged: (_) => saisieChangee(),
           ),
+          if (scanner case final lire?) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                label: 'Lire la clé dans un QR code',
+                button: true,
+                excludeSemantics: true,
+                child: OutlinedButton.icon(
+                  onPressed: enCours ? null : lire,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Scanner'),
+                ),
+              ),
+            ),
+          ],
           // Sans clé, ce qui part vers le service, en une ligne (US-42 CA-3) ; le détail est dans « À propos ».
           if (cleActuelle == null) ...[
             const SizedBox(height: 6),
@@ -1381,7 +1425,7 @@ String montantEnClair(double dollars) => switch (dollars) {
   _ => 'environ ${dollars.toStringAsFixed(2).replaceAll('.', ',')} \$',
 };
 
-/// La ligne du coût dans « Création des cartes » (US-78) : le mois en cours, le précédent, la part non chiffrée
+/// La ligne du coût dans « Intelligence artificielle » (US-78) : le mois en cours, le précédent, la part non chiffrée
 /// (CA-4) et le rappel que la facture du fournisseur fait foi (CA-5).
 Widget ligneCout(CoutService cout) => LigneReglage(
   libelle: 'Coût ce mois-ci',
