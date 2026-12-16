@@ -49,6 +49,7 @@ import 'alerte_version.dart';
 import 'notification.dart';
 import 'onglet_progression.dart';
 import 'parametres.dart';
+import 'recherche.dart';
 import 'partage.dart';
 import 'seance.dart';
 import 'seance_revue.dart';
@@ -734,6 +735,9 @@ class _EtatAccueil extends State<EcranAccueil> {
     archiverCours: _archiverCours,
     reactiverCours: _reactiverCours,
     parametres: _parametres,
+    chercher: () =>
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => EcranRecherche(base: widget.depotModules.base))),
     fil: _fil,
     chargerSuite: _chargerSuite,
     dureeParCarte: _dureeParCarte,
@@ -765,6 +769,7 @@ class VueAccueil extends StatelessWidget {
     this.ouvrirModule,
     this.reviser,
     this.parametres,
+    this.chercher,
     this.fil = const [],
     this.chargerSuite,
     this.dureeParCarte,
@@ -834,6 +839,9 @@ class VueAccueil extends StatelessWidget {
   final void Function(Cours)? reviser;
   final VoidCallback? parametres;
 
+  /// La loupe de l'onglet Cours : l'écran « Recherche » (US-85).
+  final VoidCallback? chercher;
+
   /// Revoir la séance d'un jour sur un cours (US-31 CA-1) : depuis le fil ou la carte du jour terminée.
   final void Function(DateTime jour, int coursId, String nomCours)? revoir;
 
@@ -868,6 +876,9 @@ class VueAccueil extends StatelessWidget {
             cleSousTitre: const ValueKey('resume-cours'),
           ),
           actions: [
+            // La loupe de l'onglet Cours ouvre la recherche dans les cartes (US-85 CA-1).
+            if (onglet == Onglet.cours && !vide && chercher != null)
+              IconButton(onPressed: chercher, tooltip: 'Chercher dans les cartes', icon: const Icon(Icons.search)),
             IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),
             const BoutonSignaler(),
           ],
