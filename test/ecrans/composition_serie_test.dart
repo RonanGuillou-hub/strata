@@ -97,7 +97,9 @@ void main() {
     await anglais();
     await lancer(tester);
     expect(
-      find.bySemanticsLabel('Anglais : 22 cartes à réviser, 9 à revoir, 10 mots nouveaux, 3 de grammaire'),
+      find.bySemanticsLabel(
+        'Anglais : 22 cartes à réviser, 9 à revoir, 10 mots nouveaux, 3 de grammaire, 44 flammes à gagner',
+      ),
       findsOneWidget,
     );
     semantique.dispose();

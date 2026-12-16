@@ -584,4 +584,71 @@ void main() {
       expect(await depot.seancesSur7Jours(), 1, reason: 'la séance ne compte pas une deuxième fois (RG-33)');
     });
   });
+
+  group('US-92 : les flammes', () {
+    late List<int> cartes;
+
+    setUp(() async {
+      final m = await creerModuleValide(base, cours, 'Preprocessing');
+      cartes = [
+        for (final l in await base.query('carte', where: 'module_id = ?', whereArgs: [m], orderBy: 'carte_id'))
+          l['carte_id']! as int,
+      ];
+      // Paliers : simple, intermédiaire (proposé expert, corrigé), expert.
+      await base.update('carte', {'palier': 'simple'}, where: 'carte_id = ?', whereArgs: [cartes[0]]);
+      await base.update(
+        'carte',
+        {'palier': 'expert', 'palier_corrige': 'intermediaire'},
+        where: 'carte_id = ?',
+        whereArgs: [cartes[1]],
+      );
+      await base.update('carte', {'palier': 'expert'}, where: 'carte_id = ?', whereArgs: [cartes[2]]);
+    });
+
+    /// Une séance du [jour] avec une révision par carte de [revues], terminée ou non.
+    Future<int> seance(String jour, List<int> revues, {bool terminee = true, int prevues = 0}) async {
+      final id = await base.insert('seance', {
+        'cours_id': cours,
+        'date_jour': jour,
+        'date_fin': terminee ? '${jour}T20:00:00.000Z' : null,
+        'nb_cartes_prevues': prevues == 0 ? revues.length : prevues,
+        'nb_cartes_revisees': revues.length,
+        'comptee': revues.isEmpty ? 0 : 1,
+      });
+      for (final c in revues) {
+        await base.insert('revision', {'carte_id': c, 'seance_id': id, 'resultat': 'a_revoir', 'duree_secondes': 9});
+      }
+      return id;
+    }
+
+    test('US-92 CA-1 : une séance compte le palier de chaque carte révisée, une fois, juste ou fausse', () async {
+      // La première carte revue deux fois (à revoir) ne compte qu'une fois : 1 + 2 + 3.
+      await seance('2026-11-28', [cartes[0], cartes[1], cartes[2], cartes[0]]);
+      final [s] = await depot.seancesComptees();
+      expect((s.jour, s.coursId, s.points), (DateTime(2026, 11, 28), cours, 6));
+    });
+
+    test(
+      'US-92 CA-1 : une séance interrompue compte ses cartes faites, sans être terminée ; sans carte, rien',
+      () async {
+        await seance('2026-11-27', [cartes[0]], terminee: false, prevues: 3);
+        await seance('2026-11-28', []);
+        final [s] = await depot.seancesComptees();
+        expect((s.points, s.terminee), (1, false));
+      },
+    );
+
+    test('US-92 CA-9 : les flammes se calculent sur tout l’historique', () async {
+      await seance('2026-11-27', [cartes[0]]);
+      await seance('2026-11-28', [cartes[2]]);
+      final f = await depot.flammes();
+      expect((f.total, f.suite, f.revisAujourdhui), (4, 2, false));
+      expect(f.multiplicateurDuJour, 1);
+    });
+
+    test('US-92 CA-5 : ce que vaut une série, d’après les paliers de ses cartes', () async {
+      expect(await depot.points([cartes[0], cartes[1], cartes[2], cartes[2]]), 6);
+      expect(await depot.points(const []), 0);
+    });
+  });
 }

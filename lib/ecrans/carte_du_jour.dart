@@ -7,6 +7,8 @@ import '../configuration.dart' show couleursDeTest;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'changements.dart';
+import 'flamme.dart';
+import '../regles/flammes.dart' show Flammes;
 
 /// Vert de la part « nouvelles » des barres (règle de couleur du 27/11/2026) ; l'ambre marque ce qui est à revoir.
 const vertBarre = Color(0xFF5BD27A);
@@ -28,10 +30,13 @@ class JourAReviser extends EtatDuJour {
 /// Un cours dans la carte du jour : sa série du jour, ou les cartes restantes de la séance en pause [reprise]
 /// (US-15 CA-8, cas A5).
 class BlocDuJour {
-  const BlocDuJour(this.cours, this.serie, {this.reprise});
+  const BlocDuJour(this.cours, this.serie, {this.reprise, this.points = 0});
   final Cours cours;
   final SerieDuJour serie;
   final SeanceOuverte? reprise;
+
+  /// La somme des paliers des cartes de [serie] : ce que vaut la séance, avant le multiplicateur (US-92 CA-5).
+  final int points;
 }
 
 /// La séance du jour est terminée : la carte passe au vert et en donne le score (US-15 CA-9, cas A6), cumulé sur
@@ -85,9 +90,13 @@ class CarteDuJour extends StatelessWidget {
     required this.ouvrir,
     this.dureeParCarte,
     this.revoir,
+    this.flammes,
   });
 
   final EtatDuJour etat;
+
+  /// Les flammes (US-92) : le gain de chaque séance, à gagner ou gagné ; null : pas de pastille.
+  final Flammes? flammes;
 
   /// Durée moyenne d'une carte dans les séances passées : la carte du jour en tire la durée estimée de la séance
   /// (US-26 CA-7) ; null avant la première séance.
@@ -118,6 +127,7 @@ class CarteDuJour extends StatelessWidget {
               petit: blocs.length > 1,
               reviser: () => reviser(b.cours),
               dureeParCarte: dureeParCarte,
+              gain: flammes == null || b.points == 0 ? null : flammes!.gainPossible(b.points),
             ),
           ],
         ],
@@ -245,9 +255,12 @@ class CarteDuJour extends StatelessWidget {
         ),
       ],
     );
+    final gain = flammes?.gainDuJour(cours.id) ?? 0;
     return [
-      _NomCours(cours.nom),
-      const _LigneIcone(icone: Icons.task_alt, titre: 'Séance terminée'),
+      _NomCours(cours.nom, fin: gain > 0 ? GainFlammes(gain, aGagner: false) : null),
+      // Le vert de la carte dit que la séance est faite : la ligne « Séance terminée » n'est plus dite qu'au lecteur
+      // d'écran (essai d'US-92 du 16/12 : elle alourdissait la carte).
+      Semantics(key: const ValueKey('seance-terminee'), label: 'Séance terminée', child: const SizedBox.shrink()),
       Semantics(
         label: 'Score : $justes ${justes > 1 ? 'justes' : 'juste'} sur ${seance.resultats.length}',
         excludeSemantics: true,
@@ -392,8 +405,11 @@ class _Tete extends StatelessWidget {
 }
 
 class _NomCours extends StatelessWidget {
-  const _NomCours(this.nom);
+  const _NomCours(this.nom, {this.fin});
   final String nom;
+
+  /// À droite du nom : la pastille du gain de flammes (US-92 CA-5, CA-6).
+  final Widget? fin;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -408,6 +424,7 @@ class _NomCours extends StatelessWidget {
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: CouleursStrata.blanc),
         ),
       ),
+      if (fin case final f?) ...[const SizedBox(width: 8), f],
     ],
   );
 }
@@ -450,10 +467,14 @@ class _Bloc extends StatelessWidget {
     required this.petit,
     required this.reviser,
     this.dureeParCarte,
+    this.gain,
   });
   final Cours cours;
   final Duration? dureeParCarte;
   final SerieDuJour serie;
+
+  /// Les flammes que rapportera la séance une fois terminée (US-92 CA-5) ; null : pas de pastille.
+  final int? gain;
 
   /// La séance en pause dont [serie] est le reste (US-15 CA-8) : « à reprendre », ce qui est fait, « Reprendre ».
   final SeanceOuverte? reprise;
@@ -490,11 +511,13 @@ class _Bloc extends StatelessWidget {
     );
     return Semantics(
       container: true,
-      label: '${cours.nom} : ${_cartes(serie.taille)} ${reprise == null ? 'à réviser' : 'à reprendre'}, $composition',
+      label:
+          '${cours.nom} : ${_cartes(serie.taille)} ${reprise == null ? 'à réviser' : 'à reprendre'}, $composition'
+          '${gain == null ? '' : ', ${flammesDites(gain!, aGagner: true)}'}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ExcludeSemantics(child: _NomCours(cours.nom)),
+          ExcludeSemantics(child: _NomCours(cours.nom, fin: gain == null ? null : GainFlammes(gain!, aGagner: true))),
           const SizedBox(height: 8),
           ExcludeSemantics(
             child: Row(
@@ -670,9 +693,12 @@ class FiligraneCarte extends StatelessWidget {
 /// contraste, relié à la carte du jour par le trait du fil. Une ligne par cours : « Nouvelle révision de 14 cartes ? »,
 /// « Biologie · 4 à revoir, 10 nouvelles », « Réviser » à contour, ou « Reprendre » pour une séance de plus en pause.
 class BlocEncore extends StatelessWidget {
-  const BlocEncore({super.key, required this.blocs, required this.reviser});
+  const BlocEncore({super.key, required this.blocs, required this.reviser, this.flammes});
 
   final List<BlocDuJour> blocs;
+
+  /// Les flammes (US-92 CA-5) : ce que rapporterait chaque séance de plus.
+  final Flammes? flammes;
   final void Function(Cours) reviser;
 
   @override
@@ -691,7 +717,12 @@ class BlocEncore extends StatelessWidget {
         children: [
           for (final (i, b) in blocs.indexed) ...[
             if (i > 0) Divider(height: 1, color: CouleursStrata.marine.withValues(alpha: .14)),
-            _LigneEncore(bloc: b, reviser: () => reviser(b.cours), theme: theme),
+            _LigneEncore(
+              bloc: b,
+              reviser: () => reviser(b.cours),
+              theme: theme,
+              gain: flammes == null || b.points == 0 ? null : flammes!.gainPossible(b.points),
+            ),
           ],
         ],
       ),
@@ -700,9 +731,10 @@ class BlocEncore extends StatelessWidget {
 }
 
 class _LigneEncore extends StatelessWidget {
-  const _LigneEncore({required this.bloc, required this.reviser, required this.theme});
+  const _LigneEncore({required this.bloc, required this.reviser, required this.theme, this.gain});
 
   final BlocDuJour bloc;
+  final int? gain;
   final VoidCallback reviser;
   final ThemeData theme;
 
@@ -718,7 +750,13 @@ class _LigneEncore extends StatelessWidget {
     final cartes = s.taille > 1 ? 'de ${s.taille} cartes' : 'd’une carte';
     final titre = bloc.reprise == null ? 'Nouvelle révision $cartes ?' : 'Reprendre la révision $cartes ?';
     return Semantics(
-      label: '$titre, ${bloc.cours.nom}, ${parts.join(', ')}, $libelle',
+      label: [
+        titre,
+        bloc.cours.nom,
+        parts.join(', '),
+        if (gain case final g?) flammesDites(g, aGagner: true),
+        libelle,
+      ].join(', '),
       button: true,
       excludeSemantics: true,
       onTap: reviser,
@@ -742,6 +780,7 @@ class _LigneEncore extends StatelessWidget {
                     '${bloc.cours.nom} · ${parts.join(', ')}',
                     style: theme.textTheme.bodyMedium?.copyWith(color: CouleursStrata.marine),
                   ),
+                  if (gain case final g?) ...[const SizedBox(height: 2), GainFlammesClair(g)],
                 ],
               ),
             ),

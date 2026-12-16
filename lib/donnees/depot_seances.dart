@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:sqflite/sqflite.dart';
 
 import '../configuration.dart' show essaiExercices, grammaireParJour;
+import '../regles/flammes.dart';
 import '../regles/repetition_espacee.dart';
 import '../regles/serie_du_jour.dart';
 import 'depot_cours.dart' show rythmeDuJourDuCours;
@@ -603,6 +604,50 @@ class DepotSeances {
           explication: r['explication'] as String?,
         ),
     ];
+  }
+
+  /// Les séances avec au moins une carte révisée, terminées ou non, avec la somme des paliers de leurs cartes
+  /// révisées, chacune comptée une fois (US-92 CA-1, CA-9) : tout l'historique. Une séance dont toutes les cartes ont
+  /// été révisées compte comme terminée (CA-2).
+  Future<List<SeanceComptee>> seancesComptees() async {
+    final lignes = await _base.rawQuery('''
+      SELECT s.seance_id, s.cours_id, s.date_jour, c.palier, c.palier_corrige,
+        (s.date_fin IS NOT NULL OR s.nb_cartes_revisees >= s.nb_cartes_prevues) AS terminee FROM seance s
+      JOIN (SELECT DISTINCT seance_id, carte_id FROM revision) r USING (seance_id) JOIN carte c USING (carte_id)
+      WHERE s.nb_cartes_revisees > 0
+      ORDER BY s.seance_id''');
+    final parSeance = <int, SeanceComptee>{};
+    for (final l in lignes) {
+      final id = l['seance_id']! as int;
+      final p = pointsDuPalier((l['palier_corrige'] ?? l['palier'])! as String);
+      final avant = parSeance[id];
+      parSeance[id] = SeanceComptee(
+        id: id,
+        coursId: l['cours_id']! as int,
+        jour: DateTime.parse(l['date_jour']! as String),
+        points: (avant?.points ?? 0) + p,
+        terminee: l['terminee'] == 1,
+      );
+    }
+    return parSeance.values.toList();
+  }
+
+  /// Les flammes d'aujourd'hui (US-92).
+  Future<Flammes> flammes() async => calculerFlammes(await seancesComptees(), aujourdhui: _horloge().toLocal());
+
+  /// La somme des paliers des cartes [ids], chacune comptée une fois : ce que vaut une série (US-92 CA-5).
+  Future<int> points(Iterable<int> ids) async => (await paliersDe(ids)).values.fold<int>(0, (n, p) => n + p);
+
+  /// Les points du palier de chaque carte [ids], par identifiant (US-92 CA-5).
+  Future<Map<int, int>> paliersDe(Iterable<int> ids) async {
+    final uniques = ids.toSet();
+    if (uniques.isEmpty) return const {};
+    final lignes = await _base.rawQuery(
+      'SELECT carte_id, palier, palier_corrige FROM carte WHERE carte_id IN (${uniques.join(', ')})',
+    );
+    return {
+      for (final l in lignes) l['carte_id']! as int: pointsDuPalier((l['palier_corrige'] ?? l['palier'])! as String),
+    };
   }
 
   /// Les séances des 7 derniers jours, aujourd'hui compris, tous cours confondus (bandeau, US-18 CA-5) : une par

@@ -30,6 +30,7 @@ import '../donnees/signalement.dart';
 import '../regles/approfondisseur.dart';
 import '../regles/generateur.dart';
 import '../regles/generation_differee.dart';
+import '../regles/flammes.dart' show Flammes;
 import '../regles/prochain_cap.dart';
 import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
@@ -52,6 +53,7 @@ import 'parametres.dart';
 import 'recherche.dart';
 import 'partage.dart';
 import 'seance.dart';
+import 'flamme.dart';
 import 'seance_revue.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
@@ -69,9 +71,17 @@ class CoursDuJour {
     this.prochaine,
     this.seance,
     this.journee,
+    this.points = const {},
   });
 
   final Cours cours;
+
+  /// La somme des paliers de chaque carte du cours dont on peut avoir besoin (série du jour, reste d'une séance),
+  /// par identifiant : ce que vaut une séance, avant le multiplicateur des flammes (US-92 CA-5).
+  final Map<int, int> points;
+
+  /// Ce que valent les cartes [ids].
+  int pointsDe(Iterable<int> ids) => ids.toSet().fold(0, (n, id) => n + (points[id] ?? 0));
   final List<Module> modules;
   final SerieDuJour serie;
 
@@ -103,10 +113,12 @@ EtatDuJour etatDuJour(List<CoursDuJour> liste) {
   for (final c in liste) {
     final s = c.seance;
     if (s == null) {
-      if (!c.serie.estVide) blocs.add(BlocDuJour(c.cours, c.serie));
+      if (!c.serie.estVide) blocs.add(BlocDuJour(c.cours, c.serie, points: c.pointsDe(c.serie.ids)));
     } else if (!terminee(s) && c.journee == null) {
       // Une séance commencée mais sans carte notée se relance comme une nouvelle : « Réviser ».
-      blocs.add(BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s));
+      blocs.add(
+        BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s, points: c.pointsDe(s.restantes.ids)),
+      );
     }
   }
   // Une séance de plus sur chaque cours terminé, même s'il en reste un autre à réviser (US-70).
@@ -114,9 +126,9 @@ EtatDuJour etatDuJour(List<CoursDuJour> liste) {
     for (final c in liste)
       if (c.journee != null)
         if (c.seance case final s? when !terminee(s))
-          BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s)
+          BlocDuJour(c.cours, s.restantes, reprise: s.resultats.isEmpty ? null : s, points: c.pointsDe(s.restantes.ids))
         else if (!c.serie.estVide)
-          BlocDuJour(c.cours, c.serie),
+          BlocDuJour(c.cours, c.serie, points: c.pointsDe(c.serie.ids)),
   ];
   if (blocs.isNotEmpty) return JourAReviser(blocs, encore: encore);
   final terminees = [
@@ -225,6 +237,7 @@ class _EtatAccueil extends State<EcranAccueil> {
 
   /// Le bandeau : séances des 7 derniers jours, et le choix de l'apprenant de le réduire (US-18).
   var _seances7 = 0;
+  Flammes? _flammes;
   var _bandeauReduit = false;
 
   /// La génération des cartes vit aussi longtemps que l'accueil, c'est-à-dire que l'application (US-05 CA-11).
@@ -331,15 +344,19 @@ class _EtatAccueil extends State<EcranAccueil> {
     for (final c in await widget.depotCours.lister()) {
       // La séance du jour terminée, la série est celle d'une séance de plus (US-43 CA-2).
       final journee = await seances.journee(c.id);
+      final serie = journee == null ? await seances.serieDuJour(c.id) : await seances.serieDePlus(c.id);
+      final seance = await seances.seanceDuJour(c.id);
       liste.add(
         CoursDuJour(
           cours: c,
           modules: await widget.depotModules.lister(c.id),
-          serie: journee == null ? await seances.serieDuJour(c.id) : await seances.serieDePlus(c.id),
+          serie: serie,
           revisable: await seances.revisable(c.id),
           prochaine: await seances.prochaineRevision(c.id),
-          seance: await seances.seanceDuJour(c.id),
+          seance: seance,
           journee: journee,
+          // Ce que vaut chaque carte, pour le gain de flammes annoncé (US-92 CA-5).
+          points: await seances.paliersDe([...serie.ids, ...?seance?.restantes.ids]),
         ),
       );
     }
@@ -361,6 +378,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     final fil = await seances.fil(limite: _page, finisDuJour: finis);
     final duree = await seances.dureeParCarte();
     final seances7 = await seances.seancesSur7Jours();
+    final flammes = await seances.flammes();
     final reduit = await widget.depotParametres.bandeauReduit();
     if (mounted) {
       setState(() {
@@ -370,6 +388,7 @@ class _EtatAccueil extends State<EcranAccueil> {
         _revisions7 = revisions7;
         _revisionsParCours = revisionsParCours;
         _seances7 = seances7;
+        _flammes = flammes;
         _bandeauReduit = reduit;
         _fil = fil;
         _finisDuJour = finis;
@@ -742,6 +761,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     chargerSuite: _chargerSuite,
     dureeParCarte: _dureeParCarte,
     seancesSur7Jours: _seances7,
+    flammes: _flammes,
     bandeauReduit: _bandeauReduit,
     basculerBandeau: () {
       setState(() => _bandeauReduit = !_bandeauReduit);
@@ -774,6 +794,7 @@ class VueAccueil extends StatelessWidget {
     this.chargerSuite,
     this.dureeParCarte,
     this.seancesSur7Jours = 0,
+    this.flammes,
     this.bandeauReduit = false,
     this.basculerBandeau,
     this.revoir,
@@ -804,6 +825,9 @@ class VueAccueil extends StatelessWidget {
 
   /// Le bandeau (US-18) : les séances des 7 derniers jours, le choix de le réduire, et l'appui qui le bascule.
   final int seancesSur7Jours;
+
+  /// Les flammes (US-92) : la flamme du haut, le gain des séances ; null pendant le chargement.
+  final Flammes? flammes;
   final bool bandeauReduit;
   final VoidCallback? basculerBandeau;
 
@@ -879,6 +903,13 @@ class VueAccueil extends StatelessWidget {
             // La loupe de l'onglet Cours ouvre la recherche dans les cartes (US-85 CA-1).
             if (onglet == Onglet.cours && !vide && chercher != null)
               IconButton(onPressed: chercher, tooltip: 'Chercher dans les cartes', icon: const Icon(Icons.search)),
+            // La flamme et son nombre, sur les trois onglets (US-92 CA-4), toujours à la même place :
+            // la loupe de l'onglet Cours s'ajoute à sa gauche (essai du 16/12).
+            if (!vide && flammes != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: FlammeDuHaut(flammes: flammes!),
+              ),
             IconButton(onPressed: parametres, tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined)),
             const BoutonSignaler(),
           ],
@@ -913,6 +944,7 @@ class VueAccueil extends StatelessWidget {
                         chargerSuite: chargerSuite,
                         dureeParCarte: dureeParCarte,
                         revoir: revoir,
+                        flammes: flammes,
                       ),
                       Onglet.cours => _ListeCours(
                         cours: liste,
@@ -1066,9 +1098,11 @@ class _Revisions extends StatefulWidget {
     this.chargerSuite,
     this.dureeParCarte,
     this.revoir,
+    this.flammes,
   });
   final EtatDuJour etat;
   final DonneesBandeau bandeau;
+  final Flammes? flammes;
   final bool bandeauReduit;
   final VoidCallback basculerBandeau;
   final DateTime aujourdhui;
@@ -1116,6 +1150,7 @@ class _EtatRevisions extends State<_Revisions> {
                     ouvrir: w.ouvrir,
                     dureeParCarte: w.dureeParCarte,
                     revoir: w.revoir == null ? null : (c) => w.revoir!(w.aujourdhui, c.id, c.nom),
+                    flammes: w.flammes,
                   );
                   // Sous la carte du jour, la séance de plus des cours terminés (US-43 CA-1, US-70).
                   if (w.etat case JourTermine(:final encore) || JourAReviser(:final encore) when encore.isNotEmpty) {
@@ -1125,7 +1160,7 @@ class _EtatRevisions extends State<_Revisions> {
                         carte,
                         // Le trait du fil relie la carte du jour à la suivante.
                         const LienDuFil(key: ValueKey('lien-encore')),
-                        BlocEncore(blocs: encore, reviser: w.reviser),
+                        BlocEncore(blocs: encore, reviser: w.reviser, flammes: w.flammes),
                       ],
                     );
                   }
@@ -1141,6 +1176,7 @@ class _EtatRevisions extends State<_Revisions> {
                   key: ValueKey('seance-$i'),
                   seance: s,
                   revoir: w.revoir == null ? null : () => w.revoir!(s.jour, s.coursId, s.cours),
+                  flammes: w.flammes?.gainDuJour(s.coursId, jour: s.jour) ?? 0,
                 );
               },
             ),
