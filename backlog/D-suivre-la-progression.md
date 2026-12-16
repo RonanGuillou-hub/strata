@@ -229,3 +229,18 @@ En tant qu'apprenant, je veux que chaque cours soit une carte colorée avec sa b
 7. Étant donné la liste des modules d'un cours, alors les modules sont des lignes d'un bord à l'autre de l'écran, sans contour, sans coins arrondis et sans espace entre elles, séparées par un trait ; la bande de couleur est au bord gauche ; ouvrir, déplacer et « ⋮ » marchent comme avant.
 
 Remarque : version 2, hors cahier des charges (idée de l'utilisateur, 11 décembre 2026, ajoutée au sprint 10). Remplace la forme d'US-30 (CA-1 à CA-3) et l'ordre alphabétique d'US-01 CA-2. Rôle de chaque onglet : Cours dit quoi faire maintenant, Progression où j'en suis. Maquette : https://claude.ai/artifact/PTqm51NhrMz1aSMXbWTuSP, variante A ; liste des modules à plat (CA-7) : https://claude.ai/artifact/1zAkcxyWp4cdDeDS3J8AYq, variante A. Aucun coût d'IA.
+
+## US-88 Voir l'heure et le temps passé d'une séance passée
+Épic D · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 1. Accueil, 5. Séance (séance revue) · Dépend de : US-26, US-31
+
+En tant qu'apprenant, je veux voir à quelle heure j'ai révisé et combien de temps, afin de savoir quand je travaille le mieux et ce que me coûte une séance.
+
+**Critères d'acceptation**
+1. Étant donné une séance passée dans le fil, alors son en-tête donne, après le jour, l'heure de son début (« MAR. 15 DÉC. · 18 h 42 »).
+2. Étant donné une séance passée, alors le temps passé (« 12 min ») s'affiche près du score : la somme des temps de réponse de ses cartes, sans les pauses.
+3. Étant donné deux séances du même jour sur le même cours, réunies dans le fil (US-26 CA-4), alors l'heure est celle de la première et le temps passé, leur somme.
+4. Étant donné une séance revue (US-31), alors son en-tête donne aussi l'heure et le temps passé.
+5. Étant donné le lecteur d'écran, alors il dit l'heure et le temps passé avec le reste de la séance (US-26 CA-6).
+
+Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026). Tout est déjà enregistré (début de la séance, temps de chaque réponse) : pas d'évolution du schéma de la base, pas d'écran nouveau, donc pas de maquette. Moins d'une minute s'écrit « moins d'1 min ». Aucun coût d'IA.

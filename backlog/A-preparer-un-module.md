@@ -595,3 +595,33 @@ En tant qu'apprenant, je veux partager un cours avec un autre Strata et en recev
 7. Étant donné le lecteur d'écran, alors il lit l'aperçu et le bilan de l'import.
 
 Remarque : version 2, hors cahier des charges. Remplace le 14 décembre 2026, à la demande de l'utilisateur, l'import de cartes depuis un fichier CSV ou Excel (idée V2-37, jugée inutile), et tranche l'idée « partager un cours avec un autre Strata » : un fichier, pas de base dans le nuage. Le texte des ressources n'est pas envoyé : fichier plus léger, et pas de diffusion du contenu de cours dont l'utilisateur n'a pas les droits ; chez celui qui reçoit, une carte n'ouvre donc pas sa section d'origine et un module reçu ne se régénère pas. Android ne reconnaît pas l'extension « .strata » : une messagerie ou un courriel annoncent souvent le fichier comme un fichier quelconque ; d'où les trois chemins de CA-3, à essayer en début de story sur le Galaxy avec un faux fichier envoyé par messagerie, courriel et Drive. Aperçu de l'import : écran nouveau, maquette à une variante (choix du 14 décembre ; `docs/maquettes/us-86-partager-un-cours.pdf`). Coût de l'IA : nul pour celui qui reçoit, qui n'a aucune carte à générer. Lexique : fichier d'échange (fichier « .strata » qui porte un cours d'un Strata à l'autre).
+
+## US-87 Générer en différé les cartes de mots et de sujets
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Fiche du module · Dépend de : US-84, US-51, US-56
+
+En tant qu'apprenant d'une langue, je veux choisir « En différé » aussi pour les cartes de mots et de sujets de grammaire, afin de payer moitié prix partout où Strata génère des cartes.
+
+**Critères d'acceptation**
+1. Étant donné « Générer » sur un module de mots ou de sujets de grammaire, alors la fenêtre propose « Maintenant » ou « En différé », comme pour un module à ressources (US-84 CA-1), avec le même dernier choix retenu.
+2. Étant donné « En différé », alors toutes les demandes de cette génération (un paquet de mots par demande, un sujet par demande) partent dans un seul lot, facturé moitié prix.
+3. Étant donné le lot reçu, alors les cartes de chaque mot et de chaque sujet sont rangées comme en génération immédiate (cartes à vérifier, mot servi, sujet trop vague signalé dans le bandeau de fin, US-56 CA-7), puis la notification « cartes prêtes » part (US-84 CA-3).
+4. Étant donné un lot dont une partie des demandes échoue, alors les cartes reçues sont gardées, et les mots ou sujets restés sans cartes attendent la génération suivante.
+5. Étant donné l'attente, alors la fiche du module la montre avec « Annuler », comme US-84 CA-4 ; des mots ajoutés pendant l'attente attendent la génération suivante.
+
+Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026 : « la génération doit systématiquement passer par la demande de génération a posteriori, peu importe d'où on l'appelle »). US-84 ne le proposait qu'aux modules à ressources. Hors champ : « Approfondir », « Expliquer » et la traduction, réponses attendues pendant la séance, qui ne créent pas de cartes. Un lot à plusieurs demandes : les deux services l'acceptent (un identifiant par demande). Coût de l'IA : moitié prix sur les cartes de mots et de sujets, en différé ; aucun appel de plus.
+
+## US-89 Les sujets de grammaire suivent les types de cartes cochés
+Épic A · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 3. Fiche du module · Dépend de : US-56, US-62, US-66
+
+En tant qu'apprenant d'une langue, je veux que les cartes d'un sujet de grammaire respectent les types de cartes que j'ai cochés, afin de ne pas recevoir d'exercices que j'ai écartés.
+
+**Critères d'acceptation**
+1. Étant donné les types du module (ou ceux du cours, si le module est réglé « comme ceux du cours », US-62), quand les cartes d'un sujet sont générées, alors les QCM ne sont demandés que si « Choisir » est coché, et les traductions que si « Retrouver » l'est.
+2. Étant donné un sujet, alors il garde toujours ses phrases à compléter : un sujet sans elles n'aurait plus d'exercice (US-56 CA-2).
+3. Étant donné un sujet qui oppose deux mots dont les QCM ou les traductions sont écartés, alors leur place revient aux phrases à compléter : il garde dix cartes (US-66 CA-1).
+4. Étant donné les cartes reçues, alors aucune carte d'un type écarté n'est rangée, même si le service en renvoie.
+5. Étant donné le volet des types d'un cours de langue, alors son pied dit ce que les types donnent aussi pour un sujet de grammaire.
+
+Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026 : des QCM dans un module de grammaire réglé comme le cours, où « Choisir » n'est pas coché). Jusqu'ici, les types ne valaient que pour les mots ; un sujet suivait US-66 quels que soient les types cochés. Correspondance : « Choisir » (choisir parmi plusieurs) donne les QCM, « Retrouver » (écrire dans la langue apprise) les traductions. La consigne des sujets passe à une nouvelle version, par migration (règle des consignes) : la demande dit quelles cartes faire. Coût de l'IA : en baisse, rien n'est généré qui ne servira pas.
