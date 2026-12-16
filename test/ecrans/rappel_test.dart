@@ -108,7 +108,7 @@ void main() {
     await ouvrir(tester);
     expect(find.text('Rappel du matin'), findsWidgets);
     final titres = [
-      for (final t in ['Création des cartes', 'Apprentissage', 'Rappel du matin', 'Mes données'])
+      for (final t in ['Intelligence artificielle', 'Apprentissage', 'Rappel du matin', 'Mes données'])
         if (find.text(t).evaluate().isNotEmpty) tester.getTopLeft(find.text(t).first).dy,
     ];
     expect(titres, orderedEquals([...titres]..sort()), reason: 'sans clé : après la clé à ajouter, avant les données');

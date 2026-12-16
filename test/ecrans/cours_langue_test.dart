@@ -48,7 +48,7 @@ void main() {
 
   /// Montre une ligne de réglage, repliée ou non (US-63).
   Future<void> montrer(WidgetTester tester, String libelle) async {
-    if (ligne(libelle).evaluate().isEmpty) await deplier(tester, 'Création des cartes');
+    if (ligne(libelle).evaluate().isEmpty) await deplier(tester, 'Intelligence artificielle');
     await tester.ensureVisible(ligne(libelle));
     await tester.pump();
   }
@@ -178,11 +178,11 @@ void main() {
     expect(dansLigne('Niveau', 'B1'), findsOneWidget);
   });
 
-  testWidgets('US-49 CA-5 : le bloc « Création des cartes » et son modèle, sur un cours « Ressources » aussi', (
+  testWidgets('US-49 CA-5 : le bloc « Intelligence artificielle » et son modèle, sur un cours « Ressources » aussi', (
     tester,
   ) async {
     await ouvrirFiche(tester);
-    await deplier(tester, 'Création des cartes');
+    await deplier(tester, 'Intelligence artificielle');
     expect(dansLigne('Intelligence artificielle', 'Comme dans Paramètres'), findsOneWidget);
     await choisir(tester, 'Intelligence artificielle', 'Économique');
     expect(dansLigne('Intelligence artificielle', 'Économique'), findsOneWidget);

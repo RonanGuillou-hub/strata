@@ -1362,7 +1362,7 @@ class _Avancement extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Création des cartes', style: Theme.of(context).textTheme.titleMedium)),
+                Expanded(child: Text('Intelligence artificielle', style: Theme.of(context).textTheme.titleMedium)),
                 _TempsEcoule(ecoule),
               ],
             ),

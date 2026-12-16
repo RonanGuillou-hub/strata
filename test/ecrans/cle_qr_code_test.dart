@@ -130,7 +130,7 @@ void main() {
     await DepotCle(coffre: coffre, base: base, verificateur: service).enregistrer(cleClaude);
     lu = 'bonjour';
     await ouvrir(tester);
-    await deplier(tester, 'Création des cartes');
+    await deplier(tester, 'Intelligence artificielle');
     await tester.tap(find.byKey(const ValueKey('cadre-cle')));
     await tester.pumpAndSettle();
     await toucherScanner(tester);

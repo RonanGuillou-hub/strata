@@ -1,4 +1,4 @@
-// US-78 : ce que coûte le service d'IA, dans le bloc « Création des cartes » de Paramètres, ouvert depuis l'accueil.
+// US-78 : ce que coûte le service d'IA, dans le bloc « Intelligence artificielle » de Paramètres, ouvert depuis l'accueil.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -43,11 +43,13 @@ void main() {
     await attendreBase(tester);
     await tester.tap(find.byTooltip('Paramètres'));
     await attendreBase(tester);
-    await deplier(tester, 'Création des cartes');
+    await deplier(tester, 'Intelligence artificielle');
     await tester.pumpAndSettle();
   }
 
-  testWidgets('US-78 CA-1 : « Création des cartes » dit le coût du mois et celui du mois précédent', (tester) async {
+  testWidgets('US-78 CA-1 : « Intelligence artificielle » dit le coût du mois et celui du mois précédent', (
+    tester,
+  ) async {
     final maintenant = DateTime.now();
     await appel('claude-sonnet-5-5', 100000, 22000);
     await appel('claude-sonnet-5-5', 50000, 8000, date: DateTime(maintenant.year, maintenant.month - 1, 10));

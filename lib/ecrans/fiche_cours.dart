@@ -584,10 +584,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       const SizedBox(height: 12),
       BlocRepliable(
         icone: Icons.auto_awesome,
-        titre: 'Création des cartes',
-        resume: r.deLangue
-            ? 'Types de cartes, intelligence artificielle, nombre de cartes'
-            : 'Intelligence artificielle, nombre de cartes',
+        titre: 'Intelligence artificielle',
+        resume: r.deLangue ? 'Types de cartes, modèle, nombre de cartes' : 'Modèle, nombre de cartes',
         children: [LignesReglages(key: const ValueKey('creation'), lignes: _lignesCreation(r))],
       ),
       const SizedBox(height: 12),

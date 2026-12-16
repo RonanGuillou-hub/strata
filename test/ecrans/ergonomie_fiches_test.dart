@@ -100,7 +100,7 @@ void main() {
       await montrer(tester, EcranFicheCours(cours: cours, depotCours: depot, depotModules: modules));
       expect(find.text('Passer au module suivant'), findsOneWidget, reason: 'ouvert à l’arrivée');
       expect(find.text('TYPE DE COURS'), findsNothing);
-      for (final t in ['Apprentissage', 'Nom et description', 'Création des cartes', 'Informations']) {
+      for (final t in ['Apprentissage', 'Nom et description', 'Intelligence artificielle', 'Informations']) {
         expect(bloc(t), findsOneWidget, reason: t);
       }
       expect(find.byType(TextField), findsNothing);
@@ -173,12 +173,12 @@ void main() {
       ),
     );
     final hauteurs = [
-      for (final f in [bloc('Apprentissage'), bloc('Mes données'), bloc('Création des cartes'), bloc('À propos')])
+      for (final f in [bloc('Apprentissage'), bloc('Mes données'), bloc('Intelligence artificielle'), bloc('À propos')])
         y(tester, f),
     ];
     expect(hauteurs, [...hauteurs]..sort());
     expect(find.byKey(const ValueKey('cadre-cle')), findsNothing);
-    expect(find.text('Clé d’accès, intelligence artificielle, nombre de cartes'), findsOneWidget);
+    expect(find.text('Clé d’accès, modèle, coût, nombre de cartes'), findsOneWidget);
     final pastille = find.byKey(const ValueKey('pastille-verte'));
     expect(y(tester, pastille), greaterThanOrEqualTo(y(tester, bloc('Mes données')) - 12));
     expect(y(tester, pastille), lessThan(y(tester, find.byKey(const ValueKey('cadre-sauvegarde')))));
@@ -200,7 +200,7 @@ void main() {
         cle: const CleEnregistree(fournisseur: Fournisseur.claude, derniers: 'AB12', etat: EtatCle.refusee),
       ),
     );
-    await tester.tap(bloc('Création des cartes'));
+    await tester.tap(bloc('Intelligence artificielle'));
     await tester.pumpAndSettle();
     expect(find.text('Clé refusée'), findsOneWidget);
   });
@@ -209,7 +209,7 @@ void main() {
     await montrer(tester, parametres(ambre: true));
     expect(find.text('Clé à ajouter'), findsOneWidget);
     expect(y(tester, find.byType(TextField)), lessThan(y(tester, bloc('Apprentissage'))));
-    expect(bloc('Création des cartes'), findsOneWidget);
+    expect(bloc('Intelligence artificielle'), findsOneWidget);
     expect(find.byKey(const ValueKey('pastille-ambre')), findsOneWidget);
   });
 

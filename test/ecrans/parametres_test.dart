@@ -41,10 +41,10 @@ void main() {
 
   DepotCle depot() => DepotCle(coffre: coffre, base: base, verificateur: service);
 
-  /// Avec une clé, elle est dans le bloc « Création des cartes », replié (US-63 CA-4).
+  /// Avec une clé, elle est dans le bloc « Intelligence artificielle », replié (US-63 CA-4).
   Future<void> montrerLaCle(WidgetTester tester) async {
     if (coffre.contenu.isEmpty) return;
-    await deplier(tester, 'Création des cartes');
+    await deplier(tester, 'Intelligence artificielle');
     await tester.pumpAndSettle();
   }
 

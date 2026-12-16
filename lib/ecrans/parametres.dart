@@ -716,7 +716,7 @@ class VueParametres extends StatelessWidget {
                 if (cle == null) ...[
                   BlocRepliable(
                     icone: Icons.auto_awesome,
-                    titre: 'Création des cartes',
+                    titre: 'Intelligence artificielle',
                     resume: 'Clé d’accès, nombre de cartes',
                     aFaire: 'Clé à ajouter',
                     ouvert: true,
@@ -784,8 +784,8 @@ class VueParametres extends StatelessWidget {
                 if (cle case final c?) ...[
                   BlocRepliable(
                     icone: Icons.auto_awesome,
-                    titre: 'Création des cartes',
-                    resume: 'Clé d’accès, intelligence artificielle, nombre de cartes',
+                    titre: 'Intelligence artificielle',
+                    resume: 'Clé d’accès, modèle, coût, nombre de cartes',
                     aFaire: switch (c.etat) {
                       EtatCle.refusee => 'Clé refusée',
                       EtatCle.nonVerifiee => 'Clé non vérifiée',
@@ -1429,7 +1429,7 @@ String montantEnClair(double dollars) => switch (dollars) {
   _ => 'environ ${dollars.toStringAsFixed(2).replaceAll('.', ',')} \$',
 };
 
-/// La ligne du coût dans « Création des cartes » (US-78) : le mois en cours, le précédent, la part non chiffrée
+/// La ligne du coût dans « Intelligence artificielle » (US-78) : le mois en cours, le précédent, la part non chiffrée
 /// (CA-4) et le rappel que la facture du fournisseur fait foi (CA-5).
 Widget ligneCout(CoutService cout) => LigneReglage(
   libelle: 'Coût ce mois-ci',

@@ -153,7 +153,7 @@ void main() {
     final semantique = tester.ensureSemantics();
     await lancer(tester);
 
-    expect(find.text('Création des cartes'), findsOneWidget);
+    expect(find.text('Intelligence artificielle'), findsOneWidget);
     expect(find.text('Préparation des 2 sections'), findsOneWidget);
     expect(find.text('Rédaction des cartes…'), findsOneWidget);
     expect(find.byKey(const ValueKey('temps-ecoule')), findsOneWidget, reason: 'US-56 CA-10');
@@ -210,7 +210,7 @@ void main() {
     await tester.tap(bouton('Arrêter'));
     await attendreQue(tester, () => find.text('Génération arrêtée').evaluate().isNotEmpty);
     await attendreBase(tester);
-    expect(find.text('Création des cartes'), findsNothing);
+    expect(find.text('Intelligence artificielle'), findsNothing);
     expect(bouton('Générer'), findsOneWidget);
     expect(find.text('En préparation'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
@@ -255,7 +255,7 @@ void main() {
 
     // On revient sur la fiche : l'étape en cours est là.
     navigateur.currentState!.push(MaterialPageRoute<void>(builder: (_) => fiche()));
-    await attendreQue(tester, () => find.text('Création des cartes').evaluate().isNotEmpty);
+    await attendreQue(tester, () => find.text('Intelligence artificielle').evaluate().isNotEmpty);
     await tester.pump(const Duration(milliseconds: 400));
 
     service.repondre(reponse(2));
