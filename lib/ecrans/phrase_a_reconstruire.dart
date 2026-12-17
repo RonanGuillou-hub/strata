@@ -104,7 +104,7 @@ class ZonePhraseAReconstruire extends StatelessWidget {
 
   List<Widget> _correction(String s) {
     final ecoute = ecouter == null ? null : () => ecouter!(carte.reponse);
-    const police = TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte);
+    final police = TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte);
     if (juste) {
       return [
         Row(
@@ -115,7 +115,7 @@ class ZonePhraseAReconstruire extends StatelessWidget {
                   style: police,
                   children: [
                     TextSpan(text: carte.reponse),
-                    const WidgetSpan(
+                    WidgetSpan(
                       alignment: PlaceholderAlignment.middle,
                       child: Padding(
                         padding: EdgeInsets.only(left: 6),
@@ -232,10 +232,7 @@ class _Etiquette extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (mal) ...[
-              const Icon(Icons.swap_horiz, size: 18, color: CouleursStrata.marine),
-              const SizedBox(width: 4),
-            ],
+            if (mal) ...[Icon(Icons.swap_horiz, size: 18, color: CouleursStrata.marine), const SizedBox(width: 4)],
             Flexible(
               child: Opacity(
                 opacity: partie ? 0 : 1,
@@ -273,7 +270,7 @@ class _Etiquette extends StatelessWidget {
           color: switch (etat) {
             _Etat.bien => CouleursStrata.vertClair,
             _Etat.mal => CouleursStrata.etatAmbre,
-            _ => CouleursStrata.blanc,
+            _ => CouleursStrata.fond,
           },
           shape: RoundedRectangleBorder(
             borderRadius: rayon,

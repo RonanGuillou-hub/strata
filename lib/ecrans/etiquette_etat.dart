@@ -10,17 +10,17 @@ class EtiquetteEtat extends StatelessWidget {
   const EtiquetteEtat._({required this.libelle, required this.fond, this.pastille, this.icone});
 
   factory EtiquetteEtat.preparation(EtatPreparation etat) => switch (etat) {
-    EtatPreparation.enPreparation => const EtiquetteEtat._(
+    EtatPreparation.enPreparation => EtiquetteEtat._(
       libelle: 'En préparation',
       fond: CouleursStrata.etatGris,
       pastille: CouleursStrata.filet,
     ),
-    EtatPreparation.genere => const EtiquetteEtat._(
+    EtatPreparation.genere => EtiquetteEtat._(
       libelle: 'Généré',
       fond: CouleursStrata.etatAmbre,
       pastille: CouleursStrata.ambre,
     ),
-    EtatPreparation.valide => const EtiquetteEtat._(
+    EtatPreparation.valide => EtiquetteEtat._(
       libelle: 'Validé',
       fond: CouleursStrata.etatVert,
       pastille: CouleursStrata.vertVif,
@@ -28,23 +28,23 @@ class EtiquetteEtat extends StatelessWidget {
   };
 
   factory EtiquetteEtat.progression(EtatProgression etat) => switch (etat) {
-    EtatProgression.bloque => const EtiquetteEtat._(
+    EtatProgression.bloque => EtiquetteEtat._(
       libelle: 'Bloqué',
       fond: CouleursStrata.etatGris,
       icone: Icons.lock_outline,
     ),
-    EtatProgression.debloque => const EtiquetteEtat._(
+    EtatProgression.debloque => EtiquetteEtat._(
       libelle: 'Débloqué',
       fond: CouleursStrata.etatBleu,
       // Cadenas ouvert, en écho au cadenas de « Bloqué » (les flèches circulaires faisaient penser à « actualiser »).
       icone: Icons.lock_open,
     ),
-    EtatProgression.maitrise => const EtiquetteEtat._(
+    EtatProgression.maitrise => EtiquetteEtat._(
       libelle: 'Maîtrisé',
       fond: CouleursStrata.etatVert,
       icone: Icons.emoji_events_outlined,
     ),
-    EtatProgression.aConsolider => const EtiquetteEtat._(
+    EtatProgression.aConsolider => EtiquetteEtat._(
       libelle: 'À consolider',
       fond: CouleursStrata.etatOrange,
       icone: Icons.emoji_events_outlined,
@@ -77,7 +77,7 @@ class EtiquetteEtat extends StatelessWidget {
         const SizedBox(width: 7),
         Text(
           libelle,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: CouleursStrata.marine),
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: CouleursStrata.marine),
         ),
       ],
     ),

@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 39;
+const versionSchema = 40;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -160,6 +160,11 @@ final migrationsStrata = <int, List<String>>{
   ],
   // US-86 : une carte peut venir d'un cours reçu d'un autre Strata.
   39: migrationImportV39,
+  // US-91 : le thème choisi, « Comme le téléphone » au départ.
+  40: [
+    "ALTER TABLE parametres ADD COLUMN theme TEXT NOT NULL DEFAULT 'telephone' "
+        "CHECK (theme IN ('telephone', 'clair', 'sombre'))",
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

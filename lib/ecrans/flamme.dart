@@ -92,7 +92,7 @@ class _EtatFlammeDuHaut extends State<FlammeDuHaut> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CouleursStrata.fond,
       builder: (_) => VoletFlammes(flammes: widget.flammes),
     );
   }
@@ -141,9 +141,9 @@ class _EtatFlammeDuHaut extends State<FlammeDuHaut> {
                       height: 18,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(color: CouleursStrata.ambre, shape: BoxShape.circle),
-                      child: const Text(
+                      child: Text(
                         '!',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.surAmbre),
                       ),
                     ),
                   ],
@@ -197,7 +197,7 @@ class BulleFlamme extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         key: const ValueKey('bulle-flamme'),
-        color: CouleursStrata.blanc,
+        color: CouleursStrata.fond,
         elevation: 6,
         shadowColor: const Color(0x55000000),
         borderRadius: BorderRadius.circular(16),
@@ -233,7 +233,7 @@ class BulleFlamme extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(texte, style: const TextStyle(fontSize: 14, height: 1.3, color: CouleursStrata.texte)),
+                      Text(texte, style: TextStyle(fontSize: 14, height: 1.3, color: CouleursStrata.texte)),
                     ],
                   ),
                 ),
@@ -264,7 +264,7 @@ class VoletFlammes extends StatelessWidget {
           Icon(icone, size: 22, color: CouleursStrata.marine),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(texte, style: const TextStyle(fontSize: 15, height: 1.35, color: CouleursStrata.texte)),
+            child: Text(texte, style: TextStyle(fontSize: 15, height: 1.35, color: CouleursStrata.texte)),
           ),
         ],
       ),
@@ -276,11 +276,11 @@ class VoletFlammes extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(libelle, style: const TextStyle(fontSize: 15, color: CouleursStrata.marine)),
+            child: Text(libelle, style: TextStyle(fontSize: 15, color: CouleursStrata.marine)),
           ),
           Text(
             valeur,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
           ),
         ],
       ),
@@ -305,7 +305,7 @@ class VoletFlammes extends StatelessWidget {
                       Container(
                         width: 52,
                         height: 52,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: CouleursStrata.orange),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: CouleursStrata.orange),
                         child: const Icon(Icons.local_fire_department, size: 30, color: CouleursStrata.blanc),
                       ),
                       const SizedBox(width: 14),
@@ -319,7 +319,7 @@ class VoletFlammes extends StatelessWidget {
                             ),
                             Text(
                               '${_jours(f.suite)} de suite',
-                              style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                              style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
                             ),
                           ],
                         ),

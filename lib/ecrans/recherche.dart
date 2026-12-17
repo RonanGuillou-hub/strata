@@ -88,14 +88,14 @@ class _EtatRecherche extends State<EcranRecherche> {
             autofocus: true,
             onChanged: _chercher,
             textInputAction: TextInputAction.search,
-            style: const TextStyle(fontSize: 17, color: CouleursStrata.texte),
+            style: TextStyle(fontSize: 17, color: CouleursStrata.texte),
             cursorColor: CouleursStrata.marine,
             decoration: InputDecoration(
               filled: true,
-              fillColor: CouleursStrata.blanc,
+              fillColor: CouleursStrata.fond,
               hintText: 'Chercher dans les cartes',
-              hintStyle: const TextStyle(color: CouleursStrata.texteSecondaire),
-              prefixIcon: const Icon(Icons.search, color: CouleursStrata.marine),
+              hintStyle: TextStyle(color: CouleursStrata.texteSecondaire),
+              prefixIcon: Icon(Icons.search, color: CouleursStrata.marine),
               suffixIcon: ListenableBuilder(
                 listenable: _champ,
                 builder: (_, _) => _champ.text.isEmpty
@@ -103,7 +103,7 @@ class _EtatRecherche extends State<EcranRecherche> {
                     : IconButton(
                         tooltip: 'Effacer',
                         onPressed: _effacer,
-                        icon: const Icon(Icons.close, color: CouleursStrata.texteSecondaire),
+                        icon: Icon(Icons.close, color: CouleursStrata.texteSecondaire),
                       ),
               ),
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -128,7 +128,7 @@ class _Invitation extends StatelessWidget {
   const _Invitation();
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,15 +159,15 @@ class _AucunResultat extends StatelessWidget {
       liveRegion: true,
       child: Column(
         children: [
-          const Icon(Icons.search_off, size: 56, color: CouleursStrata.grisMoyen),
+          Icon(Icons.search_off, size: 56, color: CouleursStrata.grisMoyen),
           const SizedBox(height: 12),
           Text(
             'Aucune carte ne contient « $mot ».',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Vérifiez l’orthographe, ou essayez un mot plus court.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 16, color: CouleursStrata.texteSecondaire),
@@ -195,7 +195,7 @@ class _Resultats extends StatelessWidget {
           padding: const EdgeInsets.only(left: 2, bottom: 10),
           child: Semantics(
             liveRegion: true,
-            child: Text(compte, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
+            child: Text(compte, style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
           ),
         ),
         for (final c in cours) ...[
@@ -273,7 +273,7 @@ class _EnTeteModule extends StatelessWidget {
     child: Container(
       margin: const EdgeInsets.fromLTRB(2, 8, 2, 8),
       padding: const EdgeInsets.only(bottom: 4),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: CouleursStrata.filetLeger)),
       ),
       child: Row(
@@ -281,10 +281,10 @@ class _EnTeteModule extends StatelessWidget {
           Expanded(
             child: Text(
               module.nom,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
             ),
           ),
-          Text('${module.cartes.length}', style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
+          Text('${module.cartes.length}', style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
         ],
       ),
     ),
@@ -337,10 +337,10 @@ class CarteTrouveeLigne extends StatelessWidget {
       onTap: ouvrir,
       excludeSemantics: true,
       child: Material(
-        color: CouleursStrata.blanc,
+        color: CouleursStrata.fond,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: CouleursStrata.filet),
+          side: BorderSide(color: CouleursStrata.filet),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -358,14 +358,14 @@ class CarteTrouveeLigne extends StatelessWidget {
                   text: _surligne(
                     carte.question.replaceAll('\n', ' '),
                     mot,
-                    const TextStyle(fontSize: 16, height: 21 / 16, color: CouleursStrata.marine),
+                    TextStyle(fontSize: 16, height: 21 / 16, color: CouleursStrata.marine),
                   ),
                 ),
                 if (extrait == null) ...[
                   const SizedBox(height: 4),
                   Text(
                     [typeDeCarte(carte.type, qcm: carte.qcm).$2, paliersCarte[carte.palier]?.$2 ?? ''].join(' · '),
-                    style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+                    style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
                   ),
                 ] else ...[
                   const SizedBox(height: 6),
@@ -377,7 +377,7 @@ class CarteTrouveeLigne extends StatelessWidget {
                       children: [
                         Text(
                           _ouTrouve(carte.champ).toUpperCase(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             letterSpacing: .3,
@@ -390,7 +390,7 @@ class CarteTrouveeLigne extends StatelessWidget {
                           text: _surligne(
                             extrait,
                             mot,
-                            const TextStyle(fontSize: 14, height: 19 / 14, color: CouleursStrata.texte),
+                            TextStyle(fontSize: 14, height: 19 / 14, color: CouleursStrata.texte),
                           ),
                         ),
                       ],

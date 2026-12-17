@@ -7,23 +7,35 @@ import 'signalement.dart';
 /// Nature d'une notification : la couleur et l'icône du bandeau en dépendent.
 enum NatureNotification {
   /// Une action a réussi : vert, coche.
-  confirmation(CouleursStrata.vertVif, Icons.check_circle),
+  confirmation(Icons.check_circle),
 
-  /// Une décision neutre, ni réussite ni erreur (une carte rejetée, US-07) : marine, texte blanc.
-  information(CouleursStrata.marine, Icons.info_outline, encre: CouleursStrata.blanc),
+  /// Une décision neutre, ni réussite ni erreur (une carte rejetée, US-07) : marine, texte blanc (en sombre : bleu
+  /// clair, texte marine).
+  information(Icons.info_outline),
 
   /// L'action est faite, mais pas tout à fait comme prévu (sans connexion, par exemple) : ambre, point d'exclamation.
-  avertissement(CouleursStrata.ambre, Icons.error_outline),
+  avertissement(Icons.error_outline),
 
   /// Une action a échoué, rien n'a changé (une sauvegarde refusée, US-34 CA-5) : rouge, texte blanc.
-  erreur(CouleursStrata.danger, Icons.error, encre: CouleursStrata.blanc);
+  erreur(Icons.error);
 
-  const NatureNotification(this.fond, this.icone, {this.encre = CouleursStrata.marine});
-  final Color fond;
+  const NatureNotification(this.icone);
   final IconData icone;
 
+  /// Couleur du bandeau, dans le thème en cours (US-91).
+  Color get fond => switch (this) {
+    confirmation => CouleursStrata.vertVif,
+    information => CouleursStrata.marine,
+    avertissement => CouleursStrata.ambre,
+    erreur => CouleursStrata.dangerPlein,
+  };
+
   /// Couleur du texte et de l'icône.
-  final Color encre;
+  Color get encre => switch (this) {
+    confirmation || avertissement => CouleursStrata.surAmbre,
+    information => CouleursStrata.surMarine,
+    erreur => CouleursStrata.blanc,
+  };
 }
 
 /// Montre un bandeau en bas de l'écran, flottant, qui disparaît seul (remarque de l'utilisateur, 25/11).

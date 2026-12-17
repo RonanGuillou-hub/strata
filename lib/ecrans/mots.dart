@@ -490,7 +490,7 @@ class _EtatMots extends State<EcranMots> {
           Expanded(
             child: Text(
               'Strata traduit « ${_mot.text.trim()} »…',
-              style: const TextStyle(fontSize: 15, color: CouleursStrata.texte),
+              style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
             ),
           ),
           OutlinedButton.icon(
@@ -550,7 +550,7 @@ class _EtatMots extends State<EcranMots> {
       const SizedBox(height: 12),
       Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -570,7 +570,7 @@ class _EtatMots extends State<EcranMots> {
               '$_nombre',
               key: const ValueKey('nombre-mots'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
             ),
           ),
           IconButton.outlined(
@@ -589,10 +589,7 @@ class _EtatMots extends State<EcranMots> {
             const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                'Strata cherche $_nombre mots…',
-                style: const TextStyle(fontSize: 15, color: CouleursStrata.texte),
-              ),
+              child: Text('Strata cherche $_nombre mots…', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
             ),
             OutlinedButton.icon(onPressed: _arreter, icon: const Icon(Icons.close), label: const Text('Arrêter')),
           ],
@@ -626,12 +623,12 @@ class _EtatMots extends State<EcranMots> {
             Expanded(
               child: Text(
                 '${p.mots.length} ${p.mots.length > 1 ? 'mots proposés' : 'mot proposé'} · ${p.niveau}',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
             ),
             Text(
               '$retenus ${retenus > 1 ? 'retenus' : 'retenu'}',
-              style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+              style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
             ),
           ],
         ),
@@ -645,10 +642,10 @@ class _EtatMots extends State<EcranMots> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline, color: CouleursStrata.marine, size: 20),
+              Icon(Icons.info_outline, color: CouleursStrata.marine, size: 20),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(dejaLaEnClair(p.dejaLa), style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+                child: Text(dejaLaEnClair(p.dejaLa), style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
               ),
             ],
           ),
@@ -658,7 +655,7 @@ class _EtatMots extends State<EcranMots> {
           child: Column(
             children: [
               for (final (i, m) in p.mots.indexed) ...[
-                if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+                if (i > 0) Divider(height: 1, color: CouleursStrata.filetLeger),
                 if (identical(m, _edition)) _ligneEditee(m) else _ligneProposee(m),
               ],
             ],
@@ -685,12 +682,12 @@ class _EtatMots extends State<EcranMots> {
                   children: [
                     Text(
                       m.mot,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                     ),
                     if (m.sens.isNotEmpty)
                       Text(
                         m.sens,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           color: CouleursStrata.texteSecondaire,
                           decoration: TextDecoration.underline,
@@ -729,7 +726,7 @@ class _EtatMots extends State<EcranMots> {
       children: [
         Text(
           m.mot,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
         ),
         const SizedBox(height: 10),
         TextField(
@@ -808,7 +805,7 @@ class _EtatMots extends State<EcranMots> {
         ),
         CadreFiche(
           child: jours[jour]!.isEmpty
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.all(16),
                   child: Row(
                     children: [
@@ -826,7 +823,7 @@ class _EtatMots extends State<EcranMots> {
               : Column(
                   children: [
                     for (final (i, m) in jours[jour]!.indexed) ...[
-                      if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+                      if (i > 0) Divider(height: 1, color: CouleursStrata.filetLeger),
                       LigneMot(
                         mot: m,
                         neuf: m.id == _ajoute,
@@ -891,7 +888,7 @@ class _TeteJour extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 '${compterMots(mots)}${cartes == 0 ? ' en attente' : ' · ${_cartes(cartes)}'}',
-                style: const TextStyle(fontSize: 13, color: CouleursStrata.texte),
+                style: TextStyle(fontSize: 13, color: CouleursStrata.texte),
               ),
             ),
         ],
@@ -918,7 +915,7 @@ class LigneMot extends StatelessWidget {
     return AnimatedContainer(
       key: ValueKey('mot-${mot.mot}'),
       duration: const Duration(milliseconds: 300),
-      color: neuf ? CouleursStrata.vertClair : CouleursStrata.blanc,
+      color: neuf ? CouleursStrata.vertClair : CouleursStrata.fond,
       constraints: const BoxConstraints(minHeight: 56),
       padding: EdgeInsets.only(left: 12, right: retirer == null ? 12 : 0, top: 6, bottom: 6),
       child: Row(
@@ -933,17 +930,17 @@ class LigneMot extends StatelessWidget {
               children: [
                 Text(
                   mot.mot,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                 ),
                 if (mot.phrase case final p?)
                   Text(
                     p,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                    style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
                   ),
                 if (mot.sens case final s?)
-                  Text(s, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
+                  Text(s, style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
               ],
             ),
           ),
@@ -951,7 +948,7 @@ class LigneMot extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: CouleursStrata.etatVert, borderRadius: BorderRadius.circular(12)),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.check, size: 16, color: CouleursStrata.vertTexte),
@@ -964,12 +961,12 @@ class LigneMot extends StatelessWidget {
               ),
             )
           else
-            Text(texte, style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
+            Text(texte, style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire)),
           if (retirer != null)
             IconButton(
               tooltip: 'Retirer ${mot.mot}',
               onPressed: retirer,
-              icon: const Icon(Icons.delete_outline, color: CouleursStrata.marine),
+              icon: Icon(Icons.delete_outline, color: CouleursStrata.marine),
             ),
         ],
       ),
@@ -1004,7 +1001,7 @@ class _AlertePlein extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.block, color: CouleursStrata.dangerFonce),
+        Icon(Icons.block, color: CouleursStrata.dangerFonce),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -1012,14 +1009,14 @@ class _AlertePlein extends StatelessWidget {
             children: [
               Text(
                 '$nomModule est plein',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.dangerFonce),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.dangerFonce),
               ),
               const SizedBox(height: 2),
               Text(
                 mot.isEmpty
                     ? 'Il n’a plus la place des cartes d’un ${sujet ? 'sujet' : 'mot'}. Les suivants iront dans le module suivant.'
                     : 'Il n’a plus la place des cartes d’un ${sujet ? 'sujet' : 'mot'}. « $mot » peut aller dans le module suivant.',
-                style: const TextStyle(fontSize: 14, color: CouleursStrata.dangerFonce),
+                style: TextStyle(fontSize: 14, color: CouleursStrata.dangerFonce),
               ),
               const SizedBox(height: 8),
               Align(

@@ -204,14 +204,11 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     ];
     return Column(
       children: [
-        for (final (i, l) in lignes.indexed) ...[
-          if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
-          l,
-        ],
+        for (final (i, l) in lignes.indexed) ...[if (i > 0) Divider(height: 1, color: CouleursStrata.filetLeger), l],
         // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
         // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
         if (_modifiable) ...[
-          const Divider(height: 1, color: CouleursStrata.filetLeger),
+          Divider(height: 1, color: CouleursStrata.filetLeger),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Align(
@@ -402,7 +399,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
               const SizedBox(height: 12),
               Text(
                 '$nbRessources, ${_sections(sections)} · $plafond cartes au plus · ${ChoixDiffere.delai(differee)}',
-                style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
               ),
             ],
           ),
@@ -608,7 +605,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                         children: [
                           _listeRessources(),
                           if (!module.modifiable)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.fromLTRB(16, 10, 16, 12),
                               child: Text(
                                 'On ne peut plus les changer : les cartes en sont tirées.',
@@ -704,7 +701,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (mots.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
                 child: Column(
                   children: [
@@ -723,13 +720,13 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                 ),
               ),
             for (final (i, m) in premiers.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+              if (i > 0) Divider(height: 1, color: CouleursStrata.filetLeger),
               LigneMot(mot: m, prevues: _pourModule!.cartesParMot),
             ],
             // « et N autres », avec « Tous » : l'écran « Mots » sans la saisie, tous les mots groupés par jour d'ajout
             // (essai d'US-51). « Ajouter » est dans la barre du bas, toujours visible (demande du 10/12).
             if (autres > 0) ...[
-              const Divider(height: 1, color: CouleursStrata.filetLeger),
+              Divider(height: 1, color: CouleursStrata.filetLeger),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
                 child: Row(
@@ -737,7 +734,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     Expanded(
                       child: Text(
                         'et $autres ${autres > 1 ? 'autres' : 'autre'}',
-                        style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                        style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
                       ),
                     ),
                     Semantics(
@@ -976,7 +973,7 @@ class _Progression extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = module.retention;
     if (!r.revise) {
-      return const KeyedSubtree(
+      return KeyedSubtree(
         key: ValueKey('progression'),
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -1029,7 +1026,7 @@ class _Progression extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(fontSize: 32, height: 36 / 32, color: CouleursStrata.marine),
                       ),
-                      const TextSpan(
+                      TextSpan(
                         text: '  retenu',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                       ),
@@ -1042,7 +1039,7 @@ class _Progression extends StatelessWidget {
                     child: Text(
                       depuis,
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
                     ),
                   ),
               ],
@@ -1053,7 +1050,7 @@ class _Progression extends StatelessWidget {
             Text(
               '${r.retenues} ${r.retenues > 1 ? 'cartes retenues' : 'carte retenue'} sur ${r.cartes}, '
               '${r.vues} déjà ${r.vues > 1 ? 'vues' : 'vue'}',
-              style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+              style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
             ),
           ],
         ),
@@ -1166,7 +1163,7 @@ class _Informations extends StatelessWidget {
                 tooltip: 'Modifier le cours',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 padding: EdgeInsets.zero,
-                icon: const Icon(Icons.edit_outlined, size: 22, color: CouleursStrata.marine),
+                icon: Icon(Icons.edit_outlined, size: 22, color: CouleursStrata.marine),
                 onPressed: modifierCours,
               ),
             ],
@@ -1203,11 +1200,11 @@ class _AucuneRessource extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
     child: Column(
       children: [
-        const Icon(Icons.upload_file, size: 40, color: CouleursStrata.marine),
+        Icon(Icons.upload_file, size: 40, color: CouleursStrata.marine),
         const SizedBox(height: 8),
         Text('Aucune ressource', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CouleursStrata.marine)),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Ajoutez un PDF ou un notebook du cours : les cartes seront tirées de ses sections.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
@@ -1251,7 +1248,9 @@ class _LigneRessource extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: refus ? const Color(0xFFFBE1DB) : CouleursStrata.grisClair,
+            color: refus
+                ? (CouleursStrata.sombre ? CouleursStrata.dangerClair : const Color(0xFFFBE1DB))
+                : CouleursStrata.grisClair,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icone, color: refus ? CouleursStrata.danger : CouleursStrata.marine),
@@ -1265,10 +1264,10 @@ class _LigneRessource extends StatelessWidget {
                 titre,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                style: TextStyle(fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
               if (lecture) ...[
-                const Text('Lecture du fichier…', style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+                Text('Lecture du fichier…', style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
                 const Padding(padding: EdgeInsets.only(top: 6, right: 12), child: LinearProgressIndicator()),
               ] else if (detail != null)
                 Text(
@@ -1290,7 +1289,7 @@ class _LigneRessource extends StatelessWidget {
               tooltip: 'Retirer',
               style: IconButton.styleFrom(
                 foregroundColor: CouleursStrata.marine,
-                side: const BorderSide(color: CouleursStrata.marine, width: 1.5),
+                side: BorderSide(color: CouleursStrata.marine, width: 1.5),
                 minimumSize: const Size(48, 48),
               ),
               onPressed: retirer,
@@ -1301,7 +1300,7 @@ class _LigneRessource extends StatelessWidget {
           IconButton(
             tooltip: 'Fermer le message',
             onPressed: fermer,
-            icon: const Icon(Icons.close, color: CouleursStrata.marine),
+            icon: Icon(Icons.close, color: CouleursStrata.marine),
           )
         else
           const SizedBox(width: 8),
@@ -1342,7 +1341,7 @@ class _Avancement extends StatelessWidget {
     };
     Widget symbole(EtapeGeneration e) {
       if (e.index < etat.etape.index) {
-        return const Icon(Icons.check_circle, color: CouleursStrata.marine, semanticLabel: 'fait');
+        return Icon(Icons.check_circle, color: CouleursStrata.marine, semanticLabel: 'fait');
       }
       if (e == etat.etape) {
         return const SizedBox(
@@ -1351,7 +1350,7 @@ class _Avancement extends StatelessWidget {
           child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2.5)),
         );
       }
-      return const Icon(Icons.radio_button_unchecked, color: CouleursStrata.gris, semanticLabel: 'à venir');
+      return Icon(Icons.radio_button_unchecked, color: CouleursStrata.gris, semanticLabel: 'à venir');
     }
 
     return CadreFiche(
@@ -1391,7 +1390,7 @@ class _Avancement extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            Text(aide, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+            Text(aide, style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
           ],
         ),
       ),
@@ -1430,7 +1429,7 @@ class _EtatTempsEcoule extends State<_TempsEcoule> {
       duree,
       key: const ValueKey('temps-ecoule'),
       semanticsLabel: 'Temps écoulé : $duree',
-      style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+      style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
     );
   }
 }
@@ -1449,7 +1448,7 @@ class _EnAttente extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.schedule, color: CouleursStrata.marine),
+          Icon(Icons.schedule, color: CouleursStrata.marine),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1460,7 +1459,7 @@ class _EnAttente extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Les cartes arrivent en général en moins d’une heure, 24 h au plus. Une notification vous '
                   'préviendra ; vous pouvez fermer Strata.',
                   style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
@@ -1505,7 +1504,7 @@ class _ErreurGeneration extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message, style: const TextStyle(fontSize: 15, color: CouleursStrata.dangerFonce)),
+                Text(message, style: TextStyle(fontSize: 15, color: CouleursStrata.dangerFonce)),
                 if (parametres != null) ...[
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -1520,7 +1519,7 @@ class _ErreurGeneration extends StatelessWidget {
           IconButton(
             tooltip: 'Fermer le message',
             onPressed: fermer,
-            icon: const Icon(Icons.close, color: CouleursStrata.marine),
+            icon: Icon(Icons.close, color: CouleursStrata.marine),
           ),
         ],
       ),

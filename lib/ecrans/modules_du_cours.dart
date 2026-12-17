@@ -670,7 +670,7 @@ class LigneDeDepot extends StatelessWidget {
       children: [
         Container(
           width: 10,
-          decoration: const BoxDecoration(color: CouleursStrata.marine, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: CouleursStrata.marine, shape: BoxShape.circle),
         ),
         Expanded(child: Container(height: 3, color: CouleursStrata.marine)),
       ],
@@ -763,7 +763,7 @@ class LigneModule extends StatelessWidget {
       child: Center(child: icone),
     );
     final encre = enVol
-        ? CouleursStrata.blanc
+        ? CouleursStrata.surMarine
         : enRetrait
         ? CouleursStrata.marine
         : null;
@@ -773,7 +773,7 @@ class LigneModule extends StatelessWidget {
       color: enVol ? CouleursStrata.marine : null,
       elevation: enVol ? 6 : 0,
       // À plat, d'un bord à l'autre, un trait entre deux modules (US-71 CA-7) ; une carte seulement sous le doigt.
-      shape: enVol ? null : const Border(bottom: BorderSide(color: CouleursStrata.filet)),
+      shape: enVol ? null : Border(bottom: BorderSide(color: CouleursStrata.filet)),
       child: InkWell(
         onTap: ouvrir,
         child: Stack(
@@ -831,7 +831,7 @@ class LigneModule extends StatelessWidget {
                   ),
                   // Aussi pour un module validé qui reçoit les cartes de nouveaux mots (essai du 10/12).
                   if (enGeneration)
-                    const SizedBox(
+                    SizedBox(
                       width: 44,
                       child: Center(
                         child: Stack(
@@ -854,7 +854,7 @@ class LigneModule extends StatelessWidget {
                     )
                   else if (module.modifiable && module.generationEchouee && !enVol)
                     colonneDroite(
-                      const Icon(Icons.error_outline, key: ValueKey('droite'), size: 28, color: CouleursStrata.danger),
+                      Icon(Icons.error_outline, key: ValueKey('droite'), size: 28, color: CouleursStrata.danger),
                     ),
                   if (!enGeneration)
                     if (_iconeProgression() case final icone?) colonneDroite(icone),
@@ -863,7 +863,7 @@ class LigneModule extends StatelessWidget {
                       child: IconButton(
                         key: const ValueKey('plus-actions'),
                         tooltip: 'Plus d’actions pour ${module.nom}',
-                        icon: const Icon(Icons.more_vert, color: CouleursStrata.marine),
+                        icon: Icon(Icons.more_vert, color: CouleursStrata.marine),
                         onPressed: actions,
                       ),
                     ),
@@ -911,7 +911,7 @@ class LigneModule extends StatelessWidget {
     if (!enRetrait) return ligne;
     // En retrait sur blanc : le gris du fond de l'écran ne paraît pas au travers.
     return ColoredBox(
-      color: CouleursStrata.blanc,
+      color: CouleursStrata.fond,
       child: Opacity(key: const ValueKey('en-retrait'), opacity: opaciteModuleBloque, child: ligne),
     );
   }
@@ -931,7 +931,7 @@ class LigneModule extends StatelessWidget {
         semanticLabel: module.bloqueALaMain ? 'bloqué à la main' : 'bloqué',
       ),
       EtatProgression.debloque => null,
-      EtatProgression.aConsolider => const Icon(
+      EtatProgression.aConsolider => Icon(
         coupe,
         key: ValueKey('etat'),
         size: 28,
@@ -939,7 +939,7 @@ class LigneModule extends StatelessWidget {
         semanticLabel: 'à consolider',
       ),
       // Maîtrisé : des confettis au-dessus de la coupe, pour fêter la réussite (demande de l'utilisateur, 24/11).
-      EtatProgression.maitrise => const Stack(
+      EtatProgression.maitrise => Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
@@ -973,7 +973,7 @@ class LigneModule extends StatelessWidget {
     final icone = Icon(
       Icons.drag_indicator,
       key: const ValueKey('poignee'),
-      color: enVol ? CouleursStrata.blanc : CouleursStrata.gris,
+      color: enVol ? CouleursStrata.surMarine : CouleursStrata.gris,
       semanticLabel: 'Glisser pour déplacer',
     );
     return poignee == null ? icone : poignee!(icone);
@@ -1089,7 +1089,7 @@ class _AFaire extends StatelessWidget {
     final cartes = n(total, 'carte');
     final (Widget? info, String etiquette) = switch (m.etatPreparation) {
       EtatPreparation.genere when m.nbCartes > 0 => (
-        _Etiquette(texte: '${m.nbCartes} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.marine),
+        _Etiquette(texte: '${m.nbCartes} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.surAmbre),
         'Généré, $contenu, $cartes, ${m.nbCartes} à vérifier',
       ),
       EtatPreparation.genere => (
@@ -1098,7 +1098,7 @@ class _AFaire extends StatelessWidget {
       ),
       // Les cartes de nouveaux mots d'un module validé (US-51 CA-4), avant ce qu'il reste à réviser.
       _ when m.nbAVerifier > 0 => (
-        _Etiquette(texte: '${m.nbAVerifier} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.marine),
+        _Etiquette(texte: '${m.nbAVerifier} à vérifier', fond: CouleursStrata.ambre, encre: CouleursStrata.surAmbre),
         'Validé, ${_progression(m.etatProgression)}, $contenu, $cartes, ${m.nbAVerifier} à vérifier',
       ),
       _ when m.sansCarte => (_TexteGris('Sans carte', encre: encre), 'Validé, $contenu, sans carte'),
@@ -1107,7 +1107,7 @@ class _AFaire extends StatelessWidget {
         _Etiquette(
           texte: '${m.cartesDuJour} à réviser aujourd’hui',
           fond: CouleursStrata.ambre,
-          encre: CouleursStrata.marine,
+          encre: CouleursStrata.surAmbre,
         ),
         'Validé, ${_progression(m.etatProgression)}, $contenu, $cartes, ${m.cartesDuJour} à réviser aujourd’hui',
       ),
@@ -1208,27 +1208,21 @@ class JaugeRetention extends StatelessWidget {
       child: LayoutBuilder(
         builder: (_, contraintes) => Stack(
           children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 4,
-              child: const ColoredBox(color: CouleursStrata.grisClair),
-            ),
+            Positioned(left: 0, right: 0, bottom: 0, height: 4, child: ColoredBox(color: CouleursStrata.grisClair)),
             // Les cartes vues en vert pâle, derrière la rétention (US-28 CA-1).
             Positioned(
               left: 0,
               bottom: 0,
               height: 4,
               width: contraintes.maxWidth * retention.valeurVues,
-              child: const ColoredBox(key: ValueKey('jauge-vues'), color: CouleursStrata.vertVues),
+              child: ColoredBox(key: ValueKey('jauge-vues'), color: CouleursStrata.vertVues),
             ),
             Positioned(
               left: 0,
               bottom: 0,
               height: 4,
               width: contraintes.maxWidth * retention.valeur,
-              child: const ColoredBox(key: ValueKey('jauge-remplie'), color: CouleursStrata.vertFonce),
+              child: ColoredBox(key: ValueKey('jauge-remplie'), color: CouleursStrata.vertFonce),
             ),
             for (final repere in [if (seuil > 0) seuil / 100, .8])
               Positioned(
@@ -1236,7 +1230,7 @@ class JaugeRetention extends StatelessWidget {
                 bottom: 0,
                 width: 2,
                 height: 7,
-                child: const ColoredBox(color: CouleursStrata.grisMoyen),
+                child: ColoredBox(color: CouleursStrata.grisMoyen),
               ),
           ],
         ),

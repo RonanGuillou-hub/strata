@@ -35,7 +35,7 @@ class LigneChangement extends StatelessWidget {
           child: Icon(
             iconeEtat(changement.etat),
             size: 18,
-            color: aFaire ? CouleursStrata.marine : CouleursStrata.blanc,
+            color: aFaire ? CouleursStrata.surAmbre : CouleursStrata.blanc,
           ),
         ),
         const SizedBox(width: 10),

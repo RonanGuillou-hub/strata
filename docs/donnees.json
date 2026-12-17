@@ -1177,6 +1177,12 @@
           "nature": "Booléen",
           "obligatoire": true,
           "description": "Le dernier choix pour générer les cartes d'un module : « En différé » (vrai) ou « Maintenant » (US-84, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "theme",
+          "nature": "Texte",
+          "obligatoire": true,
+          "description": "Le thème de l'application : « telephone » (comme le téléphone, au départ), « clair » ou « sombre » (US-91, version 2, hors cahier des charges)."
         }
       ]
     },

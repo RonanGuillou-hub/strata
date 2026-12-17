@@ -351,7 +351,7 @@ class _EtatParametres extends State<EcranParametres> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CouleursStrata.fond,
       builder: (contexte) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -366,7 +366,7 @@ class _EtatParametres extends State<EcranParametres> {
                   libelle: m.nom,
                   explication: m.role,
                   actuel: m.id == _modele,
-                  fin: m.id == _modele ? const Icon(Icons.check, color: CouleursStrata.marine) : null,
+                  fin: m.id == _modele ? Icon(Icons.check, color: CouleursStrata.marine) : null,
                   choisir: () => Navigator.pop(contexte, m),
                 ),
             ],
@@ -399,6 +399,32 @@ class _EtatParametres extends State<EcranParametres> {
       'Rythme des mots : ${c.libelle}.',
       action: ActionNotification(libelle: 'Annuler', icone: Icons.undo, faire: () => _reglerRythme(avant)),
     );
+  }
+
+  /// « Thème » (US-91 CA-1) : un choix, enregistré et appliqué aussitôt, sans relancer (CA-5) ; « Annuler » dans la
+  /// notification.
+  Future<void> _choisirTheme() async {
+    final avant = choixTheme.value;
+    final c = await ouvrirVoletChoix<ChoixTheme>(
+      context,
+      titre: 'Thème',
+      actuel: avant,
+      choix: [for (final t in ChoixTheme.values) Choix(t, t.libelle, explication: t.explication)],
+    );
+    if (c == null || c.valeur == avant) return;
+    await _reglerTheme(c.valeur);
+    if (!mounted) return;
+    signaler(
+      context,
+      'Thème : ${c.libelle}.',
+      action: ActionNotification(libelle: 'Annuler', icone: Icons.undo, faire: () => _reglerTheme(avant)),
+    );
+  }
+
+  Future<void> _reglerTheme(ChoixTheme theme) async {
+    await widget.depotParametres.reglerTheme(theme);
+    choixTheme.value = theme;
+    if (mounted) setState(() {});
   }
 
   Future<void> _reglerRythme(RythmeMots rythme) async {
@@ -590,6 +616,8 @@ class _EtatParametres extends State<EcranParametres> {
     plafond: _plafond,
     rythme: _rythme,
     choisirRythme: _choisirRythme,
+    theme: choixTheme.value,
+    choisirTheme: _choisirTheme,
     lignesVoix: _lignesVoix(),
     modele: _modele,
     choisirModele: _choisirModele,
@@ -623,6 +651,8 @@ class VueParametres extends StatelessWidget {
     this.reglerPlafond,
     this.rythme = RythmeMots.normal,
     this.choisirRythme,
+    this.theme = ChoixTheme.telephone,
+    this.choisirTheme,
     this.lignesVoix = const [],
     this.modele,
     this.choisirModele,
@@ -679,6 +709,10 @@ class VueParametres extends StatelessWidget {
   /// Le rythme des mots des cours de langue (US-59 CA-2).
   final RythmeMots rythme;
   final VoidCallback? choisirRythme;
+
+  /// Le thème (US-91 CA-1).
+  final ChoixTheme theme;
+  final VoidCallback? choisirTheme;
 
   /// La voix des cours de langue et sa vitesse (US-69) ; vide sans cours de langue, ou sans voix.
   final List<Widget> lignesVoix;
@@ -761,6 +795,26 @@ class VueParametres extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
+                      BlocRepliable(
+                        icone: Icons.contrast,
+                        titre: 'Affichage',
+                        resume: 'Thème',
+                        ouvert: true,
+                        children: [
+                          LignesReglages(
+                            key: const ValueKey('cadre-affichage'),
+                            lignes: [
+                              LigneReglage(
+                                libelle: 'Thème',
+                                valeur: theme.libelle,
+                                appui: choisirTheme,
+                                aide: 'Sombre : pour réviser le soir sans être ébloui.',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       if (sauvegarde case final etat?) ...[
                         BlocRepliable(
                           icone: Icons.save_outlined,
@@ -805,7 +859,7 @@ class VueParametres extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(child: CleEnLecture(cle: c)),
-                                const Icon(
+                                Icon(
                                   Icons.edit_outlined,
                                   size: 22,
                                   color: CouleursStrata.marine,
@@ -1089,16 +1143,16 @@ class CleEnLecture extends StatelessWidget {
         'Non vérifiée : pas de connexion',
         Icons.wifi_off,
         CouleursStrata.ambre,
-        CouleursStrata.marine,
+        CouleursStrata.surAmbre,
       ),
-      EtatCle.refusee => ('Refusée par le service', Icons.block, CouleursStrata.danger, CouleursStrata.blanc),
+      EtatCle.refusee => ('Refusée par le service', Icons.block, CouleursStrata.dangerPlein, CouleursStrata.blanc),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(Icons.key, size: 18, color: CouleursStrata.marine),
+            Icon(Icons.key, size: 18, color: CouleursStrata.marine),
             const SizedBox(width: 6),
             Text(cle.fournisseur.nom, style: textes.titleMedium?.copyWith(color: CouleursStrata.marine)),
           ],
@@ -1130,7 +1184,7 @@ class CleEnLecture extends StatelessWidget {
 /// Style des boutons à contour des cadres de réglages : contour et icône marine.
 final _styleContour = IconButton.styleFrom(
   foregroundColor: CouleursStrata.marine,
-  side: const BorderSide(color: CouleursStrata.marine, width: 1.5),
+  side: BorderSide(color: CouleursStrata.marine, width: 1.5),
 );
 
 /// Les boutons d'un cadre de réglage ouvert, sans texte (décision de l'utilisateur, 25/11) : croix à contour pour
@@ -1158,7 +1212,7 @@ class BoutonsReglage extends StatelessWidget {
       ],
       IconButton.filled(
         tooltip: 'Enregistrer',
-        style: IconButton.styleFrom(backgroundColor: CouleursStrata.marine, foregroundColor: CouleursStrata.blanc),
+        style: IconButton.styleFrom(backgroundColor: CouleursStrata.marine, foregroundColor: CouleursStrata.surMarine),
         onPressed: enCours ? null : enregistrer,
         icon: const Icon(Icons.check),
       ),
@@ -1242,7 +1296,7 @@ class _PastilleSauvegarde extends StatelessWidget {
           Icon(
             etat.ambre ? Icons.priority_high : Icons.check_circle_outline,
             size: 16,
-            color: etat.ambre ? CouleursStrata.marine : CouleursStrata.blanc,
+            color: etat.ambre ? CouleursStrata.surAmbre : CouleursStrata.blanc,
           ),
           const SizedBox(width: 6),
           Flexible(
@@ -1250,7 +1304,7 @@ class _PastilleSauvegarde extends StatelessWidget {
               etat.texte,
               style: textes.bodySmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: etat.ambre ? CouleursStrata.marine : CouleursStrata.blanc,
+                color: etat.ambre ? CouleursStrata.surAmbre : CouleursStrata.blanc,
               ),
             ),
           ),
@@ -1275,7 +1329,7 @@ class _CadreSauvegarde extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Vos cours, cartes et séances, dans un fichier à ranger où vous voulez (OneDrive…), sans la clé d’accès.',
             style: TextStyle(fontSize: 14, height: 20 / 14, color: CouleursStrata.texte),
           ),
@@ -1296,10 +1350,10 @@ class _CadreSauvegarde extends StatelessWidget {
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: enCours ? null : sauvegarder,
                   icon: enCours
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: CouleursStrata.blanc),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: CouleursStrata.surMarine),
                         )
                       : const Icon(Icons.save_outlined),
                   label: const Text('Sauvegarder'),
@@ -1343,7 +1397,7 @@ class _LigneRappel extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = heure;
     final refuse = bloque && h == null;
-    const petit = TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire);
+    final petit = TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1367,10 +1421,7 @@ class _LigneRappel extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Rappel du matin',
-                                  style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
-                                ),
+                                Text('Rappel du matin', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
                                 Text(switch (h) {
                                   _ when refuse => 'Notifications refusées par le téléphone.',
                                   null => 'S’il y a des cartes à revoir.',
@@ -1379,7 +1430,7 @@ class _LigneRappel extends StatelessWidget {
                               ],
                             ),
                           ),
-                          if (h != null) const Icon(Icons.expand_more, color: CouleursStrata.marine),
+                          if (h != null) Icon(Icons.expand_more, color: CouleursStrata.marine),
                         ],
                       ),
                     ),

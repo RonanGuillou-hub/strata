@@ -157,9 +157,9 @@ class CarteDuJour extends StatelessWidget {
                   couleursDeTest ? Color(0xFF6A2480) : Color(0xFF1B3478),
                   couleursDeTest ? Color(0xFF45125A) : Color(0xFF0D2257),
                 ]
-              : const [
+              : [
                   couleursDeTest ? Color(0xFF8E3BAE) : Color(0xFF1E3F94),
-                  CouleursStrata.marine,
+                  CouleursStrata.marineCharte,
                   couleursDeTest ? Color(0xFF22042B) : Color(0xFF000C2B),
                 ],
           stops: calme ? const [0, .6, 1] : const [0, .58, 1],
@@ -373,15 +373,19 @@ class _Tete extends StatelessWidget {
   final String date;
 
   @override
-  Widget build(BuildContext context) => Row(
+  // Wrap : en grande police, la date passe sous la pastille au lieu de déborder (US-91 CA-6).
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(color: CouleursStrata.ambre, borderRadius: BorderRadius.circular(999)),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.today, size: 15, color: CouleursStrata.marine),
+            Icon(Icons.today, size: 15, color: CouleursStrata.surAmbre),
             SizedBox(width: 4),
             Text(
               'Aujourd’hui',
@@ -389,13 +393,12 @@ class _Tete extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: .5,
-                color: CouleursStrata.marine,
+                color: CouleursStrata.surAmbre,
               ),
             ),
           ],
         ),
       ),
-      const SizedBox(width: 8),
       Text(
         date,
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
@@ -445,7 +448,7 @@ class _LigneIcone extends StatelessWidget {
           shape: BoxShape.circle,
           color: ambre ? CouleursStrata.ambre : const Color(0x29FFFFFF),
         ),
-        child: Icon(icone, color: ambre ? CouleursStrata.marine : CouleursStrata.blanc),
+        child: Icon(icone, color: ambre ? CouleursStrata.surAmbre : CouleursStrata.blanc),
       ),
       const SizedBox(width: 12),
       Expanded(
@@ -599,7 +602,7 @@ class _Bloc extends StatelessWidget {
                 key: ValueKey('reviser-${cours.id}'),
                 style: FilledButton.styleFrom(
                   backgroundColor: CouleursStrata.blanc,
-                  foregroundColor: CouleursStrata.marine,
+                  foregroundColor: CouleursStrata.marineCharte,
                   elevation: 2,
                 ),
                 onPressed: reviser,
@@ -657,7 +660,7 @@ class FiligraneFond extends StatelessWidget {
                 key: const ValueKey('filigrane-fond'),
                 opacity: .06,
                 child: ColorFiltered(
-                  colorFilter: const ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
+                  colorFilter: ColorFilter.mode(CouleursStrata.marine, BlendMode.srcIn),
                   child: Image.asset('assets/images/strata-toque.png', fit: BoxFit.contain, excludeFromSemantics: true),
                 ),
               ),

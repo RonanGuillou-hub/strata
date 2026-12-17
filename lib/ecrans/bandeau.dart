@@ -177,7 +177,7 @@ class Bandeau extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: CouleursStrata.marine,
+              color: CouleursStrata.barre,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(reduit ? 20 : 24)),
               boxShadow: const [BoxShadow(color: Color(0x2E001749), blurRadius: 14, offset: Offset(0, 6))],
             ),

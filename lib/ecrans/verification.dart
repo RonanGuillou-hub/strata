@@ -159,7 +159,7 @@ class _EtatVerification extends State<EcranVerification> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: CouleursStrata.blanc,
+      backgroundColor: CouleursStrata.fond,
       builder: (_) => _VoletMotifs(motifs: _motifs),
     );
     if (motif == null) return;
@@ -179,7 +179,7 @@ class _EtatVerification extends State<EcranVerification> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: CouleursStrata.blanc,
+      backgroundColor: CouleursStrata.fond,
       builder: (_) => VoletPaliers(actuel: carte.palierAffiche, propose: carte.palier),
     );
     if (palier == null || palier == carte.palierAffiche) return;
@@ -237,7 +237,7 @@ class _EtatVerification extends State<EcranVerification> {
           children: [
             const Text('Les décisions deviendront définitives.'),
             const SizedBox(height: 12),
-            Text(cartes, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+            Text(cartes, style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
           ],
         ),
         actions: [
@@ -430,8 +430,8 @@ class _EtatVerification extends State<EcranVerification> {
 
   Widget _barre() => DecoratedBox(
     key: const ValueKey('barre-actions'),
-    decoration: const BoxDecoration(
-      color: CouleursStrata.blanc,
+    decoration: BoxDecoration(
+      color: CouleursStrata.fond,
       border: Border(top: BorderSide(color: CouleursStrata.filet)),
     ),
     child: SafeArea(
@@ -536,7 +536,7 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: CouleursStrata.blanc,
+      backgroundColor: CouleursStrata.fond,
       builder: (_) => _VoletMotifs(motifs: _motifs),
     );
     if (motif == null) return;
@@ -552,7 +552,7 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: CouleursStrata.blanc,
+      backgroundColor: CouleursStrata.fond,
       builder: (_) => VoletPaliers(actuel: carte.palierAffiche, propose: carte.palier),
     );
     if (palier == null || palier == carte.palierAffiche) return;
@@ -609,8 +609,8 @@ class _EtatCarteChoisie extends State<EcranCarteChoisie> {
           ? null
           : DecoratedBox(
               key: const ValueKey('barre-actions'),
-              decoration: const BoxDecoration(
-                color: CouleursStrata.blanc,
+              decoration: BoxDecoration(
+                color: CouleursStrata.fond,
                 border: Border(top: BorderSide(color: CouleursStrata.filet)),
               ),
               child: SafeArea(
@@ -680,7 +680,7 @@ class _DecisionActuelle extends StatelessWidget {
                   TextSpan(text: lecture ? '.' : '. Vous pouvez encore changer d’avis.'),
                 ],
               ),
-              style: const TextStyle(fontSize: 14, height: 19 / 14, color: CouleursStrata.marine),
+              style: TextStyle(fontSize: 14, height: 19 / 14, color: CouleursStrata.marine),
             ),
           ),
         ],
@@ -702,7 +702,7 @@ class JaugeAssistant extends StatelessWidget {
   Widget build(BuildContext context) {
     const style = TextStyle(color: CouleursStrata.blanc, fontWeight: FontWeight.w700, fontSize: 14);
     return ColoredBox(
-      color: CouleursStrata.marine,
+      color: CouleursStrata.barre,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
         child: Column(
@@ -767,7 +767,7 @@ class _EnTete extends StatelessWidget {
       barre: BarreSeance(
         resultats: [for (var i = 0; i < a.acceptees; i++) true, for (var i = 0; i < a.rejetees; i++) false],
         total: a.total,
-        couleurFausses: CouleursStrata.etatRouge,
+        couleurFausses: PaletteStrata.claire.etatRouge, // sur la barre, foncée dans les deux thèmes
         moitie: false,
       ),
     );
@@ -821,12 +821,12 @@ class _VueCarte extends StatelessWidget {
   Widget build(BuildContext context) {
     final (_, palier, _) = paliersCarte[carte.palierAffiche]!;
     return Material(
-      color: CouleursStrata.blanc,
+      color: CouleursStrata.fond,
       elevation: 1,
-      shadowColor: CouleursStrata.marine.withValues(alpha: .3),
+      shadowColor: CouleursStrata.ombre.withValues(alpha: .3),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: CouleursStrata.filet),
+        side: BorderSide(color: CouleursStrata.filet),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -978,13 +978,13 @@ class VoletPaliers extends StatelessWidget {
                           border: Border.all(color: CouleursStrata.marine),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Proposé',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
                         ),
                       ),
                     if (code == actuel)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(left: 8),
                         child: Icon(Icons.check, color: CouleursStrata.marine, semanticLabel: 'palier actuel'),
                       ),
@@ -1033,10 +1033,10 @@ class SigneBalayage extends StatelessWidget {
             width: 132,
             height: 132,
             decoration: BoxDecoration(
-              color: CouleursStrata.blanc.withValues(alpha: .92),
+              color: CouleursStrata.fond.withValues(alpha: .92),
               shape: BoxShape.circle,
               border: Border.all(color: couleur, width: 4),
-              boxShadow: [BoxShadow(color: CouleursStrata.marine.withValues(alpha: .25), blurRadius: 16)],
+              boxShadow: [BoxShadow(color: CouleursStrata.ombre.withValues(alpha: .25), blurRadius: 16)],
             ),
             child: Icon(accepter ? Icons.thumb_up : Icons.close, size: 76, color: couleur),
           ),
@@ -1056,8 +1056,8 @@ class _BarreValider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     key: const ValueKey('barre-valider'),
-    decoration: const BoxDecoration(
-      color: CouleursStrata.blanc,
+    decoration: BoxDecoration(
+      color: CouleursStrata.fond,
       border: Border(top: BorderSide(color: CouleursStrata.filet)),
     ),
     child: SafeArea(

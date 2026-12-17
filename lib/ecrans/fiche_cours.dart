@@ -49,7 +49,7 @@ Future<ActionVolet?> ouvrirVoletCours(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  backgroundColor: Colors.white,
+  backgroundColor: CouleursStrata.fond,
   builder: (contexte) => SafeArea(
     child: Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -870,26 +870,26 @@ class _PremierModule extends StatelessWidget {
     decoration: BoxDecoration(
       color: CouleursStrata.etatBleu,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0xFFC5CBDA)),
+      border: Border.all(color: CouleursStrata.rail),
     ),
     child: Semantics(
       container: true,
       child: Column(
         children: [
-          const Icon(Icons.post_add, size: 30, color: CouleursStrata.marine),
+          Icon(Icons.post_add, size: 30, color: CouleursStrata.marine),
           const SizedBox(height: 6),
           Text(
             'Premier module',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20, color: CouleursStrata.marine),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Ce cours n’a pas encore de module. Ajoutez-en un pour y mettre vos ressources et générer les cartes.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, height: 21 / 15, color: CouleursStrata.texte),
           ),
           const SizedBox(height: 6),
-          const ExcludeSemantics(child: Icon(Icons.arrow_downward, size: 22, color: CouleursStrata.marine)),
+          ExcludeSemantics(child: Icon(Icons.arrow_downward, size: 22, color: CouleursStrata.marine)),
         ],
       ),
     ),
@@ -920,10 +920,10 @@ class _EncadreCharge extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(charge.duree, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+                Text(charge.duree, style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
                 if (charge.deborde) ...[
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'D’ici 2 mois, les cartes à revoir dépasseront ce total : la série grandira.',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                   ),

@@ -57,7 +57,7 @@ class RubriqueCarte extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(
       titre.toUpperCase(),
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: CouleursStrata.texte),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: CouleursStrata.texte),
     ),
   );
 }
@@ -85,12 +85,12 @@ class EtiquetteCarte extends StatelessWidget {
             libelle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: CouleursStrata.marine),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: CouleursStrata.marine),
           ),
         ),
         if (note != null) ...[
-          const Text(' · ', style: TextStyle(fontSize: 13, color: CouleursStrata.marine)),
-          Text(note!, style: const TextStyle(fontSize: 13, color: CouleursStrata.marine)),
+          Text(' · ', style: TextStyle(fontSize: 13, color: CouleursStrata.marine)),
+          Text(note!, style: TextStyle(fontSize: 13, color: CouleursStrata.marine)),
         ],
       ],
     ),
@@ -191,17 +191,13 @@ class PropositionQcm extends StatelessWidget {
                             ),
                             child: Text(
                               texteMention,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: CouleursStrata.marine,
-                              ),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
                             ),
                           )
                         else if (texteMention != null)
                           Text(
                             texteMention,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: CouleursStrata.vertTexte,
@@ -261,7 +257,7 @@ class _BlocCode extends StatelessWidget {
     ),
     child: Text(
       code,
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.45, color: CouleursStrata.codeTexte),
+      style: TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.45, color: CouleursStrata.codeTexte),
     ),
   );
 }
@@ -331,7 +327,7 @@ class BlocApprofondissement extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.only(left: 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(left: BorderSide(color: CouleursStrata.filet, width: 3)),
         ),
         child: Column(
@@ -339,7 +335,7 @@ class BlocApprofondissement extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.lightbulb_outline, size: 16, color: CouleursStrata.texteSecondaire),
+                Icon(Icons.lightbulb_outline, size: 16, color: CouleursStrata.texteSecondaire),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
@@ -385,7 +381,7 @@ class LigneContexte extends StatelessWidget {
       child: Row(
         key: const ValueKey('contexte'),
         children: [
-          const Icon(Icons.bookmark_border, size: 16, color: CouleursStrata.texte),
+          Icon(Icons.bookmark_border, size: 16, color: CouleursStrata.texte),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -411,11 +407,11 @@ class VueSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
     return Material(
-      color: CouleursStrata.blanc,
+      color: CouleursStrata.fond,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: CouleursStrata.filet),
+        side: BorderSide(color: CouleursStrata.filet),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -478,7 +474,7 @@ class VueSection extends StatelessWidget {
           ),
           if (ouverte)
             DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: CouleursStrata.filet)),
               ),
               child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 14), child: TexteAvecCode(section.contenu)),

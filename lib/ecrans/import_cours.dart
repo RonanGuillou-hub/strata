@@ -155,10 +155,10 @@ class _Apercu extends StatelessWidget {
                 children: [
                   Text(
                     recu.nomFinal,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: CouleursStrata.marine),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: CouleursStrata.marine),
                   ),
                   const SizedBox(height: 2),
-                  Text('$sorte · $partage', style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+                  Text('$sorte · $partage', style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -210,7 +210,7 @@ class _Apercu extends StatelessWidget {
     );
   }
 
-  static const _discret = TextStyle(fontSize: 14, color: CouleursStrata.texte);
+  static TextStyle get _discret => TextStyle(fontSize: 14, color: CouleursStrata.texte);
 }
 
 class _Tuile extends StatelessWidget {
@@ -225,8 +225,8 @@ class _Tuile extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$nombre', style: const TextStyle(fontSize: 20, color: CouleursStrata.marine)),
-        Text(libelle, style: const TextStyle(fontSize: 13, color: CouleursStrata.marine)),
+        Text('$nombre', style: TextStyle(fontSize: 20, color: CouleursStrata.marine)),
+        Text(libelle, style: TextStyle(fontSize: 13, color: CouleursStrata.marine)),
       ],
     ),
   );
@@ -244,7 +244,7 @@ class _Note extends StatelessWidget {
       Icon(icone, size: 20, color: CouleursStrata.marine),
       const SizedBox(width: 10),
       Expanded(
-        child: Text(texte, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+        child: Text(texte, style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
       ),
     ],
   );
@@ -266,7 +266,7 @@ class _Remarque extends StatelessWidget {
         Icon(icone, size: 20, color: CouleursStrata.marine),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(texte, style: const TextStyle(fontSize: 14, color: CouleursStrata.marine)),
+          child: Text(texte, style: TextStyle(fontSize: 14, color: CouleursStrata.marine)),
         ),
       ],
     ),
@@ -288,18 +288,18 @@ class _Refus extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.error_outline, size: 20, color: CouleursStrata.dangerFonce),
+            Icon(Icons.error_outline, size: 20, color: CouleursStrata.dangerFonce),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Ce fichier ne peut pas être importé.',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.dangerFonce),
                   ),
                   const SizedBox(height: 2),
-                  Text(refus.message, style: const TextStyle(fontSize: 14, color: CouleursStrata.dangerFonce)),
+                  Text(refus.message, style: TextStyle(fontSize: 14, color: CouleursStrata.dangerFonce)),
                 ],
               ),
             ),

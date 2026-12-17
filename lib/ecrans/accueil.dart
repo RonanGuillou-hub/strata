@@ -437,7 +437,7 @@ class _EtatAccueil extends State<EcranAccueil> {
     final choix = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CouleursStrata.fond,
       builder: (contexte) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -884,7 +884,7 @@ class VueAccueil extends StatelessWidget {
         if (!sorti) choisirOnglet?.call(Onglet.revisions);
       },
       child: Scaffold(
-        backgroundColor: vide ? CouleursStrata.blanc : CouleursStrata.grisClair,
+        backgroundColor: vide ? CouleursStrata.fond : CouleursStrata.grisClair,
         extendBodyBehindAppBar: vide,
         // Rien ne se tape ici : le clavier d'un autre écran, en se fermant, ne doit pas pousser le menu (essai d'US-53).
         resizeToAvoidBottomInset: false,
@@ -1047,10 +1047,10 @@ class _Invitation extends StatelessWidget {
                       width: 26,
                       height: 26,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: CouleursStrata.marine, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: CouleursStrata.marine, shape: BoxShape.circle),
                       child: Text(
                         '${i + 1}',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.blanc),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.surMarine),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1357,13 +1357,13 @@ class EtiquetteAFaire extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icone != null) ...[Icon(icone, size: 15, color: CouleursStrata.marine), const SizedBox(width: 4)],
+        if (icone != null) ...[Icon(icone, size: 15, color: CouleursStrata.surAmbre), const SizedBox(width: 4)],
         Flexible(
           child: Text(
             texte,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.surAmbre),
           ),
         ),
       ],

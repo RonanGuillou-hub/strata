@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../configuration.dart';
 import 'cle_acces.dart';
 import 'depot_modules.dart' show ajusterDeblocage;
+import '../theme/theme_strata.dart' show ChoixTheme;
 import 'echelle_mot.dart' show RythmeMots;
 import 'modeles_ia.dart';
 import 'schema.dart' show maintenant;
@@ -88,6 +89,18 @@ class DepotParametres {
     final choisi = (await _base.query('parametres', columns: [colonne])).single[colonne] as String?;
     return choisi ?? modeleParDefaut(fournisseur);
   }
+
+  /// Le thème de l'application (US-91 CA-1), « Comme le téléphone » au départ.
+  Future<ChoixTheme> theme() async {
+    final code = (await _base.query('parametres', columns: ['theme'])).single['theme'];
+    return ChoixTheme.values.firstWhere((t) => t.name == code, orElse: () => ChoixTheme.telephone);
+  }
+
+  /// Enregistre le thème choisi.
+  Future<void> reglerTheme(ChoixTheme theme) => _base.rawUpdate(
+    'UPDATE parametres SET theme = ?, date_modification = $maintenant WHERE parametres_id = 1',
+    [theme.name],
+  );
 
   /// Le rythme des mots des cours de langue qui n'en ont pas choisi (US-59 CA-2), « Normal » au départ.
   Future<RythmeMots> rythmeMots() async =>

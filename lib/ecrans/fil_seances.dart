@@ -12,7 +12,7 @@ import 'flamme.dart' show GainFlammesClair, flammesDites;
 /// À 75 %, le gris habituel tomberait sous le contraste de 4,5 exigé (ENF-05) : ces cartes prennent un gris plus
 /// foncé, qui garde 4,65 une fois la transparence appliquée sur le fond de l'onglet.
 const opaciteEnRetrait = .75;
-const _grisSeancePassee = Color(0xFF484848);
+Color get _grisSeancePassee => CouleursStrata.grisFonce;
 
 /// L'heure d'une séance, à la française : « 18 h 42 », « 0 h 05 » (US-88 CA-1).
 String heureCourte(DateTime d) => '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
@@ -53,7 +53,7 @@ class CarteSeancePassee extends StatelessWidget {
                     if (s.duree > Duration.zero) tempsPasse(s.duree),
                   ].join(' · '),
                   key: const ValueKey('date-heure-temps'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .7,
@@ -65,7 +65,7 @@ class CarteSeancePassee extends StatelessWidget {
                   s.cours,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                 ),
               ],
             ),
@@ -92,7 +92,7 @@ class CarteSeancePassee extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontSize: 16, color: _grisSeancePassee),
                     ),
-                    const TextSpan(
+                    TextSpan(
                       text: '  justes',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _grisSeancePassee),
                     ),
@@ -118,7 +118,7 @@ class CarteSeancePassee extends StatelessWidget {
         key: const ValueKey('seance-en-retrait'),
         opacity: opaciteEnRetrait,
         child: Material(
-          color: CouleursStrata.blanc,
+          color: CouleursStrata.fond,
           borderRadius: BorderRadius.circular(14),
           elevation: 1,
           shadowColor: const Color(0x66000000),
@@ -182,10 +182,10 @@ class CarteSeancePassee extends StatelessWidget {
 class LienDuFil extends StatelessWidget {
   const LienDuFil({super.key});
 
-  static const rail = Color(0xFFC5CBDA);
+  static Color get rail => CouleursStrata.rail;
 
   @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
+  Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
       height: 26,
       child: Center(
