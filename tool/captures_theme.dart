@@ -125,6 +125,10 @@ void main() {
       await tester.tap(ml);
       await attendreBase(tester);
       await capturer('6-modules');
+      // Fiche d'un module en préparation : l'encart des ressources et « Ajouter » (base de la maquette d'US-82).
+      await tester.tap(find.text('Clustering'));
+      await attendreBase(tester);
+      await capturer('7-fiche-module');
       navigateur.popUntil((r) => r.isFirst);
       await attendreBase(tester);
       await tester.tap(find.byKey(const ValueKey('onglet-revisions')));
