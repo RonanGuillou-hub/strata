@@ -1,7 +1,8 @@
-Strata 1.5.0 (10) : générer à moitié prix, partager un cours, clé par QR code.
-- Générer les cartes « en différé » : prêtes en quelques minutes à quelques heures, pour moitié prix ; une notification prévient. Vaut aussi pour les mots et les sujets de grammaire.
-- Partager un cours : « ⋮ » sur le cours, « Partager le cours » ; celui qui reçoit touche le fichier joint et choisit « Importer dans Strata » (ou onglet Cours, « + », « Importer un cours »).
-- La clé d'accès se lit dans un QR code.
-- Une séance passée montre son heure et son temps passé.
-- Les cours de langue et de ressources se distinguent d'un coup d'œil.
+Strata 1.6.0 (11) : chercher dans les cartes, flammes, affichage sombre, cours en photos.
+- Chercher dans les cartes : la loupe de l'onglet Cours, dès deux lettres.
+- Des flammes à chaque jour de révision, multipliées si vous révisez plusieurs jours de suite ; un jour de grâce par semaine.
+- Affichage sombre : Paramètres, « Affichage », clair, sombre ou comme le téléphone.
+- Ajouter un cours en photos : fiche du module, « Ajouter », « Des photos » ; les pages sont transcrites par l'IA (clé Anthropic).
+- Toucher une ressource ouvre son texte.
+- Le modèle d'IA par défaut est « Équilibré », moins cher ; un autre choix se fait dans Paramètres ou sur le cours.
 - Installez-la par-dessus la version précédente, sans désinstaller Strata : vos cours, cartes et séances sont gardés.
