@@ -161,7 +161,7 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (widget.lecture)
-                      const Padding(
+                      Padding(
                         key: ValueKey('note-lecture'),
                         padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
                         child: Row(
@@ -192,7 +192,7 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
                     ),
                     Expanded(
                       child: visibles.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Text('Aucune carte ici.', style: TextStyle(color: CouleursStrata.texteSecondaire)),
                             )
                           : ListView.separated(
@@ -223,8 +223,8 @@ class _EtatCartesDuModule extends State<EcranCartesDuModule> {
           ? null
           : DecoratedBox(
               key: const ValueKey('barre-actions'),
-              decoration: const BoxDecoration(
-                color: CouleursStrata.blanc,
+              decoration: BoxDecoration(
+                color: CouleursStrata.fond,
                 border: Border(top: BorderSide(color: CouleursStrata.filet)),
               ),
               child: SafeArea(
@@ -268,7 +268,7 @@ class RangeeFiltres extends StatelessWidget {
           ),
         ),
       ),
-      const Divider(key: ValueKey('trait-filtres'), height: 1, thickness: 1, color: CouleursStrata.filet),
+      Divider(key: ValueKey('trait-filtres'), height: 1, thickness: 1, color: CouleursStrata.filet),
     ],
   );
 }
@@ -294,7 +294,7 @@ class BoutonFiltre extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final encre = actif ? CouleursStrata.blanc : CouleursStrata.marine;
+    final encre = actif ? CouleursStrata.surMarine : CouleursStrata.marine;
     return Semantics(
       button: true,
       selected: actif,
@@ -302,7 +302,7 @@ class BoutonFiltre extends StatelessWidget {
       onTap: choisir,
       excludeSemantics: true,
       child: Material(
-        color: actif ? CouleursStrata.marine : CouleursStrata.blanc,
+        color: actif ? CouleursStrata.marine : CouleursStrata.fond,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
           side: BorderSide(color: actif ? CouleursStrata.marine : CouleursStrata.filet),
@@ -369,7 +369,7 @@ class LigneCarte extends StatelessWidget {
       droite: carte.retenue && marche != null
           ? null
           : carte.retenue
-          ? const Icon(Icons.check_circle, key: ValueKey('retenue'), size: 24, color: CouleursStrata.vertFonce)
+          ? Icon(Icons.check_circle, key: ValueKey('retenue'), size: 24, color: CouleursStrata.vertFonce)
           : carte.decision == Decision.acceptee
           ? null
           : _EtiquetteDecision(carte: carte),
@@ -378,7 +378,7 @@ class LigneCarte extends StatelessWidget {
           '${carte.question}',
       ouvrir: ouvrir,
       // Retenue : le fond vert, et une coche pour ne pas s'en remettre à la seule couleur (demande du 10/12).
-      fond: carte.retenue ? CouleursStrata.etatVert : CouleursStrata.blanc,
+      fond: carte.retenue ? CouleursStrata.etatVert : CouleursStrata.fond,
       precisions: [
         if (attend) 'Après la reconnaissance',
         // US-56 : le sujet de grammaire d'une phrase à compléter.
@@ -406,7 +406,7 @@ class CadreLigneCarte extends StatelessWidget {
     this.rang,
     this.dessous,
     this.precisions = const [],
-    this.fond = CouleursStrata.blanc,
+    this.fond,
     this.marche,
   });
   final bool qcm;
@@ -423,7 +423,7 @@ class CadreLigneCarte extends StatelessWidget {
 
   /// Suite de la ligne discrète, après le type et le palier : l'échelon, « Ajoutée à la main ».
   final List<String> precisions;
-  final Color fond;
+  final Color? fond;
 
   /// Dans le cadre d'un mot : la marche, à gauche, sur toute la hauteur ; la ligne n'a pas de cadre à elle.
   final Widget? marche;
@@ -449,12 +449,12 @@ class CadreLigneCarte extends StatelessWidget {
       onTap: ouvrir,
       excludeSemantics: true,
       child: Material(
-        color: fond,
+        color: fond ?? CouleursStrata.fond,
         shape: marche != null
             ? null
             : RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: CouleursStrata.filet),
+                side: BorderSide(color: CouleursStrata.filet),
               ),
         child: InkWell(
           borderRadius: marche != null ? null : BorderRadius.circular(12),
@@ -473,7 +473,7 @@ class CadreLigneCarte extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 3, right: 8),
                           child: Text(
                             '$r',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: CouleursStrata.texteSecondaire,
@@ -500,7 +500,7 @@ class CadreLigneCarte extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     [typeDeCarte(type, qcm: qcm).$2, libellePalier, ...precisions].join(' · '),
-                    style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+                    style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
                   ),
                   if (dessous case final d?) ...[const SizedBox(height: 6), d],
                 ],
@@ -554,11 +554,11 @@ class GroupeDuMot extends StatelessWidget {
     final fini = retenues > 0 && retenues == utiles.length;
     return Material(
       key: ValueKey('mot-${cartes.first.mot!.id}'),
-      color: CouleursStrata.blanc,
+      color: CouleursStrata.fond,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: CouleursStrata.filet),
+        side: BorderSide(color: CouleursStrata.filet),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -572,14 +572,14 @@ class GroupeDuMot extends StatelessWidget {
                   Expanded(
                     child: Text(
                       cartes.first.mot!.texte,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
                     ),
                   ),
                   const SizedBox(width: 8),
                   if (retenues > 0)
                     Text(
                       '$retenues sur ${utiles.length} ${retenues > 1 ? 'retenues' : 'retenue'}',
-                      style: const TextStyle(fontSize: 13, color: CouleursStrata.texte),
+                      style: TextStyle(fontSize: 13, color: CouleursStrata.texte),
                     ),
                 ],
               ),
@@ -623,11 +623,11 @@ class _Marche extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: rempli ? plein : CouleursStrata.blanc,
+              color: rempli ? plein : CouleursStrata.fond,
               border: Border.all(color: rang == null ? CouleursStrata.grisMoyen : plein, width: 1.5),
             ),
             child: carte.retenue
-                ? const Icon(Icons.check, key: ValueKey('retenue'), size: 18, color: CouleursStrata.blanc)
+                ? Icon(Icons.check, key: ValueKey('retenue'), size: 18, color: CouleursStrata.surMarine)
                 : Text(
                     rang == null ? '–' : '',
                     textScaler: TextScaler.noScaling,
@@ -635,7 +635,7 @@ class _Marche extends StatelessWidget {
                       fontSize: 13,
                       height: 1,
                       fontWeight: FontWeight.w700,
-                      color: rempli ? CouleursStrata.blanc : CouleursStrata.marine,
+                      color: rempli ? CouleursStrata.surMarine : CouleursStrata.marine,
                     ),
                   ),
           ),
@@ -668,7 +668,7 @@ class _EtiquetteDecision extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             texte,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
           ),
         ],
       ),

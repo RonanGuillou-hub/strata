@@ -42,11 +42,12 @@ const grammaireParJour = 3;
 const revisionsParMotNouveau = 10;
 const secondesParRevision = 8;
 
-/// Service d'IA (DT-07) : modèles appelés pour générer les cartes, réglés par le prototype T-09.
-/// Changeables à la construction (--dart-define), sans toucher au code de la génération.
-const modeleClaude = String.fromEnvironment('STRATA_MODELE_CLAUDE', defaultValue: 'claude-opus-5-5');
+/// Service d'IA (DT-07) : modèles appelés quand ni Paramètres ni le cours n'en choisissent un. Le cran « Équilibré »
+/// depuis le 17/12/2026 (décision de l'utilisateur, pour le coût : deux fois moins cher que le prototype T-09, réglé sur
+/// Opus et Large). Changeables à la construction (--dart-define), sans toucher au code de la génération.
+const modeleClaude = String.fromEnvironment('STRATA_MODELE_CLAUDE', defaultValue: 'claude-sonnet-5-5');
 const effortClaude = String.fromEnvironment('STRATA_EFFORT_CLAUDE', defaultValue: 'high');
-const modeleMistral = String.fromEnvironment('STRATA_MODELE_MISTRAL', defaultValue: 'mistral-large-latest');
+const modeleMistral = String.fromEnvironment('STRATA_MODELE_MISTRAL', defaultValue: 'mistral-medium-latest');
 
 /// Essai de l'écran de lancement (T-10 CA-5) : retard ajouté à l'ouverture de la base, en secondes, pour voir la
 /// barre de progression, qui n'apparaît qu'après 1,5 s. Zéro par défaut : seule une construction d'essai le règle

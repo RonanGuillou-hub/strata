@@ -55,7 +55,7 @@ class EtiquetteVerdict extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           juste ? 'Juste' : 'Fausse',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
         ),
       ],
     ),
@@ -287,7 +287,7 @@ class LigneCarteRevue extends StatelessWidget {
               reponse,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, height: 18 / 13, color: Color(0xFF484848)),
+              style: TextStyle(fontSize: 13, height: 18 / 13, color: CouleursStrata.grisFonce),
             ),
           ),
         ],
@@ -401,8 +401,8 @@ class _EtatCarteRevue extends State<EcranCarteRevue> {
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: CouleursStrata.blanc,
+        decoration: BoxDecoration(
+          color: CouleursStrata.fond,
           border: Border(top: BorderSide(color: CouleursStrata.filet)),
         ),
         child: SafeArea(

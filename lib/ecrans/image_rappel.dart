@@ -29,9 +29,9 @@ Future<Uint8List> dessinerCarteDuJour(RappelPrevu r) async {
       ..shader = ui.Gradient.linear(
         Offset.zero,
         const Offset(l, h),
-        const [
+        [
           couleursDeTest ? Color(0xFF8E3BAE) : Color(0xFF1E3F94),
-          CouleursStrata.marine,
+          CouleursStrata.marineCharte,
           couleursDeTest ? Color(0xFF22042B) : Color(0xFF000C2B),
         ],
         const [0, .58, 1],
@@ -54,7 +54,7 @@ Future<Uint8List> dessinerCarteDuJour(RappelPrevu r) async {
   }
 
   // Badge « Aujourd'hui » (ambre plein, texte marine) et date.
-  final badge = texte('Aujourd’hui', 30, CouleursStrata.marine, gras: true);
+  final badge = texte('Aujourd’hui', 30, CouleursStrata.marineCharte, gras: true);
   final badgeRect = RRect.fromRectAndRadius(
     Rect.fromLTWH(marge, 44, badge.longestLine + 44, 52),
     const Radius.circular(26),

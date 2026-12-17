@@ -32,11 +32,12 @@ class DepotRessources {
 
   final Database _base;
 
-  /// Les types de fichier proposés à l'ajout (RG-04) : (code, libellé), types archivés et apports exclus (T-17).
+  /// Les types de fichier proposés à l'ajout (RG-04) : (code, libellé), types archivés et apports exclus (T-17),
+  /// photos aussi (elles ne viennent pas d'un fichier, US-82).
   Future<List<(String, String)>> types() async => [
     for (final l in await _base.query(
       'type_ressource',
-      where: 'archive = 0 AND apport = 0',
+      where: "archive = 0 AND apport = 0 AND code <> 'photos'",
       orderBy: 'type_ressource_id',
     ))
       (l['code']! as String, l['libelle']! as String),
@@ -64,6 +65,16 @@ class DepotRessources {
         ),
     ];
   }
+
+  /// Le texte d'une ressource, pour le voir depuis la fiche du module (demande du 17/12/2026, avec US-82).
+  Future<String> contenu(int ressourceId) async =>
+      (await _base.query(
+            'ressource',
+            columns: ['contenu'],
+            where: 'ressource_id = ?',
+            whereArgs: [ressourceId],
+          )).single['contenu']!
+          as String;
 
   /// Le module contient-il déjà un fichier de ce nom (RG-52) ? Les majuscules ne comptent pas.
   /// Sert aussi avant la lecture, pour ne pas lire un fichier qui sera refusé.

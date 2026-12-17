@@ -23,7 +23,7 @@ class TeteVolet extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'Fermer',
-          icon: const Icon(Icons.close, color: CouleursStrata.marine),
+          icon: Icon(Icons.close, color: CouleursStrata.marine),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
@@ -58,7 +58,7 @@ class ChoixVolet extends StatelessWidget {
       button: true,
       enabled: actif,
       child: Material(
-        color: actuel ? CouleursStrata.etatBleu : CouleursStrata.blanc,
+        color: actuel ? CouleursStrata.etatBleu : CouleursStrata.fond,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
@@ -110,7 +110,7 @@ class MentionBientot extends StatelessWidget {
       border: Border.all(color: CouleursStrata.grisMoyen),
       borderRadius: BorderRadius.circular(4),
     ),
-    child: const Text(
+    child: Text(
       'Bientôt',
       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CouleursStrata.texteSecondaire),
     ),
@@ -139,7 +139,7 @@ Future<Choix<T>?> ouvrirVoletChoix<T>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  backgroundColor: Colors.white,
+  backgroundColor: CouleursStrata.fond,
   builder: (contexte) => SafeArea(
     child: Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -189,7 +189,7 @@ class _LigneChoix<T> extends StatelessWidget {
       button: true,
       selected: actuel,
       child: Material(
-        color: actuel ? CouleursStrata.etatBleu : CouleursStrata.blanc,
+        color: actuel ? CouleursStrata.etatBleu : CouleursStrata.fond,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
@@ -217,7 +217,7 @@ class _LigneChoix<T> extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (actuel) const Icon(Icons.check, color: CouleursStrata.marine),
+                  if (actuel) Icon(Icons.check, color: CouleursStrata.marine),
                 ],
               ),
             ),
@@ -262,7 +262,7 @@ Future<void> ouvrirVoletCases(
     isScrollControlled: true,
     // Toujours un bord au-dessus, où toucher pour fermer.
     constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .88),
-    backgroundColor: Colors.white,
+    backgroundColor: CouleursStrata.fond,
     builder: (contexte) => StatefulBuilder(
       builder: (contexte, rafraichir) => SafeArea(
         child: Padding(
@@ -291,17 +291,17 @@ Future<void> ouvrirVoletCases(
                                 },
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                          title: Text(c.libelle, style: const TextStyle(fontSize: 16, color: CouleursStrata.marine)),
+                          title: Text(c.libelle, style: TextStyle(fontSize: 16, color: CouleursStrata.marine)),
                           subtitle: c.explication == null
                               ? null
                               : Text(
                                   c.explication!,
-                                  style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                                  style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
                                 ),
                         ),
                       // Un oui / non de plus, sous les cases (US-64).
                       if (option != null) ...[
-                        const Divider(height: 1, color: CouleursStrata.filetLeger),
+                        Divider(height: 1, color: CouleursStrata.filetLeger),
                         SwitchListTile(
                           value: optionActive,
                           onChanged: (oui) {
@@ -309,13 +309,10 @@ Future<void> ouvrirVoletCases(
                             option.auChangement(oui);
                           },
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                          title: Text(
-                            option.libelle,
-                            style: const TextStyle(fontSize: 16, color: CouleursStrata.marine),
-                          ),
+                          title: Text(option.libelle, style: TextStyle(fontSize: 16, color: CouleursStrata.marine)),
                           subtitle: Text(
                             option.explication,
-                            style: const TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
+                            style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
                           ),
                         ),
                       ],
@@ -328,7 +325,7 @@ Future<void> ouvrirVoletCases(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   child: Text(
                     pied(ordonnes(), optionActive),
-                    style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                    style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
                   ),
                 ),
             ],

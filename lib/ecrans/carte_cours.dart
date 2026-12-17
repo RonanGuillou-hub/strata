@@ -14,7 +14,7 @@ String? langueDuCours(Cours cours) =>
 
 /// Le dégradé de la carte : un bleu pétrole, ni le marine de la carte du jour, ni l'ardoise de Progression ; un gris bleu
 /// pour un cours archivé, où le blanc reste lisible (5:1 au moins).
-const _petrole = [Color(0xFF12687A), Color(0xFF0B5363), Color(0xFF07414F)];
+const degradePetrole = [Color(0xFF12687A), Color(0xFF0B5363), Color(0xFF07414F)];
 const _petroleArchive = [Color(0xFF5E7378), Color(0xFF53676C), Color(0xFF485B60)];
 
 /// Un cours : la toque et son nom, la coupe s'il est maîtrisé, « ⋮ » ; ses modules et ses cartes, ce qu'il reste à
@@ -186,7 +186,7 @@ class CarteCours extends StatelessWidget {
             gradient: LinearGradient(
               begin: const Alignment(-.5, -1),
               end: const Alignment(.5, 1),
-              colors: archive ? _petroleArchive : _petrole,
+              colors: archive ? _petroleArchive : degradePetrole,
               stops: const [0, .55, 1],
             ),
           ),

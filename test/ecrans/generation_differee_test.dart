@@ -168,6 +168,8 @@ void main() {
     await attendreBase(tester);
     await tester.tap(bouton('Ajouter'));
     await attendreBase(tester);
+    await tester.tap(find.text('Un fichier')); // « Ajouter » propose un fichier ou des photos (US-82 CA-1)
+    await attendreBase(tester);
     await tester.tap(bouton('Suivant'));
     await attendreBase(tester);
     expect(find.text('Étape 3 sur 4'), findsOneWidget);

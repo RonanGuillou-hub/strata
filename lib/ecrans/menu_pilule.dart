@@ -25,18 +25,24 @@ class MenuPilule extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: CouleursStrata.blanc,
+      color: CouleursStrata.fond,
       borderRadius: BorderRadius.circular(999),
       boxShadow: [
-        BoxShadow(color: CouleursStrata.marine.withValues(alpha: .20), blurRadius: 18, offset: const Offset(0, 6)),
-        BoxShadow(color: CouleursStrata.marine.withValues(alpha: .08), spreadRadius: 1),
+        BoxShadow(color: CouleursStrata.ombre.withValues(alpha: .20), blurRadius: 18, offset: const Offset(0, 6)),
+        BoxShadow(color: CouleursStrata.ombre.withValues(alpha: .08), spreadRadius: 1),
       ],
     ),
     child: Padding(
       padding: const EdgeInsets.all(4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [for (final o in Onglet.values) _Onglet(onglet: o, actif: o == actif, choisir: () => choisir(o))],
+        // Grande police (US-91 CA-6) : chaque onglet se partage la largeur, son libellé se réduit au lieu de déborder.
+        children: [
+          for (final o in Onglet.values)
+            Flexible(
+              child: _Onglet(onglet: o, actif: o == actif, choisir: () => choisir(o)),
+            ),
+        ],
       ),
     ),
   );
@@ -51,7 +57,7 @@ class _Onglet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final encre = actif ? CouleursStrata.blanc : CouleursStrata.marine;
+    final encre = actif ? CouleursStrata.surMarine : CouleursStrata.marine;
     return Semantics(
       button: true,
       selected: actif,
@@ -75,9 +81,13 @@ class _Onglet extends StatelessWidget {
                 children: [
                   Icon(actif ? onglet.iconeActive : onglet.icone, size: 22, color: encre),
                   const SizedBox(height: 3),
-                  Text(
-                    onglet.libelle,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: encre),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      onglet.libelle,
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: encre),
+                    ),
                   ),
                 ],
               ),

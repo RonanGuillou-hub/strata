@@ -91,7 +91,7 @@ class _EtatCarteALaMain extends State<EcranCarteALaMain> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: CouleursStrata.blanc,
+      backgroundColor: CouleursStrata.fond,
       builder: (_) => VoletPaliers(actuel: _palier, titre: 'Choisir le palier'),
     );
     if (palier != null) setState(() => _palier = palier);

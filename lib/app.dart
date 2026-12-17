@@ -27,6 +27,7 @@ import 'ecrans/image_rappel.dart';
 import 'ecrans/lancement.dart';
 import 'ecrans/notification.dart';
 import 'ecrans/version_de_test.dart';
+import 'theme/couleurs_strata.dart';
 import 'theme/theme_strata.dart';
 
 /// L'application Strata : thème du design system, interface en français (ENF-06).
@@ -98,7 +99,7 @@ class StrataApp extends StatefulWidget {
   State<StrataApp> createState() => _EtatStrataApp();
 }
 
-class _EtatStrataApp extends State<StrataApp> {
+class _EtatStrataApp extends State<StrataApp> with WidgetsBindingObserver {
   final _navigateur = GlobalKey<NavigatorState>();
 
   /// La base ouverte ; remplacée par une restauration (US-34).
@@ -121,9 +122,47 @@ class _EtatStrataApp extends State<StrataApp> {
     return octets?.buffer.asUint8List();
   }
 
+  /// La luminosité appliquée : le choix des Paramètres, ou celle du téléphone (US-91).
+  Brightness get _luminosite =>
+      choixTheme.value.luminosite(WidgetsBinding.instance.platformDispatcher.platformBrightness);
+
+  /// Applique le thème, puis redessine tout, écrans ouverts, volets et dialogues compris : leurs couleurs se lisent dans
+  /// la palette en cours ([CouleursStrata]), pas seulement dans le thème de Material (US-91 CA-2, CA-5).
+  void _changerTheme() {
+    if (!mounted) return;
+    setState(() {});
+    if ((_luminosite == Brightness.dark) == CouleursStrata.sombre) return;
+    CouleursStrata.appliquer(_luminosite);
+    void redessiner(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(redessiner);
+    }
+
+    (context as Element).visitChildren(redessiner);
+  }
+
+  @override
+  void didChangePlatformBrightness() => _changerTheme();
+
+  /// Le thème enregistré (US-91 CA-1) : lu à l'ouverture de la base, et après une restauration.
+  Future<void> _lireTheme(Database base) async {
+    final theme = await DepotParametres(base).theme();
+    if (mounted) choixTheme.value = theme;
+  }
+
+  @override
+  void dispose() {
+    choixTheme.removeListener(_changerTheme);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    choixTheme.addListener(_changerTheme);
+    if (widget.base case final b?) _lireTheme(b);
     // Toucher la notification du rappel, ou « Réviser » : l'accueil, sur la carte du jour (US-35 CA-4, CA-5).
     widget.notifieur?.initialiser(() => _navigateur.currentState?.popUntil((route) => route.isFirst));
   }
@@ -137,6 +176,7 @@ class _EtatStrataApp extends State<StrataApp> {
       _base = nouvelle;
       _generation++;
     });
+    await _lireTheme(nouvelle);
     final date = contenu.date;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final contexte = _navigateur.currentContext;
@@ -170,7 +210,8 @@ class _EtatStrataApp extends State<StrataApp> {
         return couleursDeTest ? BandeTest(child: porte) : porte;
       },
       debugShowCheckedModeBanner: false,
-      theme: themeStrata(),
+      theme: themeStrata(luminosite: _luminosite),
+      themeAnimationDuration: Duration.zero,
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -180,6 +221,7 @@ class _EtatStrataApp extends State<StrataApp> {
               ouvrir: widget.ouvrir!,
               suite: (ouverte) {
                 _base = ouverte;
+                _lireTheme(ouverte);
                 return _accueil(ouverte);
               },
             ),

@@ -59,6 +59,12 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   @override
   int get _idModule => _module!.id;
   @override
+  String get _nomModule => _module!.nom;
+  @override
+  Generateur? get _generateurPhotos => widget.generateur;
+  @override
+  Future<void> Function()? get _versParametres => widget.parametres;
+  @override
   DepotRessources get _depotRessources => widget.depotRessources;
   @override
   ChoisirFichier get _choisir => widget.choisir;
@@ -311,7 +317,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
         Text(texte, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CouleursStrata.marine)),
         if (aide != null) ...[
           const SizedBox(height: 6),
-          Text(aide, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+          Text(aide, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
         ],
       ],
     ),
@@ -383,7 +389,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.lock_outline, color: CouleursStrata.marine),
@@ -403,7 +409,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
               ],
               Text(
                 '$nbRessources, ${_sections(_nbSections)} · $_plafond cartes au plus · ${ChoixDiffere.delai(_differee)}',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
             ],
           ),
@@ -440,8 +446,8 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
     );
     Widget deux(Widget gauche, Widget droite) => DecoratedBox(
       key: const ValueKey('barre-actions'),
-      decoration: const BoxDecoration(
-        color: CouleursStrata.blanc,
+      decoration: BoxDecoration(
+        color: CouleursStrata.fond,
         border: Border(top: BorderSide(color: CouleursStrata.filet)),
       ),
       child: SafeArea(
@@ -504,10 +510,10 @@ class _CadreCle extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: const BoxDecoration(color: CouleursStrata.ambre, shape: BoxShape.circle),
-                child: const Icon(Icons.key, size: 20, color: CouleursStrata.marine),
+                child: Icon(Icons.key, size: 20, color: CouleursStrata.surAmbre),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

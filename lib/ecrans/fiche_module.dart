@@ -23,10 +23,13 @@ import 'etiquette_etat.dart';
 import 'fiche_cours.dart';
 import 'mots.dart';
 import 'notification.dart';
+import 'photos.dart';
+import 'ressource.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
 import 'types_cartes.dart';
 import 'verification.dart';
+import 'volet.dart';
 import 'signalement.dart';
 import 'selection_mot.dart';
 
@@ -48,7 +51,13 @@ class EcranFicheModule extends StatefulWidget {
     this.generateur,
     this.parametres,
     this.annonce,
+    this.prendrePhotos = prendreAvecAndroid,
+    this.empreinteDe = empreinteAvecFlutter,
   });
+
+  /// Appareil photo, galerie et empreinte des photos (US-82) ; remplacés par des doublures dans les tests d'écran.
+  final PrendrePhotos prendrePhotos;
+  final EmpreinteDe empreinteDe;
 
   final Module module;
 
@@ -94,6 +103,16 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
   /// Les ressources se modifient (module en préparation, pas en génération).
   bool get _modifiable;
 
+  /// Le nom du module, en sous-titre de l'écran des photos (US-82).
+  String get _nomModule;
+
+  /// Le générateur, dont le service et la clé transcrivent les photos (US-82) ; sans lui, « Ajouter » ouvre
+  /// directement le sélecteur de fichiers.
+  Generateur? get _generateurPhotos;
+  Future<void> Function()? get _versParametres;
+  PrendrePhotos get _prendrePhotos => prendreAvecAndroid;
+  EmpreinteDe get _empreinteDe => empreinteAvecFlutter;
+
   /// Relit l'écran après un ajout.
   Future<void> _charger();
 
@@ -110,8 +129,67 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
 
   int get _nbSections => (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections);
 
-  /// « Ajouter » ouvre directement le sélecteur de fichiers ; le type se reconnaît à l'extension (CA-1, CA-2).
+  /// « Ajouter » ouvre un volet « Un fichier / Des photos » (US-82 CA-1, maquette du 17/12/2026, variante A).
   Future<void> _ajouter() async {
+    if (_generateurPhotos == null) return _ajouterFichier();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final photos = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: CouleursStrata.fond,
+      builder: (contexte) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const TeteVolet('Ajouter une ressource'),
+              ChoixVolet(
+                icone: Icons.upload_file_outlined,
+                libelle: 'Un fichier',
+                explication: 'Un PDF, un notebook ou un fichier Markdown.',
+                choisir: () => Navigator.pop(contexte, false),
+              ),
+              ChoixVolet(
+                icone: Icons.photo_camera_outlined,
+                libelle: 'Des photos',
+                explication: 'Les pages d’un cours imprimé, prises avec l’appareil photo ou choisies dans la galerie.',
+                choisir: () => Navigator.pop(contexte, true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (photos == null || !mounted) return;
+    return photos ? _ajouterPhotos() : _ajouterFichier();
+  }
+
+  /// L'écran « Photos à transcrire » ; au retour, la ressource créée et son message (US-82 CA-5).
+  Future<void> _ajouterPhotos() async {
+    setState(_refus.clear);
+    final generateur = _generateurPhotos!;
+    final fait = await Navigator.of(context).push<PhotosTranscrites>(
+      MaterialPageRoute(
+        builder: (_) => EcranPhotos(
+          moduleId: _idModule,
+          nomModule: _nomModule,
+          depotRessources: _depotRessources,
+          transcripteur: generateur.transcripteur,
+          prendre: _prendrePhotos,
+          empreinteDe: _empreinteDe,
+          parametres: _versParametres,
+        ),
+      ),
+    );
+    if (fait == null || !mounted) return;
+    await _charger();
+    if (mounted) signaler(context, fait.message);
+  }
+
+  /// Le sélecteur de fichiers ; le type se reconnaît à l'extension (CA-1, CA-2).
+  Future<void> _ajouterFichier() async {
     setState(_refus.clear); // un refus reste affiché jusqu'au prochain ajout
     // Le bandeau de l'ajout précédent ne concerne plus ce qu'on fait, et il cacherait le bas de la liste.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -172,6 +250,18 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     if (mounted) signaler(context, 'Ressource retirée : ${ressource.titre}');
   }
 
+  /// Un appui sur une ressource ouvre son texte (demande du 17/12/2026, avec US-82).
+  Future<void> _voir(Ressource r) async {
+    final contenu = await _depotRessources.contenu(r.id);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            EcranRessource(titre: r.titre, detail: '${r.libelleType} · ${_sections(r.nbSections)}', contenu: contenu),
+      ),
+    );
+  }
+
   Widget _listeRessources() {
     final ressources = _ressources ?? const <Ressource>[];
     final ajouterPermis = _modifiable && _enLecture == null;
@@ -191,6 +281,7 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
           detail: '${r.libelleType} · ${_sections(r.nbSections)}',
           // Pas de poubelle une fois le module généré ou validé (CA-2, RG-06), ni pendant une lecture.
           retirer: ajouterPermis ? () => _retirer(r) : null,
+          voir: () => _voir(r),
         ),
       if (_enLecture != null) _LigneRessource(icone: Icons.hourglass_top, titre: _enLecture!, lecture: true),
       for (final refus in _refus)
@@ -204,14 +295,11 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     ];
     return Column(
       children: [
-        for (final (i, l) in lignes.indexed) ...[
-          if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
-          l,
-        ],
+        for (final (i, l) in lignes.indexed) ...[if (i > 0) Divider(height: 1, color: CouleursStrata.filetLeger), l],
         // « Ajouter » en dernière ligne de l'encart des ressources, à droite et plein (CA-1, CA-14 ; choix de
         // l'utilisateur, 26/11 : même bouton que dans l'encart vide).
         if (_modifiable) ...[
-          const Divider(height: 1, color: CouleursStrata.filetLeger),
+          Divider(height: 1, color: CouleursStrata.filetLeger),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Align(
@@ -256,6 +344,16 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   ChoisirFichier get _choisir => widget.choisir;
   @override
   LireFichier get _lire => widget.lire;
+  @override
+  String get _nomModule => _module.nom;
+  @override
+  Generateur? get _generateurPhotos => widget.generateur;
+  @override
+  Future<void> Function()? get _versParametres => widget.parametres;
+  @override
+  PrendrePhotos get _prendrePhotos => widget.prendrePhotos;
+  @override
+  EmpreinteDe get _empreinteDe => widget.empreinteDe;
 
   late final _nom = TextEditingController(text: widget.module.nom);
   bool _enregistrement = false;
@@ -402,7 +500,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
               const SizedBox(height: 12),
               Text(
                 '$nbRessources, ${_sections(sections)} · $plafond cartes au plus · ${ChoixDiffere.delai(differee)}',
-                style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
               ),
             ],
           ),
@@ -608,7 +706,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                         children: [
                           _listeRessources(),
                           if (!module.modifiable)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.fromLTRB(16, 10, 16, 12),
                               child: Text(
                                 'On ne peut plus les changer : les cartes en sont tirées.',
@@ -704,7 +802,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (mots.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
                 child: Column(
                   children: [
@@ -723,13 +821,13 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                 ),
               ),
             for (final (i, m) in premiers.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+              if (i > 0) Divider(height: 1, color: CouleursStrata.filetLeger),
               LigneMot(mot: m, prevues: _pourModule!.cartesParMot),
             ],
             // « et N autres », avec « Tous » : l'écran « Mots » sans la saisie, tous les mots groupés par jour d'ajout
             // (essai d'US-51). « Ajouter » est dans la barre du bas, toujours visible (demande du 10/12).
             if (autres > 0) ...[
-              const Divider(height: 1, color: CouleursStrata.filetLeger),
+              Divider(height: 1, color: CouleursStrata.filetLeger),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
                 child: Row(
@@ -737,7 +835,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     Expanded(
                       child: Text(
                         'et $autres ${autres > 1 ? 'autres' : 'autre'}',
-                        style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+                        style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
                       ),
                     ),
                     Semantics(
@@ -943,6 +1041,7 @@ IconData _iconeType(String code) => switch (code) {
   'pdf' => Icons.picture_as_pdf_outlined,
   'notebook' => Icons.data_object,
   'markdown' => Icons.article_outlined,
+  'photos' => Icons.photo_library_outlined,
   _ => Icons.description_outlined,
 };
 
@@ -976,7 +1075,7 @@ class _Progression extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = module.retention;
     if (!r.revise) {
-      return const KeyedSubtree(
+      return KeyedSubtree(
         key: ValueKey('progression'),
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -1029,7 +1128,7 @@ class _Progression extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(fontSize: 32, height: 36 / 32, color: CouleursStrata.marine),
                       ),
-                      const TextSpan(
+                      TextSpan(
                         text: '  retenu',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                       ),
@@ -1042,7 +1141,7 @@ class _Progression extends StatelessWidget {
                     child: Text(
                       depuis,
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
                     ),
                   ),
               ],
@@ -1053,7 +1152,7 @@ class _Progression extends StatelessWidget {
             Text(
               '${r.retenues} ${r.retenues > 1 ? 'cartes retenues' : 'carte retenue'} sur ${r.cartes}, '
               '${r.vues} déjà ${r.vues > 1 ? 'vues' : 'vue'}',
-              style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+              style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
             ),
           ],
         ),
@@ -1166,7 +1265,7 @@ class _Informations extends StatelessWidget {
                 tooltip: 'Modifier le cours',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 padding: EdgeInsets.zero,
-                icon: const Icon(Icons.edit_outlined, size: 22, color: CouleursStrata.marine),
+                icon: Icon(Icons.edit_outlined, size: 22, color: CouleursStrata.marine),
                 onPressed: modifierCours,
               ),
             ],
@@ -1203,11 +1302,11 @@ class _AucuneRessource extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
     child: Column(
       children: [
-        const Icon(Icons.upload_file, size: 40, color: CouleursStrata.marine),
+        Icon(Icons.upload_file, size: 40, color: CouleursStrata.marine),
         const SizedBox(height: 8),
         Text('Aucune ressource', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CouleursStrata.marine)),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Ajoutez un PDF ou un notebook du cours : les cartes seront tirées de ses sections.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
@@ -1228,7 +1327,11 @@ class _LigneRessource extends StatelessWidget {
     this.refus = false,
     this.fermer,
     this.retirer,
+    this.voir,
   });
+
+  /// Un appui sur la ligne ouvre le texte de la ressource ; un chevron le montre.
+  final VoidCallback? voir;
 
   final IconData icone;
   final String titre;
@@ -1241,7 +1344,18 @@ class _LigneRessource extends StatelessWidget {
   final VoidCallback? retirer;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final ligne = _ligne(context);
+    final ouvrir = voir;
+    if (ouvrir == null) return ligne;
+    return Semantics(
+      button: true,
+      hint: 'Voir le texte',
+      child: InkWell(key: ValueKey('voir-$titre'), onTap: ouvrir, child: ligne),
+    );
+  }
+
+  Widget _ligne(BuildContext context) => Container(
     color: refus ? CouleursStrata.dangerClair : null,
     padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
     constraints: const BoxConstraints(minHeight: 64),
@@ -1251,7 +1365,9 @@ class _LigneRessource extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: refus ? const Color(0xFFFBE1DB) : CouleursStrata.grisClair,
+            color: refus
+                ? (CouleursStrata.sombre ? CouleursStrata.dangerClair : const Color(0xFFFBE1DB))
+                : CouleursStrata.grisClair,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icone, color: refus ? CouleursStrata.danger : CouleursStrata.marine),
@@ -1265,10 +1381,10 @@ class _LigneRessource extends StatelessWidget {
                 titre,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                style: TextStyle(fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
               if (lecture) ...[
-                const Text('Lecture du fichier…', style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+                Text('Lecture du fichier…', style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
                 const Padding(padding: EdgeInsets.only(top: 6, right: 12), child: LinearProgressIndicator()),
               ] else if (detail != null)
                 Text(
@@ -1278,6 +1394,7 @@ class _LigneRessource extends StatelessWidget {
             ],
           ),
         ),
+        if (voir != null) Icon(Icons.chevron_right, color: CouleursStrata.marine),
         if (retirer != null)
           Semantics(
             label: 'Retirer $titre',
@@ -1290,7 +1407,7 @@ class _LigneRessource extends StatelessWidget {
               tooltip: 'Retirer',
               style: IconButton.styleFrom(
                 foregroundColor: CouleursStrata.marine,
-                side: const BorderSide(color: CouleursStrata.marine, width: 1.5),
+                side: BorderSide(color: CouleursStrata.marine, width: 1.5),
                 minimumSize: const Size(48, 48),
               ),
               onPressed: retirer,
@@ -1301,7 +1418,7 @@ class _LigneRessource extends StatelessWidget {
           IconButton(
             tooltip: 'Fermer le message',
             onPressed: fermer,
-            icon: const Icon(Icons.close, color: CouleursStrata.marine),
+            icon: Icon(Icons.close, color: CouleursStrata.marine),
           )
         else
           const SizedBox(width: 8),
@@ -1342,7 +1459,7 @@ class _Avancement extends StatelessWidget {
     };
     Widget symbole(EtapeGeneration e) {
       if (e.index < etat.etape.index) {
-        return const Icon(Icons.check_circle, color: CouleursStrata.marine, semanticLabel: 'fait');
+        return Icon(Icons.check_circle, color: CouleursStrata.marine, semanticLabel: 'fait');
       }
       if (e == etat.etape) {
         return const SizedBox(
@@ -1351,7 +1468,7 @@ class _Avancement extends StatelessWidget {
           child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2.5)),
         );
       }
-      return const Icon(Icons.radio_button_unchecked, color: CouleursStrata.gris, semanticLabel: 'à venir');
+      return Icon(Icons.radio_button_unchecked, color: CouleursStrata.gris, semanticLabel: 'à venir');
     }
 
     return CadreFiche(
@@ -1391,7 +1508,7 @@ class _Avancement extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            Text(aide, style: const TextStyle(fontSize: 14, color: CouleursStrata.texte)),
+            Text(aide, style: TextStyle(fontSize: 14, color: CouleursStrata.texte)),
           ],
         ),
       ),
@@ -1430,7 +1547,7 @@ class _EtatTempsEcoule extends State<_TempsEcoule> {
       duree,
       key: const ValueKey('temps-ecoule'),
       semanticsLabel: 'Temps écoulé : $duree',
-      style: const TextStyle(fontSize: 14, color: CouleursStrata.texte),
+      style: TextStyle(fontSize: 14, color: CouleursStrata.texte),
     );
   }
 }
@@ -1449,7 +1566,7 @@ class _EnAttente extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.schedule, color: CouleursStrata.marine),
+          Icon(Icons.schedule, color: CouleursStrata.marine),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1460,7 +1577,7 @@ class _EnAttente extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Les cartes arrivent en général en moins d’une heure, 24 h au plus. Une notification vous '
                   'préviendra ; vous pouvez fermer Strata.',
                   style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
@@ -1505,7 +1622,7 @@ class _ErreurGeneration extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message, style: const TextStyle(fontSize: 15, color: CouleursStrata.dangerFonce)),
+                Text(message, style: TextStyle(fontSize: 15, color: CouleursStrata.dangerFonce)),
                 if (parametres != null) ...[
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -1520,7 +1637,7 @@ class _ErreurGeneration extends StatelessWidget {
           IconButton(
             tooltip: 'Fermer le message',
             onPressed: fermer,
-            icon: const Icon(Icons.close, color: CouleursStrata.marine),
+            icon: Icon(Icons.close, color: CouleursStrata.marine),
           ),
         ],
       ),

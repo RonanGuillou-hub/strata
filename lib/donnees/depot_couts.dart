@@ -1,5 +1,7 @@
 // US-78 : ce que coûte le service d'IA. Chaque réponse reçue, génération ou appel court, est notée avec le modèle qui
 // a répondu et ses jetons ; le coût du mois en est tiré d'après le prix de chaque modèle. Aucun appel en plus.
+import 'dart:typed_data';
+
 import 'package:sqflite/sqflite.dart';
 
 import 'cle_acces.dart';
@@ -58,9 +60,10 @@ class ServiceIaCompte implements ServiceIa {
     required Fournisseur fournisseur,
     required String consigne,
     required String message,
-    required Map<String, Object> schema,
+    required Map<String, Object>? schema,
     void Function(String recu)? progression,
     Annulation? annulation,
+    Uint8List? image,
     String? modele,
     String? effort,
     int? maxJetons,
@@ -73,6 +76,7 @@ class ServiceIaCompte implements ServiceIa {
       schema: schema,
       progression: progression,
       annulation: annulation,
+      image: image,
       modele: modele,
       effort: effort,
       maxJetons: maxJetons,

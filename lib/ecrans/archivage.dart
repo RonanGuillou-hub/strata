@@ -73,7 +73,7 @@ Future<ActionVolet?> ouvrirVoletModule(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  backgroundColor: Colors.white,
+  backgroundColor: CouleursStrata.fond,
   builder: (contexte) => SafeArea(
     child: Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -196,7 +196,7 @@ class VideFiltre extends StatelessWidget {
     child: Text(
       texte,
       textAlign: TextAlign.center,
-      style: const TextStyle(color: CouleursStrata.texteSecondaire),
+      style: TextStyle(color: CouleursStrata.texteSecondaire),
     ),
   );
 }

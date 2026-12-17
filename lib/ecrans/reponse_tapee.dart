@@ -7,7 +7,7 @@ import '../regles/exercices_mot.dart';
 import '../theme/couleurs_strata.dart';
 import 'composants_carte.dart';
 
-const _police = TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte);
+TextStyle get _police => TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte);
 
 /// Le haut-parleur des cartes (US-52) : sans libellé, « Écouter » pour le lecteur d'écran.
 class HautParleur extends StatelessWidget {
@@ -20,7 +20,7 @@ class HautParleur extends StatelessWidget {
     tooltip: libelle,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
     onPressed: ecouter,
-    icon: const Icon(Icons.volume_up, color: CouleursStrata.marine),
+    icon: Icon(Icons.volume_up, color: CouleursStrata.marine),
   );
 }
 
@@ -103,7 +103,7 @@ class ZoneReponseTapee extends StatelessWidget {
 
   Widget _champ({required String libelle}) {
     // Un simple trait sous la réponse : un cadre prenait trop de place dans la phrase (essai du 10/12).
-    const bord = UnderlineInputBorder(borderSide: BorderSide(color: CouleursStrata.marine, width: 1.5));
+    final bord = UnderlineInputBorder(borderSide: BorderSide(color: CouleursStrata.marine, width: 1.5));
     return Semantics(
       label: libelle,
       child: TextField(
@@ -129,7 +129,7 @@ class ZoneReponseTapee extends StatelessWidget {
           filled: false,
           contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           enabledBorder: bord,
-          focusedBorder: bord.copyWith(borderSide: const BorderSide(color: CouleursStrata.marine, width: 2)),
+          focusedBorder: bord.copyWith(borderSide: BorderSide(color: CouleursStrata.marine, width: 2)),
         ),
       ),
     );
@@ -200,7 +200,7 @@ class ZoneReponseTapee extends StatelessWidget {
         TextSpan(text: morceaux.first),
         TextSpan(text: carte.reponse, style: marque),
         if (!souligner)
-          const WidgetSpan(
+          WidgetSpan(
             alignment: PlaceholderAlignment.middle,
             child: Padding(
               padding: EdgeInsets.only(left: 4),
@@ -248,12 +248,12 @@ class GrandBoutonRond extends StatelessWidget {
             CircleAvatar(
               radius: 32,
               backgroundColor: action == null ? CouleursStrata.grisMoyen : CouleursStrata.marine,
-              child: Icon(icone, size: 34, color: CouleursStrata.blanc),
+              child: Icon(icone, size: 34, color: CouleursStrata.surMarine),
             ),
             const SizedBox(height: 4),
             Text(
               libelle,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
             ),
           ],
         ),

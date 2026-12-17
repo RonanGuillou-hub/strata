@@ -121,7 +121,7 @@ class _VueLancement extends StatelessWidget {
   Widget build(BuildContext context) {
     final textes = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: CouleursStrata.blanc,
+      backgroundColor: CouleursStrata.fond,
       body: Stack(
         children: [
           Positioned.fill(
@@ -135,7 +135,7 @@ class _VueLancement extends StatelessWidget {
                       container: true,
                       child: Column(
                         children: [
-                          const Icon(Icons.error_outline, size: 32, color: CouleursStrata.danger),
+                          Icon(Icons.error_outline, size: 32, color: CouleursStrata.danger),
                           const SizedBox(height: 10),
                           Text(
                             'Impossible d’ouvrir vos cours',
@@ -158,7 +158,7 @@ class _VueLancement extends StatelessWidget {
                   )
                 : MarqueStrata(
                     dessous: progression
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 160,
                             child: LinearProgressIndicator(
                               semanticsLabel: 'Ouverture de vos cours',
@@ -176,8 +176,8 @@ class _VueLancement extends StatelessWidget {
       // « Réessayer » dans la barre fixée en bas, au pouce (design system : barre d'action fixée en bas).
       bottomNavigationBar: erreur && !plusRecente
           ? DecoratedBox(
-              decoration: const BoxDecoration(
-                color: CouleursStrata.blanc,
+              decoration: BoxDecoration(
+                color: CouleursStrata.fond,
                 border: Border(top: BorderSide(color: CouleursStrata.filet)),
               ),
               child: SafeArea(

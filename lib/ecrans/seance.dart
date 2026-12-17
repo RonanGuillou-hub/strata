@@ -516,7 +516,7 @@ class _EtatSeance extends State<EcranSeance> {
     _pauseDemandee = false;
     final pause = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: CouleursStrata.blanc,
+      backgroundColor: CouleursStrata.fond,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (feuille) => SafeArea(
         // Au-dessus des boutons d'Android, même si le clavier finit de se fermer.
@@ -532,7 +532,7 @@ class _EtatSeance extends State<EcranSeance> {
                 style: Theme.of(feuille).textTheme.titleLarge?.copyWith(fontSize: 21, color: CouleursStrata.marine),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Les cartes déjà révisées sont enregistrées. Les autres vous attendent sur l’accueil : « Reprendre » '
                 'continuera la séance où vous l’avez laissée.',
                 style: TextStyle(fontSize: 15, height: 1.4, color: CouleursStrata.texte),
@@ -695,8 +695,8 @@ class _EtatSeance extends State<EcranSeance> {
         ),
         bottomNavigationBar: DecoratedBox(
           key: const ValueKey('barre-seance'),
-          decoration: const BoxDecoration(
-            color: CouleursStrata.blanc,
+          decoration: BoxDecoration(
+            color: CouleursStrata.fond,
             border: Border(top: BorderSide(color: CouleursStrata.filet)),
           ),
           child: Padding(
@@ -788,7 +788,7 @@ class _EtatSeance extends State<EcranSeance> {
         ),
       );
     }
-    return const Text(
+    return Text(
       'Touchez une proposition.',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 14, color: CouleursStrata.texteSecondaire),
@@ -861,7 +861,7 @@ class LigneNiveau extends StatelessWidget {
       child: Material(
         key: ValueKey('niveau-$etoiles'),
         color: !choisi
-            ? CouleursStrata.blanc
+            ? CouleursStrata.fond
             : etoiles == 1
             ? CouleursStrata.etatAmbre
             : CouleursStrata.vertClair,
@@ -901,7 +901,7 @@ class LigneNiveau extends StatelessWidget {
                       children: [
                         Text(
                           nom,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             height: 18 / 14,
                             fontWeight: FontWeight.w700,
@@ -910,7 +910,7 @@ class LigneNiveau extends StatelessWidget {
                         ),
                         Text(
                           definition,
-                          style: const TextStyle(fontSize: 12, height: 16 / 12, color: CouleursStrata.texteSecondaire),
+                          style: TextStyle(fontSize: 12, height: 16 / 12, color: CouleursStrata.texteSecondaire),
                         ),
                       ],
                     ),
@@ -958,28 +958,31 @@ class _ReponseMasquee extends StatelessWidget {
                 Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: dessous),
                 Positioned.fill(
                   child: ColoredBox(
-                    color: const Color(0x59FFFFFF),
+                    color: CouleursStrata.fond.withValues(alpha: .35),
                     child: Center(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: CouleursStrata.blanc,
+                          color: CouleursStrata.fond,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: CouleursStrata.marine, width: 1.5),
-                          boxShadow: [BoxShadow(color: CouleursStrata.marine.withValues(alpha: .15), blurRadius: 8)],
+                          boxShadow: [BoxShadow(color: CouleursStrata.ombre.withValues(alpha: .15), blurRadius: 8)],
                         ),
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.visibility, size: 18, color: CouleursStrata.marine),
                               SizedBox(width: 6),
-                              Text(
-                                'Touchez pour révéler',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: CouleursStrata.marine,
+                              Flexible(
+                                child: Text(
+                                  'Touchez pour révéler',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: CouleursStrata.marine,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1157,12 +1160,12 @@ class VueCarteSeance extends StatelessWidget {
         : comparerLecture(carte.reponse, choix!, langue: 'en');
     return Material(
       key: const ValueKey('carte-seance'),
-      color: CouleursStrata.blanc,
+      color: CouleursStrata.fond,
       elevation: 1,
-      shadowColor: CouleursStrata.marine.withValues(alpha: .3),
+      shadowColor: CouleursStrata.ombre.withValues(alpha: .3),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: CouleursStrata.filet),
+        side: BorderSide(color: CouleursStrata.filet),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),

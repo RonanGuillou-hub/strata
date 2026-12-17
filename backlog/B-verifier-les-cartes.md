@@ -124,9 +124,9 @@ En tant qu'apprenant, je veux chercher un mot dans toutes mes cartes, afin de re
 **Critères d'acceptation**
 1. Étant donné l'onglet Cours, alors une loupe ouvre la recherche.
 2. Étant donné un mot cherché, alors la recherche porte sur la question, la réponse et l'éclaircissement de toutes les cartes acceptées, sans tenir compte des majuscules ni des accents.
-3. Étant donné des résultats, alors ils sont groupés par cours et par module, le mot trouvé en gras.
+3. Étant donné des résultats, alors ils sont groupés par cours, puis par module, avec leur nombre ; chaque carte montre sa question, le mot trouvé en gras et souligné ; quand le mot n'est que dans la réponse ou l'éclaircissement, un extrait autour du mot s'affiche sous la question, précédé de « Dans la réponse » ou « Dans l'éclaircissement ».
 4. Étant donné un résultat touché, alors la carte s'ouvre en lecture (US-09).
 5. Étant donné aucun résultat, alors l'application le dit.
 6. Étant donné le lecteur d'écran, alors il lit chaque résultat avec son module.
 
-Remarque : version 2, hors cahier des charges (idée V2-21). La recherche se fait dans la base, sur le téléphone : aucun effet sur le coût de l'IA. Écran nouveau : maquette à deux variantes.
+Remarque : version 2, hors cahier des charges (idée V2-21). La recherche se fait dans la base, sur le téléphone : aucun effet sur le coût de l'IA. Maquette `docs/maquettes/us-85-chercher-dans-les-cartes.html` : variante A (groupée par cours et par module) avec l'extrait de la variante B, choix de l'utilisateur du 16 décembre 2026 ; ni recherches récentes ni filtres par cours ; les cartes rejetées ou à vérifier n'en sont pas. La recherche part dès deux lettres tapées ; les cours et modules archivés en sont aussi. Lexique : « extrait », le passage de la réponse ou de l'éclaircissement autour du mot trouvé.

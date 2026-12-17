@@ -6,12 +6,13 @@ import '../donnees/depot_seances.dart' show SeanceDuFil;
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'carte_du_jour.dart' show dateCourte, dateLongue;
+import 'flamme.dart' show GainFlammesClair, flammesDites;
 
 /// Les séances passées sont transparentes, en retrait de la carte du jour (demandes de l'utilisateur du 30/11/2026).
 /// À 75 %, le gris habituel tomberait sous le contraste de 4,5 exigé (ENF-05) : ces cartes prennent un gris plus
 /// foncé, qui garde 4,65 une fois la transparence appliquée sur le fond de l'onglet.
 const opaciteEnRetrait = .75;
-const _grisSeancePassee = Color(0xFF484848);
+Color get _grisSeancePassee => CouleursStrata.grisFonce;
 
 /// L'heure d'une séance, à la française : « 18 h 42 », « 0 h 05 » (US-88 CA-1).
 String heureCourte(DateTime d) => '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
@@ -27,9 +28,12 @@ String tempsPasse(Duration d) {
 /// d'écran la dit en une phrase (CA-6). À droite du score, l'œil ouvre la séance revue ; un appui
 /// sur la carte fait de même (US-31 CA-1, maquette « Revoir une séance », version 2).
 class CarteSeancePassee extends StatelessWidget {
-  const CarteSeancePassee({super.key, required this.seance, this.revoir});
+  const CarteSeancePassee({super.key, required this.seance, this.revoir, this.flammes = 0});
   final SeanceDuFil seance;
   final VoidCallback? revoir;
+
+  /// Les flammes que la séance a rapportées (US-92 CA-5) ; 0 : rien n'est montré.
+  final int flammes;
 
   @override
   Widget build(BuildContext context) {
@@ -42,8 +46,14 @@ class CarteSeancePassee extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  [dateCourte(s.jour).toUpperCase(), if (s.debut case final d?) heureCourte(d)].join(' · '),
-                  style: const TextStyle(
+                  // Le temps passé, à côté de l'heure (US-88 CA-2, essai du 16/12 d'US-92).
+                  [
+                    dateCourte(s.jour).toUpperCase(),
+                    if (s.debut case final d?) heureCourte(d),
+                    if (s.duree > Duration.zero) tempsPasse(s.duree),
+                  ].join(' · '),
+                  key: const ValueKey('date-heure-temps'),
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .7,
@@ -55,7 +65,7 @@ class CarteSeancePassee extends StatelessWidget {
                   s.cours,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                 ),
               ],
             ),
@@ -82,20 +92,13 @@ class CarteSeancePassee extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontSize: 16, color: _grisSeancePassee),
                     ),
-                    const TextSpan(
+                    TextSpan(
                       text: '  justes',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _grisSeancePassee),
                     ),
                   ],
                 ),
               ),
-              // Le temps passé, sous le score (US-88 CA-2).
-              if (s.duree > Duration.zero)
-                Text(
-                  tempsPasse(s.duree),
-                  key: const ValueKey('temps-passe'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _grisSeancePassee),
-                ),
             ],
           ),
         ],
@@ -109,12 +112,13 @@ class CarteSeancePassee extends StatelessWidget {
         s.cours,
         '${s.justes} ${s.justes > 1 ? 'justes' : 'juste'} sur ${s.revisees}',
         if (s.duree > Duration.zero) 'en ${tempsPasse(s.duree)}',
+        if (flammes > 0) flammesDites(flammes, aGagner: false),
       ].join(', '),
       child: Opacity(
         key: const ValueKey('seance-en-retrait'),
         opacity: opaciteEnRetrait,
         child: Material(
-          color: CouleursStrata.blanc,
+          color: CouleursStrata.fond,
           borderRadius: BorderRadius.circular(14),
           elevation: 1,
           shadowColor: const Color(0x66000000),
@@ -143,7 +147,15 @@ class CarteSeancePassee extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  // Les flammes gagnées, sous l'œil, au-dessus de la barre (US-92 CA-5, essai du 16/12).
+                  if (flammes > 0)
+                    Padding(
+                      padding: EdgeInsets.only(right: revoir == null ? 0 : 10),
+                      child: ExcludeSemantics(
+                        child: Align(alignment: Alignment.centerRight, child: GainFlammesClair(flammes, taille: 13)),
+                      ),
+                    ),
+                  SizedBox(height: flammes > 0 ? 4 : 8),
                   Padding(
                     padding: EdgeInsets.only(right: revoir == null ? 0 : 10),
                     child: ExcludeSemantics(
@@ -170,10 +182,10 @@ class CarteSeancePassee extends StatelessWidget {
 class LienDuFil extends StatelessWidget {
   const LienDuFil({super.key});
 
-  static const rail = Color(0xFFC5CBDA);
+  static Color get rail => CouleursStrata.rail;
 
   @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
+  Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
       height: 26,
       child: Center(

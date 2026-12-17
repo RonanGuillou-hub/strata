@@ -124,9 +124,9 @@ class BandeauAvancement extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: CouleursStrata.marine,
+    color: CouleursStrata.barre,
     elevation: 4,
-    shadowColor: CouleursStrata.marine.withValues(alpha: .4),
+    shadowColor: CouleursStrata.ombre.withValues(alpha: .4),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20))),
     child: SafeArea(
       bottom: false,
@@ -136,9 +136,11 @@ class BandeauAvancement extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (tete case final t?) ...[t, const SizedBox(height: 10)],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+            // Wrap : en grande police, le décompte passe sous l'avancement au lieu de déborder (US-91 CA-6).
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 12,
               children: [
                 Semantics(
                   key: const ValueKey('avancement'),
@@ -160,15 +162,13 @@ class BandeauAvancement extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ExcludeSemantics(
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
                     child: Text(
                       decompte ?? '',
                       key: const ValueKey('decompte'),
                       textAlign: TextAlign.right,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13, color: Color(0xFFC9D3EE)),
                     ),
                   ),

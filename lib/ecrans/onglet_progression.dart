@@ -51,7 +51,7 @@ class OngletProgression extends StatelessWidget {
             // Le logo en filigrane sur le fond, comme sur Révisions, au-dessus du menu en pilule (CA-9).
             const Positioned.fill(child: FiligraneFond(margeBas: 80)),
             if (criteres.isEmpty)
-              const Center(
+              Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Text('Aucun cours actif.', style: TextStyle(color: CouleursStrata.texteSecondaire)),
@@ -322,7 +322,7 @@ class _ProgressionReelle extends StatelessWidget {
   void _ouvrirAide(BuildContext context) => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    backgroundColor: CouleursStrata.blanc,
+    backgroundColor: CouleursStrata.fond,
     builder: (contexte) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
@@ -345,7 +345,7 @@ class _ProgressionReelle extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: CouleursStrata.codeFond, borderRadius: BorderRadius.circular(12)),
-                    child: const Text.rich(
+                    child: Text.rich(
                       TextSpan(
                         style: TextStyle(fontSize: 14, height: 20 / 14, color: CouleursStrata.texte),
                         children: [

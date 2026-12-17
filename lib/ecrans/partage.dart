@@ -271,7 +271,7 @@ class _EtatPartage extends State<EcranPartage> {
       child: Column(
         children: [
           LigneReglage(libelle: 'Cours', valeur: _choisi!.nom, appui: _cours!.length > 1 ? _choisirCours : null),
-          const Divider(height: 1, color: CouleursStrata.filetLeger),
+          Divider(height: 1, color: CouleursStrata.filetLeger),
           LigneReglage(libelle: 'Module', valeur: _module?.nom ?? _nouveau, appui: _choisirModule),
         ],
       ),
@@ -293,14 +293,14 @@ class _EtatPartage extends State<EcranPartage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.translate, size: 36, color: CouleursStrata.marine),
+              Icon(Icons.translate, size: 36, color: CouleursStrata.marine),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Aucun cours de langue',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Pour y ajouter des mots, choisissez la langue apprise d’un de vos cours.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
@@ -349,7 +349,7 @@ class _MotATouche extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: choisi ? FontWeight.w700 : FontWeight.w400,
-                color: choisi ? CouleursStrata.blanc : CouleursStrata.texte,
+                color: choisi ? CouleursStrata.surMarine : CouleursStrata.texte,
               ),
             ),
           ],

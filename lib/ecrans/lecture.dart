@@ -122,7 +122,7 @@ class PhraseALire extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 4),
-      Text(carte.question, style: const TextStyle(fontSize: 15, color: CouleursStrata.texteSecondaire)),
+      Text(carte.question, style: TextStyle(fontSize: 15, color: CouleursStrata.texteSecondaire)),
     ],
   );
 }
@@ -135,7 +135,7 @@ TextSpan motsMarques(List<MotCompare> mots) => TextSpan(
       TextSpan(
         text: m.mot,
         style: m.differe
-            ? const TextStyle(
+            ? TextStyle(
                 fontWeight: FontWeight.w700,
                 backgroundColor: CouleursStrata.etatAmbre,
                 decoration: TextDecoration.underline,
@@ -240,7 +240,7 @@ class ZoneLecture extends StatelessWidget {
           Text.rich(
             motsMarques(dernier.comprise),
             key: const ValueKey('compris'),
-            style: const TextStyle(fontSize: 16, height: 1.5, color: CouleursStrata.texte),
+            style: TextStyle(fontSize: 16, height: 1.5, color: CouleursStrata.texte),
           ),
         ],
         if (libre) ...[
@@ -262,7 +262,7 @@ class _Essai extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final son = essai?.son;
-    const titre = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine);
+    final titre = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine);
     final etoiles = essai?.resultat.etoiles;
     return Semantics(
       label: etoiles == null
@@ -276,7 +276,7 @@ class _Essai extends StatelessWidget {
         color: etoiles == null ? Colors.transparent : CouleursStrata.codeFond,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: CouleursStrata.filet),
+          side: BorderSide(color: CouleursStrata.filet),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -296,14 +296,14 @@ class _Essai extends StatelessWidget {
                         Text('Essai $numero', style: titre),
                         if (son != null) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.volume_up, size: 18, color: CouleursStrata.marine),
+                          Icon(Icons.volume_up, size: 18, color: CouleursStrata.marine),
                         ],
                       ],
                     ),
                   ),
                   const SizedBox(height: 2),
                   if (etoiles == null)
-                    const Text('à venir', style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire))
+                    Text('à venir', style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire))
                   else
                     FittedBox(fit: BoxFit.scaleDown, child: EtoilesLecture(etoiles)),
                 ],
@@ -326,7 +326,7 @@ class _EnEcoute extends StatelessWidget {
     decoration: BoxDecoration(color: CouleursStrata.etatBleu, borderRadius: BorderRadius.circular(12)),
     child: Column(
       children: [
-        const Icon(Icons.graphic_eq, size: 40, color: CouleursStrata.marine),
+        Icon(Icons.graphic_eq, size: 40, color: CouleursStrata.marine),
         const SizedBox(height: 8),
         Semantics(
           liveRegion: true,
@@ -337,7 +337,7 @@ class _EnEcoute extends StatelessWidget {
                 ? 'Je vous écoute…'
                 : 'Un instant…',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, color: CouleursStrata.texte),
+            style: TextStyle(fontSize: 18, color: CouleursStrata.texte),
           ),
         ),
       ],
@@ -357,7 +357,7 @@ class _Bravo extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: CouleursStrata.vertFonce, width: 1.5),
     ),
-    child: const Row(
+    child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(Icons.check_circle, size: 20, color: CouleursStrata.vertFonce),
@@ -388,7 +388,7 @@ class _Echec extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const Icon(Icons.mic_off_outlined, color: CouleursStrata.marine),
+        Icon(Icons.mic_off_outlined, color: CouleursStrata.marine),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -397,7 +397,7 @@ class _Echec extends StatelessWidget {
               EchecEcoute.connexion => 'Pas de connexion.',
               _ => 'Le téléphone n’a pas pu écouter.',
             }} Cet essai ne compte pas.',
-            style: const TextStyle(fontSize: 15, color: CouleursStrata.marine),
+            style: TextStyle(fontSize: 15, color: CouleursStrata.marine),
           ),
         ),
       ],

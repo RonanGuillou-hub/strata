@@ -119,13 +119,11 @@ void main() {
     List<Object?> codes(List<Map<String, Object?>> lignes) => lignes.map((l) => l['code']).toList();
 
     final types = await base.query('type_ressource', orderBy: 'code');
-    expect(codes(types), [
-      'markdown',
-      'mot',
-      'notebook',
-      'pdf',
-      'sujet',
-    ], reason: 'Markdown depuis la version 8 (US-37), mot depuis la 12 (T-17), sujet depuis la 26 (US-56)');
+    expect(
+      codes(types),
+      ['markdown', 'mot', 'notebook', 'pdf', 'photos', 'sujet'],
+      reason: 'Markdown depuis la version 8 (US-37), mot depuis la 12 (T-17), sujet depuis la 26 (US-56), photos depuis la 41 (US-82)',
+    );
     expect(
       types.every((t) => t['structure'] == ({'mot', 'sujet'}.contains(t['code']) ? 0 : 1)),
       isTrue,

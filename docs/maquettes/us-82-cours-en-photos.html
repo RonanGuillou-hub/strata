@@ -1,0 +1,225 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>US-82 Ajouter un cours en photos : maquette</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Didact+Gothic&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+:root { --marine:#001749; --ambre:#FFB000; --vert:#5BD27A; --rouge:#C62828; --rouge-pale:#FBD5CF;
+  --gris-clair:#F1F1F1; --texte:#333; --texte2:#5F5F5F; --trait:#D0D0D0; --bleu-pale:#E6EBF5;
+  --f-titre:"Didact Gothic","Segoe UI",sans-serif; --f-texte:"Atkinson Hyperlegible","Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { margin:0; background:#fff; font-family:var(--f-texte); color:var(--texte) }
+header.doc { max-width:1400px; margin:0 auto; padding:28px 24px 8px }
+header.doc h1 { font:30px/36px var(--f-titre); color:var(--marine); margin:0 0 8px }
+header.doc p, section.texte p, section.texte li { font-size:16px; line-height:24px; max-width:900px }
+section.texte { max-width:1400px; margin:0 auto; padding:8px 24px }
+section.texte h2 { font:24px/30px var(--f-titre); color:var(--marine); margin:28px 0 8px }
+table.g { border-collapse:collapse; font-size:15px; max-width:1100px }
+table.g td, table.g th { border:1px solid #DDD; padding:6px 10px; text-align:left; vertical-align:top }
+table.g th { background:var(--bleu-pale); color:var(--marine) }
+.planche { max-width:1400px; margin:0 auto; padding:8px 24px 24px; display:flex; flex-wrap:wrap; gap:28px }
+.ecran { width:411px }
+.legende { font-size:15px; line-height:21px; margin-top:10px }
+.legende b { color:var(--marine) }
+.legende .ca { color:var(--texte2); font-size:13px; display:block; margin-top:4px }
+.ms { font-family:"Material Symbols Outlined"; font-size:24px; line-height:1; font-feature-settings:"liga"; font-weight:normal; font-style:normal; display:inline-block }
+.ms.plein { font-variation-settings:"FILL" 1 }
+.tel { width:411px; height:891px; background:var(--gris-clair); position:relative; overflow:hidden; display:flex; flex-direction:column; font-size:16px; border-radius:18px; box-shadow:0 0 0 1px #CCC }
+.etat { height:28px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:0 18px; font-size:13px; font-weight:700; background:var(--marine); color:#fff }
+.etat .ms { font-size:16px }
+.barre { height:60px; flex:none; display:flex; align-items:center; gap:2px; padding:0 4px; background:var(--marine); color:#fff }
+.barre .titre { flex:1; min-width:0; padding-left:10px }
+.barre .titre b { display:block; font:22px/26px var(--f-titre); font-weight:400 }
+.barre .titre small { display:block; font-size:13px; opacity:.85 }
+.btn-ic { width:48px; height:48px; display:grid; place-items:center; flex:none }
+.corps { flex:1; min-height:0; padding:16px; display:flex; flex-direction:column; gap:12px; overflow:hidden }
+.cadre { background:#fff; border-radius:12px; box-shadow:0 0 0 1px #D6D6D6 }
+.bloc-t { display:flex; align-items:center; gap:16px; padding:16px; color:var(--marine) }
+.bloc-t b { flex:1; color:var(--texte); font-size:17px }
+.bloc-t small { display:block; color:var(--texte2); font-size:14px; font-weight:400 }
+.ress { display:flex; align-items:center; gap:14px; padding:12px 12px 12px 16px; border-top:1px solid #E6E6E6 }
+.ress .ic { width:40px; height:40px; border-radius:8px; background:#EEE; display:grid; place-items:center; color:var(--marine) }
+.ress .t { flex:1; min-width:0 }
+.ress .t b { display:block; font-size:16px }
+.ress .t span { font-size:14px; color:var(--texte2) }
+.rond { width:48px; height:48px; border-radius:50%; border:1.5px solid var(--marine); display:grid; place-items:center; color:var(--marine); flex:none }
+.actions { display:flex; justify-content:flex-end; gap:10px; padding:12px 16px 16px; border-top:1px solid #E6E6E6 }
+.btn { height:48px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 20px; border-radius:999px; font:700 16px/1 var(--f-texte); border:1.5px solid var(--marine); color:var(--marine); background:#fff; white-space:nowrap }
+.btn .ms { font-size:20px }
+.btn.plein { background:var(--marine); color:#fff }
+.btn.inactif { background:#E2E2E2; border-color:#E2E2E2; color:#8A8A8A }
+.btn.large { flex:1 }
+.bas[style*="column"] .btn { flex:none; height:48px }
+.bas { flex:none; display:flex; gap:12px; padding:12px 16px 10px; background:#fff; box-shadow:0 -1px 0 #DDD }
+.geste { height:18px; flex:none; display:grid; place-items:center; background:#fff }
+.geste::after { content:""; width:108px; height:4px; border-radius:2px; background:#333 }
+.voile { position:absolute; inset:0; background:rgba(0,0,0,.42) }
+.volet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:28px 28px 0 0; padding:10px 0 26px }
+.volet .poignee { width:32px; height:4px; border-radius:2px; background:#888; margin:4px auto 10px }
+.volet .tete { display:flex; align-items:center; padding:0 8px 4px 20px; color:var(--marine) }
+.volet .tete b { flex:1; font:22px/28px var(--f-titre); font-weight:400 }
+.choix { display:flex; gap:16px; padding:12px 20px; color:var(--marine); align-items:flex-start }
+.choix .ms { margin-top:2px }
+.choix .l { font-weight:700; font-size:16px }
+.choix .e { font-size:14px; color:var(--texte2); margin-top:2px; line-height:19px }
+.choix.actuel { background:var(--bleu-pale) }
+.choix .prix { margin-left:auto; font-weight:700; font-size:15px; white-space:nowrap; padding-left:8px }
+.note { display:flex; gap:12px; font-size:15px; line-height:21px; align-items:flex-start }
+.note .ms { color:var(--marine); font-size:22px }
+.note.ambre { background:#FFF4D6; border-radius:12px; padding:12px }
+.note.erreur { background:var(--rouge-pale); border-radius:12px; padding:12px }
+.note.erreur .ms { color:var(--rouge) }
+.ligne { display:flex; align-items:center; gap:14px; padding:12px 16px; min-height:56px }
+.ligne + .ligne { border-top:1px solid #E6E6E6 }
+.ligne .ms { color:var(--marine) }
+.ligne .l { flex:1; font-size:15px; color:var(--texte2) }
+.ligne .v { font-weight:700; color:var(--texte); font-size:16px }
+.ligne .v small { display:block; font-weight:400; color:var(--texte2); font-size:13px }
+/* Grille de vignettes (variante A) */
+.grille { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:12px }
+.vig { position:relative; aspect-ratio:3/4; border-radius:8px; overflow:hidden; background:#ddd }
+.vig img { width:100%; height:100%; object-fit:cover; display:block }
+.vig .num { position:absolute; left:6px; top:6px; min-width:26px; height:26px; padding:0 6px; border-radius:13px; background:var(--marine); color:#fff; font:700 14px/26px var(--f-texte); text-align:center }
+.vig .x { position:absolute; right:2px; top:2px; width:36px; height:36px; display:grid; place-items:center }
+.vig .x span { width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.92); color:var(--marine); display:grid; place-items:center; font-size:18px }
+.vig.double { box-shadow:0 0 0 3px var(--ambre) }
+.vig .bandeau { position:absolute; left:0; right:0; bottom:0; background:var(--ambre); color:var(--marine); font:700 13px/26px var(--f-texte); text-align:center }
+.vig.ajout { background:#fff; border:1.5px dashed var(--marine); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--marine); font-weight:700; font-size:14px }
+.vig.leve { transform:scale(1.06) rotate(-2deg); box-shadow:0 8px 18px rgba(0,0,0,.35); z-index:2 }
+.vig.trou { background:transparent; border:2px dashed #9AA5C0 }
+/* Liste de pages (variante B) */
+.page { display:flex; align-items:center; gap:10px; padding:6px 4px 6px 12px; border-top:1px solid #E6E6E6 }
+.page:first-child { border-top:0 }
+.page img { width:42px; height:56px; object-fit:cover; border-radius:4px; flex:none }
+.page .t { flex:1; min-width:0 }
+.page .t b { display:block; font-size:16px }
+.page .t span { font-size:13px; color:var(--texte2) }
+.page .fl { width:44px; height:48px; display:grid; place-items:center; color:var(--marine) }
+.page .fl.inactif { color:#BDBDBD }
+.page.double { background:#FFF4D6 }
+.puce { white-space:nowrap; display:inline-flex; align-items:center; gap:4px; background:var(--ambre); color:var(--marine); font-weight:700; font-size:12px; padding:2px 8px; border-radius:10px }
+/* Progression */
+.prog { height:8px; border-radius:4px; background:#DDE3F0; overflow:hidden }
+.prog i { display:block; height:100%; background:var(--marine) }
+.etape { display:flex; align-items:center; gap:12px; padding:9px 16px; border-top:1px solid #EEE; font-size:15px }
+.etape:first-child { border-top:0 }
+.etape .ms { font-size:22px }
+.etape .ok { color:#2E7D32 }
+.etape .cours { color:var(--marine) }
+.etape .att { color:#9E9E9E }
+.etape .ko { color:var(--rouge) }
+.etape span.d { margin-left:auto; color:var(--texte2); font-size:13px }
+.bulle { position:absolute; left:16px; right:16px; bottom:96px; background:#2B2F3A; color:#fff; border-radius:8px; padding:14px 16px; font-size:15px; line-height:20px; display:flex; justify-content:space-between; gap:12px }
+.bulle b { color:#8FD3FF; white-space:nowrap }
+.conseil { display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding:28px 20px }
+.conseil .feuille { width:120px; height:150px; border:3px solid var(--marine); border-radius:6px; position:relative; background:#fff }
+.conseil .feuille i { position:absolute; left:16px; right:16px; height:6px; border-radius:3px; background:#C9D2E6 }
+.conseil .coin { position:absolute; width:22px; height:22px; border:4px solid var(--ambre) }
+.choix-seg { display:flex; margin:4px 20px 8px; border:1.5px solid var(--marine); border-radius:999px; overflow:hidden }
+.choix-seg span { flex:1; height:44px; display:flex; align-items:center; justify-content:center; gap:6px; color:var(--marine); font-weight:700; font-size:15px }
+.choix-seg span + span { border-left:1.5px solid var(--marine) }
+.choix-seg span.on { background:var(--bleu-pale) }
+.sep { height:1px; background:#E6E6E6; margin:6px 0 }
+.gamme { font-size:13px; color:var(--texte2); padding:0 20px }
+.fiche-texte { font-size:14px; line-height:20px; padding:14px 16px }
+.fiche-texte h4 { font:18px/24px var(--f-titre); color:var(--marine); margin:4px 0 6px }
+.fiche-texte .illis { background:#FFF4D6; border-radius:4px; padding:0 4px }
+</style></head><body>
+<header class="doc"><h1>US-82 Ajouter un cours en photos : maquette</h1><p style="background:#E6F4EA;border-radius:8px;padding:10px 14px"><b>Décision du 17 décembre 2026 :</b> entrée de la variante A (volet derrière « Ajouter ») ; grille de la variante A, un appui court sur une photo ouvre « Avancer / Reculer / Retirer ». Les autres points suivent mon avis : ligne résumée du modèle (A3), deux volets, premier titre transcrit comme nom.</p>
+<p><b>Ce que fait déjà l’application.</b> Sur la fiche d’un module en préparation, l’encart « Ressources » a un bouton « Ajouter » qui ouvre directement le sélecteur de fichiers d’Android ; le type (PDF, notebook, Markdown) se déduit de l’extension (décision du 26 novembre). Une ressource se découpe en sections, se génère, se vérifie et se relit.</p>
+<p><b>Le chemin de l’utilisateur.</b> Fiche du module › entrée « Photos » › prendre ou choisir les pages › les remettre dans l’ordre, retirer la page en double › vérifier le modèle › « Transcrire » › la ressource apparaît sur la fiche du module, prête à générer. Les photos de l’essai du 14 décembre servent d’exemple (10 photos, dont une en double).</p>
+<p><b>Les deux variantes</b> diffèrent sur deux points : par où l’on entre (un volet derrière « Ajouter », ou un second bouton) et comment on range les photos (une grille où l’on déplace au doigt, ou une liste avec des flèches). Les écrans communs (modèle, transcription, erreurs, résultat) suivent.</p></header>
+<section class="texte"><h2>Variante A : un volet derrière « Ajouter », les photos en grille</h2></section><div class="planche"><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">arrow_back</span><span class="titre"><b>Clustering</b><small>Machine learning</small></span><span class="btn-ic ms">home</span></div><div class="corps">
+        <div class="cadre"><div class="bloc-t"><span class="ms">description</span><b>Ressources</b><span class="ms">expand_less</span></div><div class="ress"><span class="ic ms">picture_as_pdf</span><span class="t"><b>06-Clustering.pdf</b><span>PDF · 1 section</span></span><span class="rond ms">delete</span></div>
+        <div class="actions"><span class="btn plein"><span class="ms">add</span>Ajouter</span></div></div>
+        <div class="cadre"><div class="bloc-t"><span class="ms">tune</span><b>Réglages du module<small>Nom</small></b><span class="ms">expand_more</span></div></div>
+        <div class="cadre"><div class="bloc-t"><span class="ms">info</span><b>Informations<small>En préparation</small></b><span class="ms">expand_more</span></div></div>
+        </div><div class="bas"><span class="btn plein large"><span class="ms">auto_awesome</span>Générer</span></div><div class="geste"></div><div class="voile"></div><div class="volet"><div class="poignee"></div>
+  <div class="tete"><b>Ajouter une ressource</b><span class="btn-ic ms">close</span></div>
+  <div class="choix"><span class="ms">upload_file</span><div><div class="l">Un fichier</div><div class="e">Un PDF, un notebook ou un fichier Markdown.</div></div></div>
+  <div class="choix"><span class="ms">photo_camera</span><div><div class="l">Des photos</div><div class="e">Les pages d’un cours imprimé, prises avec l’appareil photo ou choisies dans la galerie.</div></div></div></div></div><div class="legende"><b>A1 · « Ajouter » ouvre un volet.</b> Le bouton reste unique : il demande d’abord si l’on ajoute un fichier ou des photos.<span class="ca">CA-1</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Photos à transcrire</b><small>Clustering</small></span></div><div class="corps"><div class="cadre conseil">
+   <div class="feuille"><i style="top:24px"></i><i style="top:40px;right:40px"></i><i style="top:62px"></i><i style="top:78px"></i><i style="top:94px;right:30px"></i><i style="top:116px"></i>
+   <span class="coin" style="left:-10px;top:-10px;border-right:0;border-bottom:0"></span><span class="coin" style="right:-10px;top:-10px;border-left:0;border-bottom:0"></span>
+   <span class="coin" style="left:-10px;bottom:-10px;border-right:0;border-top:0"></span><span class="coin" style="right:-10px;bottom:-10px;border-left:0;border-top:0"></span></div>
+   <div style="font:20px/26px var(--f-titre);color:var(--marine);margin-top:10px">Cadrez toute la page, bien à plat.</div>
+   <div style="font-size:15px;color:var(--texte2);line-height:21px">Une page par photo, dans l’ordre du cours. Le texte est lu par le service d’IA ; les photos ne sont pas gardées.</div></div>
+   </div><div class="bas"><span class="btn large"><span class="ms">photo_library</span>Galerie</span><span class="btn plein large"><span class="ms">photo_camera</span>Appareil photo</span></div><div class="geste"></div></div><div class="legende"><b>A2 · Écran vide.</b> Le conseil de cadrage, puis les deux sources de photos ; « Appareil photo » est l’action principale.<span class="ca">CA-1</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Photos à transcrire</b><small>Clustering · 10 pages</small></span></div><div class="corps" style="padding:12px 12px 0;gap:10px">
+   <div class="note ambre"><span class="ms">content_copy</span><span>Les pages 7 et 8 sont la même photo. Retirez-en une.</span></div>
+   <div class="cadre" style="overflow:hidden"><div class="grille" style="padding:10px"><div class="vig"><img src="us-82/p3.jpg" alt=""><span class="num">1</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p4.jpg" alt=""><span class="num">2</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p5.jpg" alt=""><span class="num">3</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p6.jpg" alt=""><span class="num">4</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p7.jpg" alt=""><span class="num">5</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p8.jpg" alt=""><span class="num">6</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p9.jpg" alt=""><span class="num">7</span><span class="x"><span class="ms">close</span></span></div><div class="vig double"><img src="us-82/p10.jpg" alt=""><span class="num">8</span><span class="x"><span class="ms">close</span></span><span class="bandeau">En double</span></div><div class="vig"><img src="us-82/p11.jpg" alt=""><span class="num">9</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p12.jpg" alt=""><span class="num">10</span><span class="x"><span class="ms">close</span></span></div><div class="vig ajout"><span class="ms">add_a_photo</span>Ajouter</div></div></div>
+   </div><div class="bas" style="flex-direction:column;gap:8px;padding-top:8px">
+   <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--texte2)"><span><span class="ms" style="font-size:18px;vertical-align:-4px">smart_toy</span> Sonnet 5.5 · effort bas ▾</span><span>≈ 0,14 $</span></div>
+   <span class="btn plein large" style="width:100%"><span class="ms">document_scanner</span>Transcrire 10 pages</span></div><div class="geste"></div></div><div class="legende"><b>A3 · Les photos en grille.</b> Trois par ligne : on voit tout le cours d’un coup. La page en double est cerclée d’ambre. Pour changer l’ordre, on maintient une photo et on la déplace.<span class="ca">CA-2, CA-3, CA-8</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Photos à transcrire</b><small>Clustering · 9 pages</small></span></div><div class="corps" style="padding:12px 12px 0;gap:10px">
+   <div class="note"><span class="ms">pan_tool</span><span>Maintenez une photo pour la déplacer.</span></div>
+   <div class="cadre" style="overflow:hidden"><div class="grille" style="padding:10px"><div class="vig"><img src="us-82/p3.jpg" alt=""><span class="num">1</span></div><div class="vig"><img src="us-82/p4.jpg" alt=""><span class="num">2</span></div><div class="vig trou"></div><div class="vig leve"><img src="us-82/p6.jpg" alt=""><span class="num">4</span></div><div class="vig"><img src="us-82/p7.jpg" alt=""><span class="num">5</span></div><div class="vig"><img src="us-82/p8.jpg" alt=""><span class="num">6</span></div><div class="vig"><img src="us-82/p9.jpg" alt=""><span class="num">7</span></div><div class="vig"><img src="us-82/p11.jpg" alt=""><span class="num">8</span></div><div class="vig"><img src="us-82/p12.jpg" alt=""><span class="num">9</span></div><div class="vig ajout"><span class="ms">add_a_photo</span>Ajouter</div></div></div>
+   </div><div class="bas" style="flex-direction:column;gap:8px;padding-top:8px">
+   <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--texte2)"><span><span class="ms" style="font-size:18px;vertical-align:-4px">smart_toy</span> Sonnet 5.5 · effort bas ▾</span><span>≈ 0,13 $</span></div>
+   <span class="btn plein large" style="width:100%"><span class="ms">document_scanner</span>Transcrire 9 pages</span></div><div class="geste"></div></div><div class="legende"><b>A4 · Déplacer une page.</b> Appui long : la photo se soulève et suit le doigt ; les autres s’écartent. Le lecteur d’écran propose « Avancer » et « Reculer » sur chaque photo.<span class="ca">CA-2, CA-8</span></div></div></div>
+<section class="texte"><h2>Variante B : un bouton « Photos », les photos en liste</h2><p>L’écran vide est le même qu’en A2.</p></section><div class="planche"><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">arrow_back</span><span class="titre"><b>Clustering</b><small>Machine learning</small></span><span class="btn-ic ms">home</span></div><div class="corps">
+        <div class="cadre"><div class="bloc-t"><span class="ms">description</span><b>Ressources</b><span class="ms">expand_less</span></div><div class="ress"><span class="ic ms">picture_as_pdf</span><span class="t"><b>06-Clustering.pdf</b><span>PDF · 1 section</span></span><span class="rond ms">delete</span></div>
+        <div class="actions"><span class="btn"><span class="ms">photo_camera</span>Photos</span><span class="btn plein"><span class="ms">add</span>Ajouter</span></div></div>
+        <div class="cadre"><div class="bloc-t"><span class="ms">tune</span><b>Réglages du module<small>Nom</small></b><span class="ms">expand_more</span></div></div>
+        <div class="cadre"><div class="bloc-t"><span class="ms">info</span><b>Informations<small>En préparation</small></b><span class="ms">expand_more</span></div></div>
+        </div><div class="bas"><span class="btn plein large"><span class="ms">auto_awesome</span>Générer</span></div><div class="geste"></div></div><div class="legende"><b>B1 · Deux boutons dans l’encart.</b> « Photos » à côté d’« Ajouter » : l’entrée se voit sans ouvrir de volet ; « Ajouter » garde son geste actuel (le sélecteur de fichiers).<span class="ca">CA-1</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Photos à transcrire</b><small>Clustering · 10 pages</small></span></div><div class="corps" style="padding:12px 12px 0;gap:10px">
+   <div class="cadre">
+      <div class="ligne"><span class="ms">smart_toy</span><span class="l">Modèle</span><span class="v">Sonnet 5.5 ▾</span></div>
+      <div class="ligne"><span class="ms">speed</span><span class="l">Effort</span><span class="v">Bas ▾</span></div>
+      <div class="ligne"><span class="ms">payments</span><span class="l">Coût estimé</span><span class="v">≈ 0,14 $ pour 10 pages</span></div></div>
+   <div class="cadre" style="overflow:hidden"><div class="page"><img src="us-82/p3.jpg" alt=""><span class="t"><b>Page 1</b><span>Photo prise à 18:31</span></span><span class="fl ms inactif">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p4.jpg" alt=""><span class="t"><b>Page 2</b><span>Photo prise à 18:32</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p5.jpg" alt=""><span class="t"><b>Page 3</b><span>Photo prise à 18:33</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p6.jpg" alt=""><span class="t"><b>Page 4</b><span>Photo prise à 18:34</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p7.jpg" alt=""><span class="t"><b>Page 5</b><span>Photo prise à 18:35</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p8.jpg" alt=""><span class="t"><b>Page 6</b><span>Photo prise à 18:36</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p9.jpg" alt=""><span class="t"><b>Page 7</b><span>Photo prise à 18:37</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page double"><img src="us-82/p10.jpg" alt=""><span class="t"><b>Page 8</b><span class="puce"><span class="ms" style="font-size:14px">content_copy</span>En double de la page 7</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p11.jpg" alt=""><span class="t"><b>Page 9</b><span>Photo prise à 18:39</span></span><span class="fl ms">arrow_upward</span><span class="fl ms">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div><div class="page"><img src="us-82/p12.jpg" alt=""><span class="t"><b>Page 10</b><span>Photo prise à 18:30</span></span><span class="fl ms">arrow_upward</span><span class="fl ms inactif">arrow_downward</span><span class="fl ms" style="color:var(--rouge)">close</span></div></div>
+   </div><div class="bas"><span class="btn"><span class="ms">add_a_photo</span>Ajouter</span><span class="btn plein large"><span class="ms">document_scanner</span>Transcrire</span></div><div class="geste"></div></div><div class="legende"><b>B2 · Les photos en liste.</b> Une page par ligne, avec ses flèches pour monter ou descendre et sa croix pour la retirer : pas de geste caché. La page en double est sur fond ambre.<span class="ca">CA-2, CA-3, CA-8</span></div></div></div>
+<section class="texte"><h2>Écrans communs</h2></section><div class="planche"><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Photos à transcrire</b><small>Clustering · 9 pages</small></span></div><div class="corps"></div><div class="voile"></div><div class="volet"><div class="poignee"></div>
+  <div class="tete"><b>Modèle de la transcription</b><span class="btn-ic ms">close</span></div>
+  <div class="choix actuel"><span class="ms">check</span><div style="flex:1"><div class="l">Sonnet 5.5</div><div class="e">Fidèle à la page, même penchée ou surlignée. Conseillé.</div></div><span class="prix">0,014 $</span></div>
+  <div class="choix"><span class="ms" style="visibility:hidden">check</span><div style="flex:1"><div class="l">Haiku 5.5</div><div class="e">Quatorze fois moins cher, mais il complète parfois le texte coupé et peut inventer un titre : relisez la ressource.</div></div><span class="prix">0,001 $</span></div>
+  <div class="choix"><span class="ms" style="visibility:hidden">check</span><div style="flex:1"><div class="l">Opus 5.5</div><div class="e">Pour une page difficile : écriture à la main, formules, schémas.</div></div><span class="prix">0,028 $</span></div>
+  <div class="gamme">Prix d’une page, à l’effort bas. Un modèle Mistral s’ajoutera s’il réussit l’essai.</div></div></div><div class="legende"><b>C1 · Choisir le modèle.</b> Volet de choix de la charte : valeur actuelle sur bleu pâle, appui = enregistré et retenu pour la fois suivante. Le prix d’une page est mesuré sur l’essai du 14 décembre.<span class="ca">CA-3, CA-7</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Photos à transcrire</b><small>Clustering · 9 pages</small></span></div><div class="corps"></div><div class="voile"></div><div class="volet"><div class="poignee"></div>
+  <div class="tete"><b>Effort de la transcription</b><span class="btn-ic ms">close</span></div>
+  <div class="choix actuel"><span class="ms">check</span><div><div class="l">Bas</div><div class="e">Suffit pour une page imprimée nette. Environ 5 secondes par page.</div></div></div>
+  <div class="choix"><span class="ms" style="visibility:hidden">check</span><div><div class="l">Moyen</div><div class="e">Pour une photo floue ou penchée. Plus lent, coûte un peu plus.</div></div></div>
+  <div class="choix"><span class="ms" style="visibility:hidden">check</span><div><div class="l">Élevé</div><div class="e">Pour les tableaux serrés et les formules. Le plus lent et le plus cher.</div></div></div></div></div><div class="legende"><b>C2 · Choisir l’effort.</b> Même volet, trois valeurs. L’effort ne change que la réflexion du modèle, donc le coût et la durée.<span class="ca">CA-3</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Transcription</b><small>Clustering · 9 pages</small></span></div><div class="corps">
+   <div class="cadre" style="padding:16px"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><b style="color:var(--marine);font-size:17px">Page 4 sur 9</b><span style="color:var(--texte2)">0,04 $</span></div><div class="prog"><i style="width:36%"></i></div></div>
+   <div class="cadre"><div class="etape"><span class="ms ok">check_circle</span><span>Page 1</span><span class="d">5 s</span></div><div class="etape"><span class="ms ok">check_circle</span><span>Page 2</span><span class="d">4 s</span></div><div class="etape"><span class="ms ok">check_circle</span><span>Page 3</span><span class="d">6 s</span></div><div class="etape"><span class="ms cours">progress_activity</span><span>Page 4</span><span class="d">en cours</span></div><div class="etape"><span class="ms att">schedule</span><span>Page 5</span><span class="d"></span></div><div class="etape"><span class="ms att">schedule</span><span>Page 6</span><span class="d"></span></div><div class="etape"><span class="ms att">schedule</span><span>Page 7</span><span class="d"></span></div><div class="etape"><span class="ms att">schedule</span><span>Page 8</span><span class="d"></span></div><div class="etape"><span class="ms att">schedule</span><span>Page 9</span><span class="d"></span></div></div>
+   </div><div class="bas"><span class="btn large"><span class="ms">stop_circle</span>Arrêter</span></div><div class="geste"></div></div><div class="legende"><b>C3 · Transcription en cours.</b> Une page après l’autre, environ 5 secondes chacune. On peut quitter l’écran : la transcription continue, comme la génération.<span class="ca">CA-4, CA-8</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Transcription</b><small>Clustering · 9 pages</small></span></div><div class="corps">
+   <div class="cadre" style="padding:16px"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><b style="color:var(--marine);font-size:17px">Page 8 sur 9</b><span style="color:var(--texte2)">0,10 $</span></div><div class="prog"><i style="width:80%"></i></div></div>
+   <div class="cadre"><div class="etape"><span class="ms ok">check_circle</span><span>Page 1</span><span class="d">5 s</span></div><div class="etape"><span class="ms ok">check_circle</span><span>Page 2</span><span class="d">4 s</span></div><div class="etape"><span class="ms ok">check_circle</span><span>Page 3</span><span class="d">6 s</span></div><div class="etape"><span class="ms ok">check_circle</span><span>Page 4</span><span class="d">5 s</span></div><div class="etape"><span class="ms ok">check_circle</span><span>Page 5</span><span class="d">5 s</span></div><div class="etape"><span class="ms ko">error</span><span>Page 6</span><span class="d">nouvel essai dans 10 s</span></div><div class="etape"><span class="ms ok">check_circle</span><span>Page 7</span><span class="d">5 s</span></div><div class="etape"><span class="ms cours">progress_activity</span><span>Page 8</span><span class="d">en cours</span></div><div class="etape"><span class="ms att">schedule</span><span>Page 9</span><span class="d"></span></div></div>
+   </div><div class="bas"><span class="btn large"><span class="ms">stop_circle</span>Arrêter</span></div><div class="geste"></div></div><div class="legende"><b>C4 · Une page en échec.</b> La page 6 n’a pas répondu : elle repart seule, une fois. Après deux échecs, elle reste marquée et la ressource se crée sans elle.<span class="ca">CA-6</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">close</span><span class="titre"><b>Photos à transcrire</b><small>Clustering · 9 pages</small></span></div><div class="corps" style="padding:12px 12px 0;gap:10px">
+   <div class="note erreur"><span class="ms">key_off</span><span style="flex:1">Il manque la clé d’accès d’Anthropic pour transcrire avec Sonnet 5.5.<br><span class="btn" style="margin-top:10px;height:44px;background:#fff"><span class="ms">key</span>Ajouter la clé</span></span></div>
+   <div class="cadre" style="overflow:hidden"><div class="grille" style="padding:10px"><div class="vig"><img src="us-82/p3.jpg" alt=""><span class="num">1</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p4.jpg" alt=""><span class="num">2</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p5.jpg" alt=""><span class="num">3</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p6.jpg" alt=""><span class="num">4</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p7.jpg" alt=""><span class="num">5</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p8.jpg" alt=""><span class="num">6</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p9.jpg" alt=""><span class="num">7</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p11.jpg" alt=""><span class="num">8</span><span class="x"><span class="ms">close</span></span></div><div class="vig"><img src="us-82/p12.jpg" alt=""><span class="num">9</span><span class="x"><span class="ms">close</span></span></div></div></div></div><div class="bas"><span class="btn inactif large" style="width:100%"><span class="ms">document_scanner</span>Transcrire 9 pages</span></div><div class="geste"></div></div><div class="legende"><b>C5 · Pas de clé d’accès.</b> Le cas se voit avant de transcrire, pas après : « Transcrire » est grisé et l’encart mène à la clé.<span class="ca">CA-6</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">arrow_back</span><span class="titre"><b>Clustering</b><small>Machine learning</small></span><span class="btn-ic ms">home</span></div><div class="corps">
+        <div class="cadre"><div class="bloc-t"><span class="ms">description</span><b>Ressources</b><span class="ms">expand_less</span></div><div class="ress"><span class="ic ms">picture_as_pdf</span><span class="t"><b>06-Clustering.pdf</b><span>PDF · 1 section</span></span><span class="rond ms">delete</span></div><div class="ress"><span class="ic ms">photo_library</span><span class="t"><b>Qu’est-ce que le Lean Canvas ?</b><span>Photos · 9 pages · 6 sections</span></span><span class="rond ms">delete</span></div>
+        <div class="actions"><span class="btn plein"><span class="ms">add</span>Ajouter</span></div></div>
+        <div class="cadre"><div class="bloc-t"><span class="ms">tune</span><b>Réglages du module<small>Nom</small></b><span class="ms">expand_more</span></div></div>
+        <div class="cadre"><div class="bloc-t"><span class="ms">info</span><b>Informations<small>En préparation</small></b><span class="ms">expand_more</span></div></div>
+        </div><div class="bulle"><span>9 pages transcrites, 6 sections. Coût : 0,13 $.</span><b>Voir</b></div><div class="bas"><span class="btn plein large"><span class="ms">auto_awesome</span>Générer</span></div><div class="geste"></div></div><div class="legende"><b>C6 · La ressource est créée.</b> Retour à la fiche du module : la ressource « Photos » prend le premier titre transcrit comme nom ; elle se génère comme un PDF.<span class="ca">CA-5, CA-6</span></div></div><div class="ecran"><div class="tel"><div class="etat"><span>18:40</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="btn-ic ms">arrow_back</span><span class="titre"><b>Qu’est-ce que le Lean Canvas ?</b><small>Photos · page 1 sur 9</small></span></div><div class="corps"><div class="cadre fiche-texte">
+   <h4>1. Qu’est-ce que le Lean Canvas ?</h4>
+   <p>Le Lean Canvas est une version du Business Model Canvas adaptée aux projets qui démarrent. Il tient sur une page et se remplit en une heure.</p>
+   <p>Il sert à écrire ses hypothèses avant de les tester : le problème, les clients, la solution, ce qui rend l’offre unique.</p>
+   <h4>2. Quand l’utiliser (et quand s’en passer)</h4>
+   <p>Au tout début d’un projet, quand <span class="illis">[illisible : passage coupé par le bord de la photo]</span> et avant d’écrire un plan détaillé.</p>
+   <p style="color:var(--texte2)">…</p></div></div></div><div class="legende"><b>C7 · Relire le texte transcrit.</b> L’écran de lecture d’une ressource, déjà fait pour les PDF. Un passage illisible est surligné en ambre, pour le corriger à la main ou reprendre la photo.<span class="ca">CA-5</span></div></div></div>
+<section class="texte">
+<h2>Pour et contre</h2>
+<table class="g"><tr><th></th><th>Variante A : volet et grille</th><th>Variante B : bouton et liste</th></tr>
+<tr><td>Pour</td><td>L’encart garde un seul bouton. La grille montre les 10 pages d’un écran : on repère vite une page manquante ou floue, comme dans Google Photos ou Office Lens.</td><td>L’entrée « Photos » se voit sans rien ouvrir. Les flèches et la croix sont visibles : rien ne dépend d’un appui long, que beaucoup ne découvrent pas. Le modèle a ses deux lignes de choix, comme dans Paramètres.</td></tr>
+<tr><td>Contre</td><td>Un appui de plus pour ajouter un PDF, qui reste le cas le plus courant. L’appui long se devine mal : il faut la phrase d’aide (A4).</td><td>Deux boutons côte à côte dans l’encart, sur 411 dp : c’est juste mais ça tient. La liste fait défiler dès 8 pages ; trois flèches par ligne chargent l’écran.</td></tr></table>
+
+<h2>Grille d’ergonomie</h2>
+<table class="g"><tr><th>Point</th><th>Ce que montre la maquette</th></tr>
+<tr><td>Tous les états</td><td>Vide (A2), photos choisies (A3, B2), double (A3, B2), en cours (C3), page en échec (C4), clé absente (C5), succès (C6). Hors connexion : comme C4, la page attend et repart quand le réseau revient.</td></tr>
+<tr><td>Une action principale</td><td>« Appareil photo » sur l’écran vide, puis « Transcrire N pages », puis « Générer » sur la fiche du module.</td></tr>
+<tr><td>Retour</td><td>Croix en haut à gauche ; en quittant avec des photos choisies : « Abandonner les photos ? ». Pendant la transcription, on peut sortir : elle continue.</td></tr>
+<tr><td>Accessibilité</td><td>Cibles de 48 dp (croix de vignette 36 dp, élargie à 48 dp dans le code). Le double est dit par le texte et l’icône, pas seulement par la couleur. Chaque vignette se lit « Page 3 sur 10 », avec les actions « Avancer », « Reculer », « Retirer ». Encre marine sur ambre : 10,6:1.</td></tr>
+<tr><td>Charte</td><td>Boutons icône + un mot, plein = principal ; choix par valeur en gras et ▾ ; ambre = à faire (retirer le double) ; rouge = erreur.</td></tr>
+<tr><td>A55 à une main</td><td>« Transcrire » et « Arrêter » en bas, au pouce. Le volet du modèle aussi.</td></tr>
+<tr><td>Comparaison</td><td>Office Lens et Google Drive (numériser) : une page par photo, une grille à réordonner, un recadrage automatique. Le recadrage n’est pas prévu : le service d’IA lit une page penchée (essai du 14 décembre).</td></tr></table>
+
+<h2>Mon avis</h2>
+<p><b>Je conseille la variante A pour l’entrée, et la grille de A avec les flèches de B dans le volet d’une photo.</b> Le volet derrière « Ajouter » garde la fiche du module légère (le refus des fiches chargées, 10 décembre), et ajouter des photos est plus rare qu’un PDF. Pour les pages, la grille montre le cours entier ; l’appui long reste, mais un simple appui sur une photo ouvre un petit volet « Avancer / Reculer / Retirer » : rien n’est caché.</p>
+<p><b>Deux écarts avec la story, à valider.</b> Le modèle et l’effort sont deux lignes de choix (B2) ou une ligne résumée (A3) ouvrant deux volets (C1, C2), au lieu d’un seul volet qui mêle les deux : la charte veut un choix par volet. Et le nom de la ressource vient du premier titre transcrit, faute de nom de fichier.</p>
+
+<h2>À trancher</h2>
+<ol>
+<li><b>L’entrée</b> : volet derrière « Ajouter » (A1) ou second bouton « Photos » (B1) ?</li>
+<li><b>Les pages</b> : grille (A3) ou liste avec flèches (B2) ? Ma proposition : la grille, et un appui sur une photo ouvre « Avancer / Reculer / Retirer ».</li>
+<li><b>Le modèle</b> : la ligne résumée au-dessus de « Transcrire » (A3) ou les deux lignes de choix (B2) ?</li>
+<li><b>Opus 5.5</b> dans le volet (0,028 $ la page) : utile pour l’écriture à la main, ou à retirer pour garder le choix simple ?</li>
+<li><b>Le nom de la ressource</b> : premier titre transcrit (C6), ou « Photos du 17 décembre » ?</li>
+</ol>
+<p style="color:var(--texte2);font-size:14px">Coût de l’IA : seule la transcription en coûte, une fois par photo ; rien n’est régénéré. La maquette ne change pas l’essai prévu (CA-7) : 10 photos par modèle proposé : 0,14 $ avec Sonnet, 0,01 $ avec Haiku, 0,28 $ avec Opus, soit 0,43 $ en tout (0,15 $ sans Opus).</p>
+</section></body></html>

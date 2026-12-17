@@ -22,12 +22,7 @@ class TitreSection extends StatelessWidget {
       children: [
         Text(
           titre.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1,
-            color: CouleursStrata.texte,
-          ),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: CouleursStrata.texte),
         ),
         ?fin,
       ],
@@ -46,7 +41,7 @@ class PastilleAFaire extends StatelessWidget {
     decoration: BoxDecoration(color: CouleursStrata.ambre, borderRadius: BorderRadius.circular(999)),
     child: Text(
       texte,
-      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.marine),
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.surAmbre),
     ),
   );
 }
@@ -138,13 +133,15 @@ class _EtatBlocRepliable extends State<BlocRepliable> with AutomaticKeepAliveCli
                                 children: [
                                   Text(
                                     widget.titre,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                       color: CouleursStrata.texte,
                                     ),
                                   ),
                                   ?widget.fin?.pastille,
+                                  // Dans le Wrap : en grande police, la pastille passe sous le titre (US-91 CA-6).
+                                  if (widget.aFaire case final t?) PastilleAFaire(t),
                                 ],
                               ),
                             ),
@@ -154,12 +151,11 @@ class _EtatBlocRepliable extends State<BlocRepliable> with AutomaticKeepAliveCli
                                 widget.resume,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+                                style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
                               ),
                           ],
                         ),
                       ),
-                      if (widget.aFaire case final t?) ...[const SizedBox(width: 8), PastilleAFaire(t)],
                       const SizedBox(width: 8),
                       Icon(_ouvert ? Icons.expand_less : Icons.expand_more, color: CouleursStrata.marine),
                     ],
@@ -169,7 +165,7 @@ class _EtatBlocRepliable extends State<BlocRepliable> with AutomaticKeepAliveCli
             ),
           ),
           if (_ouvert)
-            for (final c in widget.children) ...[const Divider(height: 1, color: CouleursStrata.filetLeger), c],
+            for (final c in widget.children) ...[Divider(height: 1, color: CouleursStrata.filetLeger), c],
         ],
       ),
     );
@@ -183,11 +179,11 @@ class CadreFiche extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: CouleursStrata.blanc,
+    color: CouleursStrata.fond,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(10),
-      side: const BorderSide(color: CouleursStrata.filet),
+      side: BorderSide(color: CouleursStrata.filet),
     ),
     child: child,
   );
@@ -228,13 +224,13 @@ class LignesInfos extends StatelessWidget {
     child: Column(
       children: [
         for (final (i, (cle, valeur)) in lignes.indexed) ...[
-          if (i > 0) const Divider(height: 1, color: CouleursStrata.filetLeger),
+          if (i > 0) Divider(height: 1, color: CouleursStrata.filetLeger),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(cle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                  child: Text(cle, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
                 ),
                 valeur,
               ],
@@ -248,7 +244,7 @@ class LignesInfos extends StatelessWidget {
 
 Widget valeurInfo(String texte) => Text(
   texte,
-  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
 );
 
 /// Barre fixée en bas avec une seule action, pleine largeur (design system : barre d'action fixée en bas).
@@ -259,8 +255,8 @@ class BarreUneAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     key: const ValueKey('barre-actions'),
-    decoration: const BoxDecoration(
-      color: CouleursStrata.blanc,
+    decoration: BoxDecoration(
+      color: CouleursStrata.fond,
       border: Border(top: BorderSide(color: CouleursStrata.filet)),
     ),
     child: SafeArea(
@@ -365,7 +361,7 @@ class LigneReglage extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(libelle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                    child: Text(libelle, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
                   ),
                   const SizedBox(width: 8),
                   // La valeur collée à ▾, à droite (remarque de l'utilisateur, 9/12) : un Flexible la laissait au
@@ -376,19 +372,19 @@ class LigneReglage extends StatelessWidget {
                       valeur,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
                     ),
                   ),
                   if (appui != null) ...[
                     const SizedBox(width: 4),
-                    const Icon(Icons.expand_more, color: CouleursStrata.marine),
+                    Icon(Icons.expand_more, color: CouleursStrata.marine),
                   ],
                 ],
               ),
               if (aide case final a?)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text(a, style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
+                  child: Text(a, style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
                 ),
             ],
           ),
@@ -427,11 +423,11 @@ class ChoixEnLigne extends StatelessWidget {
                 valeur,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(Icons.expand_more, color: CouleursStrata.marine),
+            Icon(Icons.expand_more, color: CouleursStrata.marine),
           ],
         ),
       ),
@@ -478,11 +474,11 @@ class LigneNombre extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(libelle, style: const TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                  Text(libelle, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
                   if (aide case final a?)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(a, style: const TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
+                      child: Text(a, style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
                     ),
                 ],
               ),
@@ -500,7 +496,7 @@ class LigneNombre extends StatelessWidget {
               child: Text(
                 '$valeur',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: CouleursStrata.texte),
               ),
             ),
           ),
@@ -534,7 +530,7 @@ class LignesReglages extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final (i, l) in lignes.indexed) ...[
-        if (i > 0) const Divider(height: 1, indent: 16, color: CouleursStrata.filetLeger),
+        if (i > 0) Divider(height: 1, indent: 16, color: CouleursStrata.filetLeger),
         l,
       ],
     ],

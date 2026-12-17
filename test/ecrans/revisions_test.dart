@@ -395,7 +395,7 @@ void main() {
       await lancer(tester);
       final degrade = (tester.widget<Container>(carteDuJour()).decoration! as BoxDecoration).gradient!;
       expect(degrade.colors.first, const Color(0xFF1C7D33));
-      expect(dansCarte(find.text('Séance terminée')), findsOneWidget);
+      expect(dansCarte(find.byKey(const ValueKey('seance-terminee'))), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('2 justes sur 3')), findsOneWidget);
       double largeur(String bloc) => tester.getSize(dansCarte(find.byKey(ValueKey('barre-$bloc')))).width;
       expect(largeur('justes') / largeur('fausses'), moreOrLessEquals(2, epsilon: .1), reason: 'la répartition');
@@ -624,20 +624,28 @@ void main() {
     testWidgets('US-88 CA-1 : l’en-tête d’une séance passée donne l’heure de son début', (tester) async {
       await seance('2026-11-26', [true, false], debut: DateTime(2026, 11, 26, 18, 42));
       await lancer(tester);
-      expect(find.descendant(of: seancePassee(0), matching: find.text('JEU. 26 NOV. · 18 h 42')), findsOneWidget);
+      expect(
+        find.descendant(of: seancePassee(0), matching: find.text('JEU. 26 NOV. · 18 h 42 · 1 min')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('US-88 CA-2 : le temps passé s’affiche près du score', (tester) async {
-      await seance('2026-11-26', List.filled(12, true), duree: 60);
+    testWidgets('US-88 CA-2 : le temps passé s’affiche à côté de l’heure (essai d’US-92 du 16/12)', (tester) async {
+      await seance('2026-11-26', List.filled(12, true), duree: 60, debut: DateTime(2026, 11, 26, 9, 5));
       await lancer(tester);
-      expect(find.descendant(of: seancePassee(0), matching: find.text('12 min')), findsOneWidget);
+      expect(
+        find.descendant(of: seancePassee(0), matching: find.text('JEU. 26 NOV. · 9 h 05 · 12 min')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('US-88 CA-5 : le lecteur d’écran dit l’heure et le temps passé avec la séance', (tester) async {
       await seance('2026-11-26', List.generate(18, (i) => i >= 2), debut: DateTime(2026, 11, 26, 18, 42));
       await lancer(tester);
       expect(
-        find.bySemanticsLabel('jeudi 26 novembre, à 18 h 42, Machine learning, 16 justes sur 18, en 9 min'),
+        find.bySemanticsLabel(
+          'jeudi 26 novembre, à 18 h 42, Machine learning, 16 justes sur 18, en 9 min, 2 flammes gagnées',
+        ),
         findsOneWidget,
       );
     });
@@ -856,7 +864,11 @@ void main() {
     ) async {
       await seance(tester);
       await lancer(tester);
-      expect(dansCarte(find.text('Séance terminée')), findsOneWidget, reason: 'la carte du jour reste verte');
+      expect(
+        dansCarte(find.byKey(const ValueKey('seance-terminee'))),
+        findsOneWidget,
+        reason: 'la carte du jour reste verte',
+      );
       expect(encore(), findsOneWidget);
       expect(tester.getRect(encore()).top, greaterThan(tester.getRect(carteDuJour()).bottom), reason: 'en dessous');
       final lien = find.byKey(const ValueKey('lien-encore'));
@@ -908,7 +920,7 @@ void main() {
       await seance(tester);
       await seance(tester, cartes: 1, terminer: false);
       await lancer(tester);
-      expect(dansCarte(find.text('Séance terminée')), findsOneWidget);
+      expect(dansCarte(find.byKey(const ValueKey('seance-terminee'))), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('9 justes sur 10')), findsOneWidget, reason: 'la première séance seule');
       expect(dansEncore(find.text('Reprendre la révision de 2 cartes ?')), findsOneWidget);
       expect(dansEncore(bouton('Reprendre')), findsOneWidget);
@@ -947,7 +959,7 @@ void main() {
       await autreCours(tester);
       final premiere = await seance(tester);
       await lancer(tester);
-      expect(dansCarte(find.text('Séance terminée')), findsNothing);
+      expect(dansCarte(find.byKey(const ValueKey('seance-terminee'))), findsNothing);
       expect(dansCarte(find.textContaining('Statistiques')), findsOneWidget, reason: 'la carte du jour d’abord');
       expect(tester.getRect(encore()).top, greaterThan(tester.getRect(carteDuJour()).bottom));
       expect(dansEncore(find.text('Machine learning · 3 nouvelles')), findsOneWidget);
@@ -985,7 +997,9 @@ void main() {
       await seance(tester);
       await lancer(tester);
       expect(
-        find.bySemanticsLabel('Nouvelle révision de 3 cartes ?, Machine learning, 3 nouvelles, Réviser'),
+        find.bySemanticsLabel(
+          'Nouvelle révision de 3 cartes ?, Machine learning, 3 nouvelles, 6 flammes à gagner, Réviser',
+        ),
         findsOneWidget,
       );
     });

@@ -74,7 +74,7 @@ class _Gerbes extends CustomPainter {
   final double t;
 
   /// (centre relatif, départ, couleur) de chaque gerbe.
-  static const _gerbes = [
+  static List<(Offset, double, Color)> get _gerbes => [
     (Offset(.5, .42), 0.0, CouleursStrata.ambre),
     (Offset(.24, .55), .18, CouleursStrata.vertVif),
     (Offset(.76, .5), .32, CouleursStrata.orange),
@@ -192,9 +192,9 @@ class _Medaillon extends StatelessWidget {
     String etat(ChangementEtat c) => c.phrase.substring(c.module.length + 1);
     return Material(
       key: const ValueKey('medaillon'),
-      color: CouleursStrata.blanc,
+      color: CouleursStrata.fond,
       elevation: 8,
-      shadowColor: CouleursStrata.marine.withValues(alpha: .4),
+      shadowColor: CouleursStrata.ombre.withValues(alpha: .4),
       borderRadius: BorderRadius.circular(22),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 300),
@@ -210,7 +210,7 @@ class _Medaillon extends StatelessWidget {
                 child: Icon(
                   premier.etat == EtatProgression.maitrise ? iconeEtat(premier.etat) : Icons.lock_open,
                   size: 30,
-                  color: CouleursStrata.marine,
+                  color: CouleursStrata.surAmbre,
                 ),
               ),
               const SizedBox(height: 10),
@@ -228,7 +228,7 @@ class _Medaillon extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, height: 1.3, color: CouleursStrata.marine),
+                  style: TextStyle(fontSize: 17, height: 1.3, color: CouleursStrata.marine),
                 ),
             ],
           ),

@@ -63,19 +63,19 @@ class LigneVersionDisponible extends StatelessWidget {
         decoration: BoxDecoration(color: CouleursStrata.ambre, borderRadius: BorderRadius.circular(10)),
         child: Row(
           children: [
-            const Icon(Icons.system_update, color: CouleursStrata.marine),
+            Icon(Icons.system_update, color: CouleursStrata.surAmbre),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 disponible,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: CouleursStrata.marine),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: CouleursStrata.surAmbre),
               ),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: CouleursStrata.marine,
-                side: const BorderSide(color: CouleursStrata.marine),
+                foregroundColor: CouleursStrata.surAmbre,
+                side: BorderSide(color: CouleursStrata.surAmbre),
                 minimumSize: const Size(0, 40),
               ),
               onPressed: () => installerMiseAJour(context, miseAJour!),
