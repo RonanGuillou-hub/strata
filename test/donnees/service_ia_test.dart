@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:strata/donnees/cle_acces.dart';
+import 'package:strata/configuration.dart';
 import 'package:strata/donnees/service_ia.dart';
 
 /// Un flux SSE comme celui de l'API Messages d'Anthropic, en morceaux.
@@ -125,7 +126,7 @@ void main() {
       expect(demande.headers['x-api-key'], 'sk-ant-essai');
       expect(demande.headers['anthropic-version'], '2023-06-01');
       expect(demande.headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
-      expect(corps['model'], 'claude-opus-5-5');
+      expect(corps['model'], modeleClaude, reason: '« Équilibré » par défaut (17/12/2026)');
       expect(corps['stream'], isTrue);
       expect(corps['system'], 'Consigne');
       expect(corps['messages'], [
@@ -181,7 +182,7 @@ void main() {
       final r = await appeler(service, fournisseur: Fournisseur.mistral);
       expect(demande.url.toString(), 'https://api.mistral.ai/v1/chat/completions');
       expect(demande.headers['authorization'], 'Bearer mstrl_essai');
-      expect(corps['model'], 'mistral-large-latest');
+      expect(corps['model'], modeleMistral);
       expect(corps['stream'], isTrue);
       expect(corps['messages'], [
         {'role': 'system', 'content': 'Consigne'},

@@ -178,7 +178,7 @@ void main() {
     ];
     expect(hauteurs, [...hauteurs]..sort());
     expect(find.byKey(const ValueKey('cadre-cle')), findsNothing);
-    expect(find.text('Clé d’accès, modèle, coût, nombre de cartes'), findsOneWidget);
+    expect(find.text('Clé d’accès, modèle, nombre de cartes'), findsOneWidget);
     final pastille = find.byKey(const ValueKey('pastille-verte'));
     expect(y(tester, pastille), greaterThanOrEqualTo(y(tester, bloc('Mes données')) - 12));
     expect(y(tester, pastille), lessThan(y(tester, find.byKey(const ValueKey('cadre-sauvegarde')))));

@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -102,9 +103,14 @@ abstract interface class ServiceIa {
     required Fournisseur fournisseur,
     required String consigne,
     required String message,
-    required Map<String, Object> schema,
+
+    /// La forme JSON de la réponse ; null : du texte libre (la transcription d'une photo, US-82).
+    required Map<String, Object>? schema,
     void Function(String recu)? progression,
     Annulation? annulation,
+
+    /// Une photo en JPEG, envoyée avant le message (US-82) ; null : le message seul.
+    Uint8List? image,
 
     /// Le modèle choisi dans Paramètres (US-39) ; null : celui fixé à la construction.
     String? modele,
@@ -137,9 +143,10 @@ class ServiceIaHttp implements ServiceIa {
     required Fournisseur fournisseur,
     required String consigne,
     required String message,
-    required Map<String, Object> schema,
+    required Map<String, Object>? schema,
     void Function(String recu)? progression,
     Annulation? annulation,
+    Uint8List? image,
     String? modele,
     String? effort,
     int? maxJetons,
@@ -152,6 +159,7 @@ class ServiceIaHttp implements ServiceIa {
         message,
         schema,
         choisi,
+        image: image,
         effort: effort ?? effortClaude,
         maxJetons: maxJetons ?? 64000,
       ),
@@ -161,6 +169,7 @@ class ServiceIaHttp implements ServiceIa {
         message,
         schema,
         choisi,
+        image: image,
         effort: effort,
         maxJetons: maxJetons ?? 32000,
       ),
@@ -224,8 +233,9 @@ class ServiceIaHttp implements ServiceIa {
     String cle,
     String consigne,
     String message,
-    Map<String, Object> schema,
+    Map<String, Object>? schema,
     String modele, {
+    required Uint8List? image,
     required String effort,
     required int maxJetons,
   }) =>
@@ -243,13 +253,24 @@ class ServiceIaHttp implements ServiceIa {
           'stream': true,
           'system': consigne,
           'messages': [
-            {'role': 'user', 'content': message},
+            {
+              'role': 'user',
+              'content': image == null
+                  ? message
+                  : [
+                      {
+                        'type': 'image',
+                        'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64Encode(image)},
+                      },
+                      {'type': 'text', 'text': message},
+                    ],
+            },
           ],
           'thinking': {'type': 'adaptive'},
           // Effort élevé, comme dans le prototype T-09 (99 % de cartes acceptées) ; le défaut du modèle est moyen.
           'output_config': {
             'effort': effort,
-            'format': {'type': 'json_schema', 'schema': schema},
+            if (schema != null) 'format': {'type': 'json_schema', 'schema': schema},
           },
           if (avecRepliDuService(modele)) 'fallbacks': 'default',
         });
@@ -258,8 +279,9 @@ class ServiceIaHttp implements ServiceIa {
     String cle,
     String consigne,
     String message,
-    Map<String, Object> schema,
+    Map<String, Object>? schema,
     String modele, {
+    required Uint8List? image,
     required String? effort,
     required int maxJetons,
   }) =>
@@ -274,12 +296,21 @@ class ServiceIaHttp implements ServiceIa {
           'stream': true,
           'messages': [
             {'role': 'system', 'content': consigne},
-            {'role': 'user', 'content': message},
+            {
+              'role': 'user',
+              'content': image == null
+                  ? message
+                  : [
+                      {'type': 'image_url', 'image_url': 'data:image/jpeg;base64,${base64Encode(image)}'},
+                      {'type': 'text', 'text': message},
+                    ],
+            },
           ],
-          'response_format': {
-            'type': 'json_schema',
-            'json_schema': {'name': 'cartes', 'schema': schema, 'strict': true},
-          },
+          if (schema != null)
+            'response_format': {
+              'type': 'json_schema',
+              'json_schema': {'name': 'cartes', 'schema': schema, 'strict': true},
+            },
         });
 
   /// Lit les événements envoyés au fil de l'eau (lignes « data: … » séparées par une ligne vide).

@@ -11,7 +11,6 @@ import 'carte_du_jour.dart' show dateLongue;
 import 'selecteur_fichier.dart';
 
 import '../configuration.dart';
-import '../donnees/depot_couts.dart';
 import '../donnees/depot_parametres.dart';
 import '../donnees/echelle_mot.dart' show RythmeMots;
 import '../donnees/langues.dart' show nomLangue;
@@ -42,7 +41,6 @@ class EcranParametres extends StatefulWidget {
     this.horloge = DateTime.now,
     this.rappels,
     this.choisirHeure = choisirHeureAvecAndroid,
-    this.depotCouts,
     this.lireQrCode = lireQrCodeAvecAppareil,
   });
 
@@ -50,9 +48,6 @@ class EcranParametres extends StatefulWidget {
 
   /// L'appareil photo, pour lire la clé dans un QR code (US-83) ; doublure dans les tests.
   final LireQrCode lireQrCode;
-
-  /// Les appels au service d'IA (US-78) ; sans lui, pas de ligne du coût.
-  final DepotCouts? depotCouts;
 
   /// Le rappel du matin (US-35) ; sans lui, pas de section « Rappel du matin ».
   final Rappels? rappels;
@@ -93,7 +88,6 @@ class _EtatParametres extends State<EcranParametres> {
   String? _modele;
 
   /// Le coût du mois en cours et du précédent (US-78 CA-1).
-  CoutService? _cout;
 
   /// Vrai quand le cadre de la clé est ouvert pour la remplacer.
   bool _ouvert = false;
@@ -233,11 +227,6 @@ class _EtatParametres extends State<EcranParametres> {
     final rythme = await widget.depotParametres.rythmeMots();
     final modele = cle == null ? null : await widget.depotParametres.modele(cle.fournisseur);
     final sauvegarde = await widget.depotSauvegarde?.derniereSauvegarde();
-    final jour = widget.horloge();
-    final cout = switch (widget.depotCouts) {
-      final d? => (mois: await d.duMois(jour), precedent: await d.duMois(DateTime(jour.year, jour.month - 1))),
-      null => null,
-    };
     final rappels = widget.rappels;
     // Sans la version (tests d'autres écrans), Paramètres s'affiche quand même ; « À propos » reste sans numéro.
     final version = await PackageInfo.fromPlatform().then(
@@ -260,7 +249,6 @@ class _EtatParametres extends State<EcranParametres> {
         _plafond = plafond,
         _rythme = rythme,
         _modele = modele,
-        _cout = cout,
         _sauvegarde = sauvegarde,
         _heureRappel = heure,
         _rappelBloque = bloque,
@@ -621,7 +609,6 @@ class _EtatParametres extends State<EcranParametres> {
     lignesVoix: _lignesVoix(),
     modele: _modele,
     choisirModele: _choisirModele,
-    cout: _cout,
     cleOuverte: _cle == null || _ouvert,
     cleActive: _ouvert,
     reglerPlafond: _reglerPlafond,
@@ -656,7 +643,6 @@ class VueParametres extends StatelessWidget {
     this.lignesVoix = const [],
     this.modele,
     this.choisirModele,
-    this.cout,
     required this.controleur,
     required this.masquer,
     required this.enCours,
@@ -719,8 +705,6 @@ class VueParametres extends StatelessWidget {
   final String? modele;
   final VoidCallback? choisirModele;
 
-  /// Le coût du service d'IA (US-78) ; null : pas de ligne.
-  final CoutService? cout;
   final TextEditingController controleur;
   final bool masquer;
   final bool enCours;
@@ -839,7 +823,7 @@ class VueParametres extends StatelessWidget {
                   BlocRepliable(
                     icone: Icons.auto_awesome,
                     titre: 'Intelligence artificielle',
-                    resume: 'Clé d’accès, modèle, coût, nombre de cartes',
+                    resume: 'Clé d’accès, modèle, nombre de cartes',
                     aFaire: switch (c.etat) {
                       EtatCle.refusee => 'Clé refusée',
                       EtatCle.nonVerifiee => 'Clé non vérifiée',
@@ -875,7 +859,6 @@ class VueParametres extends StatelessWidget {
                           lignes: [
                             if (modele case final m?)
                               LigneReglage(libelle: 'Qualité', valeur: nomModele(m), appui: choisirModele),
-                            if (cout case final c?) ligneCout(c),
                             _lignePlafond(),
                           ],
                         ),
@@ -1465,26 +1448,3 @@ class _LigneRappel extends StatelessWidget {
     );
   }
 }
-
-/// Le coût du mois en cours et celui du précédent (US-78 CA-1).
-typedef CoutService = ({CoutDuMois mois, CoutDuMois precedent});
-
-/// Un montant en dollars, toujours dit « environ » (CA-5).
-String montantEnClair(double dollars) => switch (dollars) {
-  0 => '0 \$',
-  < 0.01 => 'moins de 0,01 \$',
-  _ => 'environ ${dollars.toStringAsFixed(2).replaceAll('.', ',')} \$',
-};
-
-/// La ligne du coût dans « Intelligence artificielle » (US-78) : le mois en cours, le précédent, la part non chiffrée
-/// (CA-4) et le rappel que la facture du fournisseur fait foi (CA-5).
-Widget ligneCout(CoutService cout) => LigneReglage(
-  libelle: 'Coût ce mois-ci',
-  valeur: montantEnClair(cout.mois.dollars),
-  appui: null,
-  aide: [
-    'Mois dernier : ${montantEnClair(cout.precedent.dollars)}.',
-    if (cout.mois.nonChiffres > 0) 'Une partie n’est pas chiffrée : prix du modèle inconnu.',
-    'La facture du fournisseur fait foi.',
-  ].join(' '),
-);

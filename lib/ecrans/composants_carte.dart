@@ -437,6 +437,7 @@ class VueSection extends StatelessWidget {
                         child: Icon(switch (section.typeRessource) {
                           'notebook' => Icons.data_object,
                           'markdown' => Icons.article_outlined,
+                          'photos' => Icons.photo_library_outlined,
                           _ => Icons.picture_as_pdf_outlined,
                         }, color: CouleursStrata.marine),
                       ),

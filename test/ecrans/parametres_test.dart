@@ -391,7 +391,11 @@ void main() {
     await depot().enregistrer(cleClaude);
     await ouvrirParametres(tester);
     expect(ligneModele(), findsOneWidget);
-    expect(find.descendant(of: ligneModele(), matching: find.text('Opus 5.5')), findsOneWidget);
+    expect(
+      find.descendant(of: ligneModele(), matching: find.text('Sonnet 5.5')),
+      findsOneWidget,
+      reason: 'Équilibré',
+    );
     expect(dansCle(find.byIcon(Icons.edit_outlined)), findsOneWidget);
   });
 
@@ -417,23 +421,23 @@ void main() {
         );
       }
       expect(
-        find.descendant(of: find.widgetWithText(ChoixVolet, 'Opus 5.5'), matching: find.byIcon(Icons.check)),
+        find.descendant(of: find.widgetWithText(ChoixVolet, 'Sonnet 5.5'), matching: find.byIcon(Icons.check)),
         findsOneWidget,
         reason: 'le modèle en cours est coché',
       );
-      await tester.tap(find.widgetWithText(ChoixVolet, 'Sonnet 5.5'));
+      await tester.tap(find.widgetWithText(ChoixVolet, 'Opus 5.5'));
       await attendreBase(tester);
-      expect(find.text('Qualité : Sonnet 5.5'), findsOneWidget);
+      expect(find.text('Qualité : Opus 5.5'), findsOneWidget);
       expect(find.byType(ChoixVolet), findsNothing, reason: 'le volet se referme');
-      expect(find.descendant(of: ligneModele(), matching: find.text('Sonnet 5.5')), findsOneWidget);
-      expect(await DepotParametres(base).modele(Fournisseur.claude), 'claude-sonnet-5-5');
+      expect(find.descendant(of: ligneModele(), matching: find.text('Opus 5.5')), findsOneWidget);
+      expect(await DepotParametres(base).modele(Fournisseur.claude), 'claude-opus-5-5');
     },
   );
 
   testWidgets('US-39 CA-2 : avec une clé Mistral, les modèles de Mistral', (tester) async {
     await depot().enregistrer(cleMistral);
     await ouvrirParametres(tester);
-    expect(find.descendant(of: ligneModele(), matching: find.text('Large')), findsOneWidget);
+    expect(find.descendant(of: ligneModele(), matching: find.text('Medium')), findsOneWidget);
     await tester.ensureVisible(ligneModele());
     await tester.pumpAndSettle();
     await tester.tap(ligneModele());
@@ -482,11 +486,11 @@ void main() {
     expect(ligneModele(), findsNothing);
   });
 
-  testWidgets('US-39 CA-7 : le lecteur d’écran lit « Qualité, Opus 5.5 »', (tester) async {
+  testWidgets('US-39 CA-7 : le lecteur d’écran lit « Qualité, Sonnet 5.5 »', (tester) async {
     final semantique = tester.ensureSemantics();
     await depot().enregistrer(cleClaude);
     await ouvrirParametres(tester);
-    expect(find.bySemanticsLabel('Qualité, Opus 5.5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Qualité, Sonnet 5.5'), findsOneWidget);
     semantique.dispose();
   });
 }

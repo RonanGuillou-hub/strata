@@ -1,5 +1,6 @@
 // Doublure du service d'IA (US-05) : le test décide de ce qu'il reçoit, quand, et de la réponse.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:strata/donnees/cle_acces.dart';
 import 'package:strata/donnees/service_ia.dart';
@@ -13,6 +14,9 @@ class ServiceIaFactice implements ServiceIa {
   /// L'effort et le plafond de jetons demandés à chaque appel (US-48) ; null : ceux d'une génération.
   final efforts = <String?>[];
   final maxJetons = <int?>[];
+
+  /// La photo envoyée à chaque appel (US-82) ; null : le message seul.
+  final images = <Uint8List?>[];
   Completer<ReponseIa>? _reponse;
   void Function(String)? _progression;
 
@@ -25,14 +29,16 @@ class ServiceIaFactice implements ServiceIa {
     required Fournisseur fournisseur,
     required String consigne,
     required String message,
-    required Map<String, Object> schema,
+    required Map<String, Object>? schema,
     void Function(String recu)? progression,
     Annulation? annulation,
+    Uint8List? image,
     String? modele,
     String? effort,
     int? maxJetons,
   }) {
     modeles.add(modele);
+    images.add(image);
     efforts.add(effort);
     this.maxJetons.add(maxJetons);
     appels.add((fournisseur: fournisseur, cle: cle, consigne: consigne, message: message));

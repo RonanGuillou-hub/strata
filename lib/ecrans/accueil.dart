@@ -718,7 +718,6 @@ class _EtatAccueil extends State<EcranAccueil> {
   Future<void> _parametres() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => EcranParametres(
-        depotCouts: DepotCouts(widget.depotModules.base),
         depotCle: widget.depotCle,
         depotParametres: widget.depotParametres,
         depotSauvegarde: widget.remplacerBase == null

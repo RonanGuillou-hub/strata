@@ -23,10 +23,13 @@ import 'etiquette_etat.dart';
 import 'fiche_cours.dart';
 import 'mots.dart';
 import 'notification.dart';
+import 'photos.dart';
+import 'ressource.dart';
 import 'selecteur_fichier.dart';
 import 'titre_barre.dart';
 import 'types_cartes.dart';
 import 'verification.dart';
+import 'volet.dart';
 import 'signalement.dart';
 import 'selection_mot.dart';
 
@@ -48,7 +51,13 @@ class EcranFicheModule extends StatefulWidget {
     this.generateur,
     this.parametres,
     this.annonce,
+    this.prendrePhotos = prendreAvecAndroid,
+    this.empreinteDe = empreinteAvecFlutter,
   });
+
+  /// Appareil photo, galerie et empreinte des photos (US-82) ; remplacés par des doublures dans les tests d'écran.
+  final PrendrePhotos prendrePhotos;
+  final EmpreinteDe empreinteDe;
 
   final Module module;
 
@@ -94,6 +103,16 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
   /// Les ressources se modifient (module en préparation, pas en génération).
   bool get _modifiable;
 
+  /// Le nom du module, en sous-titre de l'écran des photos (US-82).
+  String get _nomModule;
+
+  /// Le générateur, dont le service et la clé transcrivent les photos (US-82) ; sans lui, « Ajouter » ouvre
+  /// directement le sélecteur de fichiers.
+  Generateur? get _generateurPhotos;
+  Future<void> Function()? get _versParametres;
+  PrendrePhotos get _prendrePhotos => prendreAvecAndroid;
+  EmpreinteDe get _empreinteDe => empreinteAvecFlutter;
+
   /// Relit l'écran après un ajout.
   Future<void> _charger();
 
@@ -110,8 +129,67 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
 
   int get _nbSections => (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections);
 
-  /// « Ajouter » ouvre directement le sélecteur de fichiers ; le type se reconnaît à l'extension (CA-1, CA-2).
+  /// « Ajouter » ouvre un volet « Un fichier / Des photos » (US-82 CA-1, maquette du 17/12/2026, variante A).
   Future<void> _ajouter() async {
+    if (_generateurPhotos == null) return _ajouterFichier();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final photos = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: CouleursStrata.fond,
+      builder: (contexte) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const TeteVolet('Ajouter une ressource'),
+              ChoixVolet(
+                icone: Icons.upload_file_outlined,
+                libelle: 'Un fichier',
+                explication: 'Un PDF, un notebook ou un fichier Markdown.',
+                choisir: () => Navigator.pop(contexte, false),
+              ),
+              ChoixVolet(
+                icone: Icons.photo_camera_outlined,
+                libelle: 'Des photos',
+                explication: 'Les pages d’un cours imprimé, prises avec l’appareil photo ou choisies dans la galerie.',
+                choisir: () => Navigator.pop(contexte, true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (photos == null || !mounted) return;
+    return photos ? _ajouterPhotos() : _ajouterFichier();
+  }
+
+  /// L'écran « Photos à transcrire » ; au retour, la ressource créée et son message (US-82 CA-5).
+  Future<void> _ajouterPhotos() async {
+    setState(_refus.clear);
+    final generateur = _generateurPhotos!;
+    final fait = await Navigator.of(context).push<PhotosTranscrites>(
+      MaterialPageRoute(
+        builder: (_) => EcranPhotos(
+          moduleId: _idModule,
+          nomModule: _nomModule,
+          depotRessources: _depotRessources,
+          transcripteur: generateur.transcripteur,
+          prendre: _prendrePhotos,
+          empreinteDe: _empreinteDe,
+          parametres: _versParametres,
+        ),
+      ),
+    );
+    if (fait == null || !mounted) return;
+    await _charger();
+    if (mounted) signaler(context, fait.message);
+  }
+
+  /// Le sélecteur de fichiers ; le type se reconnaît à l'extension (CA-1, CA-2).
+  Future<void> _ajouterFichier() async {
     setState(_refus.clear); // un refus reste affiché jusqu'au prochain ajout
     // Le bandeau de l'ajout précédent ne concerne plus ce qu'on fait, et il cacherait le bas de la liste.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -172,6 +250,18 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     if (mounted) signaler(context, 'Ressource retirée : ${ressource.titre}');
   }
 
+  /// Un appui sur une ressource ouvre son texte (demande du 17/12/2026, avec US-82).
+  Future<void> _voir(Ressource r) async {
+    final contenu = await _depotRessources.contenu(r.id);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            EcranRessource(titre: r.titre, detail: '${r.libelleType} · ${_sections(r.nbSections)}', contenu: contenu),
+      ),
+    );
+  }
+
   Widget _listeRessources() {
     final ressources = _ressources ?? const <Ressource>[];
     final ajouterPermis = _modifiable && _enLecture == null;
@@ -191,6 +281,7 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
           detail: '${r.libelleType} · ${_sections(r.nbSections)}',
           // Pas de poubelle une fois le module généré ou validé (CA-2, RG-06), ni pendant une lecture.
           retirer: ajouterPermis ? () => _retirer(r) : null,
+          voir: () => _voir(r),
         ),
       if (_enLecture != null) _LigneRessource(icone: Icons.hourglass_top, titre: _enLecture!, lecture: true),
       for (final refus in _refus)
@@ -253,6 +344,16 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   ChoisirFichier get _choisir => widget.choisir;
   @override
   LireFichier get _lire => widget.lire;
+  @override
+  String get _nomModule => _module.nom;
+  @override
+  Generateur? get _generateurPhotos => widget.generateur;
+  @override
+  Future<void> Function()? get _versParametres => widget.parametres;
+  @override
+  PrendrePhotos get _prendrePhotos => widget.prendrePhotos;
+  @override
+  EmpreinteDe get _empreinteDe => widget.empreinteDe;
 
   late final _nom = TextEditingController(text: widget.module.nom);
   bool _enregistrement = false;
@@ -940,6 +1041,7 @@ IconData _iconeType(String code) => switch (code) {
   'pdf' => Icons.picture_as_pdf_outlined,
   'notebook' => Icons.data_object,
   'markdown' => Icons.article_outlined,
+  'photos' => Icons.photo_library_outlined,
   _ => Icons.description_outlined,
 };
 
@@ -1225,7 +1327,11 @@ class _LigneRessource extends StatelessWidget {
     this.refus = false,
     this.fermer,
     this.retirer,
+    this.voir,
   });
+
+  /// Un appui sur la ligne ouvre le texte de la ressource ; un chevron le montre.
+  final VoidCallback? voir;
 
   final IconData icone;
   final String titre;
@@ -1238,7 +1344,18 @@ class _LigneRessource extends StatelessWidget {
   final VoidCallback? retirer;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final ligne = _ligne(context);
+    final ouvrir = voir;
+    if (ouvrir == null) return ligne;
+    return Semantics(
+      button: true,
+      hint: 'Voir le texte',
+      child: InkWell(key: ValueKey('voir-$titre'), onTap: ouvrir, child: ligne),
+    );
+  }
+
+  Widget _ligne(BuildContext context) => Container(
     color: refus ? CouleursStrata.dangerClair : null,
     padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
     constraints: const BoxConstraints(minHeight: 64),
@@ -1277,6 +1394,7 @@ class _LigneRessource extends StatelessWidget {
             ],
           ),
         ),
+        if (voir != null) Icon(Icons.chevron_right, color: CouleursStrata.marine),
         if (retirer != null)
           Semantics(
             label: 'Retirer $titre',

@@ -124,6 +124,11 @@ void main() {
   Future<void> ajouterRessource(WidgetTester tester) async {
     await tester.tap(bouton('Ajouter'));
     await attendreBase(tester);
+    // Avec un générateur, « Ajouter » demande d'abord un fichier ou des photos (US-82 CA-1).
+    if (find.text('Un fichier').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Un fichier'));
+      await attendreBase(tester);
+    }
   }
 
   /// Jusqu'à l'étape 3, récapitulatif affiché.

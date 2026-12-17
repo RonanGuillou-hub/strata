@@ -59,6 +59,12 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   @override
   int get _idModule => _module!.id;
   @override
+  String get _nomModule => _module!.nom;
+  @override
+  Generateur? get _generateurPhotos => widget.generateur;
+  @override
+  Future<void> Function()? get _versParametres => widget.parametres;
+  @override
   DepotRessources get _depotRessources => widget.depotRessources;
   @override
   ChoisirFichier get _choisir => widget.choisir;
