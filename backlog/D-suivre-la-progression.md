@@ -280,3 +280,18 @@ En tant qu'apprenant, je veux gagner des flammes qui comptent mon effort et ma r
 11. Étant donné le lecteur d'écran, alors il lit la flamme (« 648 flammes, 12 jours de suite, séance du jour à faire »).
 
 Remarque : version 2, hors cahier des charges (idée V2-33, règles définies avec l'utilisateur le 16 décembre 2026 : une seule notion, la flamme, qui tient compte de l'effort, le palier de chaque carte, et de la régularité, les jours de suite ; elle repart de 0 quand la suite est interrompue). Maquette `docs/maquettes/us-92-flammes.html`, version 2 : la flamme dans la barre du haut, réduite à son nombre (choix de l'utilisateur) ; pour le reste, la variante A (l'enjeu et le gain dans la carte du jour). Le poids d'un type de carte (RG-35) n'est pas retenu : il dit si l'application juge la réponse, pas l'effort. Le multiplicateur par paliers (×1, ×2 dès 7 jours, ×3 dès 30) remplace la multiplication par les jours, jugée trop rapide par l'utilisateur (16 740 flammes en 30 jours, contre 1 980) ; la règle et son calcul ne sont expliqués que dans le volet. Le palier d'une carte de mot est donné à la génération d'après la rareté du mot, celui d'un exercice reprend celui de sa carte : pas de biais entre cours de langue et de ressources. Le gain annoncé (CA-5) se calcule sur les cartes de la séance, dont les paliers sont connus d'avance. Tout se calcule à partir des séances et des révisions enregistrées : pas d'évolution du schéma, aucun coût d'IA. Le rappel du soir est une autre story, à décider. Lexique : « flamme », le total gagné en révisant depuis le début de la suite en cours ; « jours de suite », ce qui fixe le multiplicateur des flammes (« suite » et non « série », réservé à la série du jour) ; « record », la plus grande flamme atteinte.
+
+## US-93 Voir les flammes gagnées à la fin d'une séance
+Épic D · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écran : 1. Accueil (flamme de la barre du haut) · Dépend de : US-92
+
+En tant qu'apprenant, je veux voir mes flammes augmenter quand je termine une séance, afin de sentir que mon effort compte et d'avoir envie de revenir demain.
+
+**Critères d'acceptation**
+1. Étant donné une séance terminée ou interrompue qui rapporte des flammes, quand je reviens à l'accueil, alors la flamme du haut grossit puis reprend sa taille, son nombre monte de l'ancien total au nouveau, et un « +12 » ambre s'élève au-dessus d'elle puis s'efface ; le tout dure moins d'une seconde et demie.
+2. Étant donné une séance qui ne rapporte rien (aucune carte révisée), alors rien ne s'anime.
+3. Étant donné que le multiplicateur change ce jour-là (×2 au 7e jour de suite, ×3 au 30e), alors l'animation est suivie de la bulle sous la flamme (US-92 CA-7), qui le dit (« 7 jours de suite : vos flammes comptent double »).
+4. Étant donné qu'Android demande de supprimer les animations, alors le nombre change sans animation.
+5. Étant donné le lecteur d'écran, alors il annonce le gain et le total (« 12 flammes gagnées, 59 au total »).
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur du 17 décembre 2026 : le gain doit être plus visible). L'animation se joue sur le compteur de l'accueil plutôt que sur l'écran de fin de séance : c'est là que vit le nombre, on voit le lien entre la séance et le total. Pas d'écran nouveau ; maquette animée courte (une page HTML) à valider avant le code. Aucun coût d'IA, pas d'évolution du schéma.

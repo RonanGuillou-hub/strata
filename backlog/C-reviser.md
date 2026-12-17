@@ -366,3 +366,38 @@ En tant qu'apprenant d'une langue, je veux, une fois un mot reconnu, travailler 
 6. Étant donné un mot déjà commencé, alors la règle s'applique tout de suite, sans mise à jour du schéma : ses cartes acquises le restent, et ses autres cartes deviennent actives si sa reconnaissance est passée.
 
 Remarque : version 2, hors cahier des charges ; décision de l'utilisateur du 13 décembre 2026, à l'essai d'US-70 : la phrase à reconstruire n'est pas plus difficile que le sens ; l'ordre de l'échelle ne garde un sens que pour la première carte, qui fait découvrir le mot. Remplace l'ordre d'US-59 CA-1 après la reconnaissance ; garde la règle d'un mot par jour et la carte acquise, qui bornent la charge : plus de cartes pendant l'apprentissage d'un mot, autant ensuite. Avec le rythme « Normal », un exercice de phrase arrive au plus tôt environ 7 jours après la première bonne réponse à la reconnaissance, au lieu de trois semaines. La colonne `type_carte.echelon` ne sert plus qu'à repérer la première carte. Le mode d'essai des exercices (`STRATA_ESSAI_EXERCICES`) les fait toujours passer en premier. Pas de maquette : une étiquette changée dans la liste. Aucun coût d'IA. Lexique : échelle du mot, échelon et carte acquise redéfinis.
+
+## US-94 Réviser par notification
+Épic C · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : notification d'Android ; 3. Module (option) ; 5. Séance (reprise) · Dépend de : US-11, US-15, US-35, US-92
+
+En tant qu'apprenant, je veux qu'Android me propose mes cartes du jour une à une en notification pendant que je fais autre chose sur le téléphone, afin de réviser par petites touches et de terminer ma séance sans ouvrir Strata.
+
+**Critères d'acceptation**
+1. Étant donné la fiche d'un module, alors une option « Réviser aussi par notification » (interrupteur), désactivée au départ, permet d'en recevoir les cartes en notification ; à la première activation, Android demande l'autorisation des notifications si elle manque.
+2. Étant donné un module où l'option est activée, alors seules ses cartes du jour en QCM et ses cartes de mots à question ouverte (sens, définition) passent en notification ; celles où il faut écrire ou ordonner (dictée, phrase à trous, phrase à reconstruire) restent dans l'application.
+3. Étant donné un QCM en notification, alors elle montre la question et trois boutons A, B, C : la bonne proposition et deux fausses tirées parmi les autres, dans un ordre mélangé ; une réponse donne aussitôt, dans la même notification, « Juste » ou « Faux » avec la bonne réponse.
+4. Étant donné une question ouverte en notification, alors elle montre la question et « Réponse » ; « Réponse » affiche, dans la même notification, la réponse et les boutons « Je savais » et « À revoir ».
+5. Étant donné une réponse donnée par notification, alors elle compte comme en séance : elle fait partie de la séance du jour du cours (son avancement, ses flammes, US-92), la répétition espacée la note comme une réponse juste ou fausse, et la carte ne revient pas le même jour.
+6. Étant donné les cartes du jour d'un module où l'option est activée, alors elles passent toutes en notification, une seule à la fois : la suivante arrive 20 minutes après la réponse, entre 9 h et 21 h, jamais pendant que Strata est ouverte, jamais une carte nouvelle avant celles à revoir.
+7. Étant donné une notification touchée (hors boutons), alors Strata s'ouvre sur cette carte, dans la séance du jour ; « En savoir plus » s'y trouve comme en séance.
+8. Étant donné une notification ignorée ou balayée, alors rien n'est compté et la carte reste à faire ; une notification balayée attend une heure avant de revenir.
+9. Étant donné une séance commencée par notification, quand j'ouvre Strata, alors la carte du jour dit « Reprendre » et la séance repart là où elle en est (US-15).
+10. Étant donné le lecteur d'écran, alors il lit la question, les propositions et les boutons de la notification.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur du 17 décembre 2026 ; règles décidées avec lui le même jour). Trois propositions au lieu de quatre : une notification d'Android a trois boutons au plus ; le QCM est un peu plus facile qu'en séance, à juger à l'essai. **Spike d'abord, borné à une demi-journée, sur le Galaxy** : une notification qui se met à jour avec ses boutons et enregistre une réponse sans ouvrir l'application ; délai réel des notifications programmées sur Samsung (économie de batterie). Maquette des états de la notification (question, réponse, carte ouverte) avant le code. Réglage par module, décidé par l'utilisateur : on choisit les modules qu'on veut revoir au fil de la journée (des mots, plutôt qu'un cours technique) ; il se range dans la fiche du module. Données : une colonne `module.notification` (option du module), à la version suivante du schéma. Aucun coût d'IA : rien n'est généré, « En savoir plus » n'appelle l'IA que sur la carte, à la demande. Lexique : « révision par notification », une carte du jour faite depuis une notification d'Android, comptée dans la séance du jour.
+
+## US-95 Être prévenu le soir d'une séance pas terminée
+Épic C · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : notification d'Android ; 8. Paramètres · Dépend de : US-35, US-92
+
+En tant qu'apprenant, je veux qu'Android me prévienne le soir quand ma séance du jour n'est pas terminée, afin de ne pas perdre ma suite de jours par oubli.
+
+**Critères d'acceptation**
+1. Étant donné les Paramètres, alors le bloc « Apprentissage » montre, sous le rappel du matin, « Rappel du soir » avec un interrupteur, activé au départ si les notifications sont autorisées, et son heure (20 h au départ, l'horloge d'Android pour la changer).
+2. Étant donné l'heure du rappel du soir et une série du jour pas terminée (commencée ou non, en séance ou par notification, US-94), alors une notification le dit, avec les cartes qui restent et l'enjeu (« Séance pas terminée : 8 cartes restent. Terminez-la pour garder vos 12 jours de suite. ») ; la toucher ouvre Strata sur la carte du jour, qui dit « Reprendre » ou « Réviser ».
+3. Étant donné une série du jour terminée, ou aucune carte à revoir ce jour-là, alors aucune notification n'est envoyée.
+4. Étant donné un jour, alors il n'y a qu'un rappel du soir au plus.
+5. Étant donné le téléphone redémarré, alors le rappel du soir est toujours programmé.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur du 17 décembre 2026, avec US-94). Story à part d'US-94 : elle sert aussi sans la révision par notification. Reprend la programmation et l'autorisation du rappel du matin (US-35). Réglage : l'heure du soir dépend des habitudes de chacun, une valeur fixe ne suffit pas ; il se range dans le bloc « Apprentissage », près du rappel du matin. Données : colonne `parametres.heure_rappel_soir` (vide : désactivé), à la version suivante du schéma. Rien ne pousse à réviser plus que la série du jour (RG-25). Pas d'écran nouveau, donc pas de maquette. Aucun coût d'IA.
