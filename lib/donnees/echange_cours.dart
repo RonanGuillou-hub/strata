@@ -277,7 +277,10 @@ Future<int> importerCours(Database base, CoursRecu recu) => base.transaction((tx
   return (
     'Cours Strata : $nomCours',
     'Je te partage mon cours « $nomCours » ($contenu).\n\n'
-        'Pour l’ouvrir : touche le fichier joint « $nomFichier » et choisis Strata. Enregistré dans le téléphone, '
-        'il s’ouvre par « Ouvrir avec », ou dans Strata : onglet Cours, « + », « Importer un cours ».',
+        'Pour l’ajouter à ton Strata :\n'
+        '1. Enregistre le fichier joint « $nomFichier » dans ton téléphone (dans ta messagerie : « Télécharger » ou '
+        '« Enregistrer »).\n'
+        '2. Ouvre Strata, onglet Cours, touche « + » puis « Importer un cours ».\n'
+        '3. Choisis le fichier, dans « Téléchargements ».',
   );
 }

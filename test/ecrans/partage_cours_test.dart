@@ -109,7 +109,11 @@ void main() {
     expect(sujet, 'Cours Strata : Anglais');
     expect(texte, contains('« Anglais » (1 module, 3 cartes prêtes à réviser)'));
     expect(texte, contains('« Anglais.strata »'));
-    expect(texte, contains('« Importer un cours »'));
+    // Des étapes numérotées, par le sélecteur de Strata ; plus « touche le fichier », qui échoue sur Samsung (18/12).
+    expect(texte, contains('1. Enregistre le fichier joint'));
+    expect(texte, contains('2. Ouvre Strata, onglet Cours, touche « + » puis « Importer un cours ».'));
+    expect(texte, contains('3. Choisis le fichier'));
+    expect(texte, isNot(contains('Ouvrir avec')));
   });
 
   testWidgets('US-86 CA-3 : « + » propose « Créer un cours » ou « Importer un cours »', (tester) async {
