@@ -165,7 +165,9 @@ void main() {
     await confirmer(tester);
     expect(find.text('Intelligence artificielle'), findsOneWidget);
     expect(find.text('Préparation des mots'), findsOneWidget);
-    expect(bouton('Arrêter'), findsOneWidget);
+    // « Cartes » à contour reste, « Arrêter » est plein, l'action du moment (retours du 18/12).
+    expect(bouton('Cartes'), findsOneWidget);
+    expect(tester.widget(bouton('Arrêter')), isA<FilledButton>());
     await tester.binding.handlePopRoute();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));

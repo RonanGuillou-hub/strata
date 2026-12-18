@@ -935,21 +935,25 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     if (_infos == null) return null;
     final generateur = widget.generateur;
     final etat = _module.etatPreparation;
-    // « Arrêter » d'abord, aussi pour un module validé qui reçoit de nouveaux mots (essai du 10/12).
-    // En différé : « Annuler » arrête la demande (US-84 CA-4).
-    if (generateur != null && _generation is GenerationEnAttente) {
-      return _barreDe([
-        (icone: Icons.close, nom: 'Annuler', faire: () => generateur.annulerDiffere(widget.module.id)),
-      ], plein: false);
-    }
-    if (generateur != null && _enGeneration) {
-      return _barreDe([
-        (icone: Icons.stop_circle_outlined, nom: 'Arrêter', faire: () => generateur.arreter(widget.module.id)),
-      ], plein: false);
-    }
     // « Cartes » ouvre l'écran 9 (US-09 CA-1) : à côté de « Vérifier » pour un module généré, puis une fois le module
     // validé (maquette de l'écran 9, cas A1).
     final cartes = etat == EtatPreparation.genere || (etat == EtatPreparation.valide && _module.nbCartesGenerees > 0);
+    // Pendant une génération, « Arrêter », plein : l'action du moment, après « Cartes » à contour s'il y en a, comme
+    // à l'ouverture d'un module (retours du 18/12 ; « Arrêter » seul à contour déroutait). En différé, il annule la
+    // demande (US-84 CA-4) ; aussi pour un module validé qui reçoit de nouveaux mots (essai du 10/12).
+    final enAttente = _generation is GenerationEnAttente;
+    if (generateur != null && (enAttente || _enGeneration)) {
+      return _barreDe([
+        if (cartes) (icone: Icons.list, nom: 'Cartes', faire: _voirCartes),
+        (
+          icone: Icons.stop_circle_outlined,
+          nom: 'Arrêter',
+          faire: enAttente
+              ? () => generateur.annulerDiffere(widget.module.id)
+              : () => generateur.arreter(widget.module.id),
+        ),
+      ], plein: true);
+    }
     // « Ajouter » des mots, toujours sous la main dans un cours de langue (demande de l'utilisateur, 10/12) ; un
     // module dont les cartes attendent leur vérification n'en reçoit pas.
     final ajouter = _mots != null && etat != EtatPreparation.genere;

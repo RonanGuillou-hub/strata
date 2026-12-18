@@ -127,6 +127,42 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('US-96 CA-2 : en séance, un micro suit chaque haut-parleur ; la lecture s’affiche sous la carte', (
+    tester,
+  ) async {
+    voix(tester, presente: true);
+    const micro = MethodChannel('strata/ecoute');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      micro,
+      (appel) async => appel.method == 'ecouter' ? {'texte': 'she wears hat', 'son': '1.wav'} : null,
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(micro, null));
+    await seance(tester, 'reconnaissance');
+    expect(find.byTooltip('Lire à voix haute'), findsOneWidget);
+    await tester.tap(bouton('Révéler'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Lire à voix haute'), findsNWidgets(2), reason: 'le mot et la phrase exemple');
+    await tester.tap(find.byTooltip('Lire à voix haute').last);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp(r'étoiles? sur \d')), findsOneWidget);
+    expect(find.byKey(const ValueKey('phrase-entrainement')), findsOneWidget, reason: '« a » non compris');
+    // Juste sous la phrase exemple, pas sous le mot (essai du 18/12).
+    final resultat = tester.getTopLeft(find.byKey(const ValueKey('phrase-entrainement'))).dy;
+    expect(resultat, greaterThan(tester.getTopLeft(find.byTooltip('Lire à voix haute').last).dy));
+    expect(resultat, greaterThan(tester.getTopLeft(find.byTooltip('Lire à voix haute').first).dy));
+    await tester.tap(find.byTooltip('Lire à voix haute').first);
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(RegExp(r'étoiles? sur \d')),
+      findsOneWidget,
+      reason: 'la lecture du mot remplace celle de la phrase, sous le mot',
+    );
+    expect(
+      tester.getTopLeft(find.bySemanticsLabel(RegExp(r'étoiles? sur \d'))).dy,
+      lessThan(tester.getTopLeft(find.byTooltip('Lire à voix haute').last).dy),
+    );
+  });
+
   testWidgets('US-52 CA-3 : sans voix pour la langue, pas de bouton', (tester) async {
     voix(tester, presente: false);
     await seance(tester, 'reconnaissance');

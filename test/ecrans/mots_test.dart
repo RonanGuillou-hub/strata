@@ -46,10 +46,12 @@ void main() {
     await attendreBase(tester);
   }
 
-  /// Onglet Cours, « ⋮ » d'Anglais, « Ajouter des mots » : l'écran « Mots ».
+  /// Onglet Cours, Anglais, « ⋮ » de Semaine 1, « Ajouter des mots » : l'écran « Mots ».
   Future<void> ouvrirMots(WidgetTester tester) async {
     await lancer(tester);
-    await ouvrirVolet(tester, 'Anglais');
+    await tester.tap(find.text('Anglais'));
+    await attendreBase(tester);
+    await ouvrirVolet(tester, 'Semaine 1');
     await tester.tap(find.text('Ajouter des mots'));
     await attendreBase(tester);
     expect(find.byType(EcranMots), findsOneWidget);
@@ -84,34 +86,17 @@ void main() {
     expect((await mots.lister(semaine1.id)).where((m) => m.sujet), hasLength(1));
   });
 
-  testWidgets('US-50 CA-1 : le volet d’un cours de langue commence par « Ajouter des mots », qui dit le module', (
+  testWidgets('US-50 CA-1 : le volet d’un cours n’a pas « Ajouter des mots », ni en langue ni en « Ressources »', (
     tester,
   ) async {
     await lancer(tester);
-    await ouvrirVolet(tester, 'Anglais');
-    final volet = find.byType(BottomSheet);
-    expect(find.descendant(of: volet, matching: find.text('Ajouter des mots')), findsOneWidget);
-    expect(find.descendant(of: volet, matching: find.text('Dans Semaine 1, le module en cours.')), findsOneWidget);
-    final yMots = tester.getTopLeft(find.text('Ajouter des mots')).dy;
-    expect(yMots, lessThan(tester.getTopLeft(find.text('Modifier')).dy), reason: 'en premier');
-  });
-
-  testWidgets('US-50 CA-1 : un cours « Ressources » n’a pas « Ajouter des mots »', (tester) async {
-    await lancer(tester);
-    await ouvrirVolet(tester, 'Python');
-    expect(find.text('Ajouter des mots'), findsNothing);
-  });
-
-  testWidgets('US-50 CA-1 : sans module qui ait la place, le volet le dit, et le module est créé', (tester) async {
-    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
-    await mots.ajouter(semaine1.id, 'thorough');
-    await lancer(tester);
-    await ouvrirVolet(tester, 'Anglais');
-    expect(find.text('Dans un nouveau module, Semaine 2.'), findsOneWidget);
-    await tester.tap(find.text('Ajouter des mots'));
-    await attendreBase(tester);
-    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Semaine 2')), findsOneWidget);
-    expect((await DepotModules(base).lister(anglais.id)).map((m) => m.nom), ['Semaine 1', 'Semaine 2']);
+    for (final nom in ['Anglais', 'Python']) {
+      await ouvrirVolet(tester, nom);
+      expect(find.text('Modifier'), findsOneWidget);
+      expect(find.text('Ajouter des mots'), findsNothing, reason: 'les mots s’ajoutent depuis un module (18/12)');
+      await tester.tapAt(const Offset(10, 10));
+      await attendreBase(tester);
+    }
   });
 
   testWidgets('US-50 CA-3 : l’écran « Mots » s’ouvre curseur dans le mot, avec le sens voulu dessous', (tester) async {

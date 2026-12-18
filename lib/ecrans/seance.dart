@@ -19,6 +19,7 @@ import 'barre_seance.dart';
 import 'changements.dart';
 import 'composants_carte.dart';
 import 'feu_artifice.dart';
+import 'entrainement_lecture.dart';
 import 'lecture.dart';
 import 'notification.dart';
 import 'phrase_a_reconstruire.dart';
@@ -138,6 +139,11 @@ class _EtatSeance extends State<EcranSeance> {
 
   final _lecture = ControleurLecture();
 
+  /// S'entraîner à lire à voix haute à côté des haut-parleurs (US-96) ; seulement dans un cours de langue.
+  late final _entrainement = widget.cours.langueApprise == null
+      ? null
+      : EntrainementLecture(langue: widget.cours.langueApprise!);
+
   /// « Lire » ou « Relire » : dès quatre étoiles, la carte est juste ; après le troisième essai, fausse (CA-3).
   Future<void> _lire() async {
     if (_enregistrement) return;
@@ -256,6 +262,7 @@ class _EtatSeance extends State<EcranSeance> {
   void dispose() {
     if (_voixPresente) _voix.arreter();
     _lecture.dispose();
+    _entrainement?.dispose();
     _texte.dispose();
     _foyer.dispose();
     super.dispose();
@@ -494,6 +501,7 @@ class _EtatSeance extends State<EcranSeance> {
     _texte.clear();
     _placees.clear();
     _lecture.vider();
+    _entrainement?.vider();
     _rattrapable = false;
     _revelee = false;
     _sectionOuverte = false;
@@ -591,7 +599,7 @@ class _EtatSeance extends State<EcranSeance> {
     // La correction (QCM) ou la réponse révélée (question ouverte) : « En savoir plus » et la section la suivent.
     final repondu = cartes != null && (_carte.ouverte ? _revelee : _choix != null && !_enregistrement);
     // Le retour d'Android ouvre la feuille de pause, même pendant le choix du niveau (US-15 CA-3).
-    return PopScope(
+    final page = PopScope(
       canPop: false,
       onPopInvokedWithResult: (sorti, _) {
         if (!sorti) _pause();
@@ -731,6 +739,8 @@ class _EtatSeance extends State<EcranSeance> {
         ),
       ),
     );
+    final e = _entrainement;
+    return e == null ? page : PorteeEntrainement(entrainement: e, child: page);
   }
 
   /// Le geste suivant, dans la barre du bas : « Révéler » une question ouverte, « Suivante » après la correction
@@ -1349,11 +1359,18 @@ class VueCarteSeance extends StatelessWidget {
   Widget _avecEcoute(Widget contenu, String? texte) {
     final (dire, aLire) = (ecouter, texte);
     if (dire == null || aLire == null) return contenu;
-    return Row(
+    // La lecture d'entraînement de ce texte, juste dessous (US-96 CA-2).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: contenu),
-        const SizedBox(width: 8),
-        HautParleur(ecouter: () => dire(aLire)),
+        Row(
+          children: [
+            Expanded(child: contenu),
+            const SizedBox(width: 8),
+            HautParleur(ecouter: () => dire(aLire), texte: aLire),
+          ],
+        ),
+        ResultatEntrainement(texte: aLire),
       ],
     );
   }

@@ -17,40 +17,7 @@ import 'package:strata/theme/theme_strata.dart';
 import '../aides/cle.dart';
 import '../aides/cours_revisable.dart';
 import '../aides/ecrans.dart';
-
-/// Doublure des notifications d'Android : l'autorisation, et ce qui a été programmé.
-class NotifieurFactice implements Notifieur {
-  var autorisation = false;
-  var accorder = true;
-  var demandes = 0;
-  var reglagesOuverts = 0;
-  List<RappelPrevu>? programmes;
-
-  /// Une erreur d'Android à la programmation (essai du 2/12 : icône introuvable).
-  Object? erreur;
-
-  @override
-  Future<void> initialiser(void Function() ouvrir) async {}
-
-  @override
-  Future<bool> autorise() async => autorisation;
-
-  @override
-  Future<bool> demanderAutorisation() async {
-    demandes++;
-    autorisation = accorder;
-    return accorder;
-  }
-
-  @override
-  Future<void> ouvrirReglages() async => reglagesOuverts++;
-
-  @override
-  Future<void> remplacer(List<(RappelPrevu, Uint8List)> rappels) async {
-    if (erreur case final e?) throw e;
-    programmes = [for (final (r, _) in rappels) r];
-  }
-}
+import '../aides/notifieur.dart';
 
 final maintenant = DateTime(2026, 12, 2, 20);
 
@@ -69,7 +36,7 @@ void main() {
   });
   tearDown(() => base.close());
 
-  Future<void> ouvrir(WidgetTester tester) async {
+  Future<void> ouvrir(WidgetTester tester, {bool deplie = true}) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -90,10 +57,11 @@ void main() {
       ),
     );
     await attendreBase(tester);
+    if (deplie) await deplier(tester, 'Apprentissage');
   }
 
   Finder cadre() => find.byKey(const ValueKey('cadre-apprentissage'));
-  Finder interrupteur() => find.descendant(of: cadre(), matching: find.byType(Switch));
+  Finder interrupteur() => find.byKey(const ValueKey('interrupteur-rappel'));
 
   Future<void> toucher(WidgetTester tester, Finder f) async {
     await tester.ensureVisible(f);
@@ -203,4 +171,50 @@ void main() {
     expect(find.textContaining('Le rappel n’a pas pu être programmé'), findsOneWidget);
     expect(find.byKey(const ValueKey('notification-erreur')), findsOneWidget);
   });
+
+  Finder heurePile() => find.byKey(const ValueKey('rappel-heure-pile'));
+
+  testWidgets('US-35 CA-8 : un rappel actif sans l’heure pile le dit ; « Autoriser » la demande, puis reprogramme', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    expect(heurePile(), findsNothing, reason: 'aucun rappel actif');
+    await toucher(tester, interrupteur());
+    expect(heurePile(), findsOneWidget);
+    expect(find.text('Le téléphone peut retarder les rappels jusqu’à une heure.'), findsOneWidget);
+    notifieur.programmes = null;
+    await toucher(tester, find.descendant(of: heurePile(), matching: find.text('Heure pile')));
+    expect(notifieur.demandesHeurePile, 1);
+    expect(heurePile(), findsNothing);
+    expect(notifieur.programmes, isNotNull, reason: 'reprogrammés à l’heure pile');
+    expect(find.text('Rappels à l’heure pile.'), findsOneWidget);
+  });
+
+  testWidgets('US-35 CA-8 : l’heure pile refusée, la ligne reste', (tester) async {
+    notifieur.accorderHeurePile = false;
+    await ouvrir(tester);
+    await toucher(tester, interrupteur());
+    await toucher(tester, find.descendant(of: heurePile(), matching: find.text('Heure pile')));
+    expect(heurePile(), findsOneWidget);
+  });
+
+  testWidgets('US-35 CA-8 : l’heure pile déjà autorisée, la ligne n’apparaît pas', (tester) async {
+    notifieur.heurePileAutorisee = true;
+    await ouvrir(tester);
+    await toucher(tester, interrupteur());
+    expect(heurePile(), findsNothing);
+  });
+
+  testWidgets(
+    'US-63 CA-4 : « Apprentissage », replié à l’arrivée, s’ouvre de lui-même si l’heure pile est à autoriser',
+    (tester) async {
+      await ouvrir(tester, deplie: false);
+      expect(cadre(), findsNothing);
+      notifieur.autorisation = true;
+      await DepotRappel(base).regler((heure: 8, minute: 0));
+      await tester.pumpWidget(const SizedBox());
+      await ouvrir(tester, deplie: false);
+      expect(heurePile(), findsOneWidget);
+    },
+  );
 }

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'dart:typed_data';
 
+import '../donnees/notes_version.dart';
 import '../donnees/cle_acces.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
@@ -78,6 +81,9 @@ class _EtatParametres extends State<EcranParametres> {
 
   /// « Strata 1.0.0 (3) » : la version installée, lue dans le paquet (US-42 CA-1).
   String? _version;
+
+  /// Les nouveautés de la version installée, dans « À propos » (US-42 CA-1).
+  var _nouveautes = const <String>[];
   CleEnregistree? _cle;
   int _plafond = 0;
 
@@ -98,6 +104,14 @@ class _EtatParametres extends State<EcranParametres> {
   /// L'heure du rappel du matin (null : désactivé), et l'autorisation d'Android refusée ou retirée (US-35).
   HeureRappel? _heureRappel;
   var _rappelBloque = false;
+
+  /// L'heure du rappel du soir, montrée seulement si Android autorise les notifications ; refusé à l'activation
+  /// (US-95 CA-1).
+  HeureRappel? _heureRappelSoir;
+  var _rappelSoirBloque = false;
+
+  /// Android programme-t-il les rappels à l'heure pile (US-35 CA-8) ?
+  var _heurePile = true;
 
   /// La date de la dernière sauvegarde, et une sauvegarde ou une restauration en cours (US-34).
   DateTime? _sauvegarde;
@@ -222,6 +236,8 @@ class _EtatParametres extends State<EcranParametres> {
   static String _minuscule(String t) => t[0].toLowerCase() + t.substring(1);
 
   Future<void> _charger() async {
+    // Les nouveautés à part : la lecture d'une ressource de l'application ne retient pas l'écran.
+    unawaited(lireNouveautes().then((n) => mounted ? setState(() => _nouveautes = n) : null));
     var cle = await widget.depotCle.lire();
     final plafond = await widget.depotParametres.plafondCartes();
     final rythme = await widget.depotParametres.rythmeMots();
@@ -242,6 +258,9 @@ class _EtatParametres extends State<EcranParametres> {
       heure = null;
       bloque = true;
     }
+    // Le soir : 20 h au départ, actif seulement si les notifications sont autorisées (US-95 CA-1).
+    final heureSoir = rappels != null && await rappels.notifieur.autorise() ? await rappels.depot.heureSoir() : null;
+    final heurePile = rappels == null || await rappels.notifieur.heurePile();
     if (!mounted) return;
     setState(
       () => (
@@ -252,6 +271,8 @@ class _EtatParametres extends State<EcranParametres> {
         _sauvegarde = sauvegarde,
         _heureRappel = heure,
         _rappelBloque = bloque,
+        _heureRappelSoir = heureSoir,
+        _heurePile = heurePile,
         _version = version,
         _charge = true,
       ),
@@ -455,6 +476,47 @@ class _EtatParametres extends State<EcranParametres> {
     if (programme && mounted) signaler(context, 'Rappel chaque matin à ${heureEnClair(heure)}.');
   }
 
+  /// L'interrupteur du rappel du soir (US-95 CA-1) : comme celui du matin, Android demande l'autorisation s'il le
+  /// faut.
+  Future<void> _basculerRappelSoir(bool active) async {
+    final rappels = widget.rappels!;
+    if (active) {
+      if (!await rappels.notifieur.autorise() && !await rappels.notifieur.demanderAutorisation()) {
+        if (mounted) setState(() => _rappelSoirBloque = true);
+        return;
+      }
+      await _reglerRappelSoir(await rappels.depot.heureSoir() ?? (heure: 20, minute: 0));
+    } else {
+      await rappels.depot.reglerSoir(null);
+      if (!mounted) return;
+      setState(() => _heureRappelSoir = null);
+      final programme = await _reprogrammer();
+      if (programme && mounted) signaler(context, 'Rappel du soir désactivé.');
+    }
+  }
+
+  Future<void> _reglerRappelSoir(HeureRappel heure) async {
+    await widget.rappels!.depot.reglerSoir(heure);
+    if (!mounted) return;
+    setState(() => (_heureRappelSoir = heure, _rappelSoirBloque = false));
+    final programme = await _reprogrammer();
+    if (programme && mounted) signaler(context, 'Rappel chaque soir à ${heureEnClair(heure)}.');
+  }
+
+  Future<void> _changerHeureRappelSoir() async {
+    final choisie = await widget.choisirHeure(context, _heureRappelSoir ?? (heure: 20, minute: 0));
+    if (choisie != null) await _reglerRappelSoir(choisie);
+  }
+
+  /// « Heure pile » (US-35 CA-8) : la page « Alarmes et rappels » d'Android ; autorisée, les rappels sont
+  /// reprogrammés à l'heure pile.
+  Future<void> _autoriserHeurePile() async {
+    final accordee = await widget.rappels!.notifieur.autoriserHeurePile();
+    if (!mounted || !accordee) return;
+    setState(() => _heurePile = true);
+    if (await _reprogrammer() && mounted) signaler(context, 'Rappels à l’heure pile.');
+  }
+
   /// Reprogramme les rappels ; une erreur d'Android est dite en rouge, sans défaire le réglage.
   Future<bool> _reprogrammer() async {
     try {
@@ -592,11 +654,16 @@ class _EtatParametres extends State<EcranParametres> {
   Widget build(BuildContext context) => VueParametres(
     charge: _charge,
     version: _version,
+    nouveautes: _nouveautes,
     sauvegarde: widget.depotSauvegarde == null ? null : etatSauvegarde(_sauvegarde, widget.horloge()),
     sauvegardeEnCours: _sauvegardeEnCours,
     rappel: widget.rappels == null ? null : (heure: _heureRappel, bloque: _rappelBloque),
     basculerRappel: _basculerRappel,
     changerHeureRappel: _changerHeureRappel,
+    rappelSoir: widget.rappels == null ? null : (heure: _heureRappelSoir, bloque: _rappelSoirBloque),
+    basculerRappelSoir: _basculerRappelSoir,
+    changerHeureRappelSoir: _changerHeureRappelSoir,
+    autoriserHeurePile: _heurePile || (_heureRappel == null && _heureRappelSoir == null) ? null : _autoriserHeurePile,
     ouvrirReglagesAndroid: () => widget.rappels?.notifieur.ouvrirReglages(),
     sauvegarder: _sauvegarder,
     restaurer: _restaurer,
@@ -631,6 +698,7 @@ class VueParametres extends StatelessWidget {
     super.key,
     required this.charge,
     this.version,
+    this.nouveautes = const [],
     required this.cle,
     required this.plafond,
     required this.cleOuverte,
@@ -658,6 +726,10 @@ class VueParametres extends StatelessWidget {
     this.rappel,
     this.basculerRappel,
     this.changerHeureRappel,
+    this.rappelSoir,
+    this.basculerRappelSoir,
+    this.changerHeureRappelSoir,
+    this.autoriserHeurePile,
     this.ouvrirReglagesAndroid,
     this.sauvegarder,
     this.restaurer,
@@ -668,11 +740,22 @@ class VueParametres extends StatelessWidget {
   /// La version installée, dans « À propos » (US-42 CA-1) ; null pendant le chargement.
   final String? version;
 
+  /// Les nouveautés de la version installée, en tête d'« À propos » (US-42 CA-1).
+  final List<String> nouveautes;
+
   /// Le rappel du matin (US-35) : son heure (null : désactivé) et l'autorisation refusée ; null, pas de section.
   final ({HeureRappel? heure, bool bloque})? rappel;
   final ValueChanged<bool>? basculerRappel;
   final VoidCallback? changerHeureRappel;
+
+  /// Le rappel du soir (US-95), comme celui du matin ; null, pas de ligne.
+  final ({HeureRappel? heure, bool bloque})? rappelSoir;
+  final ValueChanged<bool>? basculerRappelSoir;
+  final VoidCallback? changerHeureRappelSoir;
   final VoidCallback? ouvrirReglagesAndroid;
+
+  /// Un rappel actif, que le téléphone peut retarder : la ligne « Heure pile » (US-35 CA-8) ; null, pas de ligne.
+  final VoidCallback? autoriserHeurePile;
 
   /// La pastille de la sauvegarde (US-34) ; null, pas de section « Sauvegarde des données ».
   final ({bool ambre, String texte})? sauvegarde;
@@ -718,6 +801,12 @@ class VueParametres extends StatelessWidget {
   /// « Scanner » : lire la clé dans un QR code (US-83) ; null, pas de bouton.
   final VoidCallback? scanner;
 
+  /// Un rappel qui demande d'agir : notifications refusées, ou heure pile à autoriser (US-35 CA-3, CA-8).
+  bool get rappelAFaire =>
+      autoriserHeurePile != null ||
+      ((rappel?.bloque ?? false) && rappel?.heure == null) ||
+      ((rappelSoir?.bloque ?? false) && rappelSoir?.heure == null);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -752,9 +841,11 @@ class VueParametres extends StatelessWidget {
                         icone: Icons.school_outlined,
                         titre: 'Apprentissage',
                         resume:
-                            '${rappel == null ? 'Rythme des mots' : 'Rappel du matin, rythme des mots'}'
+                            '${rappel == null ? 'Rythme des mots' : 'Rappels, rythme des mots'}'
                             '${lignesVoix.isEmpty ? '' : ', voix'}',
-                        ouvert: true,
+                        // Replié à l'arrivée, comme les autres (retours du 18/12), sauf s'il y a quelque chose à faire :
+                        // notifications refusées, heure pile à autoriser.
+                        ouvert: rappelAFaire,
                         children: [
                           LignesReglages(
                             key: const ValueKey('cadre-apprentissage'),
@@ -767,6 +858,16 @@ class VueParametres extends StatelessWidget {
                                   changerHeure: changerHeureRappel,
                                   ouvrirReglages: ouvrirReglagesAndroid,
                                 ),
+                              if (rappelSoir case final r?)
+                                _LigneRappel(
+                                  soir: true,
+                                  heure: r.heure,
+                                  bloque: r.bloque,
+                                  basculer: basculerRappelSoir,
+                                  changerHeure: changerHeureRappelSoir,
+                                  ouvrirReglages: ouvrirReglagesAndroid,
+                                ),
+                              if (autoriserHeurePile case final autoriser?) _LigneHeurePile(autoriser: autoriser),
                               LigneReglage(
                                 libelle: 'Rythme des mots',
                                 valeur: rythme.libelle,
@@ -783,7 +884,6 @@ class VueParametres extends StatelessWidget {
                         icone: Icons.contrast,
                         titre: 'Affichage',
                         resume: 'Thème',
-                        ouvert: true,
                         children: [
                           LignesReglages(
                             key: const ValueKey('cadre-affichage'),
@@ -805,7 +905,6 @@ class VueParametres extends StatelessWidget {
                           titre: 'Mes données',
                           resume: 'Sauvegarder, restaurer',
                           fin: (pastille: _PastilleSauvegarde(etat: etat), lue: etat.texte),
-                          ouvert: true,
                           children: [
                             _CadreSauvegarde(
                               enCours: sauvegardeEnCours,
@@ -869,7 +968,7 @@ class VueParametres extends StatelessWidget {
                 ],
                 _Estompe(
                   actif: cleActive,
-                  child: _APropos(version: version ?? ''),
+                  child: _APropos(version: version ?? '', nouveautes: nouveautes),
                 ),
                 // Construction d'essai seulement (T-13 CA-5) : une erreur imprévue, hors du framework, donc fatale,
                 // dont le message contient de quoi éprouver le filtre du rapport (CA-2).
@@ -1056,11 +1155,13 @@ const ceQuiEstEnvoye = [
       'L’enregistrement de Strata reste sur le téléphone et s’efface à la carte suivante.',
 ];
 
-/// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page
-/// standard de Flutter des licences des bibliothèques.
+/// « À propos » (US-42) : la version, à citer dans un signalement, ses nouveautés (CA-1, retours du 18/12), puis
+/// « Vos données », ce qui quitte le téléphone (CA-2), et « Licences », la page standard de Flutter des licences des
+/// bibliothèques.
 class _APropos extends StatelessWidget {
-  const _APropos({required this.version});
+  const _APropos({required this.version, required this.nouveautes});
   final String version;
+  final List<String> nouveautes;
 
   @override
   Widget build(BuildContext context) {
@@ -1076,26 +1177,30 @@ class _APropos extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Ce qui quitte votre téléphone', style: texte?.copyWith(fontWeight: FontWeight.w700)),
-              for (final l in ceQuiEstEnvoye)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExcludeSemantics(child: Text('•  ', style: texte)),
-                      Expanded(child: Text(l, style: texte)),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 8),
-              Text('Le reste (cours, autres cartes, séances) ne le quitte pas.', style: texte),
+              // Le résumé du bloc disparaît quand il est déplié : la version reste en tête (retours du 18/12).
+              Text(version, key: const ValueKey('version-installee'), style: texte),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
-                icon: const Icon(Icons.description_outlined),
-                label: const Text('Licences'),
+              if (nouveautes.isNotEmpty) ...[
+                Text('Nouveautés de cette version', style: texte?.copyWith(fontWeight: FontWeight.w700)),
+                _Puces(lignes: nouveautes, style: texte),
+                const SizedBox(height: 16),
+              ],
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _vosDonnees(context),
+                    icon: const Icon(Icons.shield_outlined),
+                    label: const Text('Vos données'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
+                    icon: const Icon(Icons.description_outlined),
+                    label: const Text('Licences'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1103,6 +1208,54 @@ class _APropos extends StatelessWidget {
       ],
     );
   }
+
+  /// « Vos données » (US-42 CA-2, US-44 CA-8) : ce qui quitte le téléphone, et ce qui y reste.
+  Future<void> _vosDonnees(BuildContext context) {
+    final texte = Theme.of(context).textTheme.bodyMedium?.copyWith(color: CouleursStrata.texte);
+    return showDialog<void>(
+      context: context,
+      builder: (contexte) => AlertDialog(
+        title: const Text('Ce qui quitte votre téléphone'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Puces(lignes: ceQuiEstEnvoye, style: texte),
+              const SizedBox(height: 8),
+              Text('Le reste (cours, autres cartes, séances) ne le quitte pas.', style: texte),
+            ],
+          ),
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.of(contexte).pop(), child: const Text('Fermer'))],
+      ),
+    );
+  }
+}
+
+/// Une liste à puces, la puce tue au lecteur d'écran.
+class _Puces extends StatelessWidget {
+  const _Puces({required this.lignes, this.style});
+  final List<String> lignes;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final l in lignes)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(child: Text('•  ', style: style)),
+              Expanded(child: Text(l, style: style)),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 /// La clé enregistrée, en lecture : fournisseur, clé masquée, état de la vérification.
@@ -1360,16 +1513,48 @@ Future<HeureRappel?> choisirHeureAvecAndroid(BuildContext contexte, HeureRappel 
   return choisie == null ? null : (heure: choisie.hour, minute: choisie.minute);
 }
 
-/// La ligne du rappel du matin (US-35 CA-1 à CA-3) : son heure dessous, qui ouvre l'horloge d'Android, et un
+/// La ligne du rappel du matin (US-35 CA-1 à CA-3), ou du soir (US-95 CA-1) : son heure dessous, qui ouvre l'horloge d'Android, et un
 /// interrupteur à droite, réglé directement ; l'autorisation refusée, la ligne le dit, avec « Autoriser ».
+/// Les rappels peuvent arriver jusqu'à une heure en retard (US-35 CA-8) : « Heure pile » ouvre « Alarmes et
+/// rappels » d'Android.
+class _LigneHeurePile extends StatelessWidget {
+  const _LigneHeurePile({required this.autoriser});
+  final VoidCallback autoriser;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: const ValueKey('rappel-heure-pile'),
+    padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Le téléphone peut retarder les rappels jusqu’à une heure.',
+            style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+          ),
+        ),
+        const SizedBox(width: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+          onPressed: autoriser,
+          icon: const Icon(Icons.alarm),
+          label: const Text('Heure pile'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _LigneRappel extends StatelessWidget {
   const _LigneRappel({
+    this.soir = false,
     required this.heure,
     required this.bloque,
     this.basculer,
     this.changerHeure,
     this.ouvrirReglages,
   });
+  final bool soir;
   final HeureRappel? heure;
   final bool bloque;
   final ValueChanged<bool>? basculer;
@@ -1381,6 +1566,9 @@ class _LigneRappel extends StatelessWidget {
     final h = heure;
     final refuse = bloque && h == null;
     final petit = TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire);
+    final titre = soir ? 'Rappel du soir' : 'Rappel du matin';
+    final condition = soir ? 'Si la séance du jour n’est pas terminée' : 'S’il y a des cartes à revoir';
+    final suffixe = soir ? '-soir' : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1388,11 +1576,13 @@ class _LigneRappel extends StatelessWidget {
           children: [
             Expanded(
               child: InkWell(
-                key: const ValueKey('heure-rappel'),
+                key: ValueKey('heure-rappel$suffixe'),
                 onTap: h == null ? null : changerHeure,
                 child: Semantics(
                   button: h != null,
-                  label: h == null ? 'Rappel du matin' : 'Heure du rappel : ${heureEnClair(h)}',
+                  label: h == null
+                      ? titre
+                      : '${soir ? 'Heure du rappel du soir' : 'Heure du rappel'} : ${heureEnClair(h)}',
                   excludeSemantics: true,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 60),
@@ -1404,11 +1594,11 @@ class _LigneRappel extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Rappel du matin', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                                Text(titre, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
                                 Text(switch (h) {
                                   _ when refuse => 'Notifications refusées par le téléphone.',
-                                  null => 'S’il y a des cartes à revoir.',
-                                  _ => 'S’il y a des cartes à revoir, à ${heureEnClair(h)}.',
+                                  null => '$condition.',
+                                  _ => '$condition, à ${heureEnClair(h)}.',
                                 }, style: petit),
                               ],
                             ),
@@ -1424,15 +1614,15 @@ class _LigneRappel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Semantics(
-                label: 'Rappel du matin',
-                child: Switch(value: h != null, onChanged: basculer),
+                label: titre,
+                child: Switch(key: ValueKey('interrupteur-rappel$suffixe'), value: h != null, onChanged: basculer),
               ),
             ),
           ],
         ),
         if (refuse)
           Padding(
-            key: const ValueKey('rappel-bloque'),
+            key: ValueKey('rappel-bloque$suffixe'),
             padding: const EdgeInsets.fromLTRB(16, 0, 12, 10),
             child: Align(
               alignment: Alignment.centerRight,

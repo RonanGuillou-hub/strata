@@ -1,7 +1,9 @@
-Strata 1.5.0 (10) : générer à moitié prix, partager un cours, clé par QR code.
-- Générer les cartes « en différé » : prêtes en quelques minutes à quelques heures, pour moitié prix ; une notification prévient. Vaut aussi pour les mots et les sujets de grammaire.
-- Partager un cours : « ⋮ » sur le cours, « Partager le cours » ; celui qui reçoit touche le fichier joint et choisit « Importer dans Strata » (ou onglet Cours, « + », « Importer un cours »).
-- La clé d'accès se lit dans un QR code.
-- Une séance passée montre son heure et son temps passé.
-- Les cours de langue et de ressources se distinguent d'un coup d'œil.
+Strata 1.7.0 (12) : lire à voix haute, rappel du soir, rappels à l'heure pile.
+- Lire à voix haute : en séance d'un cours de langue, touchez le micro à côté du haut-parleur ; les étoiles disent ce que le téléphone a compris. Pour s'entraîner, sans effet sur la révision.
+- Rappel du soir : si la séance du jour n'est pas terminée, Strata vous le rappelle avec les flammes à gagner (Paramètres, « Apprentissage »).
+- Rappels à l'heure pile : Paramètres, « Heure pile », puis autorisez Strata dans « Alarmes et rappels ».
+- À la fin d'une séance, les flammes gagnées s'envolent vers le compteur.
+- « À propos » montre les nouveautés de la version.
+- Partager un cours : le courriel explique l'import en trois étapes.
+- Les mots s'ajoutent depuis un module ; un mot d'un module archivé peut revenir dans un autre.
 - Installez-la par-dessus la version précédente, sans désinstaller Strata : vos cours, cartes et séances sont gardés.

@@ -36,15 +36,14 @@ import 'volet.dart';
 import 'signalement.dart';
 
 /// Le volet du cours (US-25 CA-1) : le nom du cours en titre, « Modifier » et « Archiver » (US-36 CA-1, grisé
-/// « Bientôt » sans [archiver]) ; pour un cours [archive], « Réactiver » seul (US-36 CA-3). Un cours de langue
-/// commence par « Ajouter des mots », [ajouterMots] disant dans quel module ils iront (US-50 CA-1).
+/// « Bientôt » sans [archiver]) ; pour un cours [archive], « Réactiver » seul (US-36 CA-3). Pas d'« Ajouter des
+/// mots » : ils s'ajoutent depuis un module, qui dit où ils vont (US-50 CA-1, retours du 18/12).
 Future<ActionVolet?> ouvrirVoletCours(
   BuildContext context,
   Cours cours, {
   bool archiver = true,
   bool archive = false,
   bool partager = false,
-  String? ajouterMots,
 }) => showModalBottomSheet<ActionVolet>(
   context: context,
   showDragHandle: true,
@@ -72,16 +71,6 @@ Future<ActionVolet?> ouvrirVoletCours(
                       'Un fichier à envoyer à un autre Strata : les modules et leurs cartes vérifiées, sans le '
                       'texte des cours.',
                   choisir: () => Navigator.of(contexte).pop(ActionVolet.partager),
-                ),
-              ),
-            if (ajouterMots != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: ChoixVolet(
-                  icone: Icons.translate,
-                  libelle: 'Ajouter des mots',
-                  explication: ajouterMots,
-                  choisir: () => Navigator.of(contexte).pop(ActionVolet.ajouterMots),
                 ),
               ),
             Padding(

@@ -205,4 +205,40 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('4 flammes gagnées')), findsOneWidget);
     expect(nombre(tester), '16');
   });
+
+  testWidgets(
+    'US-93 CA-1 : au retour sur l’accueil après la séance, le gain s’anime en haut, puis la bulle du ×2 (CA-3)',
+    (tester) async {
+      for (var j = 23; j <= 28; j++) {
+        await seance(j);
+      }
+      await lancer(tester);
+      expect(nombre(tester), '12');
+      await seance(29); // la séance du jour, 7e jour de suite : 2 points × 2
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      // L'accueil relit la base au retour (vraies entrées-sorties) ; pas de pumpAndSettle, qui finirait l'animation.
+      // Le « +4 » part du bouton « Révisions » (demande du 18/12), puis la flamme du haut s'anime.
+      final envol = find.byKey(const ValueKey('gain-qui-s-envole'));
+      await attendreQue(
+        tester,
+        () => find.byWidgetPredicate((w) => w is GainFlammes && !w.aGagner).evaluate().isNotEmpty,
+        quoi: 'la séance faite sur la carte du jour',
+      );
+      final carte = find.byKey(const ValueKey('onglet-revisions'));
+      await tester.pump(delaiGainFlammes); // l'écran de la séance se ferme
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(envol, findsOneWidget);
+      expect((tester.getCenter(envol) - tester.getCenter(carte)).distance, lessThan(40));
+      final haut = find.byType(AppBar);
+      await tester.pump(dureeGainFlammes * (partVolGainFlammes + 0.1));
+      expect(find.descendant(of: haut, matching: find.byKey(const ValueKey('eclat-flamme'))), findsOneWidget);
+      await tester.pump(dureeGainFlammes);
+      await tester.pump(); // la bulle s'ouvre à l'image qui suit la fin
+      expect(nombre(tester), '16');
+      expect(find.byKey(const ValueKey('gain-qui-s-envole')), findsNothing);
+      expect(find.text('7 jours de suite'), findsOneWidget);
+      await tester.pump(dureeAnnonce);
+    },
+  );
 }

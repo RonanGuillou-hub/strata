@@ -37,9 +37,25 @@ String libelleFlamme(Flammes f) => [
   if (f.graceEnCours) 'jour de grâce pris',
 ].join(', ');
 
+/// Combien de temps dure l'animation du gain (US-93 CA-1) : 2,5 secondes, après l'essai du 17/12 où 1,2 seconde
+/// passait inaperçue.
+const dureeGainFlammes = Duration(milliseconds: 2500);
+
+/// L'attente avant l'animation : que l'écran de la séance ait fini de se fermer (essai du 17/12).
+const delaiGainFlammes = Duration(milliseconds: 500);
+
+/// La part de l'animation où le « +72 » vole de la carte de la séance à la flamme du haut ; le compteur part à
+/// son arrivée (demande du 18/12 : comme un ajout dans un compteur).
+const partVolGainFlammes = 0.4;
+
+/// Le bouton « Révisions » du menu du bas : le départ du « +72 » qui vole vers la flamme du haut (demande du 18/12).
+final departGainFlammes = GlobalKey(debugLabel: 'onglet Révisions');
+
 /// La flamme du haut (US-92 CA-4) : l'icône et le nombre, sur les trois onglets ; fond rouge clair quand la flamme
 /// est repartie de 0, « ! » ambre tant que le jour de grâce est pris. Un appui ouvre le volet (CA-8). À l'ouverture,
-/// une bulle dessous annonce le jour de grâce ou le retour à 0, quelques secondes (CA-7).
+/// une bulle dessous annonce le jour de grâce ou le retour à 0, quelques secondes (CA-7). Au retour d'une séance qui
+/// rapporte des flammes, le gain s'anime (US-93, variante B « avec éclat ») : la flamme grossit, le nombre compte de
+/// l'ancien total au nouveau, « +72 » s'élève et s'efface, un halo ambre et des étincelles partent de la flamme.
 class FlammeDuHaut extends StatefulWidget {
   const FlammeDuHaut({super.key, required this.flammes});
   final Flammes flammes;
@@ -48,13 +64,32 @@ class FlammeDuHaut extends StatefulWidget {
   State<FlammeDuHaut> createState() => _EtatFlammeDuHaut();
 }
 
-class _EtatFlammeDuHaut extends State<FlammeDuHaut> {
+class _EtatFlammeDuHaut extends State<FlammeDuHaut> with SingleTickerProviderStateMixin {
   final _bulle = OverlayPortalController();
+
+  /// Le « +72 » qui s'envole, dessiné au-dessus de tout : il passe sur les icônes de droite (essai du 17/12 : vers
+  /// le haut, il disparaissait sous la barre d'état d'Android).
+  final _envol = OverlayPortalController();
   final _lien = LayerLink();
   Timer? _minuteur;
+  Timer? _depart;
+  late final _gain = AnimationController(vsync: this, duration: dureeGainFlammes)..addStatusListener(_finGain);
 
   /// La bulle ne s'ouvre qu'une fois par lancement de l'accueil.
   var _annoncee = false;
+
+  /// Ce que dit la bulle ouverte.
+  var _annonce = Annonce.jourDeGrace;
+
+  /// Le total d'avant la séance, pendant l'animation ; null sinon.
+  int? _depuis;
+
+  /// Le gain qu'annonce le lecteur d'écran (US-93 CA-5), jusqu'à la fin de l'animation ; null sinon.
+  int? _gainDit;
+
+  /// Le vol du « +72 » (CA-1) : de la pastille de la carte de la séance au centre de la flamme, dans le repère de
+  /// l'écran ; null quand aucune pastille n'est à l'écran (autre onglet) : il descend alors sous la flamme.
+  (Offset, Offset)? _vol;
 
   @override
   void initState() {
@@ -65,24 +100,87 @@ class _EtatFlammeDuHaut extends State<FlammeDuHaut> {
   @override
   void didUpdateWidget(FlammeDuHaut ancien) {
     super.didUpdateWidget(ancien);
+    final avant = ancien.flammes.total;
+    final apres = widget.flammes.total;
+    // Seul un total qui monte s'anime : rien pour une séance sans gain ni pour une flamme repartie de 0 (US-93 CA-2).
+    if (apres > avant) _jouerGain(avant, apres - avant);
     _annoncer();
   }
 
   void _annoncer() {
-    if (_annoncee || widget.flammes.annonce == null) return;
+    final annonce = widget.flammes.annonce;
+    if (_annoncee || annonce == null) return;
     _annoncee = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _bulle.show();
-      _minuteur = Timer(dureeAnnonce, () {
-        if (mounted && _bulle.isShowing) _bulle.hide();
-      });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _montrer(annonce));
+  }
+
+  void _montrer(Annonce annonce) {
+    if (!mounted) return;
+    _minuteur?.cancel();
+    setState(() => _annonce = annonce);
+    _bulle.show();
+    _minuteur = Timer(dureeAnnonce, () {
+      if (mounted && _bulle.isShowing) _bulle.hide();
     });
+  }
+
+  void _jouerGain(int depuis, int gain) {
+    if (_bulle.isShowing) _bulle.hide();
+    _gainDit = gain;
+    // Android demande de supprimer les animations : le nombre change d'un coup (US-93 CA-4).
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _depuis = null;
+      _gain.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _finGain(AnimationStatus.completed));
+      return;
+    }
+    // Le nombre reste à l'ancien total pendant que l'écran de la séance se ferme, puis l'animation part.
+    _depuis = depuis;
+    _gain.value = 0;
+    _depart?.cancel();
+    _depart = Timer(delaiGainFlammes, () {
+      if (!mounted) return;
+      setState(() => _vol = _trajet());
+      _envol.show();
+      _gain.forward(from: 0);
+    });
+  }
+
+  /// Le trajet du « +72 », toujours vers la flamme : du bouton « Révisions » du menu du bas, sinon du bas de l'écran.
+  (Offset, Offset)? _trajet() {
+    final ecran = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    final ici = context.findRenderObject() as RenderBox?;
+    if (ecran == null || ici == null || !ici.hasSize || !ecran.hasSize) return null;
+    Offset centre(RenderBox b) => b.localToGlobal(b.size.center(Offset.zero), ancestor: ecran);
+    final bouton = departGainFlammes.currentContext?.findRenderObject();
+    final debut = bouton is RenderBox && bouton.attached && bouton.hasSize
+        ? centre(bouton)
+        : Offset(ecran.size.width / 2, ecran.size.height - 48);
+    return (debut, centre(ici));
+  }
+
+  /// Le temps du compteur, de l'éclat et de la flamme qui grossit : après le vol, s'il y en a un.
+  double get _kCompteur =>
+      _vol == null ? _gain.value : ((_gain.value - partVolGainFlammes) / (1 - partVolGainFlammes)).clamp(0.0, 1.0);
+
+  /// Après le gain, la bulle du multiplicateur atteint ce jour-là (US-93 CA-3).
+  void _finGain(AnimationStatus etat) {
+    if (etat != AnimationStatus.completed || !mounted) return;
+    if (_envol.isShowing) _envol.hide();
+    setState(() {
+      _depuis = null;
+      _gainDit = null;
+      _vol = null;
+    });
+    final palier = widget.flammes.palierAtteint;
+    if (palier != null) _montrer(palier);
   }
 
   @override
   void dispose() {
     _minuteur?.cancel();
+    _depart?.cancel();
+    _gain.dispose();
     super.dispose();
   }
 
@@ -101,58 +199,16 @@ class _EtatFlammeDuHaut extends State<FlammeDuHaut> {
   Widget build(BuildContext context) {
     final f = widget.flammes;
     final perdue = f.flammePerdue && f.total == 0;
+    final gainDit = _gainDit;
     final pastille = Semantics(
       button: true,
-      label: libelleFlamme(f),
+      // Pendant le gain, la flamme dit « 72 flammes gagnées, 720 au total », annoncé aussitôt (US-93 CA-5).
+      label: gainDit == null
+          ? libelleFlamme(f)
+          : '${flammesDites(gainDit, aGagner: false)}, ${_nombre(f.total)} au total',
+      liveRegion: gainDit != null,
       excludeSemantics: true,
-      child: Material(
-        key: const ValueKey('flamme'),
-        color: perdue ? CouleursStrata.alerteFond : const Color(0x1FFFFFFF),
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: _ouvrirVolet,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 12, 0),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.local_fire_department,
-                    size: 24,
-                    color: perdue ? CouleursStrata.danger : CouleursStrata.ambre,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _nombre(f.total),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: perdue ? CouleursStrata.dangerFonce : CouleursStrata.blanc,
-                    ),
-                  ),
-                  if (f.graceEnCours) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      key: const ValueKey('grace-prise'),
-                      width: 18,
-                      height: 18,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: CouleursStrata.ambre, shape: BoxShape.circle),
-                      child: Text(
-                        '!',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.surAmbre),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: AnimatedBuilder(animation: _gain, builder: (context, _) => _dessiner(f, perdue)),
     );
     return CompositedTransformTarget(
       link: _lien,
@@ -167,17 +223,232 @@ class _EtatFlammeDuHaut extends State<FlammeDuHaut> {
           child: IgnorePointer(
             child: Align(
               alignment: Alignment.topRight,
-              child: BulleFlamme(annonce: f.annonce ?? Annonce.jourDeGrace, joursSansSeance: f.joursSansSeance),
+              child: BulleFlamme(annonce: _annonce, joursSansSeance: f.joursSansSeance),
             ),
           ),
         ),
-        child: pastille,
+        child: OverlayPortal(
+          controller: _envol,
+          overlayChildBuilder: (_) => _vol != null
+              ? IgnorePointer(
+                  child: AnimatedBuilder(animation: _gain, builder: (context, _) => _gainQuiVole(f)),
+                )
+              : CompositedTransformFollower(
+                  link: _lien,
+                  targetAnchor: Alignment.bottomCenter,
+                  followerAnchor: Alignment.topCenter,
+                  child: IgnorePointer(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: AnimatedBuilder(animation: _gain, builder: (context, _) => _gainQuiSEnvole(f)),
+                    ),
+                  ),
+                ),
+          child: pastille,
+        ),
       ),
+    );
+  }
+
+  /// « +72 » part du bouton « Révisions », monte en courbe jusqu'à la flamme en rapetissant, et s'y
+  /// fond ; le compteur part à son arrivée (demande du 18/12).
+  Widget _gainQuiVole(Flammes f) {
+    final (depart, arrivee) = _vol!;
+    final depuis = _depuis;
+    final k = (_gain.value / partVolGainFlammes).clamp(0.0, 1.0);
+    if (depuis == null || k >= 1) return const SizedBox.shrink();
+    final t = Curves.easeInOutCubic.transform(k);
+    // Une courbe : il s'écarte un peu vers la gauche avant de rejoindre la flamme.
+    final ecart = 40 * 4 * t * (1 - t);
+    final position = Offset.lerp(depart, arrivee, t)! + Offset(-ecart, 0);
+    final visible = k > 0.85 ? (1 - k) / 0.15 : 1.0;
+    return Stack(
+      children: [
+        Positioned(
+          left: position.dx,
+          top: position.dy,
+          child: FractionalTranslation(
+            translation: const Offset(-0.5, -0.5),
+            child: Transform.scale(
+              scale: 1 - 0.35 * t,
+              child: Opacity(
+                opacity: visible.clamp(0.0, 1.0),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: CouleursStrata.barre, borderRadius: BorderRadius.circular(999)),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 2, 10, 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.local_fire_department, size: 16, color: CouleursStrata.ambre),
+                        const SizedBox(width: 2),
+                        Text(
+                          '+${_nombre(f.total - depuis)}',
+                          key: const ValueKey('gain-qui-s-envole'),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w400,
+                            color: CouleursStrata.ambre,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// « +72 » apparaît sous la flamme et descend à 45° vers la gauche, sur le bandeau, puis s'efface (US-93 CA-1 ;
+  /// essais du 17/12 : vers le haut il passait sous la barre d'état, vers la droite il se voyait mal).
+  Widget _gainQuiSEnvole(Flammes f) {
+    final depuis = _depuis;
+    if (depuis == null) return const SizedBox.shrink();
+    final k = _gain.value;
+    double entre(double debut, double fin, [Curve courbe = Curves.linear]) =>
+        courbe.transform(((k - debut) / (fin - debut)).clamp(0.0, 1.0));
+    final apparait = entre(0, 0.12, Curves.easeOutBack);
+    final descente = 56 * entre(0.05, 1, Curves.easeInOut);
+    final visible = k < 0.08 ? k / 0.08 : (k > 0.75 ? (1 - k) / 0.25 : 1.0);
+    return Transform.translate(
+      offset: Offset(-descente, descente),
+      child: Transform.scale(
+        scale: 0.6 + 0.4 * apparait,
+        child: Opacity(
+          opacity: visible.clamp(0.0, 1.0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: CouleursStrata.barre, borderRadius: BorderRadius.circular(999)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                '+${_nombre(f.total - depuis)}',
+                key: const ValueKey('gain-qui-s-envole'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: CouleursStrata.ambre),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// La pastille, et pendant le gain l'éclat et la flamme qui grossit.
+  Widget _dessiner(Flammes f, bool perdue) {
+    final depuis = _depuis;
+    final k = _kCompteur;
+    // Pendant le vol, la flamme attend : ni éclat ni étincelles avant l'arrivée du « +72 ».
+    final enGain = depuis != null && k > 0;
+    double entre(double debut, double fin, [Curve courbe = Curves.linear]) =>
+        courbe.transform(((k - debut) / (fin - debut)).clamp(0.0, 1.0));
+    final nombre = depuis != null
+        ? depuis + ((f.total - depuis) * entre(0.05, 0.6, Curves.easeOutCubic)).round()
+        : f.total;
+    // La flamme grossit d'une moitié puis reprend sa taille, dans la première moitié de l'animation.
+    final gonfle = k < 0.12 ? 1 + 0.9 * (k / 0.12) : 1 + 0.9 * (1 - entre(0.12, 0.45, Curves.easeOut));
+    final icone = Transform.scale(
+      scale: enGain ? gonfle : 1,
+      alignment: const Alignment(0, 0.6),
+      child: Icon(Icons.local_fire_department, size: 24, color: perdue ? CouleursStrata.danger : CouleursStrata.ambre),
+    );
+    final pastille = Material(
+      key: const ValueKey('flamme'),
+      color: perdue ? CouleursStrata.alerteFond : const Color(0x1FFFFFFF),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: _ouvrirVolet,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 12, 0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                icone,
+                const SizedBox(width: 4),
+                Text(
+                  _nombre(nombre),
+                  key: const ValueKey('nombre-flammes'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: perdue ? CouleursStrata.dangerFonce : CouleursStrata.blanc,
+                  ),
+                ),
+                if (f.graceEnCours) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    key: const ValueKey('grace-prise'),
+                    width: 18,
+                    height: 18,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(color: CouleursStrata.ambre, shape: BoxShape.circle),
+                    child: Text(
+                      '!',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: CouleursStrata.surAmbre),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!enGain) return pastille;
+    // Le halo s'élargit et s'efface ; huit étincelles partent du centre de la flamme (variante B).
+    final halo = entre(0, 0.6, Curves.easeOut);
+    final eclat = entre(0, 0.45, Curves.easeOut);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          key: const ValueKey('eclat-flamme'),
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: [
+                  BoxShadow(
+                    color: CouleursStrata.ambre.withValues(
+                      alpha: 0.7 * (halo < 0.35 ? halo / 0.35 : (1 - halo) / 0.65),
+                    ),
+                    spreadRadius: 24 * halo,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        pastille,
+        for (var i = 0; i < 8; i++)
+          Positioned(
+            left: 16 + 46 * eclat * _cos[i],
+            top: 16 + 46 * eclat * _sin[i],
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 1 - eclat,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(color: CouleursStrata.ambre, shape: BoxShape.circle),
+                  child: SizedBox(width: 8, height: 8),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
 
-/// La bulle d'annonce, sous la flamme (US-92 CA-7) : carte blanche, icône dans un rond, titre et phrase.
+/// Les directions des huit étincelles, tous les 45 degrés.
+const _cos = [1.0, 0.7071, 0.0, -0.7071, -1.0, -0.7071, 0.0, 0.7071];
+const _sin = [0.0, 0.7071, 1.0, 0.7071, 0.0, -0.7071, -1.0, -0.7071];
+
+/// La bulle d'annonce, sous la flamme (US-92 CA-7, US-93 CA-3) : carte blanche, icône dans un rond, titre et phrase.
 class BulleFlamme extends StatelessWidget {
   const BulleFlamme({super.key, required this.annonce, this.joursSansSeance = 0});
   final Annonce annonce;
@@ -186,11 +457,20 @@ class BulleFlamme extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final remise = annonce == Annonce.remiseAZero;
-    final titre = remise ? 'Flamme repartie de 0' : 'Jour de grâce utilisé';
-    final texte = remise
-        ? '${joursSansSeance > 1 ? '$joursSansSeance jours sans séance' : 'Un jour sans séance, après le jour de grâce'}. '
-              'Révisez aujourd’hui pour la rallumer.'
-        : 'Hier sans séance, votre suite continue. Prochain oubli : retour à 0.';
+    final (titre, texte) = switch (annonce) {
+      Annonce.remiseAZero => (
+        'Flamme repartie de 0',
+        '${joursSansSeance > 1 ? '$joursSansSeance jours sans séance' : 'Un jour sans séance, après le jour de grâce'}. '
+            'Révisez aujourd’hui pour la rallumer.',
+      ),
+      Annonce.jourDeGrace => (
+        'Jour de grâce utilisé',
+        'Hier sans séance, votre suite continue. Prochain oubli : retour à 0.',
+      ),
+      // Le multiplicateur atteint après la séance du jour (US-93 CA-3).
+      Annonce.doublement => ('7 jours de suite', 'Vos flammes comptent double.'),
+      Annonce.triplement => ('30 jours de suite', 'Vos flammes comptent triple.'),
+    };
     return Semantics(
       liveRegion: true,
       label: '$titre. $texte',
@@ -221,7 +501,9 @@ class BulleFlamme extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
+                  // À sa hauteur : sans cela, la colonne prenait tout l'écran (essai du 17/12).
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -364,29 +646,19 @@ class GainFlammes extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: flammesDites(gain, aGagner: aGagner),
     excludeSemantics: true,
-    child: Container(
+    // Une seule allure, à gagner comme gagné : sans fond, un peu petit, pas en gras (demande du 18/12 : celle de la
+    // séance faite) ; le lecteur d'écran dit encore « à gagner » ou « gagnées ».
+    child: Row(
       key: const ValueKey('gain-flammes'),
-      // Gagné : sans fond et un peu plus petit (essai du 16/12) ; à gagner : en pastille.
-      padding: aGagner ? const EdgeInsets.fromLTRB(8, 4, 12, 4) : EdgeInsets.zero,
-      decoration: aGagner
-          ? BoxDecoration(color: const Color(0x29FFFFFF), borderRadius: BorderRadius.circular(999))
-          : null,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.local_fire_department, size: aGagner ? 22 : 18, color: CouleursStrata.ambre),
-          const SizedBox(width: 4),
-          // Gagné : pas en gras (essai du 16/12) ; à gagner : en gras, c'est l'enjeu.
-          Text(
-            '+${_nombre(gain)}',
-            style: TextStyle(
-              fontSize: aGagner ? 18 : 15,
-              fontWeight: aGagner ? FontWeight.w700 : FontWeight.w400,
-              color: CouleursStrata.blanc,
-            ),
-          ),
-        ],
-      ),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.local_fire_department, size: 18, color: CouleursStrata.ambre),
+        const SizedBox(width: 4),
+        Text(
+          '+${_nombre(gain)}',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: CouleursStrata.blanc),
+        ),
+      ],
     ),
   );
 }

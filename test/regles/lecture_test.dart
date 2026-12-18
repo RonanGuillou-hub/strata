@@ -25,6 +25,10 @@ void main() {
     expect(lire("I don't like grey colors", attendue: 'I do not like gray colours!').etoiles, 5);
     expect(lire('I am 21', attendue: 'I’m twenty-one.').etoiles, 5);
     expect(lire('tengo 2 perros', attendue: 'Tengo dos perros.', langue: 'es').etoiles, 5);
+    // « to », « too », « two » se prononcent pareil : le téléphone écrit souvent « 2 » (essai du 18/12).
+    expect(lire('2 borrow', attendue: 'to borrow').etoiles, 5);
+    expect(lire('two borrow', attendue: 'to borrow').etoiles, 5);
+    expect(lire('me to', attendue: 'Me too!').etoiles, 5);
   });
 
   test('US-65 CA-4 : les mots non compris, dans la phrase et dans ce qui a été compris', () {

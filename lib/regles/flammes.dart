@@ -36,7 +36,9 @@ class SeanceComptee {
 }
 
 /// Ce que la flamme dit à l'ouverture, en bulle sous la flamme (US-92 CA-7).
-enum Annonce { jourDeGrace, remiseAZero }
+/// Ce que dit la bulle sous la flamme : à l'ouverture, le jour de grâce ou le retour à 0 (US-92 CA-7) ; après le gain
+/// d'une séance, le multiplicateur qui change ce jour-là (US-93 CA-3).
+enum Annonce { jourDeGrace, remiseAZero, doublement, triplement }
 
 /// L'état des flammes aujourd'hui.
 class Flammes {
@@ -91,6 +93,15 @@ class Flammes {
       ? Annonce.jourDeGrace
       : flammePerdue
       ? Annonce.remiseAZero
+      : null;
+
+  /// Le multiplicateur atteint aujourd'hui par la séance terminée : ×2 au 7e jour de suite, ×3 au 30e (US-93 CA-3).
+  Annonce? get palierAtteint => !revisAujourdhui
+      ? null
+      : suite == 7
+      ? Annonce.doublement
+      : suite == 30
+      ? Annonce.triplement
       : null;
 
   /// Les jours de suite que compterait aujourd'hui une séance terminée.

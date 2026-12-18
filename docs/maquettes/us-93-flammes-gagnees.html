@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>US-93 Voir les flammes gagnées : maquette animée</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Didact+Gothic&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+:root { --marine:#001749; --ambre:#FFB000; --vert:#5BD27A; --orange:#CC7400; --gc:#F2F2F2; --t2:#5C5C5C; --bp:#E6EBF5; --lib:#C9D3EE;
+  --ft:"Didact Gothic","Segoe UI",sans-serif; --fx:"Atkinson Hyperlegible","Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { margin:0; padding:20px; font-family:var(--fx); color:#222; background:#fff }
+h1 { color:var(--marine); font-size:24px; margin:0 0 6px } h2 { color:var(--marine); font-size:20px; margin:28px 0 6px }
+p { margin:4px 0 8px; font-size:15px; line-height:1.5; max-width:1100px }
+.pc { display:flex; gap:12px; max-width:1100px; margin:6px 0 12px } .pc div { flex:1; padding:8px 12px; border-radius:8px; font-size:14px; line-height:1.4 }
+.pour { background:#EAF7EE } .contre { background:#FBE9E7 }
+.rang { display:flex; flex-wrap:wrap; gap:16px }
+figure { margin:0; width:266px } figcaption { font-size:13.5px; line-height:1.4; margin-top:8px }
+figcaption b { color:var(--marine) }
+.ms { font-family:"Material Symbols Outlined"; font-size:24px; line-height:1; font-feature-settings:"liga"; font-weight:normal; font-style:normal }
+.ms.p { font-variation-settings:"FILL" 1 }
+.tel { zoom:.645; width:411px; height:891px; background:var(--gc); position:relative; overflow:hidden; display:flex; flex-direction:column; font-size:16px; border-radius:18px; box-shadow:0 0 0 1px #D8DCE4 }
+.etat { height:28px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:0 18px; font-size:13px; font-weight:700; background:var(--marine); color:#fff }
+.barre { position:relative; z-index:3; height:64px; flex:none; display:flex; align-items:center; gap:4px; padding:0 4px 0 16px; background:var(--marine); color:#fff }
+.barre .ti { flex:1; font:26px/32px var(--ft) }
+.bi { width:48px; height:48px; display:grid; place-items:center; flex:none }
+.band { flex:none; background:var(--marine); border-radius:0 0 24px 24px; padding:4px 12px 2px; color:#fff; position:relative; z-index:2 }
+.tuiles { display:flex; gap:8px }
+.tu { flex:1; background:rgba(255,255,255,.08); border-radius:16px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px }
+.tu .ch { font:26px/30px var(--ft); white-space:nowrap } .tu .li { font-size:12.5px; line-height:16px; color:var(--lib) }
+.cible { box-shadow:0 0 0 3px var(--vert) }
+.pa { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:var(--marine); flex:none } .pa .ms { font-size:21px }
+.am { background:var(--ambre) } .ve { background:var(--vert) } .fe { background:var(--orange); color:#fff } .co { border:2px solid var(--ambre); color:var(--ambre) }
+.an { width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.25); border-top-color:var(--vert); display:grid; place-items:center; flex:none } .an .ms { font-size:17px }
+.fl { text-align:center; color:var(--lib); height:20px } .fl .ms { font-size:22px }
+.red { flex:none; background:var(--marine); border-radius:0 0 20px 20px; height:52px; padding:0 16px 0 18px; display:flex; align-items:center; gap:16px; color:#fff }
+.red .it { display:flex; align-items:center; gap:7px; font:18px var(--ft) }
+.red .pa, .red .an { width:26px; height:26px; border-width:2px } .red .pa .ms, .red .an .ms { font-size:15px }
+.corps { flex:1; min-height:0; padding:14px 16px; display:flex; flex-direction:column; gap:12px; overflow:hidden }
+.cdj { border-radius:24px; padding:16px 18px 18px; color:#fff; background:linear-gradient(160deg,#0A2A6B,#001749) }
+.cdj.fin { background:linear-gradient(160deg,#1E7D3A,#0F4D22) }
+.jour { font-size:13px; font-weight:700; letter-spacing:.5px; color:var(--lib); text-transform:uppercase }
+.cours { display:flex; align-items:center; gap:8px; font-size:18px; font-weight:700; margin-top:10px } .cours .ms { color:var(--ambre); font-size:22px }
+.gr { font:52px/56px var(--ft); margin-top:4px } .gr small { font-size:24px; color:rgba(255,255,255,.8) }
+.jg { height:12px; border-radius:6px; overflow:hidden; display:flex; background:rgba(255,255,255,.2); margin-top:8px }
+.lg { display:flex; gap:14px; font-size:14px; margin-top:8px } .lg i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px }
+.lgn { display:flex; align-items:center; gap:12px; margin-top:12px; font-size:14px; color:rgba(255,255,255,.85) } .lgn > span:first-child { flex:1 }
+.bt { height:48px; display:inline-flex; align-items:center; gap:8px; border-radius:999px; font:700 16px/1 var(--fx); padding:0 20px; white-space:nowrap }
+.bt.bl { background:#fff; color:var(--marine) } .bt.ct { border:1.5px solid #fff; color:#fff } .bt .ms { font-size:20px }
+.enj { display:flex; align-items:center; gap:10px; margin-top:12px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.1); border-left:4px solid var(--ambre); font-size:15px; line-height:20px }
+.enj .ms { color:var(--ambre); font-size:24px } .enj b { color:var(--ambre) }
+.gain { display:flex; align-items:center; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.25) }
+.rond { width:44px; height:44px; border-radius:50%; background:var(--orange); display:grid; place-items:center; flex:none } .rond .ms { color:#fff; font-size:26px }
+.gain .t { font-size:20px; font-weight:700 } .gain .c { font-size:13.5px; color:rgba(255,255,255,.85); margin-top:2px }
+.ann { background:#fff; border-radius:20px; padding:14px 16px; display:flex; gap:14px; align-items:center; box-shadow:0 0 0 1px #E3E6EE }
+.ann .t { font:26px/30px var(--ft); color:var(--marine) } .ann .c { font-size:14px; color:var(--t2); margin-top:2px } .ann .c b { color:var(--marine) }
+.fil { background:#fff; border-radius:16px; padding:12px 14px; box-shadow:0 0 0 1px #E6E8EE; font-size:14px; color:var(--t2) }
+.fil .h { font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; margin-bottom:6px }
+.fil .r { display:flex; align-items:center; gap:8px; color:#222; font-size:15px } .fil .r .ms { color:var(--ambre); font-size:20px } .fil .r span:nth-child(2) { flex:1; font-weight:700 } .fil .fl { font-weight:700; color:var(--marine); white-space:nowrap } .fil .fl .ms { color:var(--orange); font-size:18px; vertical-align:-3px }
+.tag { position:absolute; top:62px; right:56px; width:250px; display:flex; gap:10px; align-items:center; padding:12px 14px; border-radius:16px; background:#fff; color:#222; font-size:13.5px; line-height:18px; box-shadow:0 6px 20px rgba(0,0,0,.28) }
+.tag:before { content:''; position:absolute; top:-6px; right:52px; width:12px; height:12px; background:#fff; transform:rotate(45deg); border-radius:2px }
+.tag .ic { flex:none; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center } .tag .ic .ms { font-size:22px }
+.tag b { display:block; font-size:15px; margin-bottom:1px } .tag.rz .ic { background:#FDE2E1; color:#C62828 } .tag.rz b { color:#8C1D18 } .tag.gr .ic { background:#FFF3D6; color:#B26A00 }
+.puce .ex { width:18px; height:18px; border-radius:50%; background:var(--ambre); color:var(--marine); font:700 13px/18px var(--ft); text-align:center; margin-left:2px }
+.puce { height:40px; border-radius:999px; background:rgba(255,255,255,.12); display:inline-flex; align-items:center; gap:6px; padding:0 12px 0 8px; font-weight:700; margin-right:4px }
+.puce .ms { color:var(--ambre); font-size:24px } .puce.zero { background:#FDE2E1; color:#8C1D18 } .puce.zero .ms { color:#C62828 } .puce small { font-weight:400; color:var(--lib); font-size:13px }
+.pil { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:2px; padding:4px; border-radius:999px; background:#fff; box-shadow:0 6px 18px rgba(0,23,73,.2) }
+.pil .o { height:56px; min-width:104px; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; font-size:12.5px; font-weight:700; color:var(--marine); border-radius:999px } .pil .o.a { background:var(--marine); color:#fff }
+.voile { position:absolute; inset:0; background:rgba(0,0,0,.45); z-index:3 }
+.volet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:28px 28px 0 0; padding:10px 0 26px; z-index:4 }
+.poi { width:32px; height:4px; border-radius:2px; background:#888; margin:4px auto 8px }
+.vt { display:flex; align-items:center; padding:0 8px 0 20px; color:var(--marine) } .vt b { flex:1; font:22px/28px var(--ft); font-weight:400 }
+.tot { display:flex; align-items:center; gap:14px; padding:6px 20px 10px } .tot .rond { width:56px; height:56px } .tot .rond .ms { font-size:34px }
+.tot .n { font:30px/34px var(--ft); color:var(--marine) } .tot .s { font-size:14px; color:var(--t2) }
+.rg { display:flex; gap:14px; padding:8px 20px; font-size:15px; line-height:21px; align-items:flex-start } .rg .ms { color:var(--marine); font-size:22px }
+.enc { margin:6px 20px 0; background:var(--bp); border-radius:12px; padding:10px 14px; font-size:15px; color:var(--marine); display:flex; justify-content:space-between }
+
+.puce.anim { position:relative; overflow:visible }
+.puce .fl-ic { display:inline-block; transform-origin:50% 80% }
+.puce .plus { position:absolute; left:50%; top:4px; transform:translate(-50%,0); color:var(--ambre); font:700 18px var(--ft); opacity:0; pointer-events:none; white-space:nowrap }
+.puce.joue .fl-ic { animation:gonfle .6s ease-out }
+.puce.joue .plus { animation:monte 1.2s ease-out }
+@keyframes gonfle { 0%{transform:scale(1)} 35%{transform:scale(1.5)} 100%{transform:scale(1)} }
+@keyframes monte { 0%{opacity:0;transform:translate(-50%,0)} 15%{opacity:1} 70%{opacity:1} 100%{opacity:0;transform:translate(-50%,-34px)} }
+.puce.B.joue { animation:halo 1s ease-out }
+@keyframes halo { 0%{box-shadow:0 0 0 0 rgba(255,176,0,.0)} 30%{box-shadow:0 0 0 6px rgba(255,176,0,.55)} 100%{box-shadow:0 0 0 14px rgba(255,176,0,0)} }
+.puce.B .eti { position:absolute; width:5px; height:5px; border-radius:50%; background:var(--ambre); left:22px; top:18px; opacity:0 }
+.puce.B.joue .eti { animation:eti .8s ease-out forwards }
+@keyframes eti { 0%{opacity:1;transform:translate(0,0)} 100%{opacity:0;transform:translate(var(--dx),var(--dy))} }
+.tag.x2 { display:none; position:absolute; right:-60px; top:50px; width:268px; background:#fff; color:#222; border-radius:16px; padding:12px; box-shadow:0 6px 18px rgba(0,0,0,.3); gap:12px; align-items:center; font-weight:400; font-size:14px; z-index:9 }
+.tag.x2.vue { display:flex }
+.tag.x2 .ic { width:40px; height:40px; border-radius:50%; background:#FFF0CC; display:grid; place-items:center; flex:none } .tag.x2 .ic .ms { color:#B36B00 }
+.tag.x2 b { display:block; font-size:15px; color:var(--marine) }
+.rejouer { display:inline-flex; align-items:center; gap:6px; margin:10px 0 0; padding:10px 18px; border-radius:999px; border:1.5px solid var(--marine); background:#fff; color:var(--marine); font:700 15px var(--fx); cursor:pointer }
+.avis { background:#E6EBF5; border-left:4px solid var(--marine); padding:12px 16px; border-radius:8px; max-width:900px; line-height:1.45 }
+.grille { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start }
+</style></head><body>
+<h1>US-93 Voir les flammes gagnées à la fin d’une séance</h1>
+<p style="max-width:900px">Retour à l’accueil après une séance qui rapporte 72 flammes : la flamme du haut grossit puis reprend sa taille, le nombre monte de 648 à 720, un « +72 » ambre s’élève au-dessus et s’efface. Le tout dure 1,2 seconde. Les deux téléphones se jouent à l’ouverture ; « Rejouer » les relance.</p>
+<div class="grille">
+<figure><div class="tel"><div class="etat"><span>08:21</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="ti">Révisions</span><span class="puce anim A" data-de="648" data-gain="72" data-bulle="0"><span class="ms p fl-ic">local_fire_department</span><span class="nb">648</span><span class="plus">+72</span></span><span class="bi ms">settings</span><span class="bi ms">flag</span></div><div class="red"><span class="it"><span class="pa am"><span class="ms p">style</span></span>0</span><span class="it"><span class="pa ve"><span class="ms">event_available</span></span>7</span><span class="it"><span class="an"><span class="ms">lock_open</span></span>23 %</span><span style="flex:1"></span><span class="ms" style="color:var(--lib)">expand_more</span></div><div class="corps"><div class="cdj fin"><div class="cours" style="display:flex;align-items:center"><span class="ms">translate</span>Vocabulaire B2<span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:4px 12px 4px 8px;border-radius:999px;background:rgba(255,255,255,.16);font:700 20px var(--ft);color:#fff"><span class="ms p" style="font-size:24px;color:var(--ambre)">local_fire_department</span>+72</span></div><div style="display:flex;align-items:center;gap:12px;margin-top:10px;font:24px var(--ft)"><span class="ms" style="font-size:30px">check_circle</span>Séance terminée</div><div class="gr">17<small>/20 justes</small></div><div class="jg"><b style="width:85%;background:var(--vert)"></b><b style="width:15%;background:var(--ambre)"></b></div><div class="lg"><span><i style="background:var(--vert)"></i>17 justes</span><span><i style="background:var(--ambre)"></i>3 fausses</span></div><div class="lgn"><span>11 min · prochaine séance demain</span><span class="bt ct"><span class="ms">visibility</span>Revoir</span></div></div><div class="fil" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-weight:700;color:var(--marine);font-size:16px">Nouvelle révision d’une carte ?</div><div style="margin-top:2px">Grammaire b2 · 1 nouvelle</div><div style="margin-top:2px;color:var(--marine)"><span class="ms p" style="font-size:16px;color:var(--orange);vertical-align:-3px">local_fire_department</span> +4 flammes</div></div><span class="bt" style="border:1.5px solid var(--marine);color:var(--marine)"><span class="ms p">play_arrow</span>Réviser</span></div></div><div class="pil"><span class="o a"><span class="ms p">style</span>Révisions</span><span class="o"><span class="ms">school</span>Cours</span><span class="o"><span class="ms">insights</span>Progression</span></div></div><figcaption><b>A. Sobre.</b> Flamme qui grossit, nombre qui compte, « +72 » qui monte.<br><i>Pour :</i> calme, dans le ton de l’application ; rien ne cache l’écran. <i>Contre :</i> se remarque moins si l’œil est sur la carte du jour.</figcaption><button class="rejouer" data-cible="0">↻ Rejouer</button></figure>
+<figure><div class="tel"><div class="etat"><span>08:21</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="ti">Révisions</span><span class="puce anim B" data-de="648" data-gain="72" data-bulle="0"><span class="ms p fl-ic">local_fire_department</span><span class="nb">648</span><span class="plus">+72</span></span><span class="bi ms">settings</span><span class="bi ms">flag</span></div><div class="red"><span class="it"><span class="pa am"><span class="ms p">style</span></span>0</span><span class="it"><span class="pa ve"><span class="ms">event_available</span></span>7</span><span class="it"><span class="an"><span class="ms">lock_open</span></span>23 %</span><span style="flex:1"></span><span class="ms" style="color:var(--lib)">expand_more</span></div><div class="corps"><div class="cdj fin"><div class="cours" style="display:flex;align-items:center"><span class="ms">translate</span>Vocabulaire B2<span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:4px 12px 4px 8px;border-radius:999px;background:rgba(255,255,255,.16);font:700 20px var(--ft);color:#fff"><span class="ms p" style="font-size:24px;color:var(--ambre)">local_fire_department</span>+72</span></div><div style="display:flex;align-items:center;gap:12px;margin-top:10px;font:24px var(--ft)"><span class="ms" style="font-size:30px">check_circle</span>Séance terminée</div><div class="gr">17<small>/20 justes</small></div><div class="jg"><b style="width:85%;background:var(--vert)"></b><b style="width:15%;background:var(--ambre)"></b></div><div class="lg"><span><i style="background:var(--vert)"></i>17 justes</span><span><i style="background:var(--ambre)"></i>3 fausses</span></div><div class="lgn"><span>11 min · prochaine séance demain</span><span class="bt ct"><span class="ms">visibility</span>Revoir</span></div></div><div class="fil" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-weight:700;color:var(--marine);font-size:16px">Nouvelle révision d’une carte ?</div><div style="margin-top:2px">Grammaire b2 · 1 nouvelle</div><div style="margin-top:2px;color:var(--marine)"><span class="ms p" style="font-size:16px;color:var(--orange);vertical-align:-3px">local_fire_department</span> +4 flammes</div></div><span class="bt" style="border:1.5px solid var(--marine);color:var(--marine)"><span class="ms p">play_arrow</span>Réviser</span></div></div><div class="pil"><span class="o a"><span class="ms p">style</span>Révisions</span><span class="o"><span class="ms">school</span>Cours</span><span class="o"><span class="ms">insights</span>Progression</span></div></div><figcaption><b>B. Avec éclat.</b> La même chose, plus un halo ambre autour de la pastille et quelques étincelles.<br><i>Pour :</i> se voit même du coin de l’œil, plus « récompense ». <i>Contre :</i> plus chargé ; à chaque séance, peut lasser.</figcaption><button class="rejouer" data-cible="1">↻ Rejouer</button></figure>
+<figure><div class="tel"><div class="etat"><span>08:21</span><span><span class="ms">signal_cellular_alt</span> <span class="ms">battery_full</span></span></div><div class="barre"><span class="ti">Révisions</span><span class="puce anim A" data-de="1240" data-gain="144" data-bulle="1"><span class="ms p fl-ic">local_fire_department</span><span class="nb">1240</span><span class="plus">+144</span><div class="tag x2"><span class="ic"><span class="ms p">local_fire_department</span></span><div><b>7 jours de suite</b>Vos flammes comptent double.</div></div></span><span class="bi ms">settings</span><span class="bi ms">flag</span></div><div class="red"><span class="it"><span class="pa am"><span class="ms p">style</span></span>0</span><span class="it"><span class="pa ve"><span class="ms">event_available</span></span>7</span><span class="it"><span class="an"><span class="ms">lock_open</span></span>23 %</span><span style="flex:1"></span><span class="ms" style="color:var(--lib)">expand_more</span></div><div class="corps"><div class="cdj fin"><div class="cours" style="display:flex;align-items:center"><span class="ms">translate</span>Vocabulaire B2<span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:4px 12px 4px 8px;border-radius:999px;background:rgba(255,255,255,.16);font:700 20px var(--ft);color:#fff"><span class="ms p" style="font-size:24px;color:var(--ambre)">local_fire_department</span>+144</span></div><div style="display:flex;align-items:center;gap:12px;margin-top:10px;font:24px var(--ft)"><span class="ms" style="font-size:30px">check_circle</span>Séance terminée</div><div class="gr">17<small>/20 justes</small></div><div class="jg"><b style="width:85%;background:var(--vert)"></b><b style="width:15%;background:var(--ambre)"></b></div><div class="lg"><span><i style="background:var(--vert)"></i>17 justes</span><span><i style="background:var(--ambre)"></i>3 fausses</span></div><div class="lgn"><span>11 min · prochaine séance demain</span><span class="bt ct"><span class="ms">visibility</span>Revoir</span></div></div><div class="fil" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-weight:700;color:var(--marine);font-size:16px">Nouvelle révision d’une carte ?</div><div style="margin-top:2px">Grammaire b2 · 1 nouvelle</div><div style="margin-top:2px;color:var(--marine)"><span class="ms p" style="font-size:16px;color:var(--orange);vertical-align:-3px">local_fire_department</span> +4 flammes</div></div><span class="bt" style="border:1.5px solid var(--marine);color:var(--marine)"><span class="ms p">play_arrow</span>Réviser</span></div></div><div class="pil"><span class="o a"><span class="ms p">style</span>Révisions</span><span class="o"><span class="ms">school</span>Cours</span><span class="o"><span class="ms">insights</span>Progression</span></div></div><figcaption><b>7ᵉ jour de suite (CA-3).</b> Après l’animation, la bulle sous la flamme dit le doublement, quelques secondes, comme celle du jour de grâce.</figcaption><button class="rejouer" data-cible="2">↻ Rejouer</button></figure>
+</div>
+<h2>Mon avis et les choix à faire</h2>
+<div class="avis"><b>Je recommande A.</b> Le gain se lit déjà dans le coin de la carte du jour ; le haut n’a besoin que de montrer le lien entre la séance et le total. Le « +72 » qui monte et le nombre qui compte suffisent, et l’animation reste la même tous les jours sans lasser.<br>
+<b>Ce qui ne change pas :</b> sans gain (aucune carte révisée), rien ne bouge (CA-2) ; si Android demande moins d’animations, le nombre change d’un coup (CA-4) ; le lecteur d’écran dit « 72 flammes gagnées, 720 au total » (CA-5).<br>
+<b>À choisir :</b> A ou B.</div>
+<script>
+const puces=[...document.querySelectorAll('.puce.anim')];
+function jouer(p){
+  const de=+p.dataset.de, gain=+p.dataset.gain, nb=p.querySelector('.nb');
+  p.classList.remove('joue'); void p.offsetWidth; p.classList.add('joue');
+  if(p.classList.contains('B')){ p.querySelectorAll('.eti').forEach(e=>e.remove());
+    for(let i=0;i<8;i++){const e=document.createElement('i');e.className='eti';const a=i*Math.PI/4;e.style.setProperty('--dx',Math.cos(a)*28+'px');e.style.setProperty('--dy',Math.sin(a)*28+'px');p.appendChild(e);} }
+  const bulle=p.querySelector('.tag.x2'); if(bulle) bulle.classList.remove('vue');
+  const t0=performance.now(), d=900;
+  (function pas(t){ const k=Math.min(1,(t-t0)/d); nb.textContent=Math.round(de+gain*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(pas); else if(bulle) setTimeout(()=>bulle.classList.add('vue'),400); })(t0);
+}
+setTimeout(()=>puces.forEach(jouer),700);
+document.querySelectorAll('.rejouer').forEach(b=>b.onclick=()=>jouer(puces[+b.dataset.cible]));
+</script>
+</body></html>

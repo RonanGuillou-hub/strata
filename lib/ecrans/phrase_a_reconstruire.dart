@@ -8,6 +8,7 @@ import '../donnees/depot_seances.dart' show CarteDeSeance;
 import '../regles/exercices_mot.dart';
 import '../theme/couleurs_strata.dart';
 import 'composants_carte.dart';
+import 'entrainement_lecture.dart' show ResultatEntrainement;
 import 'reponse_tapee.dart' show EncadreReponse, HautParleur;
 
 const _ecart = 8.0;
@@ -126,9 +127,10 @@ class ZonePhraseAReconstruire extends StatelessWidget {
                 ),
               ),
             ),
-            if (ecoute != null) HautParleur(ecouter: ecoute),
+            if (ecoute != null) HautParleur(ecouter: ecoute, texte: carte.reponse),
           ],
         ),
+        ResultatEntrainement(texte: carte.reponse),
       ];
     }
     return [
@@ -152,7 +154,8 @@ class ZonePhraseAReconstruire extends StatelessWidget {
         bord: CouleursStrata.vertFonce,
         encre: CouleursStrata.vertTexte,
         contenu: Text(carte.reponse, style: police),
-        droite: ecoute == null ? null : HautParleur(ecouter: ecoute),
+        droite: ecoute == null ? null : HautParleur(ecouter: ecoute, texte: carte.reponse),
+        dessous: ResultatEntrainement(texte: carte.reponse),
       ),
       if (compterJuste case final compter?) ...[
         const SizedBox(height: 10),

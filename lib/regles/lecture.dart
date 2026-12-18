@@ -69,6 +69,8 @@ List<String> _formes(String mot, String langue) {
         .replaceAll(RegExp(r'\bgrey'), 'gray')
         .replaceAllMapped(RegExp(r'\b(cent|theat|met|lit)re\b'), (x) => '${x[1]}er');
   }
+  // « to », « too » et « two » se prononcent pareil : le téléphone écrit l'un pour l'autre, souvent « 2 » (US-96).
+  if (langue == 'en' && (m == 'to' || m == 'too')) return ['2'];
   if (nombres[m] case final n?) return ['$n'];
   return [
     for (final x in m.split(RegExp(r'[\s-]+')))

@@ -5,23 +5,37 @@ import 'package:material_ui/material_ui.dart';
 import '../donnees/depot_seances.dart' show CarteDeSeance;
 import '../regles/exercices_mot.dart';
 import '../theme/couleurs_strata.dart';
+import 'entrainement_lecture.dart' show MicroEntrainement, ResultatEntrainement;
 import 'composants_carte.dart';
 
 TextStyle get _police => TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte);
 
-/// Le haut-parleur des cartes (US-52) : sans libellé, « Écouter » pour le lecteur d'écran.
+/// Le haut-parleur des cartes (US-52) : sans libellé, « Écouter » pour le lecteur d'écran. Avec le [texte] lu, et en
+/// séance d'un cours de langue, le micro d'entraînement suit à sa droite (US-96 CA-1).
 class HautParleur extends StatelessWidget {
-  const HautParleur({super.key, required this.ecouter, this.libelle = 'Écouter'});
+  const HautParleur({super.key, required this.ecouter, this.libelle = 'Écouter', this.texte});
   final VoidCallback ecouter;
   final String libelle;
+  final String? texte;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: libelle,
-    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-    onPressed: ecouter,
-    icon: Icon(Icons.volume_up, color: CouleursStrata.marine),
-  );
+  Widget build(BuildContext context) {
+    final bouton = IconButton(
+      tooltip: libelle,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      onPressed: ecouter,
+      icon: Icon(Icons.volume_up, color: CouleursStrata.marine),
+    );
+    final t = texte;
+    if (t == null) return bouton;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        bouton,
+        MicroEntrainement(texte: t),
+      ],
+    );
+  }
 }
 
 /// Ce qui suit la question d'une carte à réponse tapée : le champ, puis la correction une fois la réponse jugée.
@@ -143,9 +157,10 @@ class ZoneReponseTapee extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text.rich(_bonne(d.attendue, souligner: false))),
-            if (ecoute != null) HautParleur(ecouter: ecoute),
+            if (ecoute != null) HautParleur(ecouter: ecoute, texte: carte.texteComplet),
           ],
         ),
+        ResultatEntrainement(texte: carte.texteComplet),
       ] else ...[
         EncadreReponse(
           titre: 'Votre réponse',
@@ -163,7 +178,8 @@ class ZoneReponseTapee extends StatelessWidget {
           bord: CouleursStrata.vertFonce,
           encre: CouleursStrata.vertTexte,
           contenu: Text.rich(_bonne(d.attendue, souligner: true)),
-          droite: ecoute == null ? null : HautParleur(ecouter: ecoute),
+          droite: ecoute == null ? null : HautParleur(ecouter: ecoute, texte: carte.texteComplet),
+          dessous: ResultatEntrainement(texte: carte.texteComplet),
         ),
         if (compterJuste case final compter?) ...[
           const SizedBox(height: 10),
@@ -273,6 +289,7 @@ class EncadreReponse extends StatelessWidget {
     required this.encre,
     required this.contenu,
     this.droite,
+    this.dessous,
   });
   final String titre;
   final IconData icone;
@@ -282,6 +299,9 @@ class EncadreReponse extends StatelessWidget {
   final Widget contenu;
   final Widget? droite;
 
+  /// Sous le contenu, dans le cadre : la lecture d'entraînement de la phrase (US-96 CA-2).
+  final Widget? dessous;
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -290,28 +310,34 @@ class EncadreReponse extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: bord, width: 1.5),
     ),
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icone, size: 18, color: encre),
-                  const SizedBox(width: 6),
-                  Text(
-                    titre,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+                  Row(
+                    children: [
+                      Icon(icone, size: 18, color: encre),
+                      const SizedBox(width: 6),
+                      Text(
+                        titre,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 4),
+                  contenu,
                 ],
               ),
-              const SizedBox(height: 4),
-              contenu,
-            ],
-          ),
+            ),
+            ?droite,
+          ],
         ),
-        ?droite,
+        ?dessous,
       ],
     ),
   );
