@@ -99,8 +99,8 @@ Exigences : aucune (version 2, hors cahier des charges) · Écran : 8. Paramètr
 En tant que testeur, je veux savoir quelle version j'utilise et ce qui quitte mon téléphone, afin de citer la version dans un signalement et d'utiliser l'application en connaissance de cause.
 
 **Critères d'acceptation**
-1. Étant donné Paramètres, quand il s'affiche, alors un dernier bloc « À propos », replié, montre la version (« Strata 1.0.0 (3) »), et un bouton « Licences » qui ouvre la liste des licences des bibliothèques (page standard de Flutter).
-2. Étant donné « À propos », alors une phrase dit ce qui est envoyé : « Pour générer les cartes, les sections de vos ressources sont envoyées au service d'IA de votre clé (Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes et les rapports de plantage, sans contenu. »
+1. Étant donné Paramètres, quand il s'affiche, alors un dernier bloc « À propos », replié, montre la version (« Strata 1.0.0 (3) »), puis « Nouveautés de cette version » (les lignes des notes de diffusion, T-12, sans le conseil d'installation ; retours du 18/12), et les boutons « Vos données » (CA-2) et « Licences », qui ouvre la liste des licences des bibliothèques (page standard de Flutter).
+2. Étant donné « À propos », quand je touche « Vos données » (une fenêtre, depuis le 18/12 : la liste n'était pas lue), alors une phrase dit ce qui est envoyé : « Pour générer les cartes, les sections de vos ressources sont envoyées au service d'IA de votre clé (Claude ou Mistral). Le reste (cours, cartes, séances) ne quitte pas le téléphone, sauf vos sauvegardes et les rapports de plantage, sans contenu. »
 3. Étant donné le cadre de la clé (US-21), quand aucune clé n'est enregistrée, alors la même information, en une ligne, figure sous le champ de saisie.
 
 Remarque : version 2, hors cahier des charges ; préparation de la diffusion à des testeurs (4 décembre 2026). Petite adaptation : pas de maquette.

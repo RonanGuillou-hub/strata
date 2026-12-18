@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:strata/app.dart';
+import 'package:strata/donnees/notes_version.dart';
 import 'package:strata/donnees/base_strata.dart';
 import 'package:strata/donnees/cle_acces.dart';
 import 'package:strata/donnees/depot_parametres.dart';
@@ -81,6 +82,7 @@ void main() {
     double y(String cle) => tester.getTopLeft(find.byKey(ValueKey(cle))).dy;
     expect(y('bloc-À propos'), greaterThan(y('bloc-Apprentissage')), reason: 'en dernier');
     await deplier(tester, 'À propos');
+    expect(find.text('Strata 1.0.0 (3)'), findsOneWidget, reason: 'déplié, la version reste (18/12)');
     expect(tester.widget(bouton('Licences')), isA<OutlinedButton>());
     await tester.ensureVisible(bouton('Licences'));
     await tester.pumpAndSettle();
@@ -95,11 +97,33 @@ void main() {
     await ouvrirParametres(tester);
     await enBas(tester);
     await deplier(tester, 'À propos');
+    expect(find.text(ceQuiEstEnvoye.first), findsNothing, reason: 'derrière « Vos données » (18/12)');
+    await tester.ensureVisible(bouton('Vos données'));
+    await tester.pumpAndSettle();
+    await tester.tap(bouton('Vos données'));
+    await tester.pumpAndSettle();
     for (final ligne in ceQuiEstEnvoye) {
       expect(find.text(ligne), findsOneWidget);
     }
     expect(find.textContaining('votre voix'), findsOneWidget, reason: 'US-65');
     expect(find.text('Le reste (cours, autres cartes, séances) ne le quitte pas.'), findsOneWidget);
+  });
+
+  testWidgets('US-42 CA-1 : « À propos » montre d’abord les nouveautés de la version installée', (tester) async {
+    await ouvrirParametres(tester);
+    await enBas(tester);
+    await deplier(tester, 'À propos');
+    // Les notes se lisent à part, dans les ressources de l'application : une vraie attente.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(find.text('Nouveautés de cette version'), findsOneWidget);
+    final premiere = (await tester.runAsync(lireNouveautes))!.first;
+    expect(find.text(premiere), findsOneWidget);
+    expect(find.textContaining('Installez-la'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Nouveautés de cette version')).dy,
+      lessThan(tester.getTopLeft(bouton('Vos données')).dy),
+    );
   });
 
   testWidgets('US-42 CA-3 : sans clé, une ligne sous le champ dit ce qui part vers le service', (tester) async {

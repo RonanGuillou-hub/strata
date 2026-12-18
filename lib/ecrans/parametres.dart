@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'dart:typed_data';
 
+import '../donnees/notes_version.dart';
 import '../donnees/cle_acces.dart';
 import '../donnees/rappel.dart';
 import '../donnees/sauvegarde.dart';
@@ -78,6 +81,9 @@ class _EtatParametres extends State<EcranParametres> {
 
   /// « Strata 1.0.0 (3) » : la version installée, lue dans le paquet (US-42 CA-1).
   String? _version;
+
+  /// Les nouveautés de la version installée, dans « À propos » (US-42 CA-1).
+  var _nouveautes = const <String>[];
   CleEnregistree? _cle;
   int _plafond = 0;
 
@@ -230,6 +236,8 @@ class _EtatParametres extends State<EcranParametres> {
   static String _minuscule(String t) => t[0].toLowerCase() + t.substring(1);
 
   Future<void> _charger() async {
+    // Les nouveautés à part : la lecture d'une ressource de l'application ne retient pas l'écran.
+    unawaited(lireNouveautes().then((n) => mounted ? setState(() => _nouveautes = n) : null));
     var cle = await widget.depotCle.lire();
     final plafond = await widget.depotParametres.plafondCartes();
     final rythme = await widget.depotParametres.rythmeMots();
@@ -646,6 +654,7 @@ class _EtatParametres extends State<EcranParametres> {
   Widget build(BuildContext context) => VueParametres(
     charge: _charge,
     version: _version,
+    nouveautes: _nouveautes,
     sauvegarde: widget.depotSauvegarde == null ? null : etatSauvegarde(_sauvegarde, widget.horloge()),
     sauvegardeEnCours: _sauvegardeEnCours,
     rappel: widget.rappels == null ? null : (heure: _heureRappel, bloque: _rappelBloque),
@@ -689,6 +698,7 @@ class VueParametres extends StatelessWidget {
     super.key,
     required this.charge,
     this.version,
+    this.nouveautes = const [],
     required this.cle,
     required this.plafond,
     required this.cleOuverte,
@@ -729,6 +739,9 @@ class VueParametres extends StatelessWidget {
 
   /// La version installée, dans « À propos » (US-42 CA-1) ; null pendant le chargement.
   final String? version;
+
+  /// Les nouveautés de la version installée, en tête d'« À propos » (US-42 CA-1).
+  final List<String> nouveautes;
 
   /// Le rappel du matin (US-35) : son heure (null : désactivé) et l'autorisation refusée ; null, pas de section.
   final ({HeureRappel? heure, bool bloque})? rappel;
@@ -955,7 +968,7 @@ class VueParametres extends StatelessWidget {
                 ],
                 _Estompe(
                   actif: cleActive,
-                  child: _APropos(version: version ?? ''),
+                  child: _APropos(version: version ?? '', nouveautes: nouveautes),
                 ),
                 // Construction d'essai seulement (T-13 CA-5) : une erreur imprévue, hors du framework, donc fatale,
                 // dont le message contient de quoi éprouver le filtre du rapport (CA-2).
@@ -1142,11 +1155,13 @@ const ceQuiEstEnvoye = [
       'L’enregistrement de Strata reste sur le téléphone et s’efface à la carte suivante.',
 ];
 
-/// « À propos » (US-42) : la version, à citer dans un signalement, ce qui quitte le téléphone, et « Licences », la page
-/// standard de Flutter des licences des bibliothèques.
+/// « À propos » (US-42) : la version, à citer dans un signalement, ses nouveautés (CA-1, retours du 18/12), puis
+/// « Vos données », ce qui quitte le téléphone (CA-2), et « Licences », la page standard de Flutter des licences des
+/// bibliothèques.
 class _APropos extends StatelessWidget {
-  const _APropos({required this.version});
+  const _APropos({required this.version, required this.nouveautes});
   final String version;
+  final List<String> nouveautes;
 
   @override
   Widget build(BuildContext context) {
@@ -1162,26 +1177,30 @@ class _APropos extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Ce qui quitte votre téléphone', style: texte?.copyWith(fontWeight: FontWeight.w700)),
-              for (final l in ceQuiEstEnvoye)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExcludeSemantics(child: Text('•  ', style: texte)),
-                      Expanded(child: Text(l, style: texte)),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 8),
-              Text('Le reste (cours, autres cartes, séances) ne le quitte pas.', style: texte),
+              // Le résumé du bloc disparaît quand il est déplié : la version reste en tête (retours du 18/12).
+              Text(version, key: const ValueKey('version-installee'), style: texte),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
-                icon: const Icon(Icons.description_outlined),
-                label: const Text('Licences'),
+              if (nouveautes.isNotEmpty) ...[
+                Text('Nouveautés de cette version', style: texte?.copyWith(fontWeight: FontWeight.w700)),
+                _Puces(lignes: nouveautes, style: texte),
+                const SizedBox(height: 16),
+              ],
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _vosDonnees(context),
+                    icon: const Icon(Icons.shield_outlined),
+                    label: const Text('Vos données'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        showLicensePage(context: context, applicationName: 'Strata', applicationVersion: version),
+                    icon: const Icon(Icons.description_outlined),
+                    label: const Text('Licences'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1189,6 +1208,54 @@ class _APropos extends StatelessWidget {
       ],
     );
   }
+
+  /// « Vos données » (US-42 CA-2, US-44 CA-8) : ce qui quitte le téléphone, et ce qui y reste.
+  Future<void> _vosDonnees(BuildContext context) {
+    final texte = Theme.of(context).textTheme.bodyMedium?.copyWith(color: CouleursStrata.texte);
+    return showDialog<void>(
+      context: context,
+      builder: (contexte) => AlertDialog(
+        title: const Text('Ce qui quitte votre téléphone'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Puces(lignes: ceQuiEstEnvoye, style: texte),
+              const SizedBox(height: 8),
+              Text('Le reste (cours, autres cartes, séances) ne le quitte pas.', style: texte),
+            ],
+          ),
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.of(contexte).pop(), child: const Text('Fermer'))],
+      ),
+    );
+  }
+}
+
+/// Une liste à puces, la puce tue au lecteur d'écran.
+class _Puces extends StatelessWidget {
+  const _Puces({required this.lignes, this.style});
+  final List<String> lignes;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final l in lignes)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(child: Text('•  ', style: style)),
+              Expanded(child: Text(l, style: style)),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 /// La clé enregistrée, en lecture : fournisseur, clé masquée, état de la vérification.
