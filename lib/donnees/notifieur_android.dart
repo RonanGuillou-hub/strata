@@ -25,6 +25,9 @@ class NotifieurAndroid implements Notifieur {
   /// Le canal des rappels, réglable par l'apprenant dans Android.
   static const _canal = 'rappel_du_matin';
 
+  /// Le canal des rappels du soir (US-95), réglable à part.
+  static const _canalSoir = 'rappel_du_soir';
+
   /// Vrai une fois les notifications préparées dans ce processus (l'application, ou la tâche de fond, US-84).
   static var _pret = false;
 
@@ -50,7 +53,7 @@ class NotifieurAndroid implements Notifieur {
   Future<void> ouvrirReglages() => AppSettings.openAppSettings(type: AppSettingsType.notification);
 
   @override
-  Future<void> remplacer(List<(RappelPrevu, Uint8List)> rappels) async {
+  Future<void> remplacer(List<(RappelPrevu, Uint8List)> rappels, {List<RappelPrevu> soirs = const []}) async {
     await _plugin.cancelAllPendingNotifications();
     // L'image va dans un fichier de l'application : glissée dans la notification programmée, elle dépassait la
     // limite d'Android (TransactionTooLargeException, essai du 2/12/2026) ; la notification n'en garde que le chemin.
@@ -84,6 +87,27 @@ class NotifieurAndroid implements Notifieur {
               AndroidNotificationAction('reviser', 'Réviser', showsUserInterface: true),
               AndroidNotificationAction('plus_tard', 'Plus tard'),
             ],
+          ),
+        ),
+      );
+    }
+    // Les rappels du soir (US-95) : la toucher ouvre l'accueil.
+    for (final (i, r) in soirs.indexed) {
+      await _plugin.zonedSchedule(
+        id: 300 + i,
+        title: titreRappelSoir(r),
+        body: texteRappelSoir(r),
+        scheduledDate: tz.TZDateTime.from(r.quand.toUtc(), tz.UTC),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _canalSoir,
+            'Rappel du soir',
+            channelDescription: 'Le soir, quand la séance du jour n’est pas terminée.',
+            icon: 'ic_notification',
+            color: const Color(0xFF001749),
+            category: AndroidNotificationCategory.reminder,
+            styleInformation: BigTextStyleInformation(texteRappelSoir(r)),
           ),
         ),
       );

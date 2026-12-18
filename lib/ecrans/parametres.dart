@@ -99,6 +99,11 @@ class _EtatParametres extends State<EcranParametres> {
   HeureRappel? _heureRappel;
   var _rappelBloque = false;
 
+  /// L'heure du rappel du soir, montrée seulement si Android autorise les notifications ; refusé à l'activation
+  /// (US-95 CA-1).
+  HeureRappel? _heureRappelSoir;
+  var _rappelSoirBloque = false;
+
   /// La date de la dernière sauvegarde, et une sauvegarde ou une restauration en cours (US-34).
   DateTime? _sauvegarde;
   var _sauvegardeEnCours = false;
@@ -242,6 +247,8 @@ class _EtatParametres extends State<EcranParametres> {
       heure = null;
       bloque = true;
     }
+    // Le soir : 20 h au départ, actif seulement si les notifications sont autorisées (US-95 CA-1).
+    final heureSoir = rappels != null && await rappels.notifieur.autorise() ? await rappels.depot.heureSoir() : null;
     if (!mounted) return;
     setState(
       () => (
@@ -252,6 +259,7 @@ class _EtatParametres extends State<EcranParametres> {
         _sauvegarde = sauvegarde,
         _heureRappel = heure,
         _rappelBloque = bloque,
+        _heureRappelSoir = heureSoir,
         _version = version,
         _charge = true,
       ),
@@ -455,6 +463,38 @@ class _EtatParametres extends State<EcranParametres> {
     if (programme && mounted) signaler(context, 'Rappel chaque matin à ${heureEnClair(heure)}.');
   }
 
+  /// L'interrupteur du rappel du soir (US-95 CA-1) : comme celui du matin, Android demande l'autorisation s'il le
+  /// faut.
+  Future<void> _basculerRappelSoir(bool active) async {
+    final rappels = widget.rappels!;
+    if (active) {
+      if (!await rappels.notifieur.autorise() && !await rappels.notifieur.demanderAutorisation()) {
+        if (mounted) setState(() => _rappelSoirBloque = true);
+        return;
+      }
+      await _reglerRappelSoir(await rappels.depot.heureSoir() ?? (heure: 20, minute: 0));
+    } else {
+      await rappels.depot.reglerSoir(null);
+      if (!mounted) return;
+      setState(() => _heureRappelSoir = null);
+      final programme = await _reprogrammer();
+      if (programme && mounted) signaler(context, 'Rappel du soir désactivé.');
+    }
+  }
+
+  Future<void> _reglerRappelSoir(HeureRappel heure) async {
+    await widget.rappels!.depot.reglerSoir(heure);
+    if (!mounted) return;
+    setState(() => (_heureRappelSoir = heure, _rappelSoirBloque = false));
+    final programme = await _reprogrammer();
+    if (programme && mounted) signaler(context, 'Rappel chaque soir à ${heureEnClair(heure)}.');
+  }
+
+  Future<void> _changerHeureRappelSoir() async {
+    final choisie = await widget.choisirHeure(context, _heureRappelSoir ?? (heure: 20, minute: 0));
+    if (choisie != null) await _reglerRappelSoir(choisie);
+  }
+
   /// Reprogramme les rappels ; une erreur d'Android est dite en rouge, sans défaire le réglage.
   Future<bool> _reprogrammer() async {
     try {
@@ -597,6 +637,9 @@ class _EtatParametres extends State<EcranParametres> {
     rappel: widget.rappels == null ? null : (heure: _heureRappel, bloque: _rappelBloque),
     basculerRappel: _basculerRappel,
     changerHeureRappel: _changerHeureRappel,
+    rappelSoir: widget.rappels == null ? null : (heure: _heureRappelSoir, bloque: _rappelSoirBloque),
+    basculerRappelSoir: _basculerRappelSoir,
+    changerHeureRappelSoir: _changerHeureRappelSoir,
     ouvrirReglagesAndroid: () => widget.rappels?.notifieur.ouvrirReglages(),
     sauvegarder: _sauvegarder,
     restaurer: _restaurer,
@@ -658,6 +701,9 @@ class VueParametres extends StatelessWidget {
     this.rappel,
     this.basculerRappel,
     this.changerHeureRappel,
+    this.rappelSoir,
+    this.basculerRappelSoir,
+    this.changerHeureRappelSoir,
     this.ouvrirReglagesAndroid,
     this.sauvegarder,
     this.restaurer,
@@ -672,6 +718,11 @@ class VueParametres extends StatelessWidget {
   final ({HeureRappel? heure, bool bloque})? rappel;
   final ValueChanged<bool>? basculerRappel;
   final VoidCallback? changerHeureRappel;
+
+  /// Le rappel du soir (US-95), comme celui du matin ; null, pas de ligne.
+  final ({HeureRappel? heure, bool bloque})? rappelSoir;
+  final ValueChanged<bool>? basculerRappelSoir;
+  final VoidCallback? changerHeureRappelSoir;
   final VoidCallback? ouvrirReglagesAndroid;
 
   /// La pastille de la sauvegarde (US-34) ; null, pas de section « Sauvegarde des données ».
@@ -752,7 +803,7 @@ class VueParametres extends StatelessWidget {
                         icone: Icons.school_outlined,
                         titre: 'Apprentissage',
                         resume:
-                            '${rappel == null ? 'Rythme des mots' : 'Rappel du matin, rythme des mots'}'
+                            '${rappel == null ? 'Rythme des mots' : 'Rappels, rythme des mots'}'
                             '${lignesVoix.isEmpty ? '' : ', voix'}',
                         ouvert: true,
                         children: [
@@ -765,6 +816,15 @@ class VueParametres extends StatelessWidget {
                                   bloque: r.bloque,
                                   basculer: basculerRappel,
                                   changerHeure: changerHeureRappel,
+                                  ouvrirReglages: ouvrirReglagesAndroid,
+                                ),
+                              if (rappelSoir case final r?)
+                                _LigneRappel(
+                                  soir: true,
+                                  heure: r.heure,
+                                  bloque: r.bloque,
+                                  basculer: basculerRappelSoir,
+                                  changerHeure: changerHeureRappelSoir,
                                   ouvrirReglages: ouvrirReglagesAndroid,
                                 ),
                               LigneReglage(
@@ -1360,16 +1420,18 @@ Future<HeureRappel?> choisirHeureAvecAndroid(BuildContext contexte, HeureRappel 
   return choisie == null ? null : (heure: choisie.hour, minute: choisie.minute);
 }
 
-/// La ligne du rappel du matin (US-35 CA-1 à CA-3) : son heure dessous, qui ouvre l'horloge d'Android, et un
+/// La ligne du rappel du matin (US-35 CA-1 à CA-3), ou du soir (US-95 CA-1) : son heure dessous, qui ouvre l'horloge d'Android, et un
 /// interrupteur à droite, réglé directement ; l'autorisation refusée, la ligne le dit, avec « Autoriser ».
 class _LigneRappel extends StatelessWidget {
   const _LigneRappel({
+    this.soir = false,
     required this.heure,
     required this.bloque,
     this.basculer,
     this.changerHeure,
     this.ouvrirReglages,
   });
+  final bool soir;
   final HeureRappel? heure;
   final bool bloque;
   final ValueChanged<bool>? basculer;
@@ -1381,6 +1443,9 @@ class _LigneRappel extends StatelessWidget {
     final h = heure;
     final refuse = bloque && h == null;
     final petit = TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire);
+    final titre = soir ? 'Rappel du soir' : 'Rappel du matin';
+    final condition = soir ? 'Si la séance du jour n’est pas terminée' : 'S’il y a des cartes à revoir';
+    final suffixe = soir ? '-soir' : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1388,11 +1453,13 @@ class _LigneRappel extends StatelessWidget {
           children: [
             Expanded(
               child: InkWell(
-                key: const ValueKey('heure-rappel'),
+                key: ValueKey('heure-rappel$suffixe'),
                 onTap: h == null ? null : changerHeure,
                 child: Semantics(
                   button: h != null,
-                  label: h == null ? 'Rappel du matin' : 'Heure du rappel : ${heureEnClair(h)}',
+                  label: h == null
+                      ? titre
+                      : '${soir ? 'Heure du rappel du soir' : 'Heure du rappel'} : ${heureEnClair(h)}',
                   excludeSemantics: true,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 60),
@@ -1404,11 +1471,11 @@ class _LigneRappel extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Rappel du matin', style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                                Text(titre, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
                                 Text(switch (h) {
                                   _ when refuse => 'Notifications refusées par le téléphone.',
-                                  null => 'S’il y a des cartes à revoir.',
-                                  _ => 'S’il y a des cartes à revoir, à ${heureEnClair(h)}.',
+                                  null => '$condition.',
+                                  _ => '$condition, à ${heureEnClair(h)}.',
                                 }, style: petit),
                               ],
                             ),
@@ -1424,15 +1491,15 @@ class _LigneRappel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Semantics(
-                label: 'Rappel du matin',
-                child: Switch(value: h != null, onChanged: basculer),
+                label: titre,
+                child: Switch(key: ValueKey('interrupteur-rappel$suffixe'), value: h != null, onChanged: basculer),
               ),
             ),
           ],
         ),
         if (refuse)
           Padding(
-            key: const ValueKey('rappel-bloque'),
+            key: ValueKey('rappel-bloque$suffixe'),
             padding: const EdgeInsets.fromLTRB(16, 0, 12, 10),
             child: Align(
               alignment: Alignment.centerRight,

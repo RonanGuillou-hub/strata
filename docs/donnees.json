@@ -1183,6 +1183,12 @@
           "nature": "Texte",
           "obligatoire": true,
           "description": "Le thème de l'application : « telephone » (comme le téléphone, au départ), « clair » ou « sombre » (US-91, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "heure_rappel_soir",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Heure du rappel du soir, « 20:00 » au départ ; vide : désactivé (US-95, version 2, hors cahier des charges)."
         }
       ]
     },

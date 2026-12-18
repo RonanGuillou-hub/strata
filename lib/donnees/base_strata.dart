@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 41;
+const versionSchema = 42;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -167,6 +167,8 @@ final migrationsStrata = <int, List<String>>{
   ],
   // US-82 : une ressource faite de photos transcrites.
   41: ["INSERT OR IGNORE INTO type_ressource (code, libelle, structure) VALUES ('photos', 'Photos', 1)"],
+  // US-95 : l'heure du rappel du soir, 20 h au départ (vide : désactivé).
+  42: ["ALTER TABLE parametres ADD COLUMN heure_rappel_soir TEXT DEFAULT '20:00'"],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

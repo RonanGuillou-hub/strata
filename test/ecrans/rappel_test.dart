@@ -17,40 +17,7 @@ import 'package:strata/theme/theme_strata.dart';
 import '../aides/cle.dart';
 import '../aides/cours_revisable.dart';
 import '../aides/ecrans.dart';
-
-/// Doublure des notifications d'Android : l'autorisation, et ce qui a été programmé.
-class NotifieurFactice implements Notifieur {
-  var autorisation = false;
-  var accorder = true;
-  var demandes = 0;
-  var reglagesOuverts = 0;
-  List<RappelPrevu>? programmes;
-
-  /// Une erreur d'Android à la programmation (essai du 2/12 : icône introuvable).
-  Object? erreur;
-
-  @override
-  Future<void> initialiser(void Function() ouvrir) async {}
-
-  @override
-  Future<bool> autorise() async => autorisation;
-
-  @override
-  Future<bool> demanderAutorisation() async {
-    demandes++;
-    autorisation = accorder;
-    return accorder;
-  }
-
-  @override
-  Future<void> ouvrirReglages() async => reglagesOuverts++;
-
-  @override
-  Future<void> remplacer(List<(RappelPrevu, Uint8List)> rappels) async {
-    if (erreur case final e?) throw e;
-    programmes = [for (final (r, _) in rappels) r];
-  }
-}
+import '../aides/notifieur.dart';
 
 final maintenant = DateTime(2026, 12, 2, 20);
 
@@ -93,7 +60,7 @@ void main() {
   }
 
   Finder cadre() => find.byKey(const ValueKey('cadre-apprentissage'));
-  Finder interrupteur() => find.descendant(of: cadre(), matching: find.byType(Switch));
+  Finder interrupteur() => find.byKey(const ValueKey('interrupteur-rappel'));
 
   Future<void> toucher(WidgetTester tester, Finder f) async {
     await tester.ensureVisible(f);
