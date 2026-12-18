@@ -630,17 +630,33 @@ Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 dé
 
 ## US-97 Créer un module de cours dans un cours de langue
 Épic A · Version 2 · Taille L
-Exigences : aucune (version 2, hors cahier des charges) · Écrans : assistant du module, 4. Fiche du module, 6. Séance · Dépend de : US-05, US-49, US-82
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : assistant du module, 4. Fiche du module, 6. Séance · Dépend de : US-05, US-49, US-82, US-98
 
 En tant qu'apprenant d'une langue, je veux tirer des cartes d'un cours écrit (un fichier, des photos de pages) dans mon cours de langue, afin de réviser une règle (les emplois des verbes en -ing) avec mes mots, sans créer un cours à part.
 
 **Critères d'acceptation**
-1. Étant donné un cours de langue, quand j'ajoute un module, alors l'assistant demande d'abord son contenu : « Des mots » (au départ, le type du cours) ou « Un cours écrit » (un fichier ou des photos) ; le choix se change tant que le module n'a ni mot ni ressource, puis se lit dans « Informations ».
-2. Étant donné un module « Un cours écrit », alors sa fiche montre les ressources comme dans un cours « Ressources » : « Ajouter » ouvre « Un fichier » / « Des photos » (US-82), puis « Générer » et la vérification comme pour un PDF (US-05, US-07) ; pas de mots, ni de « Ajouter des mots ».
-3. Étant donné la génération d'un module « Un cours écrit », alors une consigne propre au cours de langue écrit les cartes : l'énoncé et l'explication dans votre langue, les exemples et les réponses dans la langue apprise (« Complétez : I enjoy ___ (swim). » → « swimming ») ; QCM, question ouverte et phrase à compléter, selon les types de cartes du cours.
+1. Étant donné un cours de langue, quand j'ajoute un module, alors l'assistant demande d'abord son contenu : « Des mots » (au départ, le type du cours) ou « Des documents » (un fichier ou des photos, US-98) ; le choix se change tant que le module n'a ni mot ni ressource, puis se lit dans « Informations ».
+2. Étant donné un module « Des documents », alors sa fiche montre les documents comme dans un cours « Documents » (US-98) : « Ajouter » ouvre « Un fichier » / « Des photos » (US-82), puis « Générer » et la vérification comme pour un PDF (US-05, US-07) ; pas de mots, ni de « Ajouter des mots ».
+3. Étant donné la génération d'un module « Des documents », alors une consigne propre au cours de langue écrit les cartes : l'énoncé et l'explication dans votre langue, les exemples et les réponses dans la langue apprise (« Complétez : I enjoy ___ (swim). » → « swimming ») ; QCM, question ouverte et phrase à compléter, selon les types de cartes du cours.
 4. Étant donné ces cartes en séance, alors elles se révisent avec celles des autres modules du cours (même série du jour, mêmes flammes) ; un texte dans la langue apprise a son haut-parleur (US-52) et son micro (US-96).
-5. Étant donné le partage d'un cours (US-86), alors un module « Un cours écrit » part avec ses cartes acceptées, comme un module de mots.
+5. Étant donné le partage d'un cours (US-86), alors un module « Des documents » part avec ses cartes acceptées, comme un module de mots.
 6. Étant donné l'acceptation, alors la consigne a été essayée sur l'exemple de l'utilisateur (emplois des verbes en -ing) et sur les photos de l'essai du 14 décembre 2026 (`import/photos-essai/`), avec le modèle « Équilibré » ; l'utilisateur juge les cartes avant toute autre génération.
 
 Remarque : version 2, hors cahier des charges (idée de l'utilisateur du 18 décembre 2026, « verbes en -ing »), retenue pour le sprint 16. Revient sur « type du cours fixé dès le premier module » : le type du cours devient la valeur par défaut de ses modules, réglable par module (colonne de contenu sur `module`, migration rejouable). **Coût** : une génération comme pour un PDF (une transcription en plus par photo, US-82 : 0,014 $ par page avec Sonnet à l'effort bas) ; une seule consigne nouvelle, versionnée par migration, essayée sur deux exemples avant de l'ouvrir ; rien n'est régénéré. **À trancher avec l'utilisateur avant le sprint** : langue des énoncés (proposé : votre langue, exemples dans la langue apprise) ; types de cartes proposés ; place du choix (proposé : première étape de l'assistant). Maquette de l'assistant à faire (écran modifié, une étape de plus).
+
+---
+
+## US-98 Dire « document » plutôt que « ressource »
+Épic A · Version 2 · Taille S
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 4. Fiche du module, assistant du module, 10. Fiche du cours, 2. Paramètres · Dépend de : US-03, US-82
+
+En tant qu'apprenant peu habitué à la technique, je veux que Strata parle de « documents » et me dise clairement ce que j'ajoute, afin de comprendre d'emblée d'où viennent mes cartes.
+
+**Critères d'acceptation**
+1. Étant donné un texte de l'application qui dit « ressource », alors il dit « document » : l'encart « Documents » de la fiche du module, « Aucun document », « 1 document », « Document ajouté », « Retirer ce document ? », l'étape « Quels documents pour ce module ? » de l'assistant, les phrases de Paramètres sur ce qui est envoyé (US-42) ; le type de cours « Ressources » devient « Documents ». Les noms dans le code et dans la base ne changent pas.
+2. Étant donné « Ajouter » d'un module, alors le volet s'intitule « Ajouter un document » et dit d'abord en une ligne à quoi il sert : « Le cours à réviser : Strata en tire les cartes. » ; puis « Un fichier » (« Un PDF, un notebook ou un fichier Markdown du téléphone. ») et « Des photos » (« Les pages d'un cours imprimé, photographiées ou prises dans la galerie ; l'IA les recopie. »).
+3. Étant donné l'encart vide d'un module, alors il dit ce qu'on attend : « Ajoutez le cours à réviser : un PDF, un fichier ou des photos de pages. »
+4. Étant donné le lecteur d'écran, alors il lit les mêmes mots.
+
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur du 18 décembre 2026, avec US-97). « Ressource » reste le mot du cahier des charges et de l'étude de cas, figés : seule l'application change, et le backlog dit « document » pour les stories à venir. Aucun effet sur le coût de l'IA (les consignes ne changent pas). Textes proposés à valider par l'utilisateur avant le sprint.
 
