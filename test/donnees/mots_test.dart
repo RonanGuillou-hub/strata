@@ -92,18 +92,8 @@ void main() {
     await expectLater(mots.ajouter(semaine1.id, 'bank'), throwsA(isA<ModulePlein>()));
   });
 
-  test('US-50 CA-1 : le module courant est le premier, dans l’ordre, qui a encore la place d’un mot', () async {
-    await DepotCours(base)
-        .enregistrerReglages(coursId, (await DepotCours(base).lire(coursId)).copie(plafondChoisi: () => 5));
-    final semaine2 = await modules.creer(coursId: coursId, nom: 'Semaine 2');
-    expect((await mots.moduleCourant(coursId))?.id, semaine1.id);
-    await mots.ajouter(semaine1.id, 'thorough');
-    expect((await mots.moduleCourant(coursId))?.id, semaine2.id);
-  });
-
   test('US-50 CA-1 : un module généré, qui attend la vérification, ne reçoit pas de mot', () async {
     final genere = await creerModuleGenere(base, coursId, 'Semaine 0');
-    expect((await mots.moduleCourant(coursId))?.id, isNot(genere));
     await expectLater(mots.ajouter(genere, 'bank'), throwsA(isA<ModuleFige>()));
   });
 

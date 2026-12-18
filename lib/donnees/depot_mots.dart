@@ -267,15 +267,6 @@ class DepotMots {
     return nom;
   }
 
-  /// Le module courant (CA-1) : le premier module du cours, dans l'ordre, qui peut recevoir un mot et en a la
-  /// place ; null s'il n'y en a pas.
-  Future<Module?> moduleCourant(int coursId) async {
-    for (final m in await DepotModules(_base).lister(coursId)) {
-      if (m.etatPreparation != EtatPreparation.genere && await aDeLaPlace(m.id)) return m;
-    }
-    return null;
-  }
-
   /// Où va le mot quand le module [moduleId] est plein (CA-6).
   Future<Suivant> suivant(int moduleId, {bool sujet = false}) async {
     final liste = await DepotModules(_base).lister(await _coursDe(moduleId));

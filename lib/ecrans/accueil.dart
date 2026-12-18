@@ -8,8 +8,6 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../donnees/cle_acces.dart';
-import '../donnees/depot_mots.dart';
-import '../donnees/langues.dart';
 import '../donnees/criteres.dart';
 import '../donnees/depot_couts.dart';
 import '../donnees/depot_cours.dart';
@@ -40,7 +38,6 @@ import 'carte_cours.dart';
 import 'carte_du_jour.dart';
 import 'fil_seances.dart';
 import 'fiche_cours.dart';
-import 'mots.dart';
 import 'fiche_module.dart';
 import 'import_cours.dart';
 import 'lancement.dart';
@@ -551,42 +548,6 @@ class _EtatAccueil extends State<EcranAccueil> {
     await _charger();
   }
 
-  /// Où iront les mots du cours (US-50 CA-1) : le module courant, sinon un module à créer.
-  Future<String> _ouIrontLesMots(Cours cours) async {
-    final mots = DepotMots(widget.depotModules.base);
-    if (await mots.moduleCourant(cours.id) case final m?) return 'Dans ${m.nom}, le module en cours.';
-    return 'Dans un nouveau module, ${await mots.nomNouveauModule(cours.id)}.';
-  }
-
-  /// « Ajouter des mots » : l'écran « Mots » du module courant, créé s'il n'y en a pas (US-50 CA-1).
-  Future<void> _ajouterMots(Cours cours) async {
-    final mots = DepotMots(widget.depotModules.base);
-    final module =
-        await mots.moduleCourant(cours.id) ??
-        await widget.depotModules.creer(coursId: cours.id, nom: await mots.nomNouveauModule(cours.id));
-    if (!mounted) return;
-    int? lance;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EcranMots(
-          moduleId: module.id,
-          nomModule: module.nom,
-          nomCours: cours.nom,
-          langue: nomLangue(cours.langueApprise!),
-          depot: mots,
-          generateur: _generateur,
-          lance: (id) => lance = id,
-        ),
-      ),
-    );
-    // « Générer » : la fiche du module, qui montre la génération en cours (US-51 CA-1).
-    if (lance case final id?) {
-      final module = (await widget.depotModules.lister(cours.id)).where((m) => m.id == id).firstOrNull;
-      if (module != null && mounted) return _ouvrirModule(cours, module);
-    }
-    await _charger();
-  }
-
   /// « Modifier » dans le volet d'un cours : sa fiche, d'où « Modules » ouvre la liste des modules (US-25 CA-2).
   Future<void> _modifierCours(Cours cours) async {
     await Navigator.of(context).push(
@@ -742,7 +703,6 @@ class _EtatAccueil extends State<EcranAccueil> {
     misEnAvant: _misEnAvant,
     ouvrirCours: _ouvrirCours,
     modifierCours: _modifierCours,
-    ajouterMots: (ou: _ouIrontLesMots, ouvrir: _ajouterMots),
     ouvrirModule: _ouvrirModule,
     reviser: _reviser,
     revoir: _revoir,
@@ -784,7 +744,6 @@ class VueAccueil extends StatelessWidget {
     this.choisirOnglet,
     this.ouvrirCours,
     this.modifierCours,
-    this.ajouterMots,
     this.ouvrirModule,
     this.reviser,
     this.parametres,
@@ -856,8 +815,6 @@ class VueAccueil extends StatelessWidget {
   /// « Modifier » du volet d'un cours : sa fiche (US-25 CA-2).
   final void Function(Cours)? modifierCours;
 
-  /// « Ajouter des mots » du volet d'un cours de langue (US-50 CA-1) : où ils iront, puis l'écran « Mots ».
-  final ({Future<String> Function(Cours) ou, void Function(Cours) ouvrir})? ajouterMots;
   final void Function(Cours, Module?)? ouvrirModule;
   final void Function(Cours)? reviser;
   final VoidCallback? parametres;
@@ -952,7 +909,6 @@ class VueAccueil extends StatelessWidget {
                         reactiver: reactiverCours,
                         ouvrir: ouvrirCours,
                         modifier: modifierCours,
-                        ajouterMots: ajouterMots,
                         partager: partagerCours,
                         misEnAvant: misEnAvant,
                         bandeauReduit: bandeauReduit,
@@ -1196,7 +1152,6 @@ class _ListeCours extends StatefulWidget {
     required this.basculerBandeau,
     this.ouvrir,
     this.modifier,
-    this.ajouterMots,
     this.archives = const [],
     this.archiver,
     this.reactiver,
@@ -1221,9 +1176,6 @@ class _ListeCours extends StatefulWidget {
   /// « Modifier » du volet du cours, ouvert par le « ⋮ » de chaque ligne (US-25 CA-1).
   final void Function(Cours)? modifier;
 
-  /// « Ajouter des mots » d'un cours de langue (US-50 CA-1).
-  final ({Future<String> Function(Cours) ou, void Function(Cours) ouvrir})? ajouterMots;
-
   @override
   State<_ListeCours> createState() => _EtatListeCours();
 }
@@ -1235,26 +1187,20 @@ class _EtatListeCours extends State<_ListeCours> {
   var _filtre = FiltreArchive.actifs;
 
   Future<void> _plusActions(Cours cours) async {
-    final mots = widget.ajouterMots;
-    final ou = cours.deLangue && mots != null ? await mots.ou(cours) : null;
-    if (!mounted) return;
     switch (await ouvrirVoletCours(
       context,
       cours,
       archiver: widget.archiver != null,
-      ajouterMots: ou,
       partager: widget.partager != null,
     )) {
       case ActionVolet.partager:
         widget.partager?.call(cours);
-      case ActionVolet.ajouterMots:
-        mots?.ouvrir(cours);
       case ActionVolet.modifier:
         widget.modifier?.call(cours);
       case ActionVolet.archiver:
         widget.archiver?.call(cours);
-      // Débloquer et bloquer ne concernent que les modules (US-47).
-      case ActionVolet.reactiver || ActionVolet.debloquer || ActionVolet.bloquer || null:
+      // Débloquer, bloquer et ajouter des mots ne concernent que les modules (US-47, US-50).
+      case ActionVolet.reactiver || ActionVolet.debloquer || ActionVolet.bloquer || ActionVolet.ajouterMots || null:
         break;
     }
   }
