@@ -625,3 +625,22 @@ En tant qu'apprenant d'une langue, je veux que les cartes d'un sujet de grammair
 5. Étant donné le volet des types d'un cours de langue, alors son pied dit ce que les types donnent aussi pour un sujet de grammaire.
 
 Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026 : des QCM dans un module de grammaire réglé comme le cours, où « Choisir » n'est pas coché). Jusqu'ici, les types ne valaient que pour les mots ; un sujet suivait US-66 quels que soient les types cochés. Correspondance : « Choisir » (choisir parmi plusieurs) donne les QCM, « Retrouver » (écrire dans la langue apprise) les traductions. La consigne des sujets passe à la version 1.4, par migration (schéma 38 ; règle des consignes) : la demande dit les exercices voulus (« Exercices voulus : QCM, traductions », ou « aucun »). Essai réel du 16 décembre 2026 avec Sonnet 5.5 : « seem vs look » sans « Choisir » donne 8 phrases et 2 traductions, « say vs tell » sans exercice 10 phrases, comme demandé ; qualité des phrases égale à la 1.3. Coût de l'IA : environ 0,03 $ par sujet, comme avant (dix cartes dans tous les cas), mais plus aucune carte écartée d'avance ; essai : 0,06 $.
+
+---
+
+## US-97 Créer un module de cours dans un cours de langue
+Épic A · Version 2 · Taille L
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : assistant du module, 4. Fiche du module, 6. Séance · Dépend de : US-05, US-49, US-82
+
+En tant qu'apprenant d'une langue, je veux tirer des cartes d'un cours écrit (un fichier, des photos de pages) dans mon cours de langue, afin de réviser une règle (les emplois des verbes en -ing) avec mes mots, sans créer un cours à part.
+
+**Critères d'acceptation**
+1. Étant donné un cours de langue, quand j'ajoute un module, alors l'assistant demande d'abord son contenu : « Des mots » (au départ, le type du cours) ou « Un cours écrit » (un fichier ou des photos) ; le choix se change tant que le module n'a ni mot ni ressource, puis se lit dans « Informations ».
+2. Étant donné un module « Un cours écrit », alors sa fiche montre les ressources comme dans un cours « Ressources » : « Ajouter » ouvre « Un fichier » / « Des photos » (US-82), puis « Générer » et la vérification comme pour un PDF (US-05, US-07) ; pas de mots, ni de « Ajouter des mots ».
+3. Étant donné la génération d'un module « Un cours écrit », alors une consigne propre au cours de langue écrit les cartes : l'énoncé et l'explication dans votre langue, les exemples et les réponses dans la langue apprise (« Complétez : I enjoy ___ (swim). » → « swimming ») ; QCM, question ouverte et phrase à compléter, selon les types de cartes du cours.
+4. Étant donné ces cartes en séance, alors elles se révisent avec celles des autres modules du cours (même série du jour, mêmes flammes) ; un texte dans la langue apprise a son haut-parleur (US-52) et son micro (US-96).
+5. Étant donné le partage d'un cours (US-86), alors un module « Un cours écrit » part avec ses cartes acceptées, comme un module de mots.
+6. Étant donné l'acceptation, alors la consigne a été essayée sur l'exemple de l'utilisateur (emplois des verbes en -ing) et sur les photos de l'essai du 14 décembre 2026 (`import/photos-essai/`), avec le modèle « Équilibré » ; l'utilisateur juge les cartes avant toute autre génération.
+
+Remarque : version 2, hors cahier des charges (idée de l'utilisateur du 18 décembre 2026, « verbes en -ing »), retenue pour le sprint 16. Revient sur « type du cours fixé dès le premier module » : le type du cours devient la valeur par défaut de ses modules, réglable par module (colonne de contenu sur `module`, migration rejouable). **Coût** : une génération comme pour un PDF (une transcription en plus par photo, US-82 : 0,014 $ par page avec Sonnet à l'effort bas) ; une seule consigne nouvelle, versionnée par migration, essayée sur deux exemples avant de l'ouvrir ; rien n'est régénéré. **À trancher avec l'utilisateur avant le sprint** : langue des énoncés (proposé : votre langue, exemples dans la langue apprise) ; types de cartes proposés ; place du choix (proposé : première étape de l'assistant). Maquette de l'assistant à faire (écran modifié, une étape de plus).
+
