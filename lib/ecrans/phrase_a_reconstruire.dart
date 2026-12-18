@@ -126,7 +126,7 @@ class ZonePhraseAReconstruire extends StatelessWidget {
                 ),
               ),
             ),
-            if (ecoute != null) HautParleur(ecouter: ecoute),
+            if (ecoute != null) HautParleur(ecouter: ecoute, texte: carte.reponse),
           ],
         ),
       ];
@@ -152,7 +152,7 @@ class ZonePhraseAReconstruire extends StatelessWidget {
         bord: CouleursStrata.vertFonce,
         encre: CouleursStrata.vertTexte,
         contenu: Text(carte.reponse, style: police),
-        droite: ecoute == null ? null : HautParleur(ecouter: ecoute),
+        droite: ecoute == null ? null : HautParleur(ecouter: ecoute, texte: carte.reponse),
       ),
       if (compterJuste case final compter?) ...[
         const SizedBox(height: 10),

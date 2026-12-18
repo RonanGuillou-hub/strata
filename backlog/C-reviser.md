@@ -402,3 +402,20 @@ En tant qu'apprenant, je veux qu'Android me prévienne le soir quand ma séance 
 5. Étant donné le téléphone redémarré, alors le rappel du soir est toujours programmé.
 
 Remarque : version 2, hors cahier des charges (demande de l'utilisateur du 17 décembre 2026, avec US-94). Story à part d'US-94 : elle sert aussi sans la révision par notification. Reprend la programmation et l'autorisation du rappel du matin (US-35). Réglage : l'heure du soir dépend des habitudes de chacun, une valeur fixe ne suffit pas ; il se range dans le bloc « Apprentissage », près du rappel du matin. Données : colonne `parametres.heure_rappel_soir` (20:00 au départ ; vide : désactivé), schéma 42. Décisions du 18 décembre 2026 : texte simplifié par l'utilisateur, sans le jour de suite (« gagner vos flammes du jour » reste vrai même quand le jour de grâce est disponible, « conserver vos flammes » ne l'aurait pas été) ; « cartes à réviser », le mot de la carte du jour ; les flammes à gagner, comme la pastille de la carte du jour ; une image de la flamme avec « +24 », essayée sur le Galaxy le même jour, rendait mal : remplacée par l'emoji 🔥 en tête du titre, visible notification repliée. Comme le rappel du matin, les 7 prochains soirs sont programmés d'avance et reprogrammés à l'ouverture et en fin de séance : un rappel encore en place à l'heure dite veut dire qu'aucune séance n'a été terminée depuis ; la révision par notification (US-94) devra reprogrammer aussi. Rappel inexact : le Galaxy le livre jusqu'à une heure après (rappel à l'heure pile : story à part). Rien ne pousse à réviser plus que la série du jour (RG-25). Pas d'écran nouveau, donc pas de maquette. Aucun coût d'IA.
+
+---
+
+## US-96 S'entraîner à lire à voix haute
+Épic C · Version 2 · Taille M
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : 6. Séance · Dépend de : US-52, US-65
+
+En tant qu'apprenant d'une langue, je veux lire à voix haute toute phrase que je peux écouter en séance, et savoir ce que le téléphone en a compris, afin de travailler ma prononciation sans que cela compte dans ma révision.
+
+**Critères d'acceptation**
+1. Étant donné, en séance d'un cours de langue, un haut-parleur à côté d'une phrase visible dans la langue apprise (question, propositions, réponse, correction d'une dictée ou d'une phrase à compléter, phrase reconstruite), alors un micro discret est à sa droite ; pas de micro tant qu'une dictée cache sa phrase, ni sur la carte « À voix haute » (US-65), ni dans Paramètres.
+2. Étant donné le micro touché, alors le téléphone écoute (le micro devient « Arrêter ») puis s'arrête seul après un silence ; sous la carte, avant « En savoir plus », s'affichent les étoiles de la lecture (comme US-65 CA-3) et, s'il manque des mots, la phrase avec les mots non compris marqués (comme US-65 CA-4), en petit ; une nouvelle lecture remplace la précédente ; tout s'efface à la carte suivante.
+3. Étant donné une lecture, alors elle ne change ni la note de la carte, ni la séance, ni les flammes ; l'enregistrement s'efface aussitôt (pas de réécoute).
+4. Étant donné le micro refusé ou la langue non reconnue par le téléphone, alors le micro n'apparaît plus (comme US-65 CA-7) ; un silence ne donne rien.
+5. Étant donné le lecteur d'écran, alors le micro se lit « Lire à voix haute », et le résultat « 3 étoiles sur 5 ».
+
+Remarque : version 2, hors cahier des charges ; retours de l'utilisateur du 18 décembre 2026 (« lire à voix haute partout où l'on peut écouter, les étoiles dessous comme la dictée, sans points »), ajoutée au sprint 15. Reprend les briques d'US-65 (écoute, comparaison, étoiles, mots marqués) ; consigne : rester discret pour ne pas alourdir la carte. Aucun appel au service d'IA : la reconnaissance se fait sur le téléphone, coût nul.
