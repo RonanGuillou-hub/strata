@@ -630,7 +630,7 @@ Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 dé
 
 ## US-97 Créer un module de cours dans un cours de langue
 Épic A · Version 2 · Taille L
-Exigences : aucune (version 2, hors cahier des charges) · Écrans : assistant du module, 4. Fiche du module, 6. Séance · Dépend de : US-05, US-49, US-82, US-98
+Exigences : aucune (version 2, hors cahier des charges) · Écrans : assistant du module, 4. Fiche du module, 10. Fiche du cours (création), 6. Séance · Dépend de : US-05, US-49, US-82, US-98
 
 En tant qu'apprenant d'une langue, je veux tirer des cartes d'un cours écrit (un fichier, des photos de pages) dans mon cours de langue, afin de réviser une règle (les emplois des verbes en -ing) avec mes mots, sans créer un cours à part.
 
@@ -641,7 +641,8 @@ En tant qu'apprenant d'une langue, je veux tirer des cartes d'un cours écrit (u
 4. Étant donné une carte générée, alors elle renvoie aussi, quand cela a du sens, une phrase dans la langue apprise qui illustre la règle (« I enjoy swimming in the sea. ») ; Strata en fabrique, sans autre appel, la dictée, la phrase à reconstruire et « À voix haute » si ces types sont cochés, comme pour un mot (US-53, US-54, US-65) ; une carte sans phrase n'en donne pas.
 5. Étant donné ces cartes en séance, alors elles se révisent avec celles des autres modules du cours (même série du jour, mêmes flammes) ; un texte dans la langue apprise a son haut-parleur (US-52) et son micro (US-96).
 6. Étant donné le partage d'un cours (US-86), alors un module « Des documents » part avec ses cartes acceptées, comme un module de mots.
-7. Étant donné l'acceptation, alors la consigne a été essayée sur l'exemple de l'utilisateur (emplois des verbes en -ing) et sur les photos de l'essai du 14 décembre 2026 (`import/photos-essai/`), avec le modèle « Équilibré » ; l'utilisateur juge les cartes et les phrases avant toute autre génération.
+7. Étant donné la création d'un cours, alors le choix de son type le dit, avec les mêmes mots que l'assistant : « Documents » (« Un cours écrit, en PDF ou en photos, devient des cartes. ») et « Langue » (« Vos mots deviennent des cartes ; un module peut aussi partir d'un document. ») ; le type n'est qu'un départ pour chaque module.
+8. Étant donné l'acceptation, alors la consigne a été essayée sur l'exemple de l'utilisateur (emplois des verbes en -ing) et sur les photos de l'essai du 14 décembre 2026 (`import/photos-essai/`), avec le modèle « Équilibré » ; l'utilisateur juge les cartes et les phrases avant toute autre génération.
 
 Remarque : version 2, hors cahier des charges (idée de l'utilisateur du 18 décembre 2026, « verbes en -ing »), retenue pour le sprint 16. Revient sur « type du cours fixé dès le premier module » : le type du cours devient la valeur par défaut de ses modules, réglable par module (colonne de contenu sur `module`, migration rejouable). **Coût** : une génération comme pour un PDF, des réponses à peine plus longues (une phrase par carte, pas d'appel de plus) (une transcription en plus par photo, US-82 : 0,014 $ par page avec Sonnet à l'effort bas) ; une seule consigne nouvelle, versionnée par migration, essayée sur deux exemples avant de l'ouvrir ; rien n'est régénéré. Décidé le 18/12 : tous les types au choix du module sauf les marches d'un mot ; dictée, reconstruction et lecture tirées de la phrase que renvoie la carte. Énoncés et explications dans votre langue, exemples et réponses dans la langue apprise, l'une et l'autre telles que réglées sur le cours, rien de fixé en dur ; l'anglais et le français des exemples ne sont qu'une illustration (décidé le 18/12). Le choix est sur la première étape de l'assistant, avec le nom (décidé le 18/12). Maquette de l'assistant à faire (écran modifié, une étape de plus).
 
