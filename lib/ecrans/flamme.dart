@@ -646,29 +646,19 @@ class GainFlammes extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: flammesDites(gain, aGagner: aGagner),
     excludeSemantics: true,
-    child: Container(
+    // Une seule allure, à gagner comme gagné : sans fond, un peu petit, pas en gras (demande du 18/12 : celle de la
+    // séance faite) ; le lecteur d'écran dit encore « à gagner » ou « gagnées ».
+    child: Row(
       key: const ValueKey('gain-flammes'),
-      // Gagné : sans fond et un peu plus petit (essai du 16/12) ; à gagner : en pastille.
-      padding: aGagner ? const EdgeInsets.fromLTRB(8, 4, 12, 4) : EdgeInsets.zero,
-      decoration: aGagner
-          ? BoxDecoration(color: const Color(0x29FFFFFF), borderRadius: BorderRadius.circular(999))
-          : null,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.local_fire_department, size: aGagner ? 22 : 18, color: CouleursStrata.ambre),
-          const SizedBox(width: 4),
-          // Gagné : pas en gras (essai du 16/12) ; à gagner : en gras, c'est l'enjeu.
-          Text(
-            '+${_nombre(gain)}',
-            style: TextStyle(
-              fontSize: aGagner ? 18 : 15,
-              fontWeight: aGagner ? FontWeight.w700 : FontWeight.w400,
-              color: CouleursStrata.blanc,
-            ),
-          ),
-        ],
-      ),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.local_fire_department, size: 18, color: CouleursStrata.ambre),
+        const SizedBox(width: 4),
+        Text(
+          '+${_nombre(gain)}',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: CouleursStrata.blanc),
+        ),
+      ],
     ),
   );
 }
