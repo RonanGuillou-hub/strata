@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/couleurs_strata.dart';
+import 'flamme.dart' show departGainFlammes;
 
 /// Un onglet de l'accueil : son libellé et son icône (US-11 CA-8) ; « Progression » depuis US-19.
 enum Onglet {
@@ -40,7 +41,11 @@ class MenuPilule extends StatelessWidget {
         children: [
           for (final o in Onglet.values)
             Flexible(
-              child: _Onglet(onglet: o, actif: o == actif, choisir: () => choisir(o)),
+              // Les flammes gagnées partent du bouton « Révisions » vers la flamme du haut (US-93).
+              child: KeyedSubtree(
+                key: o == Onglet.revisions ? departGainFlammes : null,
+                child: _Onglet(onglet: o, actif: o == actif, choisir: () => choisir(o)),
+              ),
             ),
         ],
       ),

@@ -1,7 +1,8 @@
 // Jeu d'essai complet pour le téléphone (demande de l'utilisateur du 1/12/2026, essai d'US-20) : quatre cours, des
 // modules dans tous les états, et cinq semaines de séances simulées jour par jour avec la vraie logique de
 // l'application (FSRS, séances, rétention, déblocages). Un module est laissé juste sous 50 % de rétention, avec des
-// cartes à revoir aujourd'hui : la prochaine séance le fait passer, et débloque le suivant (US-20).
+// cartes à revoir aujourd'hui : la prochaine séance le fait passer, et débloque le suivant (US-20). Six jours de
+// suite jusqu'à hier : la séance d'aujourd'hui est la 7e, et double les flammes (US-93).
 //
 // Usage (sur le PC, base écrite dans un fichier) :
 //   STRATA_JEU_SORTIE=/chemin/strata.db flutter test tool/jeu_essai.dart
@@ -642,10 +643,14 @@ void main() {
     }
 
     // 2. Cinq semaines de séances, presque chaque jour, avec la vraie logique (FSRS, déblocages).
+    // Flammes (US-93) : deux jours sans séance font repartir la suite de 0, puis six jours de suite jusqu'à hier :
+    // la séance d'aujourd'hui est la 7e, le gain s'anime et la bulle du doublement suit.
     for (var j = 0; j < jours; j++) {
+      if (j == jours - 8 || j == jours - 7) continue;
+      final suiteForcee = j >= jours - 6;
       horloge = debut.add(Duration(days: j, minutes: hasard.nextInt(120)));
       for (final coursId in coursIds.values) {
-        if (hasard.nextDouble() < .2) continue; // un jour sans séance de temps en temps
+        if (!suiteForcee && hasard.nextDouble() < .2) continue; // un jour sans séance de temps en temps
         final serie = await seances.serieDuJour(coursId);
         if (serie.estVide) continue;
         final seanceId = await seances.commencer(coursId, serie);
@@ -667,6 +672,34 @@ void main() {
         }
         await seances.terminer(seanceId);
       }
+    }
+
+    // Les jours de la suite sans carte à revoir reçoivent une courte séance d'une carte, pour que la suite tienne.
+    final uneCarte = (await base.rawQuery(
+      'SELECT c.carte_id, m.cours_id FROM carte c JOIN module m ON m.module_id = c.module_id '
+      "WHERE m.etat_preparation = 'valide' ORDER BY c.carte_id LIMIT 1",
+    )).single;
+    for (var j = jours - 6; j < jours; j++) {
+      final jour = debut.add(Duration(days: j));
+      final date = '${jour.year}-${jour.month.toString().padLeft(2, '0')}-${jour.day.toString().padLeft(2, '0')}';
+      final deja = await base.query('seance', where: 'date_jour = ? AND date_fin IS NOT NULL', whereArgs: [date]);
+      if (deja.isNotEmpty) continue;
+      final id = await base.insert('seance', {
+        'cours_id': uneCarte['cours_id'],
+        'date_jour': date,
+        'date_debut': '${date}T07:00:00.000Z',
+        'date_fin': '${date}T07:02:00.000Z',
+        'serie': '[${uneCarte['carte_id']}]',
+        'nb_cartes_prevues': 1,
+        'nb_cartes_revisees': 1,
+        'comptee': 1,
+      });
+      await base.insert('revision', {
+        'carte_id': uneCarte['carte_id'],
+        'seance_id': id,
+        'resultat': 'bien',
+        'duree_secondes': 20,
+      });
     }
 
     // 3. US-20 : en Machine learning, le dernier module débloqué dont le suivant est bloqué est réglé juste sous 50 %,
