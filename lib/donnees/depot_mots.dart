@@ -130,9 +130,9 @@ class DepotMots {
     return [for (final l in lignes) l['titre']! as String];
   }
 
-  /// Ajoute un mot au module (CA-3) : refusé s'il est vide, déjà dans le cours avec le même sens voulu (CA-5 ; un
-  /// autre sens voulu en fait une entrée à part, essai d'US-51 : « to gather » rassembler / comprendre), si le module est plein
-  /// (CA-6), ou si le module attend la vérification de ses cartes ([ModuleFige], T-17).
+  /// Ajoute un mot au module (CA-3) : refusé s'il est vide, déjà dans un module actif du cours avec le même sens voulu
+  /// (CA-5 ; un module archivé ne compte pas, retours du 18/12 ; un autre sens voulu en fait une entrée à part, essai
+  /// d'US-51 : « to gather » rassembler / comprendre), si le module est plein (CA-6), ou si le module attend la vérification de ses cartes ([ModuleFige], T-17).
   ///
   /// Avec [sujet], un sujet de grammaire (US-56 CA-1), soumis aux mêmes refus. La [phrase] d'un mot partagé (US-55
   /// CA-3) suit sur la deuxième ligne du contenu ; elle ne compte pas pour reconnaître un mot déjà là.
@@ -147,7 +147,7 @@ class DepotMots {
       SELECT m.nom FROM ressource r
       JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       JOIN module m ON m.module_id = r.module_id
-      WHERE m.cours_id = ? AND t.code = ? AND LOWER(TRIM(SUBSTR(r.contenu, 1, INSTR(r.contenu || char(10), char(10)) - 1))) = ?
+      WHERE m.cours_id = ? AND m.archive = 0 AND t.code = ? AND LOWER(TRIM(SUBSTR(r.contenu, 1, INSTR(r.contenu || char(10), char(10)) - 1))) = ?
       LIMIT 1''',
       [coursId, sujet ? 'sujet' : 'mot', contenu.toLowerCase()],
     );
@@ -159,7 +159,7 @@ class DepotMots {
     return (await lister(moduleId)).firstWhere((m) => m.id == r.id);
   }
 
-  /// Les mots du cours du module [moduleId], en minuscules, quel que soit leur sens voulu : ceux qu'une liste sur un
+  /// Les mots des modules actifs du cours du module [moduleId] (pas des archivés, retours du 18/12), en minuscules, quel que soit leur sens voulu : ceux qu'une liste sur un
   /// thème retire d'avance (US-75 CA-3).
   Future<Set<String>> motsDuCours(int moduleId) async {
     final lignes = await _base.rawQuery(
@@ -167,7 +167,7 @@ class DepotMots {
       SELECT r.titre FROM ressource r
       JOIN type_ressource t ON t.type_ressource_id = r.type_ressource_id
       JOIN module m ON m.module_id = r.module_id
-      WHERE m.cours_id = ? AND t.code = 'mot' ''',
+      WHERE m.cours_id = ? AND m.archive = 0 AND t.code = 'mot' ''',
       [await _coursDe(moduleId)],
     );
     return {for (final l in lignes) (l['titre']! as String).trim().toLowerCase()};

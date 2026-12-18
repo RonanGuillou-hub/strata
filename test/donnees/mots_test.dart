@@ -51,6 +51,19 @@ void main() {
   });
 
   test(
+    'US-50 CA-5 : un mot présent seulement dans un module archivé s’ajoute, et n’est plus retiré des listes',
+    () async {
+      await mots.ajouter(semaine1.id, 'thorough');
+      final semaine2 = await modules.creer(coursId: coursId, nom: 'Semaine 2');
+      await modules.archiver(semaine1.id);
+      expect(await mots.motsDuCours(semaine2.id), isEmpty, reason: 'une liste sur un thème peut le reproposer');
+      final m = await mots.ajouter(semaine2.id, 'Thorough');
+      expect(m.enAttente, isTrue);
+      expect(await mots.motsDuCours(semaine2.id), {'thorough'});
+    },
+  );
+
+  test(
     'US-50 CA-5 : le même mot avec un autre sens voulu est une entrée à part ; avec le même, il est refusé',
     () async {
       await mots.ajouter(semaine1.id, 'to gather', sens: 'rassembler');
