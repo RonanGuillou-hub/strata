@@ -186,6 +186,13 @@ abstract class Notifieur {
   /// Ouvre la page de Strata dans les réglages d'Android.
   Future<void> ouvrirReglages();
 
+  /// Android laisse-t-il Strata programmer ses rappels à l'heure pile (« Alarmes et rappels », US-35 CA-8) ? Sinon,
+  /// le téléphone peut les retarder jusqu'à une heure.
+  Future<bool> heurePile();
+
+  /// Ouvre la page « Alarmes et rappels » d'Android ; rend la réponse, au retour.
+  Future<bool> autoriserHeurePile();
+
   /// Remplace les rappels programmés : ceux du matin, chacun avec l'image de sa carte du jour, et ceux du soir
   /// (US-95), sans image.
   Future<void> remplacer(List<(RappelPrevu, Uint8List)> rappels, {List<RappelPrevu> soirs = const []});

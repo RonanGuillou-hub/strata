@@ -1,7 +1,7 @@
 // Les notifications d'Android du rappel du matin (US-35), par flutter_local_notifications : l'autorisation (CA-3),
 // les rappels programmés, reprogrammés par Android après un redémarrage (CA-7), dépliables sur l'image de la carte
-// du jour avec « Réviser » et « Plus tard » (CA-5). Programmation approximative (à quelques minutes près, CA-4) :
-// pas d'alarme exacte, qui demanderait une autorisation de plus.
+// du jour avec « Réviser » et « Plus tard » (CA-5). À l'heure pile si l'apprenant l'autorise (« Alarmes et rappels »,
+// CA-8) ; sinon approximative : le Galaxy l'a livrée jusqu'à une heure après (retours du 18/12/2026).
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Color;
@@ -53,8 +53,20 @@ class NotifieurAndroid implements Notifieur {
   Future<void> ouvrirReglages() => AppSettings.openAppSettings(type: AppSettingsType.notification);
 
   @override
+  Future<bool> heurePile() async => await _android?.canScheduleExactNotifications() ?? false;
+
+  @override
+  Future<bool> autoriserHeurePile() async {
+    await _android?.requestExactAlarmsPermission();
+    return heurePile();
+  }
+
+  @override
   Future<void> remplacer(List<(RappelPrevu, Uint8List)> rappels, {List<RappelPrevu> soirs = const []}) async {
     await _plugin.cancelAllPendingNotifications();
+    final mode = await heurePile()
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
     // L'image va dans un fichier de l'application : glissée dans la notification programmée, elle dépassait la
     // limite d'Android (TransactionTooLargeException, essai du 2/12/2026) ; la notification n'en garde que le chemin.
     final dossier = await getDatabasesPath();
@@ -67,7 +79,7 @@ class NotifieurAndroid implements Notifieur {
         body: texteRappel(r),
         // L'instant absolu du rappel : l'heure locale est déjà dans [r.quand].
         scheduledDate: tz.TZDateTime.from(r.quand.toUtc(), tz.UTC),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: mode,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _canal,
@@ -98,7 +110,7 @@ class NotifieurAndroid implements Notifieur {
         title: titreRappelSoir(r),
         body: texteRappelSoir(r),
         scheduledDate: tz.TZDateTime.from(r.quand.toUtc(), tz.UTC),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: mode,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _canalSoir,

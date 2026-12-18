@@ -1,4 +1,4 @@
-// Doublure des notifications d'Android (US-35, US-95) : l'autorisation, et les rappels programmés.
+// Doublure des notifications d'Android (US-35, US-95) : les autorisations, et les rappels programmés.
 import 'dart:typed_data';
 
 import 'package:strata/donnees/rappel.dart';
@@ -8,6 +8,11 @@ class NotifieurFactice implements Notifieur {
   var accorder = true;
   var demandes = 0;
   var reglagesOuverts = 0;
+
+  /// L'autorisation « Alarmes et rappels » d'Android, pour l'heure pile (US-35 CA-8).
+  var heurePileAutorisee = false;
+  var accorderHeurePile = true;
+  var demandesHeurePile = 0;
 
   /// Les rappels du matin programmés ; null : jamais programmés.
   List<RappelPrevu>? programmes;
@@ -33,6 +38,15 @@ class NotifieurFactice implements Notifieur {
 
   @override
   Future<void> ouvrirReglages() async => reglagesOuverts++;
+
+  @override
+  Future<bool> heurePile() async => heurePileAutorisee;
+
+  @override
+  Future<bool> autoriserHeurePile() async {
+    demandesHeurePile++;
+    return heurePileAutorisee = accorderHeurePile;
+  }
 
   @override
   Future<void> remplacer(List<(RappelPrevu, Uint8List)> rappels, {List<RappelPrevu> soirs = const []}) async {

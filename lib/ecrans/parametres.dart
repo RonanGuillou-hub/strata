@@ -104,6 +104,9 @@ class _EtatParametres extends State<EcranParametres> {
   HeureRappel? _heureRappelSoir;
   var _rappelSoirBloque = false;
 
+  /// Android programme-t-il les rappels à l'heure pile (US-35 CA-8) ?
+  var _heurePile = true;
+
   /// La date de la dernière sauvegarde, et une sauvegarde ou une restauration en cours (US-34).
   DateTime? _sauvegarde;
   var _sauvegardeEnCours = false;
@@ -249,6 +252,7 @@ class _EtatParametres extends State<EcranParametres> {
     }
     // Le soir : 20 h au départ, actif seulement si les notifications sont autorisées (US-95 CA-1).
     final heureSoir = rappels != null && await rappels.notifieur.autorise() ? await rappels.depot.heureSoir() : null;
+    final heurePile = rappels == null || await rappels.notifieur.heurePile();
     if (!mounted) return;
     setState(
       () => (
@@ -260,6 +264,7 @@ class _EtatParametres extends State<EcranParametres> {
         _heureRappel = heure,
         _rappelBloque = bloque,
         _heureRappelSoir = heureSoir,
+        _heurePile = heurePile,
         _version = version,
         _charge = true,
       ),
@@ -495,6 +500,15 @@ class _EtatParametres extends State<EcranParametres> {
     if (choisie != null) await _reglerRappelSoir(choisie);
   }
 
+  /// « Heure pile » (US-35 CA-8) : la page « Alarmes et rappels » d'Android ; autorisée, les rappels sont
+  /// reprogrammés à l'heure pile.
+  Future<void> _autoriserHeurePile() async {
+    final accordee = await widget.rappels!.notifieur.autoriserHeurePile();
+    if (!mounted || !accordee) return;
+    setState(() => _heurePile = true);
+    if (await _reprogrammer() && mounted) signaler(context, 'Rappels à l’heure pile.');
+  }
+
   /// Reprogramme les rappels ; une erreur d'Android est dite en rouge, sans défaire le réglage.
   Future<bool> _reprogrammer() async {
     try {
@@ -640,6 +654,7 @@ class _EtatParametres extends State<EcranParametres> {
     rappelSoir: widget.rappels == null ? null : (heure: _heureRappelSoir, bloque: _rappelSoirBloque),
     basculerRappelSoir: _basculerRappelSoir,
     changerHeureRappelSoir: _changerHeureRappelSoir,
+    autoriserHeurePile: _heurePile || (_heureRappel == null && _heureRappelSoir == null) ? null : _autoriserHeurePile,
     ouvrirReglagesAndroid: () => widget.rappels?.notifieur.ouvrirReglages(),
     sauvegarder: _sauvegarder,
     restaurer: _restaurer,
@@ -704,6 +719,7 @@ class VueParametres extends StatelessWidget {
     this.rappelSoir,
     this.basculerRappelSoir,
     this.changerHeureRappelSoir,
+    this.autoriserHeurePile,
     this.ouvrirReglagesAndroid,
     this.sauvegarder,
     this.restaurer,
@@ -724,6 +740,9 @@ class VueParametres extends StatelessWidget {
   final ValueChanged<bool>? basculerRappelSoir;
   final VoidCallback? changerHeureRappelSoir;
   final VoidCallback? ouvrirReglagesAndroid;
+
+  /// Un rappel actif, que le téléphone peut retarder : la ligne « Heure pile » (US-35 CA-8) ; null, pas de ligne.
+  final VoidCallback? autoriserHeurePile;
 
   /// La pastille de la sauvegarde (US-34) ; null, pas de section « Sauvegarde des données ».
   final ({bool ambre, String texte})? sauvegarde;
@@ -827,6 +846,7 @@ class VueParametres extends StatelessWidget {
                                   changerHeure: changerHeureRappelSoir,
                                   ouvrirReglages: ouvrirReglagesAndroid,
                                 ),
+                              if (autoriserHeurePile case final autoriser?) _LigneHeurePile(autoriser: autoriser),
                               LigneReglage(
                                 libelle: 'Rythme des mots',
                                 valeur: rythme.libelle,
@@ -1422,6 +1442,36 @@ Future<HeureRappel?> choisirHeureAvecAndroid(BuildContext contexte, HeureRappel 
 
 /// La ligne du rappel du matin (US-35 CA-1 à CA-3), ou du soir (US-95 CA-1) : son heure dessous, qui ouvre l'horloge d'Android, et un
 /// interrupteur à droite, réglé directement ; l'autorisation refusée, la ligne le dit, avec « Autoriser ».
+/// Les rappels peuvent arriver jusqu'à une heure en retard (US-35 CA-8) : « Heure pile » ouvre « Alarmes et
+/// rappels » d'Android.
+class _LigneHeurePile extends StatelessWidget {
+  const _LigneHeurePile({required this.autoriser});
+  final VoidCallback autoriser;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: const ValueKey('rappel-heure-pile'),
+    padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Le téléphone peut retarder les rappels jusqu’à une heure.',
+            style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
+          ),
+        ),
+        const SizedBox(width: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+          onPressed: autoriser,
+          icon: const Icon(Icons.alarm),
+          label: const Text('Heure pile'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _LigneRappel extends StatelessWidget {
   const _LigneRappel({
     this.soir = false,

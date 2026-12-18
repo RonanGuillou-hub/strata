@@ -170,4 +170,37 @@ void main() {
     expect(find.textContaining('Le rappel n’a pas pu être programmé'), findsOneWidget);
     expect(find.byKey(const ValueKey('notification-erreur')), findsOneWidget);
   });
+
+  Finder heurePile() => find.byKey(const ValueKey('rappel-heure-pile'));
+
+  testWidgets('US-35 CA-8 : un rappel actif sans l’heure pile le dit ; « Autoriser » la demande, puis reprogramme', (
+    tester,
+  ) async {
+    await ouvrir(tester);
+    expect(heurePile(), findsNothing, reason: 'aucun rappel actif');
+    await toucher(tester, interrupteur());
+    expect(heurePile(), findsOneWidget);
+    expect(find.text('Le téléphone peut retarder les rappels jusqu’à une heure.'), findsOneWidget);
+    notifieur.programmes = null;
+    await toucher(tester, find.descendant(of: heurePile(), matching: find.text('Heure pile')));
+    expect(notifieur.demandesHeurePile, 1);
+    expect(heurePile(), findsNothing);
+    expect(notifieur.programmes, isNotNull, reason: 'reprogrammés à l’heure pile');
+    expect(find.text('Rappels à l’heure pile.'), findsOneWidget);
+  });
+
+  testWidgets('US-35 CA-8 : l’heure pile refusée, la ligne reste', (tester) async {
+    notifieur.accorderHeurePile = false;
+    await ouvrir(tester);
+    await toucher(tester, interrupteur());
+    await toucher(tester, find.descendant(of: heurePile(), matching: find.text('Heure pile')));
+    expect(heurePile(), findsOneWidget);
+  });
+
+  testWidgets('US-35 CA-8 : l’heure pile déjà autorisée, la ligne n’apparaît pas', (tester) async {
+    notifieur.heurePileAutorisee = true;
+    await ouvrir(tester);
+    await toucher(tester, interrupteur());
+    expect(heurePile(), findsNothing);
+  });
 }
