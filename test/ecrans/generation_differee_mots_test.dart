@@ -115,7 +115,7 @@ void main() {
     await attendreQue(tester, () => lots.envois.isNotEmpty);
   });
 
-  testWidgets('US-87 CA-5 : la fiche montre l’attente avec « Annuler », sans « Ajouter » ni « Générer »', (
+  testWidgets('US-87 CA-5 : la fiche montre l’attente avec « Arrêter », sans « Ajouter » ni « Générer »', (
     tester,
   ) async {
     await tester.runAsync(() => DepotParametres(base).reglerGenerationDifferee(differee: true));
@@ -125,7 +125,7 @@ void main() {
     await attendreQue(tester, () => find.textContaining('Génération en différé').evaluate().isNotEmpty);
     expect(bouton('Générer'), findsNothing);
     expect(bouton('Ajouter'), findsNothing);
-    await tester.tap(bouton('Annuler'));
+    await tester.tap(bouton('Arrêter'));
     await attendreQue(tester, () => lots.annulations.isNotEmpty);
     await tester.pumpAndSettle();
     expect(find.textContaining('Génération en différé'), findsNothing);

@@ -115,14 +115,15 @@ void main() {
     });
   });
 
-  testWidgets('US-84 CA-4 : la fiche dit l’heure d’envoi ; « Annuler » arrête la demande', (tester) async {
+  testWidgets('US-84 CA-4 : la fiche dit l’heure d’envoi ; « Arrêter », plein, arrête la demande', (tester) async {
     await ouvrir(tester);
     await generer(tester, choix: 'En différé');
     await attendreQue(tester, () => find.textContaining('Génération en différé').evaluate().isNotEmpty);
     final maintenant = TimeOfDay.now();
     expect(find.textContaining('envoyée à ${maintenant.hour} h'), findsOneWidget);
     expect(bouton('Générer'), findsNothing, reason: 'les ressources sont bloquées pendant l’attente');
-    await tester.tap(bouton('Annuler'));
+    expect(tester.widget(bouton('Arrêter')), isA<FilledButton>(), reason: 'seul, plein (retours du 18/12)');
+    await tester.tap(bouton('Arrêter'));
     await attendreQue(tester, () => lots.annulations.isNotEmpty);
     await tester.pumpAndSettle();
     expect(find.textContaining('Génération en différé'), findsNothing);
@@ -183,6 +184,6 @@ void main() {
     expect(lots.envois, hasLength(1));
     expect(service.appels, isEmpty);
     expect(find.text('Étape 3 sur 4'), findsNothing, reason: 'l’assistant a passé la main à la fiche');
-    expect(bouton('Annuler'), findsOneWidget);
+    expect(bouton('Arrêter'), findsOneWidget);
   });
 }

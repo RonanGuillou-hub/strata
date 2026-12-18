@@ -573,7 +573,7 @@ En tant qu'apprenant, je veux pouvoir générer les cartes d'un module moins che
 1. Étant donné le lancement d'une génération, dans la fenêtre « Générer » de la fiche comme à l'étape 3 de l'assistant de création, alors je choisis « Maintenant » ou « En différé, moitié prix » (prêt en général en moins d'une heure, au plus en 24 h) ; le dernier choix est retenu.
 2. Étant donné une génération en différé, alors la demande part en lot chez le fournisseur (Anthropic ou Mistral) ; Strata vérifie où elle en est à l'ouverture, au retour sur l'application et en arrière-plan, même fermée (tâche de fond d'Android, environ tous les quarts d'heure), puis range les cartes comme une génération normale ; un lot échoué ou expiré laisse le module en préparation, avec un message qui propose de relancer « Maintenant ».
 3. Étant donné des cartes prêtes, alors une notification dit « Cartes de « module » prêtes à vérifier ».
-4. Étant donné un module en attente, alors sa fiche dit « Génération en différé, envoyée à 14 h 05 » ; « Annuler » arrête la demande.
+4. Étant donné un module en attente, alors sa fiche dit « Génération en différé, envoyée à 14 h 05 » ; « Arrêter », plein (après « Cartes » à contour si le module en a), arrête la demande (« Annuler » seul, à contour, déroutait : retours du 18/12).
 5. Étant donné une génération en différé terminée, alors « Coût ce mois-ci » compte le prix réduit.
 6. Étant donné l'acceptation, alors un essai réel avec Sonnet 5.5 a mesuré le délai et le coût.
 
@@ -607,7 +607,7 @@ En tant qu'apprenant d'une langue, je veux choisir « En différé » aussi pour
 2. Étant donné « En différé », alors toutes les demandes de cette génération (un paquet de mots par demande, un sujet par demande) partent dans un seul lot, facturé moitié prix.
 3. Étant donné le lot reçu, alors les cartes de chaque mot et de chaque sujet sont rangées comme en génération immédiate (cartes à vérifier, mot servi, sujet trop vague signalé dans le bandeau de fin, US-56 CA-7), puis la notification « cartes prêtes » part (US-84 CA-3).
 4. Étant donné un lot dont une partie des demandes échoue, alors les cartes reçues sont gardées, et les mots ou sujets restés sans cartes attendent la génération suivante.
-5. Étant donné l'attente, alors la fiche du module la montre avec « Annuler », comme US-84 CA-4 ; des mots ajoutés pendant l'attente attendent la génération suivante.
+5. Étant donné l'attente, alors la fiche du module la montre avec « Arrêter », comme US-84 CA-4 ; des mots ajoutés pendant l'attente attendent la génération suivante.
 
 Remarque : version 2, hors cahier des charges (remarque de l'utilisateur, 16 décembre 2026 : « la génération doit systématiquement passer par la demande de génération a posteriori, peu importe d'où on l'appelle »). US-84 ne le proposait qu'aux modules à ressources. Hors champ : « Approfondir », « Expliquer » et la traduction, réponses attendues pendant la séance, qui ne créent pas de cartes. Un lot à plusieurs demandes : les deux services l'acceptent (un identifiant par demande). Coût de l'IA : moitié prix sur les cartes de mots et de sujets, en différé ; aucun appel de plus. Essai réel du 16/12 : un lot à deux demandes (« g1 », « g2-s9 », efforts différents) accepté et rendu demande par demande chez Claude (Sonnet 5.5) et Mistral, en moins de deux minutes ; coût de l'essai inférieur à 0,01 $. Chaque demande garde sa génération en base, sous le même lot : aucun changement de schéma.
 
