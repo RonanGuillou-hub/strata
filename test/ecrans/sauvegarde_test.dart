@@ -67,6 +67,7 @@ void main() {
       ),
     );
     await attendreBase(tester);
+    await deplier(tester, 'Mes données');
   }
 
   Finder cadre() => find.byKey(const ValueKey('cadre-sauvegarde'));

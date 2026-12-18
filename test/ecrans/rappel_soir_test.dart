@@ -56,6 +56,7 @@ void main() {
       ),
     );
     await attendreBase(tester);
+    await deplier(tester, 'Apprentissage');
   }
 
   Finder interrupteur() => find.byKey(const ValueKey('interrupteur-rappel-soir'));

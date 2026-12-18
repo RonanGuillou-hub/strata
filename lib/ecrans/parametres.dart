@@ -788,6 +788,12 @@ class VueParametres extends StatelessWidget {
   /// « Scanner » : lire la clé dans un QR code (US-83) ; null, pas de bouton.
   final VoidCallback? scanner;
 
+  /// Un rappel qui demande d'agir : notifications refusées, ou heure pile à autoriser (US-35 CA-3, CA-8).
+  bool get rappelAFaire =>
+      autoriserHeurePile != null ||
+      ((rappel?.bloque ?? false) && rappel?.heure == null) ||
+      ((rappelSoir?.bloque ?? false) && rappelSoir?.heure == null);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -824,7 +830,9 @@ class VueParametres extends StatelessWidget {
                         resume:
                             '${rappel == null ? 'Rythme des mots' : 'Rappels, rythme des mots'}'
                             '${lignesVoix.isEmpty ? '' : ', voix'}',
-                        ouvert: true,
+                        // Replié à l'arrivée, comme les autres (retours du 18/12), sauf s'il y a quelque chose à faire :
+                        // notifications refusées, heure pile à autoriser.
+                        ouvert: rappelAFaire,
                         children: [
                           LignesReglages(
                             key: const ValueKey('cadre-apprentissage'),
@@ -863,7 +871,6 @@ class VueParametres extends StatelessWidget {
                         icone: Icons.contrast,
                         titre: 'Affichage',
                         resume: 'Thème',
-                        ouvert: true,
                         children: [
                           LignesReglages(
                             key: const ValueKey('cadre-affichage'),
@@ -885,7 +892,6 @@ class VueParametres extends StatelessWidget {
                           titre: 'Mes données',
                           resume: 'Sauvegarder, restaurer',
                           fin: (pastille: _PastilleSauvegarde(etat: etat), lue: etat.texte),
-                          ouvert: true,
                           children: [
                             _CadreSauvegarde(
                               enCours: sauvegardeEnCours,

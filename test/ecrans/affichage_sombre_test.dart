@@ -62,6 +62,7 @@ void main() {
     await lancer(tester);
     await tester.tap(find.byTooltip('Paramètres'));
     await attendreBase(tester);
+    await deplier(tester, 'Affichage');
   }
 
   Finder ligneTheme() => find.byKey(const ValueKey('reglage-Thème'));

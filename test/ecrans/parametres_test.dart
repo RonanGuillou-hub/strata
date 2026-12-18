@@ -79,7 +79,7 @@ void main() {
     expect(find.text('À propos'), findsOneWidget);
     expect(find.text('Strata 1.0.0 (3)'), findsOneWidget);
     double y(String cle) => tester.getTopLeft(find.byKey(ValueKey(cle))).dy;
-    expect(y('bloc-À propos'), greaterThan(y('cadre-apprentissage')), reason: 'en dernier');
+    expect(y('bloc-À propos'), greaterThan(y('bloc-Apprentissage')), reason: 'en dernier');
     await deplier(tester, 'À propos');
     expect(tester.widget(bouton('Licences')), isA<OutlinedButton>());
     await tester.ensureVisible(bouton('Licences'));
@@ -465,6 +465,7 @@ void main() {
     tester,
   ) async {
     await ouvrirParametres(tester);
+    await deplier(tester, 'Apprentissage');
     final ligne = find.byKey(const ValueKey('reglage-Rythme des mots'));
     await tester.scrollUntilVisible(ligne, 100, scrollable: find.byType(Scrollable).first);
     expect(find.descendant(of: ligne, matching: find.text('Normal')), findsOneWidget);

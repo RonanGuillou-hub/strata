@@ -67,6 +67,7 @@ void main() {
       ),
     );
     await attendreBase(tester);
+    await deplier(tester, 'Apprentissage');
   }
 
   Future<void> ouvrir(WidgetTester tester, String libelle) async {

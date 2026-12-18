@@ -36,7 +36,7 @@ void main() {
   });
   tearDown(() => base.close());
 
-  Future<void> ouvrir(WidgetTester tester) async {
+  Future<void> ouvrir(WidgetTester tester, {bool deplie = true}) async {
     tester.view.physicalSize = const Size(411 * 3, 891 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -57,6 +57,7 @@ void main() {
       ),
     );
     await attendreBase(tester);
+    if (deplie) await deplier(tester, 'Apprentissage');
   }
 
   Finder cadre() => find.byKey(const ValueKey('cadre-apprentissage'));
@@ -203,4 +204,17 @@ void main() {
     await toucher(tester, interrupteur());
     expect(heurePile(), findsNothing);
   });
+
+  testWidgets(
+    'US-63 CA-4 : « Apprentissage », replié à l’arrivée, s’ouvre de lui-même si l’heure pile est à autoriser',
+    (tester) async {
+      await ouvrir(tester, deplie: false);
+      expect(cadre(), findsNothing);
+      notifieur.autorisation = true;
+      await DepotRappel(base).regler((heure: 8, minute: 0));
+      await tester.pumpWidget(const SizedBox());
+      await ouvrir(tester, deplie: false);
+      expect(heurePile(), findsOneWidget);
+    },
+  );
 }

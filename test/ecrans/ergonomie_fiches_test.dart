@@ -179,18 +179,20 @@ void main() {
     expect(hauteurs, [...hauteurs]..sort());
     expect(find.byKey(const ValueKey('cadre-cle')), findsNothing);
     expect(find.text('Clé d’accès, modèle, nombre de cartes'), findsOneWidget);
+    // Tous repliés à l'arrivée (retours du 18/12) ; la pastille de la sauvegarde reste visible (demande du 10/12).
     final pastille = find.byKey(const ValueKey('pastille-verte'));
+    expect(find.byKey(const ValueKey('cadre-apprentissage')), findsNothing);
+    expect(find.byKey(const ValueKey('cadre-affichage')), findsNothing);
+    expect(find.byKey(const ValueKey('cadre-sauvegarde')), findsNothing);
+    expect(find.text('Sauvegarder, restaurer'), findsOneWidget);
     expect(y(tester, pastille), greaterThanOrEqualTo(y(tester, bloc('Mes données')) - 12));
-    expect(y(tester, pastille), lessThan(y(tester, find.byKey(const ValueKey('cadre-sauvegarde')))));
-    // Tous se replient ; la pastille de la sauvegarde reste visible (demande de l'utilisateur, 10/12).
+    // Un appui les déplie.
     for (final t in ['Apprentissage', 'Mes données']) {
       await tester.tap(bloc(t));
       await tester.pumpAndSettle();
     }
-    expect(find.byKey(const ValueKey('cadre-apprentissage')), findsNothing);
-    expect(find.byKey(const ValueKey('cadre-sauvegarde')), findsNothing);
-    expect(find.text('Sauvegarder, restaurer'), findsOneWidget);
-    expect(pastille, findsOneWidget);
+    expect(find.byKey(const ValueKey('cadre-apprentissage')), findsOneWidget);
+    expect(y(tester, pastille), lessThan(y(tester, find.byKey(const ValueKey('cadre-sauvegarde')))));
   });
 
   testWidgets('US-63 CA-4 : une clé refusée se voit même bloc replié', (tester) async {
