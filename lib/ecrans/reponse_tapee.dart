@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../donnees/depot_seances.dart' show CarteDeSeance;
 import '../regles/exercices_mot.dart';
 import '../theme/couleurs_strata.dart';
-import 'entrainement_lecture.dart' show MicroEntrainement;
+import 'entrainement_lecture.dart' show MicroEntrainement, ResultatEntrainement;
 import 'composants_carte.dart';
 
 TextStyle get _police => TextStyle(fontSize: 18, height: 1.5, color: CouleursStrata.texte);
@@ -160,6 +160,7 @@ class ZoneReponseTapee extends StatelessWidget {
             if (ecoute != null) HautParleur(ecouter: ecoute, texte: carte.texteComplet),
           ],
         ),
+        ResultatEntrainement(texte: carte.texteComplet),
       ] else ...[
         EncadreReponse(
           titre: 'Votre réponse',
@@ -178,6 +179,7 @@ class ZoneReponseTapee extends StatelessWidget {
           encre: CouleursStrata.vertTexte,
           contenu: Text.rich(_bonne(d.attendue, souligner: true)),
           droite: ecoute == null ? null : HautParleur(ecouter: ecoute, texte: carte.texteComplet),
+          dessous: ResultatEntrainement(texte: carte.texteComplet),
         ),
         if (compterJuste case final compter?) ...[
           const SizedBox(height: 10),
@@ -287,6 +289,7 @@ class EncadreReponse extends StatelessWidget {
     required this.encre,
     required this.contenu,
     this.droite,
+    this.dessous,
   });
   final String titre;
   final IconData icone;
@@ -296,6 +299,9 @@ class EncadreReponse extends StatelessWidget {
   final Widget contenu;
   final Widget? droite;
 
+  /// Sous le contenu, dans le cadre : la lecture d'entraînement de la phrase (US-96 CA-2).
+  final Widget? dessous;
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -304,28 +310,34 @@ class EncadreReponse extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: bord, width: 1.5),
     ),
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icone, size: 18, color: encre),
-                  const SizedBox(width: 6),
-                  Text(
-                    titre,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+                  Row(
+                    children: [
+                      Icon(icone, size: 18, color: encre),
+                      const SizedBox(width: 6),
+                      Text(
+                        titre,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: encre),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 4),
+                  contenu,
                 ],
               ),
-              const SizedBox(height: 4),
-              contenu,
-            ],
-          ),
+            ),
+            ?droite,
+          ],
         ),
-        ?droite,
+        ?dessous,
       ],
     ),
   );

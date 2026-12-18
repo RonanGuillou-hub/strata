@@ -21,7 +21,7 @@ void main() {
 
   /// Une ligne « phrase + haut-parleur » et le résultat dessous ; le téléphone comprend [entendus], l'un après
   /// l'autre (« ! » : un échec).
-  Future<void> ouvrir(WidgetTester tester, List<String> entendus, {bool micro = true}) async {
+  Future<void> ouvrir(WidgetTester tester, List<String> entendus, {bool micro = true, String texte = phrase}) async {
     var n = 0;
     appels = [];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (appel) async {
@@ -43,11 +43,11 @@ void main() {
               children: [
                 Row(
                   children: [
-                    const Expanded(child: Text(phrase)),
-                    HautParleur(ecouter: () {}, texte: micro ? phrase : null),
+                    Expanded(child: Text(texte)),
+                    HautParleur(ecouter: () {}, texte: micro ? texte : null),
                   ],
                 ),
-                const ResultatEntrainement(),
+                ResultatEntrainement(texte: texte),
               ],
             ),
           ),
@@ -85,6 +85,14 @@ void main() {
     entrainement.vider();
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('5 étoiles sur 5'), findsNothing, reason: 'carte suivante');
+  });
+
+  testWidgets('US-96 CA-2 : moins de cinq mots, autant d’étoiles que de mots', (tester) async {
+    await ouvrir(tester, ['the farmer has forty sheep'], texte: 'to borrow');
+    await tester.tap(micro());
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('0 étoile sur 2'), findsOneWidget);
+    expect(find.byIcon(Icons.star_border), findsNWidgets(2));
   });
 
   testWidgets('US-96 CA-3 : l’enregistrement s’efface aussitôt', (tester) async {

@@ -1305,8 +1305,6 @@ class VueCarteSeance extends StatelessWidget {
                 LigneNiveau(etoiles: n, nom: niveaux[n - 1].$1, definition: niveaux[n - 1].$2, choisi: true),
               ],
             ],
-            // La dernière lecture d'entraînement, discrète, avant « En savoir plus » (US-96 CA-2).
-            const ResultatEntrainement(),
             // « En savoir plus » : l'éclaircissement, puis l'approfondissement ou « Approfondir » (US-48 CA-1, CA-3) ;
             // une carte écrite à la main sans éclaircissement garde la rubrique pour le bouton (CA-4).
             // Après une réponse fausse, l'explication de l'erreur ou « Expliquer » (US-68 CA-1, CA-3).
@@ -1361,11 +1359,18 @@ class VueCarteSeance extends StatelessWidget {
   Widget _avecEcoute(Widget contenu, String? texte) {
     final (dire, aLire) = (ecouter, texte);
     if (dire == null || aLire == null) return contenu;
-    return Row(
+    // La lecture d'entraînement de ce texte, juste dessous (US-96 CA-2).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: contenu),
-        const SizedBox(width: 8),
-        HautParleur(ecouter: () => dire(aLire), texte: aLire),
+        Row(
+          children: [
+            Expanded(child: contenu),
+            const SizedBox(width: 8),
+            HautParleur(ecouter: () => dire(aLire), texte: aLire),
+          ],
+        ),
+        ResultatEntrainement(texte: aLire),
       ],
     );
   }

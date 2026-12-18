@@ -144,11 +144,22 @@ void main() {
     expect(find.byTooltip('Lire à voix haute'), findsNWidgets(2), reason: 'le mot et la phrase exemple');
     await tester.tap(find.byTooltip('Lire à voix haute').last);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp(r'étoiles? sur 5')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'étoiles? sur \d')), findsOneWidget);
     expect(find.byKey(const ValueKey('phrase-entrainement')), findsOneWidget, reason: '« a » non compris');
+    // Juste sous la phrase exemple, pas sous le mot (essai du 18/12).
+    final resultat = tester.getTopLeft(find.byKey(const ValueKey('phrase-entrainement'))).dy;
+    expect(resultat, greaterThan(tester.getTopLeft(find.byTooltip('Lire à voix haute').last).dy));
+    expect(resultat, greaterThan(tester.getTopLeft(find.byTooltip('Lire à voix haute').first).dy));
+    await tester.tap(find.byTooltip('Lire à voix haute').first);
+    await tester.pumpAndSettle();
     expect(
-      tester.getTopLeft(find.byKey(const ValueKey('phrase-entrainement'))).dy,
-      lessThan(tester.getTopLeft(find.text('EN SAVOIR PLUS')).dy),
+      find.bySemanticsLabel(RegExp(r'étoiles? sur \d')),
+      findsOneWidget,
+      reason: 'la lecture du mot remplace celle de la phrase, sous le mot',
+    );
+    expect(
+      tester.getTopLeft(find.bySemanticsLabel(RegExp(r'étoiles? sur \d'))).dy,
+      lessThan(tester.getTopLeft(find.byTooltip('Lire à voix haute').last).dy),
     );
   });
 

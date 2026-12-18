@@ -17,8 +17,9 @@ class EntrainementLecture extends ChangeNotifier {
   /// La phrase écoutée en ce moment ; null : le micro est fermé.
   String? enEcoute;
 
-  /// La dernière lecture ; null avant la première, ou à la carte suivante.
+  /// La dernière lecture, et la phrase lue ; null avant la première, ou à la carte suivante.
   LectureComprise? resultat;
+  String? phraseLue;
   var _ferme = false;
 
   /// Le téléphone sait-il écouter cette langue ? Sinon, pas de micro (CA-4).
@@ -38,7 +39,10 @@ class EntrainementLecture extends ChangeNotifier {
     await ecoute.effacer();
     _changer(() {
       enEcoute = null;
-      if (r.echec == null) resultat = comparerLecture(phrase, r.texte, langue: langue);
+      if (r.echec == null) {
+        resultat = comparerLecture(phrase, r.texte, langue: langue);
+        phraseLue = phrase;
+      }
     });
   }
 
@@ -48,7 +52,7 @@ class EntrainementLecture extends ChangeNotifier {
   void vider() {
     if (enEcoute != null) ecoute.annuler();
     if (resultat == null && enEcoute == null) return;
-    _changer(() => (resultat = null, enEcoute = null));
+    _changer(() => (resultat = null, phraseLue = null, enEcoute = null));
   }
 
   @override
@@ -90,18 +94,21 @@ class MicroEntrainement extends StatelessWidget {
   }
 }
 
-/// Sous la carte : les étoiles de la dernière lecture et, s'il manque des mots, la phrase aux mots non compris marqués,
-/// en petit (CA-2) ; rien avant la première lecture.
+/// Juste sous la ligne de [texte] : les étoiles de sa dernière lecture et, s'il manque des mots, la phrase aux mots non
+/// compris marqués, en petit (CA-2) ; rien si c'est une autre phrase de la carte qui a été lue (essai du 18/12 : en
+/// bas de la carte, on ne savait pas laquelle).
 class ResultatEntrainement extends StatelessWidget {
-  const ResultatEntrainement({super.key});
+  const ResultatEntrainement({super.key, required this.texte});
+  final String? texte;
 
   @override
   Widget build(BuildContext context) {
-    final r = PorteeEntrainement.de(context)?.resultat;
-    if (r == null) return const SizedBox.shrink();
+    final e = PorteeEntrainement.de(context);
+    final r = e?.resultat;
+    if (r == null || texte == null || e!.phraseLue != texte) return const SizedBox.shrink();
     final manque = r.attendue.any((m) => m.differe);
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 2, bottom: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -109,7 +116,8 @@ class ResultatEntrainement extends StatelessWidget {
             children: [
               Icon(Icons.mic_none, size: 16, color: CouleursStrata.texteSecondaire),
               const SizedBox(width: 6),
-              EtoilesLecture(r.etoiles),
+              // Moins de cinq mots : une étoile par mot compris (essai du 18/12 : « to borrow » plafonnait à 2 sur 5).
+              if (r.total > 0 && r.total < 5) EtoilesLecture(r.compris, sur: r.total) else EtoilesLecture(r.etoiles),
             ],
           ),
           if (manque)

@@ -148,17 +148,20 @@ TextSpan motsMarques(List<MotCompare> mots) => TextSpan(
 
 /// Les étoiles d'une lecture : pleines en ambre, vides au trait gris.
 class EtoilesLecture extends StatelessWidget {
-  const EtoilesLecture(this.etoiles, {super.key});
+  const EtoilesLecture(this.etoiles, {super.key, this.sur = 5});
   final int etoiles;
+
+  /// Le nombre d'étoiles : 5, ou moins pour une phrase courte à l'entraînement (US-96).
+  final int sur;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '$etoiles ${etoiles > 1 ? 'étoiles' : 'étoile'} sur 5',
+    label: '$etoiles ${etoiles > 1 ? 'étoiles' : 'étoile'} sur $sur',
     excludeSemantics: true,
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 1; i <= 5; i++)
+        for (var i = 1; i <= sur; i++)
           Icon(
             i <= etoiles ? Icons.star : Icons.star_border,
             size: 18,
