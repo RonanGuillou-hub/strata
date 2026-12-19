@@ -100,7 +100,7 @@ Future<ActionVolet?> ouvrirVoletModule(
               child: ChoixVolet(
                 icone: Icons.edit_outlined,
                 libelle: 'Modifier',
-                explication: 'La fiche du module : son nom, ses ressources, ses informations.',
+                explication: 'La fiche du module : son nom, ses documents, ses informations.',
                 choisir: () => Navigator.of(contexte).pop(ActionVolet.modifier),
               ),
             ),

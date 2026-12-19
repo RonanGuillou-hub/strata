@@ -263,7 +263,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       titre: 'Type de cours',
       actuel: r.deLangue,
       choix: const [
-        Choix(false, 'Ressources', explication: 'Vos documents deviennent des cartes.'),
+        Choix(false, 'Documents', explication: 'Vos documents deviennent des cartes.'),
         Choix(true, 'Langue', explication: 'Vos mots deviennent des cartes.'),
       ],
     );
@@ -408,7 +408,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     lignes: [
       LigneReglage(
         libelle: 'Type',
-        valeur: _reglages.deLangue ? 'Langue' : 'Ressources',
+        valeur: _reglages.deLangue ? 'Langue' : 'Documents',
         appui: _typeFixe ? null : _choisirType,
         aide: _typeFixe ? 'Fixé : le cours a déjà des modules.' : null,
       ),
@@ -600,7 +600,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
           LignesInfos(
             key: const ValueKey('informations'),
             lignes: [
-              if (_typeFixe) ('Type de cours', valeurInfo(r.deLangue ? 'Langue' : 'Ressources')),
+              if (_typeFixe) ('Type de cours', valeurInfo(r.deLangue ? 'Langue' : 'Documents')),
               if (modules != null) ...[
                 ('Modules', valeurInfo(_texteModules(modules))),
                 ('Cartes', valeurInfo(_texteCartes(modules))),
@@ -873,7 +873,7 @@ class _PremierModule extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Ce cours n’a pas encore de module. Ajoutez-en un pour y mettre vos ressources et générer les cartes.',
+            'Ce cours n’a pas encore de module. Ajoutez-en un pour y mettre vos documents et générer les cartes.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, height: 21 / 15, color: CouleursStrata.texte),
           ),

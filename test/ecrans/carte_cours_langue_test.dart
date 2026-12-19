@@ -75,12 +75,12 @@ void main() {
     await remplir();
     await lancer(tester);
     expect(dans('cours-$londres', find.text('Anglais B2 · 1 module')), findsOneWidget);
-    expect(dans('cours-$python', find.text('2 ressources · 1 module')), findsOneWidget);
+    expect(dans('cours-$python', find.text('2 documents · 1 module')), findsOneWidget);
   });
 
   testWidgets('US-90 CA-2 : un cours de ressources sans ressource le dit', (tester) async {
     await lancer(tester);
-    expect(dans('cours-$python', find.text('Aucune ressource · Aucun module')), findsOneWidget);
+    expect(dans('cours-$python', find.text('Aucun document · Aucun module')), findsOneWidget);
   });
 
   testWidgets('US-90 CA-3 : un cours de langue archivé garde son icône et sa langue', (tester) async {
@@ -96,7 +96,7 @@ void main() {
     final semantique = tester.ensureSemantics();
     await lancer(tester);
     expect(find.bySemanticsLabel(RegExp(r'^Londres, anglais B2, Aucun module')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Python, aucune ressource, Aucun module')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Python, aucun document, Aucun module')), findsOneWidget);
     semantique.dispose();
   });
 }

@@ -105,7 +105,7 @@ void main() {
     prochainFichier = null;
     await ajouter(tester);
     expect(ouvertures, 1);
-    expect(find.text('Ajouter une ressource'), findsNothing, reason: 'plus de volet par type de ressource');
+    expect(find.text('Ajouter un document'), findsNothing, reason: 'plus de volet par type de ressource');
     expect(find.text('PDF'), findsNothing);
   });
 
@@ -127,12 +127,17 @@ void main() {
     'US-03 CA-4 : le notebook lu apparaît dans la liste, et un bandeau compte ses sections (comme un PDF, CA-3)',
     (tester) async {
       await ouvrir(tester);
-      expect(find.text('Aucune ressource'), findsOneWidget);
+      expect(find.text('Aucun document'), findsOneWidget);
+      expect(
+        find.text('Ajoutez le cours à réviser : un fichier ou des photos de pages.'),
+        findsOneWidget,
+        reason: 'US-98 CA-3',
+      );
       await ajouter(tester);
       expect(find.text('03-Preprocessing.ipynb'), findsOneWidget);
       expect(find.text('Notebook · 2 sections'), findsOneWidget);
-      expect(find.text('Ressource ajoutée : 2 sections'), findsOneWidget);
-      expect(find.text('Aucune ressource'), findsNothing);
+      expect(find.text('Document ajouté : 2 sections'), findsOneWidget);
+      expect(find.text('Aucun document'), findsNothing);
     },
   );
 
@@ -163,7 +168,7 @@ void main() {
     await ouvrir(tester);
     prochainFichier = null;
     await ajouter(tester);
-    expect(find.text('Aucune ressource'), findsOneWidget);
+    expect(find.text('Aucun document'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
   });
 
@@ -250,7 +255,7 @@ void main() {
     (tester) async {
       await ouvrir(tester);
       expect(barre(), findsNothing, reason: 'rien à enregistrer, pas encore d’action du moment (Générer : US-05)');
-      Finder encart() => find.ancestor(of: find.text('Aucune ressource'), matching: find.byType(Material)).first;
+      Finder encart() => find.ancestor(of: find.text('Aucun document'), matching: find.byType(Material)).first;
       expect(tester.widget(bouton('Ajouter')), isA<FilledButton>(), reason: 'plein, comme sous une liste remplie');
       expect(tester.getCenter(bouton('Ajouter')).dx, greaterThan(tester.getCenter(encart()).dx), reason: 'à droite');
       await ajouter(tester);
@@ -401,12 +406,12 @@ void main() {
     expect(tester.getRect(rond).right, moreOrLessEquals(tester.getRect(bouton('Ajouter')).right, epsilon: 0.5));
     await tester.tap(find.byTooltip('Retirer').first);
     await tester.pumpAndSettle();
-    expect(find.text('Retirer cette ressource ?'), findsOneWidget);
+    expect(find.text('Retirer ce document ?'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: bouton('Retirer')));
     await attendreBase(tester);
     expect(find.text('03-Preprocessing.ipynb'), findsNothing);
     expect(find.text('Preprocessing.ipynb'), findsOneWidget);
-    expect(find.text('Ressource retirée : 03-Preprocessing.ipynb'), findsOneWidget);
+    expect(find.text('Document retiré : 03-Preprocessing.ipynb'), findsOneWidget);
     expect(await DepotRessources(base).lister(module.id), hasLength(1));
   });
 
@@ -437,12 +442,12 @@ void main() {
     await ajouter(tester);
     await tester.tap(find.byTooltip('Retirer'));
     await tester.pumpAndSettle();
-    expect(find.text('Retirer cette ressource ?'), findsOneWidget);
+    expect(find.text('Retirer ce document ?'), findsOneWidget);
     expect(find.textContaining('03-Preprocessing.ipynb sera retiré du module, avec ses 2 sections'), findsOneWidget);
     expect(await DepotRessources(base).lister(module.id), hasLength(1), reason: 'rien n’est retiré avant de confirmer');
     await tester.tap(bouton('Annuler'));
     await attendreBase(tester);
-    expect(find.text('Retirer cette ressource ?'), findsNothing);
+    expect(find.text('Retirer ce document ?'), findsNothing);
     expect(find.text('03-Preprocessing.ipynb'), findsOneWidget);
     expect(await DepotRessources(base).lister(module.id), hasLength(1));
   });
@@ -458,6 +463,6 @@ void main() {
     expect(find.text('Notes de cours.md'), findsOneWidget);
     expect(find.text('Markdown · 2 sections'), findsOneWidget);
     expect(find.byIcon(Icons.article_outlined), findsOneWidget);
-    expect(find.text('Ressource ajoutée : 2 sections'), findsOneWidget);
+    expect(find.text('Document ajouté : 2 sections'), findsOneWidget);
   });
 }

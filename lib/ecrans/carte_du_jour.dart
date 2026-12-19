@@ -200,7 +200,7 @@ class CarteDuJour extends StatelessWidget {
         Icons.fact_check_outlined,
       ),
       Module() => (
-        '${module.nom} est en préparation. Ajoutez ses ressources et générez ses cartes pour commencer les séances.',
+        '${module.nom} est en préparation. Ajoutez ses documents et générez ses cartes pour commencer les séances.',
         'Ouvrir',
         Icons.folder_open_outlined,
       ),

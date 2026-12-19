@@ -10,7 +10,7 @@ Flutter, Android 13 ou plus récent, base SQLite sur le téléphone, en françai
 
 État de la version 1.3.0 (décembre 2026), complété par le sprint 12 sur `main`.
 
-- **Cours de ressources** : on ajoute des PDF et des notebooks, découpés en sections d'après leurs titres ; Strata génère les cartes (questions ouvertes, QCM), qu'on vérifie avant de les réviser.
+- **Cours de documents** : on ajoute des PDF et des notebooks, découpés en sections d'après leurs titres ; Strata génère les cartes (questions ouvertes, QCM), qu'on vérifie avant de les réviser.
 - **Cours de langue** : on ajoute des mots tapés, traduits depuis sa langue, lus dans une carte ou dans n'importe quelle application Android (« Ajouter dans Strata »), ou une liste de mots sur un thème ; chaque mot a son échelle de cartes et d'exercices (phrase à trous, phrase à reconstruire, dictée, lecture à voix haute) ; des sujets de grammaire ; un nombre de cartes par jour réglable.
 - **Révision** : la série du jour, une séance de plus si l'on veut, un rappel quotidien, la progression de chaque module, le fil des séances passées.
 - **Service d'IA** : Claude (Anthropic) ou Mistral, avec sa propre clé d'accès ; le coût du mois est affiché dans les Paramètres. Seul le texte nécessaire part au service choisi ; tout le reste reste sur le téléphone.

@@ -194,8 +194,8 @@ void main() {
   ) async {
     await ouvrirAssistant(tester);
     await nommer(tester, 'Preprocessing');
-    expect(find.text('Ajout des ressources'), findsOneWidget);
-    expect(find.text('Aucune ressource'), findsOneWidget);
+    expect(find.text('Ajout des documents'), findsOneWidget);
+    expect(find.text('Aucun document'), findsOneWidget);
     ButtonStyleButton suivant() => tester.widget<ButtonStyleButton>(bouton('Suivant'));
     expect(suivant().onPressed, isNull);
     await ajouterRessource(tester);
@@ -214,7 +214,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: bouton('Retirer')));
     await attendreBase(tester);
     expect(find.text('03-Preprocessing.ipynb'), findsNothing);
-    expect(find.text('Aucune ressource'), findsOneWidget);
+    expect(find.text('Aucun document'), findsOneWidget);
     expect(tester.widget<ButtonStyleButton>(bouton('Suivant')).onPressed, isNull);
   });
 
@@ -247,8 +247,8 @@ void main() {
   testWidgets('US-24 CA-3 : l’étape 3 prévient et récapitule ; « Retour » revient aux ressources', (tester) async {
     await jusquAGeneration(tester);
     expect(find.text('Étape 3 sur 4'), findsOneWidget);
-    expect(find.text('Après la génération, les ressources de ce module ne pourront plus changer.'), findsOneWidget);
-    expect(find.text('1 ressource, 2 sections · 30 cartes au plus · une à deux minutes.'), findsOneWidget);
+    expect(find.text('Après la génération, les documents de ce module ne pourront plus changer.'), findsOneWidget);
+    expect(find.text('1 document, 2 sections · 30 cartes au plus · une à deux minutes.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing, reason: 'la page sert de confirmation');
     await tester.tap(bouton('Retour'));
     await attendreBase(tester);

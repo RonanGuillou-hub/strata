@@ -159,7 +159,7 @@ class Fiabilite {
 class ModuleFige implements Exception {
   const ModuleFige();
   @override
-  String toString() => 'Ce module est généré ou validé : ses ressources ne changent plus.';
+  String toString() => 'Ce module est généré ou validé : ses documents ne changent plus.';
 }
 
 /// Refus : un module validé et bloqué garde sa place (US-80 CA-1).

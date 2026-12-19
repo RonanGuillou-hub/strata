@@ -144,17 +144,26 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const TeteVolet('Ajouter une ressource'),
+              const TeteVolet('Ajouter un document'),
+              // À quoi il sert, avant de choisir (US-98 CA-2).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  'Le cours à réviser : Strata en tire les cartes.',
+                  style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
+                ),
+              ),
               ChoixVolet(
                 icone: Icons.upload_file_outlined,
                 libelle: 'Un fichier',
-                explication: 'Un PDF, un notebook ou un fichier Markdown.',
+                explication: 'Un PDF, un notebook ou un fichier Markdown du téléphone.',
                 choisir: () => Navigator.pop(contexte, false),
               ),
               ChoixVolet(
                 icone: Icons.photo_camera_outlined,
                 libelle: 'Des photos',
-                explication: 'Les pages d’un cours imprimé, prises avec l’appareil photo ou choisies dans la galerie.',
+                explication:
+                    'Les pages d’un cours imprimé, photographiées ou prises dans la galerie ; l’IA les recopie.',
                 choisir: () => Navigator.pop(contexte, true),
               ),
             ],
@@ -209,7 +218,7 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
       final lue = await _lire(codeType, fichier.nom, Uint8List.fromList(fichier.octets));
       final ressource = await _depotRessources.ajouter(_idModule, lue);
       await _charger();
-      if (mounted) signaler(context, 'Ressource ajoutée : ${_sections(ressource.nbSections)}');
+      if (mounted) signaler(context, 'Document ajouté : ${_sections(ressource.nbSections)}');
     } on RessourceRefusee catch (refus) {
       if (mounted) setState(() => _refus.add((nom: fichier.nom, message: refus.message)));
     } finally {
@@ -224,7 +233,7 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (contexte) => AlertDialog(
-        title: const Text('Retirer cette ressource ?'),
+        title: const Text('Retirer ce document ?'),
         content: Text(
           '${ressource.titre} sera retiré du module, avec '
           '${ressource.nbSections == 1 ? 'sa section' : 'ses ${ressource.nbSections} sections'}. '
@@ -247,7 +256,7 @@ mixin _GestionRessources<T extends StatefulWidget> on State<T> {
     if (confirme != true || !mounted) return;
     await _depotRessources.retirer(_idModule, ressource.id);
     await _charger();
-    if (mounted) signaler(context, 'Ressource retirée : ${ressource.titre}');
+    if (mounted) signaler(context, 'Document retiré : ${ressource.titre}');
   }
 
   /// Un appui sur une ressource ouvre son texte (demande du 17/12/2026, avec US-82).
@@ -477,7 +486,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     final sections = ressources.fold<int>(0, (n, r) => n + r.nbSections);
     final plafond = await plafondDuModule(widget.depotModules.base, _idModule); // du cours (US-61 CA-6)
     if (!mounted) return;
-    final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
+    final nbRessources = ressources.length == 1 ? '1 document' : '${ressources.length} documents';
     // « Maintenant » ou « En différé », le dernier choix retenu (US-84 CA-1).
     final generateur = widget.generateur!;
     final parametres = DepotParametres(widget.depotModules.base);
@@ -492,7 +501,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Après la génération, les ressources de ce module ne pourront plus changer.'),
+              const Text('Après la génération, les documents de ce module ne pourront plus changer.'),
               if (generateur.differePropose) ...[
                 const SizedBox(height: 16),
                 ChoixDiffere(differee: differee, choisir: (choix) => changer(() => differee = choix)),
@@ -696,7 +705,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                     else
                       BlocRepliable(
                         icone: Icons.description_outlined,
-                        titre: 'Ressources',
+                        titre: 'Documents',
                         resume: switch (_ressources?.length ?? 0) {
                           0 => 'Aucun fichier',
                           1 => '1 fichier',
@@ -1308,10 +1317,10 @@ class _AucuneRessource extends StatelessWidget {
       children: [
         Icon(Icons.upload_file, size: 40, color: CouleursStrata.marine),
         const SizedBox(height: 8),
-        Text('Aucune ressource', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CouleursStrata.marine)),
+        Text('Aucun document', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CouleursStrata.marine)),
         const SizedBox(height: 6),
         Text(
-          'Ajoutez un PDF ou un notebook du cours : les cartes seront tirées de ses sections.',
+          'Ajoutez le cours à réviser : un fichier ou des photos de pages.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
         ),

@@ -192,7 +192,7 @@ CartesLues lireCartes(
   if (gardees.isEmpty) {
     throw const GenerationEchouee(
       'Toutes les cartes produites sont des doublons de cartes déjà présentes dans le cours. '
-      'Vérifiez les ressources du module.',
+      'Vérifiez les documents du module.',
     );
   }
   return CartesLues(

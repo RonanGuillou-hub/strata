@@ -88,7 +88,8 @@ void main() {
     await ouvrirFiche(tester);
     await tester.tap(bouton('Ajouter'));
     await tester.pumpAndSettle();
-    expect(find.text('Ajouter une ressource'), findsOneWidget);
+    expect(find.text('Ajouter un document'), findsOneWidget);
+    expect(find.text('Le cours à réviser : Strata en tire les cartes.'), findsOneWidget, reason: 'US-98 CA-2');
     expect(find.text('Un fichier'), findsOneWidget);
     await tester.tap(find.text('Un fichier'));
     await attendreBase(tester);

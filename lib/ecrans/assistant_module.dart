@@ -37,7 +37,7 @@ class EcranAssistantModule extends StatefulWidget {
 /// Ce que rend l'assistant quand il se ferme sur la fiche du module : le module, et le bandeau à y montrer.
 typedef SortieAssistant = ({Module module, String? annonce});
 
-const _titresEtapes = ['Nom du module', 'Ajout des ressources', 'Génération des cartes', 'Vérification des cartes'];
+const _titresEtapes = ['Nom du module', 'Ajout des documents', 'Génération des cartes', 'Vérification des cartes'];
 
 class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources {
   int _etape = 1;
@@ -346,18 +346,15 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
 
   /// B2 et B3 : l'encart des ressources de la fiche (CA-2).
   List<Widget> _etapeRessources() => [
-    _question(
-      'Quelles ressources pour ce module ?',
-      aide: 'Un PDF ou un notebook du cours : les cartes seront tirées de leurs sections.',
-    ),
-    const TitreSection('Ressources'),
+    _question('Quels documents pour ce module ?', aide: 'Le cours à réviser : Strata en tire les cartes.'),
+    const TitreSection('Documents'),
     _listeRessources(),
   ];
 
   /// B4 à B6 : la page sert de confirmation (pas de fenêtre en plus), puis l'avancement, ou l'erreur (CA-3).
   List<Widget> _etapeGeneration() {
     final ressources = _ressources ?? const <Ressource>[];
-    final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
+    final nbRessources = ressources.length == 1 ? '1 document' : '${ressources.length} documents';
     if (_generation case final GenerationEnCours etat) {
       return [
         _Avancement(
@@ -396,7 +393,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Après la génération, les ressources de ce module ne pourront plus changer.',
+                      'Après la génération, les documents de ce module ne pourront plus changer.',
                       style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
                     ),
                   ),
@@ -523,7 +520,7 @@ class _CadreCle extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Saisissez-la dans Paramètres, puis revenez ici : vos ressources restent en place.',
+                      'Saisissez-la dans Paramètres, puis revenez ici : vos documents restent en place.',
                       style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
                     ),
                   ],

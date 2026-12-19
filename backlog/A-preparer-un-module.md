@@ -658,8 +658,8 @@ En tant qu'apprenant peu habitué à la technique, je veux que Strata parle de �
 **Critères d'acceptation**
 1. Étant donné un texte de l'application qui dit « ressource », alors il dit « document » : l'encart « Documents » de la fiche du module, « Aucun document », « 1 document », « Document ajouté », « Retirer ce document ? », l'étape « Quels documents pour ce module ? » de l'assistant, les phrases de Paramètres sur ce qui est envoyé (US-42) ; le type de cours « Ressources » devient « Documents ». Les noms dans le code et dans la base ne changent pas.
 2. Étant donné « Ajouter » d'un module, alors le volet s'intitule « Ajouter un document » et dit d'abord en une ligne à quoi il sert : « Le cours à réviser : Strata en tire les cartes. » ; puis « Un fichier » (« Un PDF, un notebook ou un fichier Markdown du téléphone. ») et « Des photos » (« Les pages d'un cours imprimé, photographiées ou prises dans la galerie ; l'IA les recopie. »).
-3. Étant donné l'encart vide d'un module, alors il dit ce qu'on attend : « Ajoutez le cours à réviser : un PDF, un fichier ou des photos de pages. »
+3. Étant donné l'encart vide d'un module, alors il dit ce qu'on attend : « Ajoutez le cours à réviser : un fichier ou des photos de pages. »
 4. Étant donné le lecteur d'écran, alors il lit les mêmes mots.
 
-Remarque : version 2, hors cahier des charges (demande de l'utilisateur du 18 décembre 2026, avec US-97). « Ressource » reste le mot du cahier des charges et de l'étude de cas, figés : seule l'application change, et le backlog dit « document » pour les stories à venir. Aucun effet sur le coût de l'IA (les consignes ne changent pas). Textes proposés à valider par l'utilisateur avant le sprint.
+Remarque : version 2, hors cahier des charges (demande de l'utilisateur du 18 décembre 2026, avec US-97). « Ressource » reste le mot du cahier des charges et de l'étude de cas, figés : seule l'application change, et le backlog dit « document » pour les stories à venir. Aucun effet sur le coût de l'IA (les consignes ne changent pas). Textes validés par l'utilisateur le 19 décembre 2026.
 

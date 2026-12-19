@@ -989,7 +989,7 @@ String etiquettePreparation(Module module, {bool enGeneration = false, CauseEche
       ? (cause == null ? 'Génération échouée' : 'Génération échouée : ${cause.libelle}')
       : 'En préparation';
   if (module.deLangue) return '$etat, ${_motsEnClair(module)}';
-  return '$etat, ${n(module.nbRessources, 'ressource')}, ${n(module.nbSections, 'section')}';
+  return '$etat, ${n(module.nbRessources, 'document')}, ${n(module.nbSections, 'section')}';
 }
 
 /// Ce que la ligne d'un module de langue compte (US-50 CA-10) : ses mots, ou ses sujets de grammaire s'il n'a pas de

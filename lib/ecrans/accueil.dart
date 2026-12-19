@@ -958,7 +958,7 @@ class VueAccueil extends StatelessWidget {
 /// d'US-01.
 const cheminPremiereSeance = [
   'Créez un cours et un module.',
-  'Ajoutez-y vos ressources.',
+  'Ajoutez-y vos documents.',
   'Strata en tire des cartes.',
   'Vérifiez-les, puis révisez.',
 ];

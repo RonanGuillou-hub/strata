@@ -378,7 +378,7 @@ void main() {
     );
     expect(find.descendant(of: encart, matching: find.text('et 1 autre')), findsOneWidget);
     expect(find.descendant(of: encart, matching: find.text('3 cartes prévues')), findsNWidgets(3));
-    expect(find.byKey(const ValueKey('bloc-Ressources')), findsNothing);
+    expect(find.byKey(const ValueKey('bloc-Documents')), findsNothing);
     await deplier(tester, 'Informations');
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsOneWidget);
@@ -486,6 +486,6 @@ void main() {
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsNothing);
     expect(find.byKey(const ValueKey('encart-mots')), findsNothing);
-    expect(find.byKey(const ValueKey('bloc-Ressources')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bloc-Documents')), findsOneWidget);
   });
 }
