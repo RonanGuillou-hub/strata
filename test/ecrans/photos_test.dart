@@ -201,13 +201,25 @@ void main() {
     expect(service.images, hasLength(2));
   });
 
-  testWidgets('US-82 CA-6 : sans clé d’Anthropic, l’écran le dit et « Transcrire » est grisé', (tester) async {
+  testWidgets('US-82 CA-6 : sans clé d’accès, l’écran le dit et « Transcrire » est grisé', (tester) async {
+    depotCle = DepotCle(coffre: CoffreMemoire(), base: base, verificateur: VerificateurFactice());
+    await ouvrirFiche(tester);
+    await choisirPhotos(tester);
+    expect(find.text('Il manque la clé d’accès pour transcrire les photos.'), findsOneWidget);
+    expect(tester.widget<ButtonStyleButton>(bouton('Transcrire 2 pages')).onPressed, isNull);
+  });
+
+  testWidgets('US-82 CA-3 : une clé Mistral transcrit aussi, l’écran ne réclame pas d’autre clé', (tester) async {
     depotCle = DepotCle(coffre: CoffreMemoire(), base: base, verificateur: VerificateurFactice());
     await depotCle.enregistrer('mstrl_cle-essai-1234');
     await ouvrirFiche(tester);
     await choisirPhotos(tester);
-    expect(find.text('Il manque la clé d’accès d’Anthropic pour transcrire les photos.'), findsOneWidget);
-    expect(tester.widget<ButtonStyleButton>(bouton('Transcrire 2 pages')).onPressed, isNull);
+    expect(find.textContaining('Il manque la clé'), findsNothing);
+    expect(
+      find.text('Medium peut oublier des mots, surtout sur une page en colonnes. Large est plus fidèle.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<ButtonStyleButton>(bouton('Transcrire 2 pages')).onPressed, isNotNull, reason: 'rien bloqué');
   });
 
   testWidgets('US-82 CA-8 : chaque photo se lit avec son numéro et propose « Avancer » et « Reculer »', (tester) async {
