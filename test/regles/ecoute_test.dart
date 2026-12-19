@@ -54,15 +54,15 @@ void main() {
   test('US-59 CA-6 : chaque type de carte a sa consigne, avec la langue apprise', () {
     expect(consigneCarte('reconnaissance', 'q', 'Anglais'), 'Que veut dire ce mot ?');
     expect(consigneCarte('sens', 'q', 'Anglais'), 'Comment le dit-on en anglais ?');
-    expect(consigneCarte('definition', 'q', 'Espagnol'), 'Comment le dit-on en espagnol ? Donnez aussi sa définition.');
+    expect(consigneCarte('definition', 'q', 'Espagnol'), 'Donnez le mot et sa définition.');
     expect(consigneCarte('formes', 'q', null), 'Donnez les formes de ce verbe.');
     expect(consigneCarte('sens', 'q', null), 'Comment le dit-on ?');
-    expect(consigneCarte('phrase_a_reconstruire', 'q', 'Anglais'), 'Reconstruisez cette phrase en anglais.');
-    expect(consigneCarte('phrase_a_trous', 'q', 'Anglais'), 'Complétez la phrase avec le bon mot.');
-    expect(consigneCarte('phrase_a_completer', 'q', 'Anglais'), 'Complétez la phrase.');
+    expect(consigneCarte('phrase_a_reconstruire', 'q', 'Anglais'), 'Remettez les mots dans l’ordre.');
+    expect(consigneCarte('phrase_a_trous', 'q', 'Anglais'), 'Retrouvez le mot qui manque.');
+    expect(consigneCarte('phrase_a_completer', 'q', 'Anglais'), 'Appliquez la règle.');
     expect(consigneCarte('lecture', 'q', 'Anglais'), 'Lisez cette phrase à voix haute.');
     expect(consigneCarte('question_ouverte', 'Traduisez : Oui.', 'Anglais'), 'Traduisez cette phrase en anglais.');
-    expect(consigneCarte('question_ouverte', 'Pourquoi ?', null), 'Répondez de tête, puis révélez la réponse.');
+    expect(consigneCarte('question_ouverte', 'Pourquoi ?', null), 'Répondez de tête.');
     expect((consigneCarte('qcm', 'q', null), consigneCarte('dictee', 'q', null)), (null, null));
     expect(questionAffichee('question_ouverte', 'Traduisez : Oui.'), 'Oui.');
     expect(questionAffichee('definition', 'porter (définition)'), 'porter');

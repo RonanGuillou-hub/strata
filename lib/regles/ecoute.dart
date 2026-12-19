@@ -23,14 +23,14 @@ String? consigneCarte(String type, String question, String? langue) {
   return switch (type) {
     'reconnaissance' => 'Que veut dire ce mot ?',
     'sens' => 'Comment le dit-on$enLangue ?',
-    'definition' => 'Comment le dit-on$enLangue ? Donnez aussi sa définition.',
+    'definition' => 'Donnez le mot et sa définition.',
     'formes' => 'Donnez les formes de ce verbe.',
-    'phrase_a_reconstruire' => 'Reconstruisez cette phrase$enLangue.',
-    'phrase_a_trous' => 'Complétez la phrase avec le bon mot.',
-    'phrase_a_completer' => 'Complétez la phrase.',
+    'phrase_a_reconstruire' => 'Remettez les mots dans l’ordre.',
+    'phrase_a_trous' => 'Retrouvez le mot qui manque.',
+    'phrase_a_completer' => 'Appliquez la règle.',
     'lecture' => 'Lisez cette phrase à voix haute.',
     _ when estTraduction(type, question) => 'Traduisez cette phrase$enLangue.',
-    'question_ouverte' || 'regle' => 'Répondez de tête, puis révélez la réponse.',
+    'question_ouverte' || 'regle' => 'Répondez de tête.',
     _ => null,
   };
 }
