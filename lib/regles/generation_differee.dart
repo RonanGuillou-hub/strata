@@ -19,37 +19,75 @@ import '../donnees/service_ia.dart';
 import '../donnees/service_lot.dart';
 import 'generateur.dart';
 import 'generation.dart';
+import 'generation_langue.dart';
 import 'generation_mots.dart';
 
 /// Ce que la génération d'un module envoie au service, directe ou en différé (US-05, US-84), et ce qu'il faut pour
-/// lire la réponse.
+/// lire la réponse. Un module de documents d'un cours de langue a sa consigne, sa forme de réponse et ses types de
+/// cartes (US-97 CA-3).
 class DemandeModule {
-  const DemandeModule({
+  const DemandeModule._({
+    required this.sujet,
     required this.consigne,
     required this.message,
+    required this.schema,
     required this.modele,
-    required this.sections,
-    required this.plafond,
-    required this.questionsDuCours,
+    this.effort,
+    required this.lireReponse,
   });
 
+  /// La consigne qui sert : « module », ou « langue » (US-97).
+  final String sujet;
   final String consigne;
   final String message;
+  final Map<String, Object> schema;
   final String modele;
-  final List<SectionDuModule> sections;
-  final int plafond;
-  final List<String> questionsDuCours;
 
-  /// Lit la base : sections, consigne en vigueur et motifs, plafond du cours, leçons, modèle du cours ou des
+  /// L'effort de Claude ; null : le réglage commun.
+  final String? effort;
+
+  /// Les cartes gardées d'une réponse ; lève [GenerationEchouee].
+  final CartesLues Function(String texte) lireReponse;
+
+  /// Lit la base : sections, consigne en vigueur et motifs, plafond du module, leçons, modèle du cours ou des
   /// Paramètres pour ce [fournisseur].
   static Future<DemandeModule> lire(Database base, int moduleId, Fournisseur fournisseur) async {
     final depot = DepotGenerations(base);
     final ligneModule = (await base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
     final sections = await depot.sections(moduleId);
-    final plafond = await plafondDuModule(base, moduleId); // celui du cours (US-61 CA-6)
+    final plafond = await plafondDuModule(base, moduleId);
+    final cours = await DepotCours(base).lire(ligneModule['cours_id']! as int);
     // Le modèle du cours, dans la gamme de la clé, passe avant celui des Paramètres (US-49 CA-4).
-    final gamme = (await DepotCours(base).lire(ligneModule['cours_id']! as int)).modele;
-    return DemandeModule(
+    final gamme = cours.modele;
+    final modele = gamme == null
+        ? await DepotParametres(base).modele(fournisseur)
+        : modelesProposes[fournisseur]![gamme.index].id;
+    if (cours.deLangue) {
+      final types = await typesDuModuleDeDocuments(base, moduleId);
+      final dejaLa = await depot.questionsDuCours(moduleId, avecReponse: true);
+      // Ni motifs ni leçons : la demande reste celle des essais, et les cartes des mots n'apprendraient rien à celles
+      // d'un cours écrit.
+      return DemandeModule._(
+        sujet: 'langue',
+        consigne: (await depot.consigneEnVigueur(sujet: 'langue')).contenu,
+        message: messageLangue(
+          langueApprise: cours.langueApprise!,
+          langueApprenant: cours.langueApprenant,
+          niveau: cours.niveau,
+          types: types,
+          plafond: plafond,
+          sections: sections,
+        ),
+        schema: schemaCartesLangue,
+        modele: modele,
+        effort: effortLangue,
+        lireReponse: (texte) =>
+            lireCartesLangue(texte, sections: sections, types: types, plafond: plafond, dejaLa: dejaLa),
+      );
+    }
+    final questions = await depot.questionsDuCours(moduleId);
+    return DemandeModule._(
+      sujet: 'module',
       consigne: consigneSysteme((await depot.consigneEnVigueur()).contenu, await depot.motifs()),
       message: messageModule(
         nomModule: ligneModule['nom']! as String,
@@ -57,12 +95,9 @@ class DemandeModule {
         plafond: plafond,
         lecons: texteLecons(await depot.lecons(moduleId)),
       ),
-      modele: gamme == null
-          ? await DepotParametres(base).modele(fournisseur)
-          : modelesProposes[fournisseur]![gamme.index].id,
-      sections: sections,
-      plafond: plafond,
-      questionsDuCours: await depot.questionsDuCours(moduleId),
+      schema: schemaCartes,
+      modele: modele,
+      lireReponse: (texte) => lireCartes(texte, sections: sections, plafond: plafond, questionsDuCours: questions),
     );
   }
 }
@@ -154,7 +189,7 @@ class SuiviLots {
             for (final MapEntry(:key, :value) in recu.echecs.entries) {
               debugPrint('US-87 lot ${lot.lotId}, demande $key : $value');
             }
-            issues[lot.moduleId] = lot.sujet == 'module'
+            issues[lot.moduleId] = lot.sujet == 'module' || lot.sujet == 'langue'
                 ? await _ranger(lot, _reponse(recu, lot)?.value, cle.fournisseur)
                 : await _rangerMots(demandes, recu);
         }
@@ -265,12 +300,7 @@ class SuiviLots {
     final demande = await DemandeModule.lire(_base, lot.moduleId, fournisseur);
     final CartesLues lues;
     try {
-      lues = lireCartes(
-        reponse.texte,
-        sections: demande.sections,
-        plafond: demande.plafond,
-        questionsDuCours: demande.questionsDuCours,
-      );
+      lues = demande.lireReponse(reponse.texte);
     } on GenerationEchouee catch (e) {
       await _depot.abandonner(lot.generationId, IssueGeneration.echouee);
       return GenerationEchoueeEtat(e.message);

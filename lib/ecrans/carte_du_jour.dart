@@ -494,6 +494,7 @@ class _Bloc extends StatelessWidget {
       if (serie.detaillee && serie.motsNouveaux > 0)
         serie.motsNouveaux > 1 ? '${serie.motsNouveaux} mots nouveaux' : '1 mot nouveau',
       if ((serie.deGrammaire ?? 0) > 0) '${serie.deGrammaire} de grammaire',
+      if (serie.deDocuments > 0) '${serie.deDocuments} de documents',
     ];
     // Ce que lit le lecteur d'écran : une part vide n'est pas dite dans un cours de langue (US-81 CA-8).
     final composition = serie.detaillee

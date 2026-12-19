@@ -20,21 +20,23 @@ const paliersCarte = {
 
 /// L'icône et le nom d'un type de carte, d'après son code (`type_carte`) ; chaque type de mot a le sien (retour d'usage
 /// du 19/12) ; une traduction d'un sujet se reconnaît à sa [question] ; une autre carte est une question ouverte ou un
-/// QCM.
-(IconData, String) typeDeCarte(String code, {required bool qcm, String question = ''}) => switch (code) {
-  'reconnaissance' => (Icons.translate, 'Sens du mot'),
-  'sens' => (Icons.checklist, 'Trouver le mot'),
-  'definition' => (Icons.menu_book, 'Définition'),
-  'formes' => (Icons.view_list, 'Formes'),
-  _ when estTraduction(code, question) => (Icons.translate, 'Traduction'),
-  'phrase_a_trous' => (Icons.edit, 'Phrase à trous'),
-  'regle' => (Icons.rule, 'Règle'),
-  'phrase_a_completer' => (Icons.rule, 'Grammaire'),
-  'phrase_a_reconstruire' => (Icons.reorder, 'Phrase à reconstruire'),
-  'dictee' => (Icons.hearing, 'Dictée'),
-  'lecture' => (Icons.mic_none, 'À voix haute'),
-  _ => qcm ? (Icons.checklist, 'QCM') : (Icons.short_text, 'Question ouverte'),
-};
+/// QCM. [deDocument] : une phrase à compléter tirée d'un document a le nom de son type dans « Types de cartes » (US-97).
+(IconData, String) typeDeCarte(String code, {required bool qcm, String question = '', bool deDocument = false}) =>
+    switch (code) {
+      'reconnaissance' => (Icons.translate, 'Sens du mot'),
+      'sens' => (Icons.checklist, 'Trouver le mot'),
+      'definition' => (Icons.menu_book, 'Définition'),
+      'formes' => (Icons.view_list, 'Formes'),
+      _ when estTraduction(code, question) => (Icons.translate, 'Traduction'),
+      'phrase_a_trous' => (Icons.edit, 'Phrase à trous'),
+      'regle' => (Icons.rule, 'Règle'),
+      'phrase_a_completer' when deDocument => (Icons.edit, 'Phrase à trous'),
+      'phrase_a_completer' => (Icons.rule, 'Grammaire'),
+      'phrase_a_reconstruire' => (Icons.reorder, 'Phrase à reconstruire'),
+      'dictee' => (Icons.hearing, 'Dictée'),
+      'lecture' => (Icons.mic_none, 'À voix haute'),
+      _ => qcm ? (Icons.checklist, 'QCM') : (Icons.short_text, 'Question ouverte'),
+    };
 
 /// La question d'une carte, à la même taille en séance et à la vérification (US-27 CA-3) : 18, marine.
 class QuestionCarte extends StatelessWidget {

@@ -18,7 +18,8 @@ bool estTraduction(String type, String question) => type == 'question_ouverte' &
 
 /// Ce qu'il faut faire de la carte, dit au-dessus de la question (retours d'usage du 19/12) ; null pour un QCM et une
 /// dictée, qui le disent déjà. [langue] : le nom de la langue apprise, null s'il n'est pas connu.
-String? consigneCarte(String type, String question, String? langue) {
+/// [indice] : la carte a un indice, le sens de ce qui manque, à mettre à la bonne forme (US-97).
+String? consigneCarte(String type, String question, String? langue, {bool indice = false}) {
   final enLangue = langue == null ? '' : ' en ${langue.toLowerCase()}';
   return switch (type) {
     'reconnaissance' => 'Que veut dire ce mot ?',
@@ -27,7 +28,7 @@ String? consigneCarte(String type, String question, String? langue) {
     'formes' => 'Donnez les formes de ce verbe.',
     'phrase_a_reconstruire' => 'Remettez les mots dans l’ordre.',
     'phrase_a_trous' => 'Retrouvez le mot qui manque.',
-    'phrase_a_completer' => 'Appliquez la règle.',
+    'phrase_a_completer' => indice ? 'Complétez, à la bonne forme.' : 'Appliquez la règle.',
     'lecture' => 'Lisez cette phrase à voix haute.',
     _ when estTraduction(type, question) => 'Traduisez cette phrase$enLangue.',
     'question_ouverte' || 'regle' => 'Répondez de tête.',
@@ -43,8 +44,15 @@ String questionAffichee(String type, String question) => switch (type) {
   _ => question,
 };
 
-/// Une carte écrite à la main, ou tirée d'un document, n'a rien à lire : on ne sait pas dans quelle langue elle est.
-TexteAEcouter texteAEcouter({required String type, required String question, required String reponse}) {
+/// Une carte écrite à la main, ou tirée d'un document, n'a rien à lire : on ne sait pas dans quelle langue elle est ;
+/// sauf un QCM d'un module de documents d'un cours de langue ([deDocument]), dont les propositions sont dans la langue
+/// apprise (US-97 CA-5).
+TexteAEcouter texteAEcouter({
+  required String type,
+  required String question,
+  required String reponse,
+  bool deDocument = false,
+}) {
   final lignes = [
     for (final l in reponse.replaceAll(_traduction, '').split('\n'))
       if (l.trim().isNotEmpty) l.trim(),
@@ -57,6 +65,7 @@ TexteAEcouter texteAEcouter({required String type, required String question, req
     'sens' || 'definition' => (question: null, reponse: lire(lignes)),
     // La réponse d'une traduction est tout entière dans la langue apprise.
     _ when estTraduction(type, question) => (question: null, reponse: reponse.trim()),
+    'qcm' when deDocument => (question: null, reponse: reponse.trim()),
     _ => (question: null, reponse: null),
   };
 }

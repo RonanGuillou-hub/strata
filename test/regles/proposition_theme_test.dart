@@ -12,6 +12,7 @@ import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/donnees/service_ia.dart';
 import 'package:strata/regles/proposition_theme.dart';
 
+import '../aides/module_presque_plein.dart';
 import '../aides/cle.dart';
 import '../aides/service_ia.dart';
 
@@ -105,8 +106,8 @@ void main() {
   });
 
   test('US-75 CA-4 : les mots retenus deviennent des mots en attente, le module suivant prenant la suite', () async {
-    // 3 cartes par mot et 6 cartes par module : deux mots par module.
-    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 6));
+    // 3 cartes par mot et 6 places dans le module : deux mots.
+    await laisserPlace(base, semaine1.id, 6);
     final parMot = await mots.cartesParMot(semaine1.id);
     expect(parMot, 3, reason: 'hypothèse du test');
     final ajoutes = await mots.ajouterListe(semaine1.id, [

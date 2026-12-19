@@ -69,14 +69,16 @@ String messageModule({
   required int plafond,
   String lecons = '',
 }) {
-  final blocs = [
-    for (final s in sections)
-      '<section numero="${s.numero}"${s.titre == null ? '' : ' titre="${_attribut(s.titre!)}"'}>\n${s.contenu}\n</section>',
-  ];
   return 'Module : $nomModule\nPlafond : $plafond cartes au plus.\n\n'
       '${lecons.isEmpty ? '' : '$lecons\n\n'}'
-      '<module>\n${blocs.join('\n\n')}\n</module>';
+      '<module>\n${sectionsEnTexte(sections)}\n</module>';
 }
+
+/// Les sections du module, chacune dans sa balise avec son numéro et son titre.
+String sectionsEnTexte(List<SectionDuModule> sections) => [
+  for (final s in sections)
+    '<section numero="${s.numero}"${s.titre == null ? '' : ' titre="${_attribut(s.titre!)}"'}>\n${s.contenu}\n</section>',
+].join('\n\n');
 
 /// Leçons des modules déjà vérifiés du cours, ajoutées au message (RG-09, US-06 CA-1) ; vide sans carte décidée.
 /// Forme du prototype T-09 (`lecons_des_rejets`), qui a mené à 99 % de cartes acceptées.

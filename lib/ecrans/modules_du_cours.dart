@@ -184,11 +184,10 @@ class _EtatModulesDuCours extends State<EcranModulesDuCours> {
   /// « ⋮ » d'un module : son volet, « Modifier », « Débloquer » ou « Bloquer » (US-47), « Archiver » (US-32 CA-1,
   /// CA-2).
   Future<void> _plusActions(Module module) async {
-    final cours = widget.cours;
     final action = await ouvrirVoletModule(
       context,
       module,
-      ajouterMots: cours.deLangue && module.etatPreparation != EtatPreparation.genere,
+      ajouterMots: module.deMots && module.etatPreparation != EtatPreparation.genere,
     );
     if (!mounted) return;
     switch (action) {
@@ -988,7 +987,7 @@ String etiquettePreparation(Module module, {bool enGeneration = false, CauseEche
       : module.generationEchouee
       ? (cause == null ? 'Génération échouée' : 'Génération échouée : ${cause.libelle}')
       : 'En préparation';
-  if (module.deLangue) return '$etat, ${_motsEnClair(module)}';
+  if (module.deMots) return '$etat, ${_motsEnClair(module)}';
   return '$etat, ${n(module.nbRessources, 'document')}, ${n(module.nbSections, 'section')}';
 }
 
@@ -1040,7 +1039,7 @@ class _Compteurs extends StatelessWidget {
       label: etiquettePreparation(module, enGeneration: enGeneration, cause: cause),
       child: Row(
         children: [
-          if (module.deLangue)
+          if (module.deMots)
             compteur('mots', iconeMots, nbMots, alerte: nbMots == 0)
           else ...[
             compteur(
@@ -1082,7 +1081,7 @@ class _AFaire extends StatelessWidget {
   Widget build(BuildContext context) {
     String n(int nb, String mot) => nb > 1 ? '$nb ${mot}s' : '$nb $mot';
     final m = module;
-    final contenu = m.deLangue ? _motsEnClair(m) : n(m.nbSections, 'section');
+    final contenu = m.deMots ? _motsEnClair(m) : n(m.nbSections, 'section');
     final (iconeMots, nbMots) = _compteurMots(m);
     // Total de cartes : générées tant que le module est généré, actives une fois validé (version 16).
     final total = m.etatPreparation == EtatPreparation.genere ? m.nbCartesGenerees : m.nbCartes;
@@ -1133,7 +1132,7 @@ class _AFaire extends StatelessWidget {
       label: etiquette,
       child: Row(
         children: [
-          if (m.deLangue) compteur('mots', iconeMots, nbMots) else compteur('sections', Icons.toc, m.nbSections),
+          if (m.deMots) compteur('mots', iconeMots, nbMots) else compteur('sections', Icons.toc, m.nbSections),
           // Pas de compteur à zéro (module sans carte).
           if (total > 0) ...[const SizedBox(width: 12), compteur('cartes', Icons.style_outlined, total)],
           if (info != null) ...[const SizedBox(width: 12), Flexible(child: info)],

@@ -92,6 +92,18 @@ void main() {
     expect(find.textContaining('de grammaire'), findsNothing);
   });
 
+  testWidgets('US-97 CA-5 : les cartes d’un module de documents se comptent à part des mots', (tester) async {
+    await anglais();
+    final id = (await depotCours.lister()).single.id;
+    final fiche = await creerModuleValide(base, id, 'Verbes en -ing');
+    await reglerCartes(base, fiche, nouvelles: 6);
+    await base.update('module', {'contenu': 'documents'}, where: 'module_id = ?', whereArgs: [fiche]);
+    await lancer(tester);
+    expect(dansCarte('10 mots nouveaux'), findsOneWidget);
+    expect(dansCarte('3 de grammaire'), findsOneWidget);
+    expect(dansCarte('6 de documents'), findsOneWidget);
+  });
+
   testWidgets('US-81 CA-8 : la composition se lit avec la carte du cours', (tester) async {
     final semantique = tester.ensureSemantics();
     await anglais();

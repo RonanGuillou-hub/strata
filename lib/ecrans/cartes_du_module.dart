@@ -349,7 +349,7 @@ class LigneCarte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (_, palier, _) = paliersCarte[carte.palierAffiche]!;
-    final type = typeDeCarte(carte.type, qcm: carte.qcm).$2;
+    final type = typeDeCarte(carte.type, qcm: carte.qcm, deDocument: carte.sujet == null).$2;
     final decision = switch (carte.decision) {
       Decision.aVerifier => 'à vérifier',
       Decision.acceptee => 'acceptée',
@@ -362,6 +362,7 @@ class LigneCarte extends StatelessWidget {
     return CadreLigneCarte(
       qcm: carte.qcm,
       type: carte.type,
+      deDocument: carte.sujet == null,
       palier: carte.palierAffiche,
       question: carte.question,
       // Acceptée est l'état ordinaire : rien à dire. Seules « À vérifier » et « Rejetée » ont leur étiquette.
@@ -408,8 +409,12 @@ class CadreLigneCarte extends StatelessWidget {
     this.precisions = const [],
     this.fond,
     this.marche,
+    this.deDocument = false,
   });
   final bool qcm;
+
+  /// Tirée d'un module de documents d'un cours de langue (US-97) : le nom de son type.
+  final bool deDocument;
 
   /// Le code du type de carte.
   final String type;
@@ -499,7 +504,7 @@ class CadreLigneCarte extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    [typeDeCarte(type, qcm: qcm).$2, libellePalier, ...precisions].join(' · '),
+                    [typeDeCarte(type, qcm: qcm, deDocument: deDocument).$2, libellePalier, ...precisions].join(' · '),
                     style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
                   ),
                   if (dessous case final d?) ...[const SizedBox(height: 6), d],

@@ -85,9 +85,9 @@ void main() {
     await ouvrirFiche(tester);
     await ouvrirVoletDe(tester, 'Type');
     expect(dansVolet('Documents'), findsOneWidget);
-    expect(dansVolet('Vos documents deviennent des cartes.'), findsOneWidget);
+    expect(dansVolet('Un cours écrit, en PDF ou en photos, devient des cartes.'), findsOneWidget);
     expect(dansVolet('Langue'), findsOneWidget);
-    expect(dansVolet('Vos mots deviennent des cartes.'), findsOneWidget);
+    expect(dansVolet('Vos mots et vos cours de langue deviennent des cartes.'), findsOneWidget);
   });
 
   testWidgets(

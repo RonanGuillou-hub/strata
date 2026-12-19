@@ -222,6 +222,16 @@
           "description": "Dernière modification de la ligne."
         },
         {
+          "nom": "contenu",
+          "nature": "Liste : mots, documents",
+          "obligatoire": false,
+          "description": "Ce que contient un module d'un cours de langue (US-97, version 2, hors cahier des charges) ; vide : selon le type du cours.",
+          "valeurs": [
+            "mots",
+            "documents"
+          ]
+        },
+        {
           "nom": "choix_manuel",
           "nature": "Liste : bloque, debloque",
           "obligatoire": false,
@@ -609,6 +619,18 @@
           "description": "Phrase à compléter d'un exercice, son mot remplacé par ___ ; vide sinon (US-53, version 2, hors cahier des charges)."
         },
         {
+          "nom": "indice",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Sens, dans votre langue, de ce qui manque dans une phrase à compléter, affiché au-dessus d'elle ; vide sinon (US-97, version 2, hors cahier des charges)."
+        },
+        {
+          "nom": "phrase_exemple",
+          "nature": "Texte",
+          "obligatoire": false,
+          "description": "Phrase complète dans la langue apprise d'une carte tirée d'un cours écrit, dont l'application fabrique la dictée, la phrase à reconstruire et la lecture à voix haute ; vide sinon (US-97, version 2, hors cahier des charges)."
+        },
+        {
           "nom": "reponse",
           "nature": "Texte",
           "obligatoire": true,
@@ -865,7 +887,7 @@
           "nom": "sujet",
           "nature": "Liste",
           "obligatoire": true,
-          "description": "Ce que la consigne fait générer : module (les sections d'un module), mot (les mots d'un cours de langue, US-51) ou sujet (un sujet de grammaire, US-56), version 2, hors cahier des charges."
+          "description": "Ce que la consigne fait générer : module (les sections d'un module), mot (les mots d'un cours de langue, US-51), sujet (un sujet de grammaire, US-56) ou langue (un cours écrit d'un cours de langue, US-97), version 2, hors cahier des charges."
         },
         {
           "nom": "archive",

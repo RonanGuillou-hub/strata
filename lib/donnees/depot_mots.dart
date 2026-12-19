@@ -252,7 +252,7 @@ class DepotMots {
   /// Les modules du cours qui peuvent recevoir un mot, ou un [sujet] (US-55 CA-2, CA-6), dans leur ordre.
   Future<List<Module>> modulesOuverts(int coursId, {bool sujet = false}) async => [
     for (final m in await DepotModules(_base).lister(coursId))
-      if (m.etatPreparation != EtatPreparation.genere && await aDeLaPlace(m.id, sujet: sujet)) m,
+      if (!m.documents && m.etatPreparation != EtatPreparation.genere && await aDeLaPlace(m.id, sujet: sujet)) m,
   ];
 
   /// Le nom d'un module de plus, à la fin du cours.
@@ -271,7 +271,8 @@ class DepotMots {
   Future<Suivant> suivant(int moduleId, {bool sujet = false}) async {
     final liste = await DepotModules(_base).lister(await _coursDe(moduleId));
     final i = liste.indexWhere((m) => m.id == moduleId);
-    final prochain = i + 1 < liste.length ? liste[i + 1] : null;
+    // Le prochain module de mots : un module de documents n'en reçoit pas (US-97 CA-2).
+    final prochain = liste.skip(i + 1).where((m) => !m.documents).firstOrNull;
     if (prochain != null &&
         prochain.etatPreparation != EtatPreparation.genere &&
         await aDeLaPlace(prochain.id, sujet: sujet)) {

@@ -79,7 +79,14 @@ class CarteAVerifier {
     this.mot,
     this.sujet,
     this.retenue = false,
-  });
+    String? enonce,
+    String? reponseExacte,
+    this.phrase,
+    this.indice,
+    this.autresReponses = const [],
+    this.langue,
+  }) : enonce = enonce ?? question,
+       reponseExacte = reponseExacte ?? reponse;
 
   final int id;
 
@@ -90,8 +97,21 @@ class CarteAVerifier {
 
   /// Le code du type de carte (`type_carte`).
   final String type;
+
+  /// En une fois, pour les listes : l'indice, la question et la phrase ; la réponse et les autres admises.
   final String question;
   final String reponse;
+
+  /// Séparés, pour montrer la carte comme en séance (US-27 CA-3) : la question et la réponse seules, la phrase à
+  /// compléter, le sens de ce qui manque, les autres réponses admises.
+  final String enonce;
+  final String reponseExacte;
+  final String? phrase;
+  final String? indice;
+  final List<String> autresReponses;
+
+  /// Le code de la langue apprise du cours, pour la consigne ; null dans un autre cours.
+  final String? langue;
 
   /// Les quatre propositions d'un QCM, dont la réponse ; vide pour une question ouverte.
   final List<String> propositions;
@@ -184,11 +204,13 @@ class DepotVerification {
   Future<List<CarteAVerifier>> _lire(String condition, List<Object?> arguments, {int? limite, int? echelonsDe}) async {
     final echelons = echelonsDe == null ? const <int, Echelon>{} : await echelonsDesMots(_base, moduleId: echelonsDe);
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.autres_reponses, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.indice, c.autres_reponses, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.etat_memorisation, c.date_echeance, c.date_revision, c.stabilite, c.difficulte, c.etape,
              c.eclaircissement, s.titre AS section_titre, s.contenu AS section_contenu, c.origine, c.approfondissement,
-             c.ressource_id, COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif
+             c.ressource_id, COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource, c.decision, mr.libelle AS motif, co.langue_apprise
       FROM carte c
+        JOIN module m ON m.module_id = c.module_id
+        JOIN cours co ON co.cours_id = m.cours_id
         JOIN type_carte t USING (type_carte_id)
         LEFT JOIN ressource r ON r.ressource_id = c.ressource_id
         LEFT JOIN type_ressource tr ON tr.type_ressource_id = r.type_ressource_id
@@ -203,13 +225,22 @@ class DepotVerification {
           id: c['carte_id']! as int,
           qcm: c['type'] == 'qcm',
           type: c['type_carte']! as String,
-          question: {c['question']! as String, ?c['phrase'] as String?}.join('\n'),
+          // L'indice au-dessus de la phrase à compléter (US-97 CA-3).
+          question: {?c['indice'] as String?, c['question']! as String, ?c['phrase'] as String?}.join('\n'),
           // Les autres réponses admises d'une phrase à compléter se vérifient avec elle (US-56 CA-3).
           reponse: [
             c['reponse']! as String,
             if (c['autres_reponses'] case final String autres)
               'Aussi admis : ${List<String>.from(jsonDecode(autres) as List).join(', ')}',
           ].join('\n'),
+          enonce: c['question']! as String,
+          reponseExacte: c['reponse']! as String,
+          phrase: c['phrase'] as String?,
+          indice: c['indice'] as String?,
+          autresReponses: [
+            if (c['autres_reponses'] case final String autres) ...List<String>.from(jsonDecode(autres) as List),
+          ],
+          langue: c['langue_apprise'] as String?,
           propositions: c['propositions'] == null
               ? const []
               : List<String>.from(jsonDecode(c['propositions']! as String) as List),

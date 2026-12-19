@@ -16,8 +16,12 @@ class CarteTrouvee {
     required this.question,
     required this.champ,
     this.extrait,
+    this.deDocument = false,
   });
   final int id;
+
+  /// Tirée d'un module de documents d'un cours de langue (US-97).
+  final bool deDocument;
 
   /// Le code du type de carte (`type_carte.code`).
   final String type;
@@ -116,7 +120,7 @@ class DepotRecherche {
   Future<List<Map<String, Object?>>> _lire() => _base.rawQuery('''
     SELECT c.carte_id, t.code AS type, t.forme_reponse, COALESCE(c.palier_corrige, c.palier) AS palier,
            c.question, c.phrase, c.reponse, c.eclaircissement,
-           m.module_id, m.nom AS module, co.cours_id, co.nom AS cours, co.langue_apprise
+           m.module_id, m.nom AS module, m.contenu, co.cours_id, co.nom AS cours, co.langue_apprise
     FROM carte c
       JOIN type_carte t USING (type_carte_id)
       JOIN module m ON m.module_id = c.module_id
@@ -158,6 +162,7 @@ class DepotRecherche {
         CarteTrouvee(
           id: l['carte_id']! as int,
           type: l['type']! as String,
+          deDocument: l['contenu'] == 'documents',
           qcm: l['forme_reponse'] == 'qcm',
           palier: l['palier']! as String,
           question: question,

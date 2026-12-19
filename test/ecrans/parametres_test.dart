@@ -339,7 +339,7 @@ void main() {
     expect(find.textContaining('console.mistral.ai'), findsOneWidget);
   });
 
-  Finder plafond() => find.byKey(const ValueKey('nombre-Cartes au plus par module'));
+  Finder plafond() => find.byKey(const ValueKey('nombre-Cartes générées au maximum par module'));
   Future<int> plafondEnBase() async =>
       (await base.query('parametres', columns: ['plafond_cartes'])).single['plafond_cartes']! as int;
 

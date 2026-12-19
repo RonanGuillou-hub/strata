@@ -253,12 +253,13 @@ class LigneCarteRevue extends StatelessWidget {
     final reponse = c.ouverte
         ? 'Votre niveau : ${niveaux[carte.etoiles - 1].$1}'
         : 'Votre réponse : ${carte.choix ?? ''}';
-    final type = typeDeCarte(c.type, qcm: c.qcm).$2;
+    final type = typeDeCarte(c.type, qcm: c.qcm, deDocument: c.deDocument).$2;
     return CadreLigneCarte(
       key: ValueKey('ligne-revue-${carte.rang}'),
       rang: carte.rang,
       qcm: c.qcm,
       type: c.type,
+      deDocument: c.deDocument,
       palier: c.palier,
       question: c.question,
       droite: EtiquetteVerdict(juste: carte.juste),

@@ -17,6 +17,7 @@ import 'depot_verification.dart' show SectionOrigine;
 import 'exercices_mot.dart' show sansExerciceImpossible;
 import '../regles/exercices_mot.dart' show etiquettesMelangees, trou;
 import 'echelle_mot.dart';
+import 'valeurs_depart.dart' show exercicesDocuments;
 
 export '../regles/serie_du_jour.dart' show CarteCandidate, SerieDuJour;
 export 'depot_verification.dart' show SectionOrigine;
@@ -37,6 +38,8 @@ class CarteDeSeance {
     this.type = '',
     this.phrase,
     this.autresReponses = const [],
+    this.indice,
+    this.deDocument = false,
     this.sujet,
     this.module = '',
     this.reponse = '',
@@ -60,6 +63,12 @@ class CarteDeSeance {
   /// Les autres réponses admises d'une phrase à compléter (US-56 CA-3).
   final List<String> autresReponses;
 
+  /// Le sens, dans votre langue, de ce qui manque dans la phrase (US-97 CA-3) ; null pour une autre carte.
+  final String? indice;
+
+  /// La carte vient d'un module de documents d'un cours de langue (US-97).
+  final bool deDocument;
+
   /// Le sujet de grammaire de la carte (US-56) ; null pour une autre carte.
   final String? sujet;
 
@@ -67,6 +76,9 @@ class CarteDeSeance {
   bool get saisie => type == 'phrase_a_trous' || aCompleter || dictee;
   bool get aCompleter => type == 'phrase_a_completer';
   bool get dictee => type == 'dictee';
+
+  /// L'exercice d'une carte sans traduction (US-97 CA-4) : sa question est la phrase elle-même, à ne pas montrer.
+  bool get sansTraduction => question == reponse && (dictee || aReconstruire || aVoixHaute);
 
   /// La phrase se lit à voix haute (US-65).
   bool get aVoixHaute => type == 'lecture';
@@ -110,6 +122,7 @@ class CarteDeSeance {
           qcm: qcm,
           type: type,
           phrase: phrase,
+          deDocument: deDocument,
           module: module,
           reponse: reponse,
           propositions: aReconstruire ? etiquettesMelangees(reponse, hasard) : ([...propositions]..shuffle(hasard)),
@@ -267,7 +280,12 @@ const _cartesActives = '''
 /// donne qu'une : la carte à revoir la plus en retard, sinon une carte nouvelle tirée au hasard, la même toute la
 /// journée (US-74 CA-3).
 Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int coursId, {DateTime? maintenant}) async {
-  final lignes = await base.rawQuery('$_cartesActives $sansExerciceImpossible', [coursId]);
+  final lignes = await _uneParPhrase(
+    base,
+    coursId,
+    await base.rawQuery('$_cartesActives $sansExerciceImpossible', [coursId]),
+    maintenant: maintenant,
+  );
   final echelons = await echelonsDesMots(base, coursId: coursId);
   if (echelons.isEmpty) return lignes;
   final motsDuJour = {
@@ -295,6 +313,68 @@ Future<List<Map<String, Object?>>> _lireActives(DatabaseExecutor base, int cours
   };
   return [
     for (final l in actives)
+      if (!ecartees.contains(l['carte_id'])) l,
+  ];
+}
+
+/// Les cartes tirées d'un cours écrit et les exercices de leur phrase (US-97 CA-4) : un exercice attend que sa carte ait
+/// été vue, la dictée donnerait sinon la réponse de la phrase à trous ; avec [maintenant], une seule carte par phrase et
+/// par jour, comme pour un mot. Les autres cartes passent telles quelles.
+Future<List<Map<String, Object?>>> _uneParPhrase(
+  DatabaseExecutor base,
+  int coursId,
+  List<Map<String, Object?>> lignes, {
+  DateTime? maintenant,
+}) async {
+  // Les modules lus en entier : une base d'avant la version 43 (tests) n'a pas la colonne.
+  final documents = [
+    for (final m in await base.query('module', where: 'cours_id = ?', whereArgs: [coursId]))
+      if (m['contenu'] == 'documents') m['module_id'],
+  ];
+  if (documents.isEmpty) return lignes;
+  // La phrase de chaque carte et de chaque exercice ; [exercices] : ceux qui ont leur carte dans le module.
+  final phrases = <Object?, (Object?, Object?)>{};
+  final exercices = <Object?, (Object?, Object?)>{};
+  for (final l in await base.rawQuery('''
+    SELECT c.carte_id, c.module_id, c.phrase_exemple, c.reponse FROM carte c JOIN type_carte t USING (type_carte_id)
+    WHERE c.module_id IN (${documents.join(', ')}) AND c.decision = 'acceptee'
+      AND (c.phrase_exemple IS NOT NULL OR t.code IN (${exercicesDocuments.map((c) => "'$c'").join(', ')}))''')) {
+    final phrase = l['phrase_exemple'];
+    (phrase == null ? exercices : phrases)[l['carte_id']] = (l['module_id'], phrase ?? l['reponse']);
+  }
+  final connues = {...phrases.values};
+  exercices.removeWhere((_, p) => !connues.contains(p));
+  final vues = {
+    for (final l in lignes)
+      if (l['etat_memorisation'] != 'nouvelle') ?phrases[l['carte_id']],
+  };
+  final gardees = [
+    for (final l in lignes)
+      if (l['etat_memorisation'] != 'nouvelle' ||
+          switch (exercices[l['carte_id']]) {
+            null => true,
+            final p => vues.contains(p),
+          })
+        l,
+  ];
+  if (maintenant == null) return gardees;
+  final parPhrase = <Object, List<Map<String, Object?>>>{};
+  for (final l in gardees) {
+    if (phrases[l['carte_id']] ?? exercices[l['carte_id']] case final p?) (parPhrase[p] ??= []).add(l);
+  }
+  final ecartees = <Object?>{};
+  for (final cartes in parPhrase.values) {
+    if (cartes.length < 2) continue;
+    final garde = cartes.any((l) => revueAujourdhui(_date(l['date_revision']), maintenant))
+        ? null
+        : _carteDuJour(cartes, maintenant);
+    ecartees.addAll([
+      for (final l in cartes)
+        if (l != garde) l['carte_id'],
+    ]);
+  }
+  return [
+    for (final l in gardees)
       if (!ecartees.contains(l['carte_id'])) l,
   ];
 }
@@ -420,6 +500,10 @@ Future<SerieDuJour> serieDuJourDe(
     nouvelles: tour(commence: false),
     cartesParJour: rythme.cartes,
     motsParJour: rythme.mots,
+    deDocuments: {
+      for (final m in await base.query('module', where: 'cours_id = ?', whereArgs: [coursId]))
+        if (m['contenu'] == 'documents') m['module_id']! as int,
+    },
     enPlus: enPlus,
   );
 }
@@ -850,7 +934,7 @@ class DepotSeances {
   Future<List<CarteDeSeance>> cartes(List<int> ids) async {
     if (ids.isEmpty) return const [];
     final lignes = await _base.rawQuery('''
-      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.autres_reponses, c.reponse, c.propositions, c.palier, c.palier_corrige,
+      SELECT c.carte_id, m.nom AS module, t.forme_reponse AS type, t.code AS type_carte, c.question, c.phrase, c.indice, (m.contenu = 'documents' AND c.origine <> 'main') AS de_document, c.autres_reponses, c.reponse, c.propositions, c.palier, c.palier_corrige,
              c.eclaircissement, c.approfondissement, s.titre AS section_titre, s.contenu AS section_contenu,
              COALESCE(r.nom_fichier, r.titre) AS fichier, tr.code AS type_ressource
       FROM carte c
@@ -868,6 +952,8 @@ class DepotSeances {
           qcm: l['type'] == 'qcm',
           type: l['type_carte']! as String,
           phrase: l['phrase'] as String?,
+          indice: l['indice'] as String?,
+          deDocument: l['de_document'] == 1,
           sujet: l['type_ressource'] == 'sujet' ? l['fichier']! as String : null,
           autresReponses: l['autres_reponses'] == null
               ? const []

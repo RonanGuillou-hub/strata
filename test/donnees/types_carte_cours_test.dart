@@ -7,6 +7,8 @@ import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/regles/generation_mots.dart';
 
+import '../aides/module_presque_plein.dart';
+
 void main() {
   sqfliteFfiInit();
   late Database base;
@@ -41,11 +43,9 @@ void main() {
   });
 
   test('US-57 CA-4 : la place d’un mot dans un module suit le nombre de types cochés', () async {
-    await depot.enregistrerReglages(
-      anglais.id,
-      anglais.copie(plafondChoisi: () => 5, typesChoisis: () => ['reconnaissance']),
-    );
+    await depot.enregistrerReglages(anglais.id, anglais.copie(typesChoisis: () => ['reconnaissance']));
     final module = await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 1');
+    await laisserPlace(base, module.id, 5);
     final mots = DepotMots(base);
     for (final m in ['bank', 'seek', 'wear', 'lawn']) {
       await mots.ajouter(module.id, m);
@@ -72,8 +72,8 @@ void main() {
   });
 
   test('US-62 CA-3 : les cartes prévues et la place d’un mot suivent le choix du module', () async {
-    await depot.enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
     final module = await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 1');
+    await laisserPlace(base, module.id, 5);
     final mots = DepotMots(base);
     await mots.ajouter(module.id, 'bank');
     expect((await mots.cartesParMot(module.id), await mots.aDeLaPlace(module.id)), (3, false));

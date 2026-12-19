@@ -1167,7 +1167,12 @@ class VueCarteSeance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ecoute = texteAEcouter(type: carte.type, question: carte.question, reponse: carte.reponse);
+    final ecoute = texteAEcouter(
+      type: carte.type,
+      question: carte.question,
+      reponse: carte.reponse,
+      deDocument: carte.deDocument,
+    );
     final (iconePalier, palier, _) = paliersCarte[carte.palier]!;
     final approfondi = approfondissement ?? carte.approfondissement;
     // Séance revue : la langue n'est pas connue ici ; l'anglais ajoute seulement ses contractions et ses nombres.
@@ -1201,8 +1206,18 @@ class VueCarteSeance extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       EtiquetteCarte(
-                        icone: typeDeCarte(carte.type, qcm: carte.qcm, question: carte.question).$1,
-                        libelle: typeDeCarte(carte.type, qcm: carte.qcm, question: carte.question).$2,
+                        icone: typeDeCarte(
+                          carte.type,
+                          qcm: carte.qcm,
+                          question: carte.question,
+                          deDocument: carte.deDocument,
+                        ).$1,
+                        libelle: typeDeCarte(
+                          carte.type,
+                          qcm: carte.qcm,
+                          question: carte.question,
+                          deDocument: carte.deDocument,
+                        ).$2,
                         fond: CouleursStrata.etatGris,
                       ),
                       Semantics(
@@ -1217,9 +1232,11 @@ class VueCarteSeance extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            LigneContexte(module: carte.module, section: carte.section),
+            // Le titre d'une section (« Verbs followed by -ing ») donnerait la réponse (US-97).
+            LigneContexte(module: carte.module, section: carte.deDocument && !repondu ? null : carte.section),
             const SizedBox(height: 6),
-            if (consigneCarte(carte.type, carte.question, langue) case final consigne?) RubriqueCarte(consigne),
+            if (consigneCarte(carte.type, carte.question, langue, indice: carte.indice != null) case final consigne?)
+              RubriqueCarte(consigne),
             // La traduction d'une dictée ne se donne qu'après la réponse.
             if (carte.aVoixHaute)
               PhraseALire(
@@ -1229,8 +1246,12 @@ class VueCarteSeance extends StatelessWidget {
                     ? null
                     : () => ecouter!(carte.reponse),
               )
+            // L'indice à la place de la question, comme la traduction d'une phrase à trous d'un mot (US-97, version A).
+            else if (carte.indice case final indice?)
+              _selectionnable(indice, QuestionCarte(indice))
             // Sans sujet, la consigne d'une phrase à compléter suffit.
-            else if (!carte.aCompleter || _enTete(carte.sujet) != null)
+            // Ni la phrase à reconstruire d'une carte sans traduction : sa question donnerait la réponse (US-97).
+            else if (carte.aCompleter ? _enTete(carte.sujet) != null : !(carte.aReconstruire && carte.sansTraduction))
               _avecEcoute(
                 _selectionnable(
                   questionAffichee(carte.type, carte.question),

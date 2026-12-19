@@ -2,7 +2,7 @@
 // (US-62).
 import 'package:material_ui/material_ui.dart';
 
-import '../donnees/valeurs_depart.dart' show exercicesMot, typesDuMot;
+import '../donnees/valeurs_depart.dart' show exercicesDocuments, exercicesMot, typesDuMot, typesGeneresDocuments;
 import '../regles/alternance.dart';
 import '../regles/generation_sujet.dart' show exercicesDuSujet;
 import 'volet.dart';
@@ -19,6 +19,69 @@ const _cartesDuMot = {
   'dictee': ('Dictée', 'Vous écoutez une phrase, vous la tapez.'),
   'lecture': ('À voix haute', 'Vous lisez une phrase au micro : êtes-vous compris ?'),
 };
+
+/// Les mêmes, pour un module de documents d'un cours de langue (US-97 CA-3).
+const _cartesDuDocument = {
+  'phrase_a_completer': ('Phrase à trous', 'Vous complétez une phrase, le sens de ce qui manque au-dessus.'),
+  'qcm': ('QCM', 'Vous choisissez la bonne phrase parmi trois.'),
+  'traduction': ('Traduction', 'Vous traduisez une phrase dans la langue apprise.'),
+  'question_ouverte': ('Question ouverte', 'Vous expliquez une règle ou une différence de sens.'),
+  'phrase_a_reconstruire': ('Phrase à reconstruire', 'Vous remettez les mots d’une phrase dans l’ordre.'),
+  'dictee': ('Dictée', 'Vous écoutez une phrase, vous la tapez.'),
+  'lecture': ('À voix haute', 'Vous lisez une phrase au micro : êtes-vous compris ?'),
+};
+
+/// Ce que le choix donne pour une carte tirée d'un document ; [alternes] : un seul exercice par carte (US-64).
+String _piedDocument(List<String> codes, bool alternes) {
+  final exercices = codes.where(exercicesDocuments.contains).length;
+  final n = alternes && exercices > 1 ? 1 : exercices;
+  final generes = codes.where(typesGeneresDocuments.contains).length;
+  return [
+    if (generes == 1) 'Il faut au moins un type de carte à générer.',
+    switch (n) {
+      0 => 'Aucun exercice en plus.',
+      1 => 'Chaque carte avec une phrase aura aussi un exercice, sans vérification.',
+      _ => 'Chaque carte avec une phrase aura aussi $n exercices, sans vérification.',
+    },
+  ].join(' ');
+}
+
+/// « 5 sur 7 ».
+String texteTypesDocuments(List<String> codes) => '${codes.length} sur ${_cartesDuDocument.length}';
+
+/// Le volet à cases des types de cartes d'un module de documents. Ses cartes déjà générées ([generees]), seuls les
+/// exercices se choisissent encore : rien n'est régénéré.
+Future<void> ouvrirVoletTypesDocuments(
+  BuildContext context, {
+  required List<String> coches,
+  required bool alternes,
+  required bool generees,
+  required Future<void> Function(List<String> codes) auChangement,
+}) {
+  final figes = [
+    if (generees)
+      for (final c in coches)
+        if (typesGeneresDocuments.contains(c)) c,
+  ];
+  return ouvrirVoletCases(
+    context,
+    titre: generees ? 'Exercices' : 'Types de cartes',
+    cases: [
+      for (final MapEntry(:key, :value) in _cartesDuDocument.entries)
+        if (!generees || exercicesDocuments.contains(key)) CaseVolet(key, value.$1, explication: value.$2),
+    ],
+    figee: (codes) {
+      final generes = codes.where(typesGeneresDocuments.contains).toList();
+      return generes.length == 1 ? generes.single : null;
+    },
+    coches: [
+      for (final c in coches)
+        if (!figes.contains(c)) c,
+    ],
+    pied: (codes, _) => _piedDocument([...figes, ...codes], alternes),
+    auChangement: (codes) => auChangement([...figes, ...codes]),
+  );
+}
 
 /// Les types qui valent pour tout mot : ni les formes d'un verbe irrégulier, ni les exercices, qui ne se fabriquent pas
 /// pour tous (US-53 CA-9).

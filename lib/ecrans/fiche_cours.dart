@@ -165,7 +165,7 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     });
   }
 
-  /// Le plafond de Paramètres, valeur de départ des cartes par module d'un cours de ressources (US-61 CA-5).
+  /// Le plafond de Paramètres, valeur par défaut des cartes par module de tous les cours (US-97 CA-9).
   int? _plafondParametres;
 
   /// Le rythme des mots de Paramètres, nommé dans le volet du rythme (US-59 CA-2).
@@ -263,8 +263,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
       titre: 'Type de cours',
       actuel: r.deLangue,
       choix: const [
-        Choix(false, 'Documents', explication: 'Vos documents deviennent des cartes.'),
-        Choix(true, 'Langue', explication: 'Vos mots deviennent des cartes.'),
+        Choix(false, 'Documents', explication: 'Un cours écrit, en PDF ou en photos, devient des cartes.'),
+        Choix(true, 'Langue', explication: 'Vos mots et vos cours de langue deviennent des cartes.'),
       ],
     );
     if (c == null || c.valeur == r.deLangue) return;
@@ -470,7 +470,8 @@ class _EtatFicheCours extends State<EcranFicheCours> {
     LigneReglage(libelle: 'Qualité', valeur: _texteModele(r.modele), appui: _choisirModele),
     if (_plafondParametres case final p?)
       LigneNombre(
-        libelle: 'Cartes au plus par module',
+        libelle: 'Cartes générées au maximum par module',
+        aide: 'Pour les modules avec des documents.',
         valeur: r.plafondCartes(p),
         min: plafondCartesMin,
         max: plafondCartesMax,

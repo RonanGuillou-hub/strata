@@ -996,7 +996,8 @@ class VueParametres extends StatelessWidget {
   }
 
   Widget _lignePlafond() => LigneNombre(
-    libelle: 'Cartes au plus par module',
+    libelle: 'Cartes générées au maximum par module',
+    aide: 'Valeur par défaut de vos cours, pour les modules avec des documents.',
     valeur: plafond,
     min: plafondCartesMin,
     max: plafondCartesMax,

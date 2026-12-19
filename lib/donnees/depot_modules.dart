@@ -54,7 +54,8 @@ class Module {
     this.cartesDuJour = 0,
     this.nbRessources = 0,
     this.nbSections = 0,
-    this.deLangue = false,
+    this.coursDeLangue = false,
+    this.documents = false,
     this.nbMots = 0,
     this.nbSujets = 0,
     this.generationEchouee = false,
@@ -97,9 +98,16 @@ class Module {
   final int nbRessources;
   final int nbSections;
 
-  /// Module d'un cours de langue : sa ligne compte ses mots, ou ses sujets de grammaire s'il n'a pas de mot, à la
-  /// place de ses ressources et de ses sections (US-50 CA-10).
-  final bool deLangue;
+  /// Module d'un cours de langue : il contient des mots, ou des [documents] (US-97).
+  final bool coursDeLangue;
+  final bool documents;
+
+  /// Module de mots : sa ligne compte ses mots, ou ses sujets de grammaire s'il n'a pas de mot, à la place de ses
+  /// ressources et de ses sections (US-50 CA-10).
+  bool get deMots => coursDeLangue && !documents;
+
+  /// Son contenu se change tant qu'il n'a ni mot ni document (US-97 CA-1).
+  bool get contenuModifiable => coursDeLangue && modifiable && nbRessources == 0 && nbCartesGenerees == 0;
   final int nbMots;
   final int nbSujets;
 
@@ -160,6 +168,13 @@ class ModuleFige implements Exception {
   const ModuleFige();
   @override
   String toString() => 'Ce module est généré ou validé : ses documents ne changent plus.';
+}
+
+/// Refus : un module qui a déjà un mot ou un document garde son contenu (US-97 CA-1).
+class ContenuFixe implements Exception {
+  const ContenuFixe();
+  @override
+  String toString() => 'Ce module a déjà un contenu : il ne change plus de sorte.';
 }
 
 /// Refus : un module validé et bloqué garde sa place (US-80 CA-1).
@@ -300,7 +315,8 @@ class DepotModules {
           cartesDuJour: duJour[l['module_id']] ?? 0,
           nbRessources: l['nb_ressources'] as int,
           nbSections: l['nb_sections'] as int,
-          deLangue: deLangue,
+          coursDeLangue: deLangue,
+          documents: l['contenu'] == 'documents',
           nbMots: l['nb_mots'] as int,
           nbSujets: l['nb_sujets'] as int,
           generationEchouee: l['etat_preparation'] == 'en_preparation' && l['derniere_issue'] == 'echouee',
@@ -426,12 +442,17 @@ class DepotModules {
 
   /// Crée un module à la fin du cours, « en préparation ». Le nom est obligatoire et unique dans le cours,
   /// aux majuscules et aux espaces près.
-  Future<Module> creer({required int coursId, required String nom}) async {
+  Future<Module> creer({required int coursId, required String nom, bool documents = false}) async {
     final propre = await _nomLibre(coursId, nom);
     final id = await _base.transaction((txn) async {
       final dernier = await txn.rawQuery('SELECT MAX(rang) AS r FROM module WHERE cours_id = ?', [coursId]);
       final rang = ((dernier.single['r'] as int?) ?? 0) + 1;
-      final id = await txn.insert('module', {'cours_id': coursId, 'nom': propre, 'rang': rang});
+      final id = await txn.insert('module', {
+        'cours_id': coursId,
+        'nom': propre,
+        'rang': rang,
+        if (documents) 'contenu': 'documents',
+      });
       await ajusterDeblocage(txn, coursId);
       return id;
     });
@@ -446,6 +467,16 @@ class DepotModules {
       propre,
       moduleId,
     ]);
+  }
+
+  /// Change ce que contient un module encore vide d'un cours de langue (US-97 CA-1) : des mots, ou des [documents]. Leurs
+  /// types de cartes ne sont pas les mêmes : ceux déjà choisis sont oubliés.
+  Future<void> reglerContenu(int moduleId, {required bool documents}) async {
+    if (!(await _lire(moduleId)).contenuModifiable) throw const ContenuFixe();
+    await _base.rawUpdate(
+      'UPDATE module SET contenu = ?, types_carte = NULL, date_modification = $maintenant WHERE module_id = ?',
+      [documents ? 'documents' : null, moduleId],
+    );
   }
 
   /// Place un module à la position [place] (0 = premier) parmi les modules actifs du cours (US-80 CA-1). Un module

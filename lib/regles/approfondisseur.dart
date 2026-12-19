@@ -61,6 +61,7 @@ String messageApprofondissement({
   List<String> propositions = const [],
   String? type,
   String? phrase,
+  String? indice,
   String? reponseFausse,
   String eclaircissement = '',
   String? titreSection,
@@ -70,8 +71,15 @@ String messageApprofondissement({
     ..writeln(reponseFausse == null ? 'Carte à approfondir' : 'Carte')
     ..writeln('Question : $question');
   if (phrase != null) m.writeln('Phrase à compléter : $phrase');
-  if (type == 'dictee') m.writeln('Exercice : écrire la phrase entendue, dont la question est la traduction.');
-  if (type == 'lecture') m.writeln('Exercice : lire la réponse à voix haute ; la question est sa traduction.');
+  if (indice != null) m.writeln('Sens de ce qui manque : $indice');
+  // L'exercice d'une carte sans traduction a la phrase elle-même pour question (US-97).
+  final traduite = question != reponse;
+  if (type == 'dictee') {
+    m.writeln('Exercice : écrire la phrase entendue${traduite ? ', dont la question est la traduction' : ''}.');
+  }
+  if (type == 'lecture') {
+    m.writeln('Exercice : lire la réponse à voix haute${traduite ? ' ; la question est sa traduction' : ''}.');
+  }
   if (type == 'phrase_a_reconstruire') m.writeln('Exercice : remettre dans l’ordre les mots de la phrase.');
   if (propositions.isNotEmpty) m.writeln('Propositions du QCM : ${propositions.join(' ; ')}');
   m.writeln('Réponse : $reponse');
@@ -142,7 +150,7 @@ class Approfondisseur {
     }
     final c = (await _base.rawQuery(
       '''
-      SELECT c.question, c.reponse, c.phrase, c.propositions, c.eclaircissement, t.code AS type, s.titre, s.contenu
+      SELECT c.question, c.reponse, c.phrase, c.indice, c.propositions, c.eclaircissement, t.code AS type, s.titre, s.contenu
       FROM carte c JOIN type_carte t USING (type_carte_id) LEFT JOIN section s ON s.section_id = c.section_id
       WHERE c.carte_id = ?''',
       [carteId],
@@ -158,6 +166,7 @@ class Approfondisseur {
           reponse: c['reponse']! as String,
           type: c['type'] as String?,
           phrase: c['phrase'] as String?,
+          indice: c['indice'] as String?,
           reponseFausse: reponseFausse,
           propositions: c['propositions'] == null
               ? const []

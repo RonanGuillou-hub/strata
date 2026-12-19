@@ -69,14 +69,17 @@ void main() {
     expect((await depot.reglerLangueApprise(cours, null)).seuilDeblocageDuCours, 30, reason: 'choisi à la main');
   });
 
-  test('US-61 CA-5 : 100 cartes par module pour un cours de langue, le plafond de Paramètres sinon', () async {
+  test('US-97 CA-9 : 100 cartes pour un module de mots ; des documents suivent le cours, sinon Paramètres', () async {
     await DepotParametres(base).reglerPlafond(40);
     final id = await creerModuleValide(base, cours, 'Preprocessing');
     expect(await plafondDuModule(base, id), 40);
     await depot.reglerLangueApprise(cours, 'en');
-    expect(await plafondDuCours(base, cours), 100);
+    expect(await plafondDuModule(base, id), 100);
+    final fiche = (await DepotModules(base).creer(coursId: cours, nom: 'Fiche', documents: true)).id;
+    expect(await plafondDuModule(base, fiche), 40, reason: 'la valeur de Paramètres, cours de langue compris');
     await regler(plafond: 25);
-    expect(await plafondDuModule(base, id), 25);
+    expect(await plafondDuModule(base, fiche), 25);
+    expect(await plafondDuModule(base, id), 100, reason: 'un module de mots n’a pas de réglage');
   });
 
   test('US-61 CA-3 : un seuil baissé débloque aussitôt, au journal ; un seuil monté ne rebloque pas', () async {

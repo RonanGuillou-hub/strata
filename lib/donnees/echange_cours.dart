@@ -104,6 +104,7 @@ Future<Uint8List> exporterCours(Database base, int coursId) async {
     modules.add({
       'nom': m['nom'],
       'types_carte': ?m['types_carte'],
+      'contenu': ?m['contenu'],
       if (mots.isNotEmpty)
         'mots': [
           for (final r in mots) {'titre': r['titre'], 'contenu': r['contenu'], 'sujet': r['code'] == 'sujet'},
@@ -114,6 +115,8 @@ Future<Uint8List> exporterCours(Database base, int coursId) async {
             'type': c['code'],
             'question': c['question'],
             'phrase': ?c['phrase'],
+            'indice': ?c['indice'],
+            'phrase_exemple': ?c['phrase_exemple'],
             'reponse': c['reponse'],
             if (c['propositions'] case final String p) 'propositions': jsonDecode(p),
             'palier': c['palier_corrige'] ?? c['palier'],
@@ -230,6 +233,7 @@ Future<int> importerCours(Database base, CoursRecu recu) => base.transaction((tx
       'rang': rang + 1,
       'etat_preparation': valide ? 'valide' : 'en_preparation',
       'types_carte': ?m['types_carte'],
+      'contenu': ?m['contenu'],
     });
     if (valide) await txn.rawUpdate('UPDATE module SET date_validation = $maintenant WHERE module_id = ?', [moduleId]);
     final mots = [
@@ -249,6 +253,8 @@ Future<int> importerCours(Database base, CoursRecu recu) => base.transaction((tx
         'type_carte_id': types[c['type']],
         'question': c['question'],
         'phrase': ?c['phrase'],
+        'indice': ?c['indice'],
+        'phrase_exemple': ?c['phrase_exemple'],
         'reponse': c['reponse'],
         if (c['propositions'] case final List<Object?> p) 'propositions': jsonEncode(p),
         'palier': c['palier'],

@@ -55,6 +55,8 @@ class CarteGeneree {
     required this.eclaircissement,
     this.phrase,
     this.autresReponses = const [],
+    this.indice,
+    this.phraseExemple,
   });
 
   /// La section d'origine d'une carte de module ; null pour une carte d'un mot.
@@ -79,6 +81,11 @@ class CarteGeneree {
   /// La phrase à compléter d'un sujet de grammaire, et les autres réponses admises (US-56).
   final String? phrase;
   final List<String> autresReponses;
+
+  /// Le sens de ce qui manque dans une phrase à compléter, et la phrase complète dont l'application tire la dictée, la
+  /// phrase à reconstruire et la lecture (US-97 CA-3, CA-4) ; null sinon.
+  final String? indice;
+  final String? phraseExemple;
 }
 
 /// Ce que la vérification des autres modules du cours apprend à la génération suivante (RG-09, US-06 CA-1).
@@ -133,7 +140,8 @@ class LotEnAttente {
   final int moduleId;
   final String nomModule;
 
-  /// Ce que la demande génère : « module » (ses ressources), « mot » (un paquet de mots) ou « sujet » (US-87).
+  /// Ce que la demande génère : « module » (ses ressources), « langue » (les mêmes, dans un cours de
+  /// langue, US-97), « mot » (un paquet de mots) ou « sujet » (US-87).
   final String sujet;
 
   /// L'identifiant du lot chez le fournisseur.
@@ -174,8 +182,8 @@ class DepotGenerations {
     ];
   }
 
-  /// La consigne en vigueur pour un module, des mots (« mot », US-51) ou un sujet de grammaire (« sujet », US-56) : la
-  /// dernière version non archivée.
+  /// La consigne en vigueur pour un module, des mots (« mot », US-51), un sujet de grammaire (« sujet », US-56) ou un
+  /// cours écrit d'un cours de langue (« langue », US-97) : la dernière version non archivée.
   Future<Consigne> consigneEnVigueur({String sujet = 'module'}) async {
     // Le sujet est lu sur la ligne : une base d'avant la version 16 (tests de mise à jour) n'a que des consignes de
     // module.
@@ -250,10 +258,10 @@ class DepotGenerations {
   }
 
   /// Les questions des cartes des autres modules du même cours, quelle que soit leur décision : la génération écarte
-  /// une carte trop proche de l'une d'elles (RG-10, US-06 CA-2).
-  Future<List<String>> questionsDuCours(int moduleId) async => [
+  /// une carte trop proche de l'une d'elles (RG-10, US-06 CA-2). [avecReponse] : leur réponse à la suite (US-97).
+  Future<List<String>> questionsDuCours(int moduleId, {bool avecReponse = false}) async => [
     for (final l in await _base.rawQuery(
-      'SELECT c.question FROM carte c JOIN module m USING (module_id) '
+      'SELECT ${avecReponse ? "c.question || ' ' || c.reponse AS question" : 'c.question'} FROM carte c JOIN module m USING (module_id) '
       'WHERE m.cours_id = (SELECT cours_id FROM module WHERE module_id = ?) AND c.module_id <> ? AND c.origine <> \'exercice\' ORDER BY c.carte_id',
       [moduleId, moduleId],
     ))
@@ -348,6 +356,8 @@ class DepotGenerations {
         'palier': c.palier,
         'eclaircissement': c.eclaircissement,
         'phrase': ?c.phrase,
+        'indice': ?c.indice,
+        'phrase_exemple': ?c.phraseExemple,
         if (c.autresReponses.isNotEmpty) 'autres_reponses': jsonEncode(c.autresReponses),
       });
     }

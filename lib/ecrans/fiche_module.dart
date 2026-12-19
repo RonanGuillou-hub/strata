@@ -19,6 +19,7 @@ import '../theme/couleurs_strata.dart';
 import '../theme/theme_strata.dart';
 import 'cartes_du_module.dart';
 import 'composants_fiche.dart';
+import 'contenu_module.dart';
 import 'etiquette_etat.dart';
 import 'fiche_cours.dart';
 import 'mots.dart';
@@ -340,10 +341,13 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   Cours? _pourModule;
   var _typesPropres = false;
 
+  /// Les types de cartes cochés d'un module de documents d'un cours de langue (US-97 CA-3) ; null ailleurs.
+  List<String>? _typesDocuments;
+
   /// Les mots du module d'un cours de langue (US-50 CA-2) ; null pour un cours « Ressources ».
   List<Mot>? _mots;
 
-  bool get _deLangue => _cours?.deLangue ?? false;
+  bool get _deMots => _infos?.module.deMots ?? false;
 
   @override
   int get _idModule => widget.module.id;
@@ -541,13 +545,17 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   Future<void> _charger() async {
     final infos = await widget.depotModules.informations(widget.module.id);
     final cours = await DepotCours(widget.depotModules.base).lire(widget.module.coursId);
-    final mots = cours.deLangue ? await DepotMots(widget.depotModules.base).lister(widget.module.id) : null;
+    final mots = infos.module.deMots ? await DepotMots(widget.depotModules.base).lister(widget.module.id) : null;
     final pourModule = await coursPourModule(widget.depotModules.base, widget.module.id);
     final typesPropres = await DepotMots(widget.depotModules.base).typesChoisis(widget.module.id) != null;
+    final typesDocuments = infos.module.coursDeLangue && infos.module.documents
+        ? await typesDuModuleDeDocuments(widget.depotModules.base, widget.module.id)
+        : null;
     await _chargerRessources();
     if (mounted) {
       setState(() {
         _infos = infos;
+        _typesDocuments = typesDocuments;
         _cours = cours;
         _pourModule = pourModule;
         _typesPropres = typesPropres;
@@ -651,7 +659,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                       _Avancement(
                         etat: etat,
                         ecoule: () => widget.generateur?.ecoule(widget.module.id) ?? Duration.zero,
-                        sections: _deLangue
+                        sections: _deMots
                             ? 0
                             : (_ressources ?? const <Ressource>[]).fold(0, (n, r) => n + r.nbSections),
                       ),
@@ -700,6 +708,20 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
                       ),
                       const SizedBox(height: 12),
                     ],
+                    // Un module encore vide d'un cours de langue : on peut changer d'avis (US-97 CA-1).
+                    if (module.contenuModifiable) ...[
+                      CadreReglages(
+                        key: const ValueKey('contenu'),
+                        lignes: [
+                          LigneReglage(
+                            libelle: 'Contenu',
+                            valeur: ContenuModule.de(module).titre,
+                            appui: _enGeneration || _enLecture != null ? null : _choisirContenu,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     if (_mots case final mots?)
                       _encartMots(mots, module)
                     else
@@ -736,8 +758,11 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
   /// Ce qui se règle ou se consulte rarement, replié en bas de la fiche (US-63 CA-1, variante A).
   List<Widget> _blocsReplies(Module module) {
     final nom = _renommable;
-    final types = _deLangue && module.etatPreparation != EtatPreparation.genere;
-    final valeurTypes = _typesPropres ? texteTypes(_pourModule!.typesCarte) : 'Ceux du cours';
+    final types = (_deMots || _typesDocuments != null) && module.etatPreparation != EtatPreparation.genere;
+    final valeurTypes = switch (_typesDocuments) {
+      final t? => texteTypesDocuments(t),
+      null => _typesPropres ? texteTypes(_pourModule!.typesCarte) : 'Ceux du cours',
+    };
     final infos = _infos!;
     return [
       if (nom || types) ...[
@@ -754,7 +779,11 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
               LigneReglage(
                 libelle: 'Types de cartes',
                 valeur: valeurTypes,
-                appui: _enGeneration ? null : _choisirTypes,
+                appui: _enGeneration
+                    ? null
+                    : _typesDocuments == null
+                    ? _choisirTypes
+                    : _choisirTypesDocuments,
               ),
           ],
         ),
@@ -867,6 +896,21 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     );
   }
 
+  /// « Contenu » d'un module vide (US-97 CA-1) : des mots, ou des documents.
+  Future<void> _choisirContenu() async {
+    final avant = ContenuModule.de(_module);
+    final c = await ouvrirVoletChoix<ContenuModule>(
+      context,
+      titre: 'Que contient ce module ?',
+      actuel: avant,
+      choix: [for (final c in ContenuModule.values) Choix(c, c.titre, explication: c.explication)],
+    );
+    if (c == null || c.valeur == avant) return;
+    await widget.depotModules.reglerContenu(_idModule, documents: c.valeur == ContenuModule.documents);
+    await _charger();
+    if (mounted) signaler(context, 'Contenu : ${c.libelle}.');
+  }
+
   /// « Types de cartes » (US-62 CA-1) : le volet d'US-57 ; des cases comme celles du cours le font suivre de nouveau
   /// (CA-2).
   Future<void> _choisirTypes() async {
@@ -899,10 +943,44 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     );
   }
 
+  /// « Types de cartes » d'un module de documents (US-97 CA-3) : avant la génération, tous ; après, les exercices, que
+  /// Strata tire des phrases déjà là.
+  Future<void> _choisirTypesDocuments() async {
+    final depot = DepotMots(widget.depotModules.base);
+    final propres = await depot.typesChoisis(_idModule);
+    if (!mounted) return;
+    final avant = _typesDocuments!;
+    var apres = avant;
+    await ouvrirVoletTypesDocuments(
+      context,
+      coches: avant,
+      alternes: _cours!.alternerTypes,
+      generees: !_module.modifiable,
+      auChangement: (codes) async {
+        apres = codes;
+        await depot.reglerTypes(_idModule, codes);
+        await _charger();
+      },
+    );
+    if (!mounted || apres.join(',') == avant.join(',')) return;
+    signaler(
+      context,
+      'Types de cartes : ${texteTypesDocuments(apres)}.',
+      action: ActionNotification(
+        libelle: 'Annuler',
+        icone: Icons.undo,
+        faire: () async {
+          await depot.reglerTypes(_idModule, propres);
+          if (mounted) await _charger();
+        },
+      ),
+    );
+  }
+
   /// « Ajouter » de la barre du bas : l'écran « Mots » du module ; au retour, la fiche à jour (US-50 CA-2).
   Future<void> _ouvrirMots(Module module, {bool saisie = true}) async {
     final cours = _cours;
-    if (cours == null || !cours.deLangue) return;
+    if (cours == null || !module.deMots) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranMots(
@@ -973,7 +1051,7 @@ class _EtatFicheModule extends State<EcranFicheModule> with _GestionRessources {
     final genererMots = generateur != null && (_mots?.any((m) => m.enAttente) ?? false);
     final generer =
         generateur != null &&
-        !_deLangue &&
+        !_deMots &&
         _module.modifiable &&
         (_ressources?.isNotEmpty ?? false) &&
         _enLecture == null;
@@ -1284,6 +1362,8 @@ class _Informations extends StatelessWidget {
             ],
           ),
         ),
+      // Une fois fixé, ce que contient un module d'un cours de langue se lit ici (US-97 CA-1).
+      if (m.coursDeLangue && !m.contenuModifiable) ('Contenu', valeurInfo(ContenuModule.de(m).titre)),
       ('Préparation', EtiquetteEtat.preparation(m.etatPreparation)),
       // Comme le résumé du bloc : la progression ne vaut que pour un module validé (US-80 CA-3).
       if (m.etatPreparation == EtatPreparation.valide) ('Progression', EtiquetteEtat.progression(m.etatProgression)),

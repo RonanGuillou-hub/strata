@@ -60,6 +60,11 @@ void main() {
     expect(consigneCarte('phrase_a_reconstruire', 'q', 'Anglais'), 'Remettez les mots dans l’ordre.');
     expect(consigneCarte('phrase_a_trous', 'q', 'Anglais'), 'Retrouvez le mot qui manque.');
     expect(consigneCarte('phrase_a_completer', 'q', 'Anglais'), 'Appliquez la règle.');
+    expect(
+      consigneCarte('phrase_a_completer', 'q', 'Anglais', indice: true),
+      'Complétez, à la bonne forme.',
+      reason: 'US-97 : le sens de ce qui manque est donné',
+    );
     expect(consigneCarte('lecture', 'q', 'Anglais'), 'Lisez cette phrase à voix haute.');
     expect(consigneCarte('question_ouverte', 'Traduisez : Oui.', 'Anglais'), 'Traduisez cette phrase en anglais.');
     expect(consigneCarte('question_ouverte', 'Pourquoi ?', null), 'Répondez de tête.');
