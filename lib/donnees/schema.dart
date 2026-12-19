@@ -335,13 +335,14 @@ const _colonnesTypeCarteV23 =
     'date_modification';
 
 /// Mise à jour du schéma version 26 (US-56) : les sujets de grammaire. La table consigne est refaite pour accepter la
-/// consigne « sujet » (SQLite ne change pas une contrainte), toutes ses lignes recopiées.
+/// consigne « sujet » (SQLite ne change pas une contrainte), toutes ses lignes recopiées. « langue »
+/// (US-97) y est admise pour une base redescendue, qui en a déjà une.
 final migrationSujetsV26 = <String>[
   '''CREATE TABLE consigne_v26 (
   consigne_id INTEGER PRIMARY KEY,
   numero_version TEXT NOT NULL UNIQUE,
   contenu TEXT NOT NULL,
-  ${_liste('sujet', ['module', 'mot', 'sujet'], defaut: 'module')},
+  ${_liste('sujet', ['module', 'mot', 'sujet', 'langue'], defaut: 'module')},
   $_archivage,
   $_suivi
 )''',
@@ -350,6 +351,25 @@ final migrationSujetsV26 = <String>[
   'ALTER TABLE consigne_v26 RENAME TO consigne',
   "INSERT OR IGNORE INTO type_ressource (code, libelle, structure, apport) VALUES ('sujet', 'Sujet de grammaire', 0, 1)",
   'ALTER TABLE carte ADD COLUMN autres_reponses TEXT',
+];
+
+/// Mise à jour du schéma version 44 (US-97) : la consigne « langue » (un cours écrit dans un cours de langue), la table
+/// consigne refaite pour l'accepter comme en version 26 ; l'indice d'une phrase à compléter et la phrase d'exemple
+/// d'une carte, dont l'application tire la dictée, la phrase à reconstruire et la lecture.
+final migrationLangueV44 = <String>[
+  '''CREATE TABLE consigne_v44 (
+  consigne_id INTEGER PRIMARY KEY,
+  numero_version TEXT NOT NULL UNIQUE,
+  contenu TEXT NOT NULL,
+  ${_liste('sujet', ['module', 'mot', 'sujet', 'langue'], defaut: 'module')},
+  $_archivage,
+  $_suivi
+)''',
+  'INSERT INTO consigne_v44 ($_colonnesConsigne) SELECT $_colonnesConsigne FROM consigne',
+  'DROP TABLE consigne',
+  'ALTER TABLE consigne_v44 RENAME TO consigne',
+  'ALTER TABLE carte ADD COLUMN indice TEXT',
+  'ALTER TABLE carte ADD COLUMN phrase_exemple TEXT',
 ];
 
 const _colonnesConsigne =

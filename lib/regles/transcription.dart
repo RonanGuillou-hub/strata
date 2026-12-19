@@ -21,14 +21,24 @@ import '../donnees/service_ia.dart';
 /// La consigne de la transcription (essai du 14/12/2026).
 const consigneTranscription = '''
 Tu transcris la photo d'une page de cours en Markdown, fidèlement, sans rien ajouter ni résumer.
+- Transcris toute la page, du haut en bas : chaque ligne, chaque entrée d'une liste, chaque mot, même si la liste est longue ou répétitive. Ne t'arrête pas aux premières entrées.
+- Un texte en plusieurs colonnes côte à côte : lis chaque ligne de gauche à droite, jusqu'à la dernière colonne, et écris-le en tableau Markdown avec autant de colonnes.
+- Recopie les titres et les mots tels quels : n'invente ni titre, ni traduction, ni exemple, et garde l'orthographe de la page.
 - Titres : # pour un titre de chapitre (« 5. La méthode… »), ## pour un sous-titre (« Bloc 3 – … », « Étape 2 – … »).
 - Listes à puces en « - » ; tableaux en tableaux Markdown ; formules en LaTeX entre \$ ; gras gardé en **…**.
 - N'écris ni l'en-tête ni le pied de page qui se répètent (titre du document, « Page 7 »), ni le texte d'une autre feuille visible en bord de photo.
 - Un mot illisible : [illisible]. Un texte coupé par le bord de la photo : écris ce qui se lit, suivi de […].
 - Un schéma ou une image sans texte : [figure : une ligne qui la décrit].
-Rends seulement le Markdown.''';
+Avant de répondre, vérifie que chaque ligne et chaque colonne de la page est dans ton texte. Rends seulement le Markdown.''';
 
 const messageTranscription = 'Transcris cette page.';
+
+/// Ce qu'on dit du modèle avant de transcrire, sans rien bloquer (US-82 CA-3) : chez Mistral, Medium a oublié un tiers
+/// d'une fiche en trois colonnes, Large rien (essai du 19/12/2026) ; Small, moins fort, n'est pas essayé. Null sinon.
+String? avertissementModele(String modele) =>
+    modele.startsWith('mistral-') && modele != modelesProposes[Fournisseur.mistral]!.first.id
+    ? '${nomModele(modele)} peut oublier des mots, surtout sur une page en colonnes. Large est plus fidèle.'
+    : null;
 
 /// Le plus grand côté d'une photo envoyée : au-delà, le service la réduit lui-même et facture autant.
 const coteMaxPhoto = 1568.0;
@@ -142,20 +152,21 @@ class Transcripteur {
 
   /// Le modèle de la transcription : celui du cours du module, sinon celui de Paramètres, comme la génération (choix
   /// de l'utilisateur du 17/12/2026 : pas de réglage à part pour les photos ; « Équilibré » au départ).
-  Future<String> modele(int moduleId) async {
+  Future<String> modele(int moduleId, Fournisseur fournisseur) async {
     final gamme = (await coursPourModule(_base, moduleId)).modele;
     return gamme == null
-        ? await DepotParametres(_base).modele(Fournisseur.claude)
-        : modelesProposes[Fournisseur.claude]![gamme.index].id;
+        ? await DepotParametres(_base).modele(fournisseur)
+        : modelesProposes[fournisseur]![gamme.index].id;
   }
 
-  /// Le fournisseur de la clé enregistrée ; null sans clé. La transcription ne se fait qu'avec Claude (CA-6, CA-7).
+  /// Le fournisseur de la clé enregistrée ; null sans clé. La transcription se fait avec le sien, Claude ou Mistral,
+  /// comme la génération (CA-3, décision de l'utilisateur du 19/12/2026).
   Future<Fournisseur?> fournisseur() async => (await _depotCle.pourAppeler())?.fournisseur;
 
   /// Transcrit [pages] dans l'ordre, avec le modèle du cours du module [moduleId], et rend le texte de chacune (null :
   /// en échec, ou pas faite parce qu'arrêtée). [suivi] dit l'état de chaque page à mesure. Une page en échec est
   /// relancée une fois après [delaiNouvelEssai], puis laissée. « Arrêter » ([annulation]) garde les pages faites
-  /// (CA-4). Chaque appel compte dans « Coût ce mois-ci » par le service (US-78). Sans clé d'Anthropic :
+  /// (CA-4). Chaque appel compte dans « Coût ce mois-ci » par le service (US-78). Sans clé d'accès :
   /// [TranscriptionSansCle] ; clé refusée : [CleRefuseeParLeService].
   Future<List<String?>> transcrire(
     List<Uint8List> pages, {
@@ -164,8 +175,8 @@ class Transcripteur {
     void Function(int page, EtatPage etat)? suivi,
   }) async {
     final cle = await _depotCle.pourAppeler();
-    if (cle == null || cle.fournisseur != Fournisseur.claude) throw const TranscriptionSansCle();
-    final modele = await this.modele(moduleId);
+    if (cle == null) throw const TranscriptionSansCle();
+    final modele = await this.modele(moduleId, cle.fournisseur);
     final textes = List<String?>.filled(pages.length, null);
     for (var i = 0; i < pages.length; i++) {
       for (var essai = 1; ; essai++) {
@@ -206,7 +217,7 @@ class Transcripteur {
   }
 }
 
-/// Pas de clé d'accès d'Anthropic : la transcription ne se lance pas (CA-6).
+/// Pas de clé d'accès : la transcription ne se lance pas (CA-6).
 class TranscriptionSansCle implements Exception {
   const TranscriptionSansCle();
 }

@@ -132,7 +132,7 @@ void main() {
     expect(find.text('Importer un cours'), findsOneWidget);
     expect(find.text('Python.strata'), findsOneWidget);
     expect(find.text('Python'), findsOneWidget);
-    expect(find.textContaining('Cours de ressources · partagé le'), findsOneWidget);
+    expect(find.textContaining('Cours de documents · partagé le'), findsOneWidget);
     expect(find.byKey(const ValueKey('import-modules')), findsOneWidget);
     expect(find.text('Numpy'), findsOneWidget);
     expect(find.text('Preprocessing'), findsOneWidget);
@@ -202,7 +202,7 @@ void main() {
     await lancer(tester);
     await importerPar(tester, fichierPython);
     expect(
-      find.bySemanticsLabel(RegExp(r'^Python, cours de ressources, partagé le .+, 2 modules, 6 cartes$')),
+      find.bySemanticsLabel(RegExp(r'^Python, cours de documents, partagé le .+, 2 modules, 6 cartes$')),
       findsOneWidget,
     );
     semantique.dispose();

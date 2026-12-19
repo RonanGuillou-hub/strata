@@ -409,7 +409,7 @@ void main() {
     expect(find.text('Votre réponse : she wears a red hat'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('ligne-revue-1')));
     await tester.pumpAndSettle();
-    expect(find.text('VOTRE PHRASE'), findsOneWidget);
+    expect(find.text('RÉPONSE'), findsOneWidget);
     expect(find.byIcon(Icons.swap_horiz), findsNothing);
     expect(find.text('MOTS À PLACER'), findsNothing);
     expect(tester.takeException(), isNull);

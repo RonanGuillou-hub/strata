@@ -364,7 +364,10 @@ class CarteTrouveeLigne extends StatelessWidget {
                 if (extrait == null) ...[
                   const SizedBox(height: 4),
                   Text(
-                    [typeDeCarte(carte.type, qcm: carte.qcm).$2, paliersCarte[carte.palier]?.$2 ?? ''].join(' · '),
+                    [
+                      typeDeCarte(carte.type, qcm: carte.qcm, deDocument: carte.deDocument).$2,
+                      paliersCarte[carte.palier]?.$2 ?? '',
+                    ].join(' · '),
                     style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire),
                   ),
                 ] else ...[

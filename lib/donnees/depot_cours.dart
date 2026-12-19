@@ -6,7 +6,7 @@ import '../regles/alternance.dart';
 import '../configuration.dart' show cartesParJourDepart, motsParJourDepart, plafondCartesMax, seuilDeblocage;
 import 'depot_modules.dart' show ajusterDeblocage;
 import 'depot_parametres.dart';
-import 'valeurs_depart.dart' show exercicesMot, typesDeDepart, typesDuMot;
+import 'valeurs_depart.dart' show exercicesMot, typesDeDepart, typesDocuments, typesDuMot;
 import 'echelle_mot.dart' show RythmeMots;
 import 'exercices_mot.dart';
 import 'langues.dart';
@@ -30,11 +30,6 @@ Future<({int cartes, int mots})?> rythmeDuJourDuCours(DatabaseExecutor base, int
   return cours != null && cours.deLangue ? (cartes: cours.cartesParJour, mots: cours.motsParJour) : null;
 }
 
-/// Les cartes par module du cours [coursId] (US-61 CA-5, CA-6) : celles choisies sur sa fiche, sinon 100 pour un
-/// cours de langue et le plafond de Paramètres pour un cours de ressources.
-Future<int> plafondDuCours(Database base, int coursId) async =>
-    (await DepotCours(base).lire(coursId)).plafondCartes(await DepotParametres(base).plafondCartes());
-
 /// Le cours du module [moduleId], avec les types de cartes de ce module s'il en a choisi (US-62) : ce que suivent sa
 /// génération et les cartes prévues pour ses mots.
 Future<Cours> coursPourModule(Database base, int moduleId) async {
@@ -44,10 +39,23 @@ Future<Cours> coursPourModule(Database base, int moduleId) async {
   return choisis == null ? cours : cours.copie(typesChoisis: () => choisis);
 }
 
-/// Les cartes par module du cours du module [moduleId].
+/// Les types de cartes cochés d'un module de documents d'un cours de langue (US-97 CA-3) : les siens, sinon ceux du
+/// cours.
+Future<List<String>> typesDuModuleDeDocuments(Database base, int moduleId) async {
+  final m = (await base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+  return typesDocuments(
+    duModule: (m['types_carte'] as String?)?.split(','),
+    duCours: (await DepotCours(base).lire(m['cours_id']! as int)).typesCarte,
+  );
+}
+
+/// Les cartes au maximum du module [moduleId] (US-97 CA-9) : 100 pour un module de mots, sans réglage ; pour un module
+/// de documents, le nombre choisi sur la fiche du cours, sinon celui de Paramètres.
 Future<int> plafondDuModule(Database base, int moduleId) async {
-  final l = await base.query('module', columns: ['cours_id'], where: 'module_id = ?', whereArgs: [moduleId]);
-  return plafondDuCours(base, l.single['cours_id']! as int);
+  final m = (await base.query('module', where: 'module_id = ?', whereArgs: [moduleId])).single;
+  final cours = await DepotCours(base).lire(m['cours_id']! as int);
+  if (cours.deLangue && m['contenu'] != 'documents') return plafondCartesMax;
+  return cours.plafondCartes(await DepotParametres(base).plafondCartes());
 }
 
 /// Un cours, tel que l'affichent les écrans.
@@ -94,7 +102,7 @@ class Cours {
   /// Le seuil de déblocage choisi sur la fiche, ou null : selon le type du cours (US-61 CA-2).
   final int? seuilChoisi;
 
-  /// Les cartes par module choisies sur la fiche, ou null : selon le type du cours (US-61 CA-5).
+  /// Les cartes par module choisies sur la fiche, ou null : celles de Paramètres (US-97 CA-9).
   final int? plafondChoisi;
 
   /// Les types de carte choisis pour chaque mot, ou null : tous les types livrés (US-57).
@@ -138,8 +146,9 @@ class Cours {
   /// un cours de langue, 50 % pour un cours de ressources, sauf choix sur la fiche.
   int get seuilDeblocageDuCours => seuilChoisi ?? (deLangue ? 0 : seuilDeblocage);
 
-  /// Les cartes par module : le choix de la fiche, sinon 100 pour un cours de langue, sinon [plafondParametres].
-  int plafondCartes(int plafondParametres) => plafondChoisi ?? (deLangue ? plafondCartesMax : plafondParametres);
+  /// Les cartes générées au maximum par module de documents : le choix de la fiche, sinon [plafondParametres], cours de
+  /// langue compris (US-97 CA-9).
+  int plafondCartes(int plafondParametres) => plafondChoisi ?? plafondParametres;
 
   /// Le type de cours (US-49 CA-1) : « Langue » s'il a une langue apprise, sans colonne de plus.
   bool get deLangue => langueApprise != null;

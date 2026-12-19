@@ -129,7 +129,7 @@ void main() {
   testWidgets('US-42 CA-3 : sans clé, une ligne sous le champ dit ce qui part vers le service', (tester) async {
     await ouvrirParametres(tester);
     final ligne = find.text(
-      'Seules les sections de vos ressources, et les cartes que vous faites approfondir ou expliquer, avec votre réponse, sont envoyées à ce service.',
+      'Seules les sections de vos documents, et les cartes que vous faites approfondir ou expliquer, avec votre réponse, sont envoyées à ce service.',
     );
     expect(ligne, findsOneWidget);
     expect(tester.getRect(ligne).top, greaterThan(tester.getRect(find.byType(TextField)).bottom));
@@ -339,7 +339,7 @@ void main() {
     expect(find.textContaining('console.mistral.ai'), findsOneWidget);
   });
 
-  Finder plafond() => find.byKey(const ValueKey('nombre-Cartes au plus par module'));
+  Finder plafond() => find.byKey(const ValueKey('nombre-Cartes générées au maximum par module'));
   Future<int> plafondEnBase() async =>
       (await base.query('parametres', columns: ['plafond_cartes'])).single['plafond_cartes']! as int;
 

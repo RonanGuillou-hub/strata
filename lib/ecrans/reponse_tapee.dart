@@ -38,6 +38,35 @@ class HautParleur extends StatelessWidget {
   }
 }
 
+/// La [phrase] de la [carte], sa réponse en vert à la place du trou : soulignée, ou suivie d'une coche. La même à la
+/// correction et à la vérification.
+TextSpan phraseCompletee(CarteDeSeance carte, {required String phrase, required bool souligner}) {
+  final morceaux = phrase.split(trou);
+  return TextSpan(
+    style: _police,
+    children: [
+      TextSpan(text: morceaux.first),
+      TextSpan(
+        text: carte.reponse,
+        style: TextStyle(
+          color: CouleursStrata.vertTexte,
+          fontWeight: FontWeight.w700,
+          decoration: souligner ? TextDecoration.underline : null,
+        ),
+      ),
+      if (!souligner)
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: EdgeInsets.only(left: 4),
+            child: Icon(Icons.check_circle, size: 20, color: CouleursStrata.vertFonce),
+          ),
+        ),
+      TextSpan(text: morceaux.last),
+    ],
+  );
+}
+
 /// Ce qui suit la question d'une carte à réponse tapée : le champ, puis la correction une fois la réponse jugée.
 class ZoneReponseTapee extends StatelessWidget {
   const ZoneReponseTapee({
@@ -85,7 +114,7 @@ class ZoneReponseTapee extends StatelessWidget {
           const SizedBox(height: 12),
           _champ(libelle: 'Phrase entendue'),
         ] else ...[
-          const RubriqueCarte('Complétez'),
+          const RubriqueCarte('Réponse'),
           _phraseACompleter(),
         ],
       ],
@@ -153,7 +182,7 @@ class ZoneReponseTapee extends StatelessWidget {
     final d = differences(s, carte.reponse);
     return [
       if (juste ?? false) ...[
-        RubriqueCarte(carte.dictee ? 'Votre réponse' : 'Complétez'),
+        RubriqueCarte(carte.dictee ? 'Votre réponse' : 'Réponse'),
         Row(
           children: [
             Expanded(child: Text.rich(_bonne(d.attendue, souligner: false))),
@@ -193,7 +222,7 @@ class ZoneReponseTapee extends StatelessWidget {
           ),
         ],
       ],
-      if (carte.dictee) ...[
+      if (carte.dictee && !carte.sansTraduction) ...[
         const SizedBox(height: 12),
         const RubriqueCarte('Traduction'),
         Text(carte.question, style: _police.copyWith(fontSize: 16)),
@@ -209,23 +238,7 @@ class ZoneReponseTapee extends StatelessWidget {
       decoration: souligner ? TextDecoration.underline : null,
     );
     if (carte.phrase == null) return _mots(attendue, marque);
-    final morceaux = carte.phraseSansIndice!.split(trou);
-    return TextSpan(
-      style: _police,
-      children: [
-        TextSpan(text: morceaux.first),
-        TextSpan(text: carte.reponse, style: marque),
-        if (!souligner)
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Icon(Icons.check_circle, size: 20, color: CouleursStrata.vertFonce),
-            ),
-          ),
-        TextSpan(text: morceaux.last),
-      ],
-    );
+    return phraseCompletee(carte, phrase: carte.phraseSansIndice!, souligner: souligner);
   }
 
   TextSpan _mots(List<MotCompare> mots, TextStyle marque) => TextSpan(

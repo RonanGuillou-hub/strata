@@ -19,7 +19,7 @@ class CarteCandidate {
 
 /// Les cartes d'une séance, composée au lancement et jamais recomposée ensuite (RG-26).
 class SerieDuJour {
-  const SerieDuJour({this.aRevoir = const [], this.nouvelles = const [], this.deGrammaire});
+  const SerieDuJour({this.aRevoir = const [], this.nouvelles = const [], this.deGrammaire, this.deDocuments = 0});
 
   final List<CarteCandidate> aRevoir;
   final List<CarteCandidate> nouvelles;
@@ -28,11 +28,14 @@ class SerieDuJour {
   /// ailleurs, ou pour une série relue (US-81 CA-5).
   final int? deGrammaire;
 
+  /// Dans un cours de langue, les cartes nouvelles des modules de documents (US-97).
+  final int deDocuments;
+
   /// La série d'un cours de langue dit sa composition (US-81 CA-5).
   bool get detaillee => deGrammaire != null;
 
   /// Les cartes nouvelles des mots, celles d'un mot déjà commencé comprises (US-81 CA-5).
-  int get motsNouveaux => nouvelles.length - (deGrammaire ?? 0);
+  int get motsNouveaux => nouvelles.length - (deGrammaire ?? 0) - deDocuments;
 
   static const vide = SerieDuJour();
 
@@ -93,7 +96,7 @@ SerieDuJour composerSerie({
 /// les cartes [suivantes] (nouvelles, d'un mot déjà commencé), puis celles d'un sujet de [grammaire] (US-56), puis des
 /// cartes [nouvelles], une par mot : autant qu'il reste de place jusqu'aux [cartesParJour], et au moins [motsParJour],
 /// pour que l'apprentissage ne s'arrête jamais. Une séance de plus ([enPlus], US-43) complète à 20 cartes, sans
-/// compter les mots.
+/// compter les mots. [deDocuments] : les modules de documents, dont les cartes nouvelles se comptent à part (US-97).
 SerieDuJour composerSerieLangue({
   required List<CarteCandidate> aRevoir,
   required List<CarteCandidate> suivantes,
@@ -101,6 +104,7 @@ SerieDuJour composerSerieLangue({
   required List<CarteCandidate> nouvelles,
   required int cartesParJour,
   required int motsParJour,
+  Set<int> deDocuments = const {},
   bool enPlus = false,
 }) {
   final revoir = aRevoir.take(cartesParSerieLangue).toList();
@@ -110,10 +114,12 @@ SerieDuJour composerSerieLangue({
     return SerieDuJour(aRevoir: revoir, nouvelles: prises);
   }
   final mots = max(motsParJour, cartesParJour - revoir.length - suivantes.length - grammaire.length);
+  final prises = [...suivantes, ...grammaire, ...nouvelles.take(mots)];
   return SerieDuJour(
     aRevoir: revoir,
-    nouvelles: [...suivantes, ...grammaire, ...nouvelles.take(mots)],
+    nouvelles: prises,
     deGrammaire: grammaire.length,
+    deDocuments: prises.where((c) => deDocuments.contains(c.moduleId)).length,
   );
 }
 

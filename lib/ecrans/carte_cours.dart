@@ -66,7 +66,7 @@ class CarteCours extends StatelessWidget {
     // Ce qui définit le cours, en tête de ligne (US-90 CA-2) : sa langue et son niveau, ou ses ressources, sans les
     // mots ni les sujets de grammaire.
     final ressources = modules.fold<int>(0, (s, m) => s + m.nbRessources - m.nbMots - m.nbSujets);
-    final sorte = langue ?? (ressources == 0 ? 'Aucune ressource' : n(ressources, 'ressource'));
+    final sorte = langue ?? (ressources == 0 ? 'Aucun document' : n(ressources, 'document'));
     final compte = [sorte, modulesEtCartes].join(' · ');
     final String? reste = modules.isEmpty
         ? null
@@ -77,7 +77,7 @@ class CarteCours extends StatelessWidget {
         : 'En préparation';
     final phrase = [
       nom,
-      '${sorte[0].toLowerCase()}${sorte.substring(1)}', // « anglais B1 », « 2 ressources » (US-90 CA-4)
+      '${sorte[0].toLowerCase()}${sorte.substring(1)}', // « anglais B1 », « 2 documents » (US-90 CA-4)
       modulesEtCartes.replaceAll(' · ', ', '),
       if (reste != null) '${reste[0].toLowerCase()}${reste.substring(1)}',
       if (maitrise) 'maîtrisé',

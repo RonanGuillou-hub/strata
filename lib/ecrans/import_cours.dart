@@ -132,7 +132,7 @@ class _Apercu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sorte = recu.deLangue ? 'Cours de langue' : 'Cours de ressources';
+    final sorte = recu.deLangue ? 'Cours de langue' : 'Cours de documents';
     final partage = 'partagé le ${dateEnClair(recu.partage)}';
     final montres = recu.modules.length > modulesMontres
         ? recu.modules.take(modulesMontres - 1).toList()

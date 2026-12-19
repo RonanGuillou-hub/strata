@@ -139,7 +139,7 @@ void main() {
     await lancer(tester);
     await ongletCours(tester);
     expect(find.text('Machine learning'), findsOneWidget);
-    expect(find.text('Aucune ressource · Aucun module', skipOffstage: false), findsOneWidget);
+    expect(find.text('Aucun document · Aucun module', skipOffstage: false), findsOneWidget);
     final etiquette = find.ancestor(of: find.text('3 à réviser aujourd’hui'), matching: find.byType(Container)).first;
     expect(
       tester.widget<Container>(etiquette).decoration,

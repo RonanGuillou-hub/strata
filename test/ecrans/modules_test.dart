@@ -315,11 +315,11 @@ void main() {
     expect(dansLigne('Rempli', find.byIcon(Icons.chevron_right)), findsNothing, reason: 'pas de flèche (version 13)');
 
     expect(
-      find.bySemanticsLabel('En préparation, 2 ressources, 23 sections'),
+      find.bySemanticsLabel('En préparation, 2 documents, 23 sections'),
       findsOneWidget,
       reason: 'étiquette du lecteur d’écran',
     );
-    expect(find.bySemanticsLabel('En préparation, 0 ressource, 0 section'), findsOneWidget);
+    expect(find.bySemanticsLabel('En préparation, 0 document, 0 section'), findsOneWidget);
     expect(
       dansLigne('Généré', find.byKey(const ValueKey('ressources'))),
       findsNothing,

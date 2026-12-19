@@ -996,7 +996,8 @@ class VueParametres extends StatelessWidget {
   }
 
   Widget _lignePlafond() => LigneNombre(
-    libelle: 'Cartes au plus par module',
+    libelle: 'Cartes générées au maximum par module',
+    aide: 'Valeur par défaut de vos cours, pour les modules avec des documents.',
     valeur: plafond,
     min: plafondCartesMin,
     max: plafondCartesMax,
@@ -1086,7 +1087,7 @@ class VueParametres extends StatelessWidget {
           if (cleActuelle == null) ...[
             const SizedBox(height: 6),
             Text(
-              'Seules les sections de vos ressources, et les cartes que vous faites approfondir ou expliquer, avec votre réponse, sont envoyées à ce service.',
+              'Seules les sections de vos documents, et les cartes que vous faites approfondir ou expliquer, avec votre réponse, sont envoyées à ce service.',
               style: textes.bodySmall,
             ),
           ],
@@ -1146,7 +1147,7 @@ class VueParametres extends StatelessWidget {
 
 /// Ce qui est envoyé au service d'IA, et ce qui reste sur le téléphone (US-42 CA-2, US-44 CA-8, US-48).
 const ceQuiEstEnvoye = [
-  'Pour créer les cartes : les sections de vos ressources, ou vos mots, au service d’IA de votre clé (Claude ou '
+  'Pour créer les cartes : les sections de vos documents, ou vos mots, au service d’IA de votre clé (Claude ou '
       'Mistral).',
   'Pour « Approfondir » : la carte, son éclaircissement et le texte de sa section.',
   'Vos sauvegardes, quand vous les faites.',

@@ -12,6 +12,7 @@ import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/ecrans/fiche_module.dart';
 import 'package:strata/ecrans/mots.dart';
 
+import '../aides/module_presque_plein.dart';
 import '../aides/cle.dart';
 import '../aides/ecrans.dart';
 
@@ -210,7 +211,7 @@ void main() {
   });
 
   testWidgets('US-50 CA-6 : un module plein propose de créer le suivant, où va le mot tapé', (tester) async {
-    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
+    await laisserPlace(base, semaine1.id, 5);
     await ouvrirMots(tester);
     await taper(tester, 'thorough');
     expect(find.text('Semaine 1 est plein'), findsOneWidget);
@@ -225,7 +226,7 @@ void main() {
   });
 
   testWidgets('US-50 CA-6 : « Continuer dans » le module suivant s’il a de la place', (tester) async {
-    await DepotCours(base).enregistrerReglages(anglais.id, anglais.copie(plafondChoisi: () => 5));
+    await laisserPlace(base, semaine1.id, 5);
     await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 2');
     await mots.ajouter(semaine1.id, 'thorough');
     await lancer(tester);
@@ -378,7 +379,7 @@ void main() {
     );
     expect(find.descendant(of: encart, matching: find.text('et 1 autre')), findsOneWidget);
     expect(find.descendant(of: encart, matching: find.text('3 cartes prévues')), findsNWidgets(3));
-    expect(find.byKey(const ValueKey('bloc-Ressources')), findsNothing);
+    expect(find.byKey(const ValueKey('bloc-Documents')), findsNothing);
     await deplier(tester, 'Informations');
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsOneWidget);
@@ -486,6 +487,6 @@ void main() {
     final infos = find.byKey(const ValueKey('informations-module'));
     expect(find.descendant(of: infos, matching: find.text('Mots')), findsNothing);
     expect(find.byKey(const ValueKey('encart-mots')), findsNothing);
-    expect(find.byKey(const ValueKey('bloc-Ressources')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bloc-Documents')), findsOneWidget);
   });
 }

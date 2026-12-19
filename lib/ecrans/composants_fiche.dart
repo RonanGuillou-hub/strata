@@ -471,16 +471,19 @@ class LigneNombre extends StatelessWidget {
             child: Semantics(
               label: [libelle, '$valeur', ?aide].join(', '),
               excludeSemantics: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(libelle, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
-                  if (aide case final a?)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(a, style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
-                    ),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(libelle, style: TextStyle(fontSize: 15, color: CouleursStrata.texte)),
+                    if (aide case final a?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(a, style: TextStyle(fontSize: 13, color: CouleursStrata.texteSecondaire)),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

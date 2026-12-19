@@ -105,6 +105,9 @@ class _EtatPhotos extends State<EcranPhotos> {
   Fournisseur? _fournisseur;
   var _cleLue = false;
 
+  /// Ce qu'il faut savoir du modèle choisi (CA-3).
+  String? _avertissement;
+
   /// La transcription en cours ; null avant.
   List<EtatPage>? _etats;
   Annulation? _annulation;
@@ -118,14 +121,16 @@ class _EtatPhotos extends State<EcranPhotos> {
 
   Future<void> _charger() async {
     final fournisseur = await widget.transcripteur.fournisseur();
+    final modele = fournisseur == null ? null : await widget.transcripteur.modele(widget.moduleId, fournisseur);
     if (!mounted) return;
     setState(() {
       _fournisseur = fournisseur;
       _cleLue = true;
+      _avertissement = modele == null ? null : avertissementModele(modele);
     });
   }
 
-  bool get _cleOk => _fournisseur == Fournisseur.claude;
+  bool get _cleOk => _fournisseur != null;
   List<int?> get _doubles => photosEnDouble([for (final p in _photos) p.empreinte]);
 
   Future<void> _prendre({required bool appareil}) async {
@@ -242,7 +247,7 @@ class _EtatPhotos extends State<EcranPhotos> {
         },
       );
     } on TranscriptionSansCle {
-      _finEnErreur('Il manque la clé d’accès d’Anthropic pour transcrire.');
+      _finEnErreur('Il manque la clé d’accès pour transcrire.');
       return;
     } on ErreurServiceIa catch (e) {
       _finEnErreur(e.message);
@@ -329,7 +334,7 @@ class _EtatPhotos extends State<EcranPhotos> {
       if (_cleLue && !_cleOk)
         _Note(
           icone: Icons.key_off_outlined,
-          texte: 'Il manque la clé d’accès d’Anthropic pour transcrire les photos.',
+          texte: 'Il manque la clé d’accès pour transcrire les photos.',
           erreur: true,
           action: widget.parametres == null
               ? null
@@ -342,6 +347,7 @@ class _EtatPhotos extends State<EcranPhotos> {
                   label: const Text('Clé'),
                 ),
         ),
+      if (_avertissement case final a?) _Note(icone: Icons.info_outline, texte: a),
       if (_doubles.indexed.where((d) => d.$2 != null).firstOrNull case (final i, final j?))
         _Note(
           icone: Icons.content_copy_outlined,

@@ -69,7 +69,7 @@ class ModeleRefuse extends ErreurServiceIa {
 class RefusDuService extends ErreurServiceIa {
   const RefusDuService();
   @override
-  String get message => 'Le service d’IA a refusé de traiter ce module. Vérifiez ses ressources, puis relancez.';
+  String get message => 'Le service d’IA a refusé de traiter ce module. Vérifiez ses documents, puis relancez.';
 }
 
 /// La génération a été arrêtée par l'auteur (« Arrêter », RG-53).

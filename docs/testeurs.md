@@ -19,8 +19,8 @@ Vous la recevez en général sous forme de **QR code**. Dans Strata : roue dent�
 ## 3. Le parcours, en cinq étapes
 
 1. **Créer un cours** : onglet Cours, « + », son nom.
-2. **Ajouter un module et ses ressources** : un module est une partie du cours (un chapitre) ; ses ressources sont vos fichiers (PDF, notebook, Markdown).
-3. **Générer les cartes** : Strata découpe les ressources en sections et écrit des cartes de questions (quelques minutes).
+2. **Ajouter un module et ses documents** : un module est une partie du cours (un chapitre) ; ses documents sont vos fichiers (PDF, notebook, Markdown) ou des photos de pages.
+3. **Générer les cartes** : Strata découpe les documents en sections et écrit des cartes de questions (quelques minutes).
 4. **Vérifier les cartes** : gardez les bonnes, rejetez les mauvaises (balayez à droite ou à gauche), puis validez le module.
 5. **Réviser** : chaque jour, la carte du jour propose votre série. Une fois la séance du jour terminée, « Nouvelle révision » en propose une de plus si vous voulez avancer plus vite. Pendant la séance, « Approfondir », à la fin de « En savoir plus », demande au service d'IA une explication plus poussée de la carte (non vérifiée).
 
@@ -32,6 +32,6 @@ Le **drapeau** en haut à droite de l'écran (ou « Signaler » sur un message d
 
 ## 5. Ce qui quitte votre téléphone
 
-Pour générer les cartes, **les sections de vos ressources sont envoyées au service d'IA** de votre clé (Claude ou Mistral) ; quand vous appuyez sur « Approfondir », la carte, son éclaircissement et le texte de sa section le sont aussi. Si vous lisez une phrase à voix haute (exercice « À voix haute » des cours de langue, à cocher), Strata demande le micro ; **le service vocal de votre téléphone, souvent celui de Google, peut envoyer votre voix sur internet** pour la reconnaître. Strata n'en garde l'enregistrement que le temps de la carte, sur le téléphone. Le reste (cours, autres cartes, séances) reste sur le téléphone, sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. Détails dans Paramètres, « À propos ».
+Pour générer les cartes, **les sections de vos documents sont envoyées au service d'IA** de votre clé (Claude ou Mistral) ; quand vous appuyez sur « Approfondir », la carte, son éclaircissement et le texte de sa section le sont aussi. Si vous lisez une phrase à voix haute (exercice « À voix haute » des cours de langue, à cocher), Strata demande le micro ; **le service vocal de votre téléphone, souvent celui de Google, peut envoyer votre voix sur internet** pour la reconnaître. Strata n'en garde l'enregistrement que le temps de la carte, sur le téléphone. Le reste (cours, autres cartes, séances) reste sur le téléphone, sauf vos sauvegardes, les rapports de plantage et la vérification des mises à jour, sans contenu. Détails dans Paramètres, « À propos ».
 
 Pensez à faire une **sauvegarde** de temps en temps : Paramètres, « Sauvegarder ».

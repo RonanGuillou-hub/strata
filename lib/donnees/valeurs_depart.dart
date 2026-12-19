@@ -69,6 +69,26 @@ const List<({String code, String libelle, String jugePar, int poids, String form
 /// Tous les types de carte d'un mot, dans l'ordre de l'échelle.
 const List<TypeCarteMot> typesDuMot = [...typesCarteMot, ...exercicesMot];
 
+/// Les types de cartes d'un module de documents d'un cours de langue (US-97 CA-3), dans l'ordre du choix : ceux que le
+/// service d'IA écrit, puis les exercices que l'application tire de leurs phrases (CA-4). Ce sont les cases du choix,
+/// pas toujours des codes de `type_carte` : une traduction est une question ouverte.
+const typesGeneresDocuments = ['phrase_a_completer', 'qcm', 'traduction', 'question_ouverte'];
+const exercicesDocuments = ['phrase_a_reconstruire', 'dictee', 'lecture'];
+
+/// Les types cochés d'un module de documents : les siens ([duModule]), sinon ceux du cours ([duCours]) pour les
+/// exercices et la phrase à trous, que le cours règle aussi, et tous les autres.
+List<String> typesDocuments({List<String>? duModule, required List<String> duCours}) => [
+  for (final t in [...typesGeneresDocuments, ...exercicesDocuments])
+    if (duModule != null
+        ? duModule.contains(t)
+        : switch (t) {
+            'phrase_a_completer' => duCours.contains('phrase_a_trous'),
+            _ when exercicesDocuments.contains(t) => duCours.contains(t),
+            _ => true,
+          })
+      t,
+];
+
 /// Les types d'un cours qui n'en a pas choisi : tous, sauf la lecture à voix haute, que l’apprenant coche (US-65 CA-2).
 final List<String> typesDeDepart = [
   for (final t in typesDuMot)

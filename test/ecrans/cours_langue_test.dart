@@ -73,7 +73,7 @@ void main() {
     'US-49 CA-1 : la ligne « Type » dans sa section, « Ressources » par défaut, avec ▾ ; pas de section « Langue »',
     (tester) async {
       await ouvrirFiche(tester);
-      expect(dansLigne('Type', 'Ressources'), findsOneWidget);
+      expect(dansLigne('Type', 'Documents'), findsOneWidget);
       expect(find.descendant(of: ligne('Type'), matching: find.byIcon(Icons.expand_more)), findsOneWidget);
       expect(find.text('TYPE DE COURS'), findsOneWidget);
       expect(find.byKey(const ValueKey('bloc-Langue')), findsNothing);
@@ -84,10 +84,10 @@ void main() {
   testWidgets('US-49 CA-1 : le volet du type propose « Ressources » et « Langue », chacun expliqué', (tester) async {
     await ouvrirFiche(tester);
     await ouvrirVoletDe(tester, 'Type');
-    expect(dansVolet('Ressources'), findsOneWidget);
-    expect(dansVolet('Vos documents deviennent des cartes.'), findsOneWidget);
+    expect(dansVolet('Documents'), findsOneWidget);
+    expect(dansVolet('Un cours écrit, en PDF ou en photos, devient des cartes.'), findsOneWidget);
     expect(dansVolet('Langue'), findsOneWidget);
-    expect(dansVolet('Vos mots deviennent des cartes.'), findsOneWidget);
+    expect(dansVolet('Vos mots et vos cours de langue deviennent des cartes.'), findsOneWidget);
   });
 
   testWidgets(
@@ -118,10 +118,10 @@ void main() {
     await DepotModules(base).creer(coursId: anglais.id, nom: 'Semaine 1');
     await ouvrirFiche(tester);
     expect(ligne('Type'), findsNothing);
-    expect(find.text('Ressources'), findsNothing);
+    expect(find.text('Documents'), findsNothing);
     await deplier(tester, 'Informations');
     expect(find.text('Type de cours'), findsOneWidget);
-    expect(find.text('Ressources'), findsOneWidget);
+    expect(find.text('Documents'), findsOneWidget);
   });
 
   testWidgets('US-49 CA-3 : la langue apprise se choisit parmi quatre langues, sans « Aucune »', (tester) async {
@@ -238,6 +238,6 @@ void main() {
 
   testWidgets('US-49 CA-8 : chaque ligne se lit avec sa valeur', (tester) async {
     await ouvrirFiche(tester);
-    expect(find.bySemanticsLabel('Type, Ressources'), findsOneWidget);
+    expect(find.bySemanticsLabel('Type, Documents'), findsOneWidget);
   });
 }

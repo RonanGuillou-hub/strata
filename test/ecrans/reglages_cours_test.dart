@@ -177,32 +177,32 @@ void main() {
     },
   );
 
-  testWidgets('US-61 CA-2 : un cours de langue débloque dès ses cartes acceptées et prend 100 cartes par module', (
-    tester,
-  ) async {
+  testWidgets('US-61 CA-2 : un cours de langue débloque dès ses cartes acceptées', (tester) async {
     await depot.reglerLangueApprise(anglais.id, 'en');
     await ouvrirFiche(tester);
     expect(dansLigne('Passer au module suivant', 'Dès les cartes acceptées'), findsOneWidget);
+  });
+
+  testWidgets('US-97 CA-9 : un cours de langue part de la valeur de Paramètres, avec la ligne d’aide', (tester) async {
+    await DepotParametres(base).reglerPlafond(40);
+    await depot.reglerLangueApprise(anglais.id, 'en');
+    await ouvrirFiche(tester);
     await deplier(tester, 'Intelligence artificielle');
-    expect(find.descendant(of: nombre('Cartes au plus par module'), matching: find.text('100')), findsOneWidget);
+    final ligneNombre = nombre('Cartes générées au maximum par module');
+    expect(find.descendant(of: ligneNombre, matching: find.text('40')), findsOneWidget);
     expect(
-      find.descendant(of: nombre('Cartes au plus par module'), matching: find.byTooltip('5 de plus')),
+      find.descendant(of: ligneNombre, matching: find.text('Pour les modules avec des documents.')),
       findsOneWidget,
     );
-    final plus = find.descendant(
-      of: nombre('Cartes au plus par module'),
-      matching: find.widgetWithIcon(IconButton, Icons.add),
-    );
-    expect(tester.widget<IconButton>(plus).onPressed, isNull, reason: 'borne');
   });
 
   testWidgets(
-    'US-61 CA-5 : « Cartes au plus par module » part de Paramètres, « − » et « + » enregistrent à chaque appui',
+    'US-61 CA-5 : « Cartes générées au maximum par module » part de Paramètres, « − » et « + » enregistrent à chaque appui',
     (tester) async {
       await DepotParametres(base).reglerPlafond(30);
       await ouvrirFiche(tester);
       await deplier(tester, 'Intelligence artificielle');
-      final ligneNombre = nombre('Cartes au plus par module');
+      final ligneNombre = nombre('Cartes générées au maximum par module');
       await tester.ensureVisible(ligneNombre);
       expect(find.descendant(of: ligneNombre, matching: find.text('30')), findsOneWidget);
       await tester.tap(find.byTooltip('5 de plus'));
@@ -225,7 +225,12 @@ void main() {
     await ouvrirFiche(tester);
     expect(find.bySemanticsLabel('Passer au module suivant, À 50 %'), findsOneWidget);
     await deplier(tester, 'Intelligence artificielle');
-    expect(find.bySemanticsLabel(RegExp(r'^Cartes au plus par module, \d+$')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Cartes générées au maximum par module, \d+, Pour les modules avec des documents\.$'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byTooltip('5 de moins'), findsOneWidget);
     semantique.dispose();
   });

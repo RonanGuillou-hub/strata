@@ -37,7 +37,7 @@ class EcranAssistantModule extends StatefulWidget {
 /// Ce que rend l'assistant quand il se ferme sur la fiche du module : le module, et le bandeau à y montrer.
 typedef SortieAssistant = ({Module module, String? annonce});
 
-const _titresEtapes = ['Nom du module', 'Ajout des ressources', 'Génération des cartes', 'Vérification des cartes'];
+const _titresEtapes = ['Nom du module', 'Ajout des documents', 'Génération des cartes', 'Vérification des cartes'];
 
 class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources {
   int _etape = 1;
@@ -48,6 +48,10 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   String? _erreurNom;
   bool _enCours = false;
   int _plafond = 0;
+
+  /// Le cours du module, lu à l'ouverture : dans un cours de langue, l'étape 1 demande aussi le contenu (US-97 CA-1).
+  Cours? _cours;
+  var _contenu = ContenuModule.mots;
 
   /// « En différé » choisi à l'étape 3 (US-84 CA-1), le dernier choix retenu au départ.
   bool _differee = false;
@@ -88,6 +92,9 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
   void initState() {
     super.initState();
     _lireCle();
+    DepotCours(widget.depotModules.base).lire(widget.coursId).then((c) {
+      if (mounted) setState(() => _cours = c);
+    });
   }
 
   Future<void> _lireCle() async {
@@ -122,17 +129,21 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
     setState(() => _enCours = true);
     try {
       final module = _module;
+      final cours = await DepotCours(widget.depotModules.base).lire(widget.coursId);
+      final documents = cours.deLangue && _contenu == ContenuModule.documents;
       if (module == null) {
-        _module = await widget.depotModules.creer(coursId: widget.coursId, nom: nom);
+        _module = await widget.depotModules.creer(coursId: widget.coursId, nom: nom, documents: documents);
         _suivi = widget.generateur?.suivre(_module!.id)?..addListener(_surGeneration);
       } else if (nom != module.nom) {
         await widget.depotModules.renommer(module.id, nom);
       }
+      if (module != null && module.contenuModifiable && module.documents != documents) {
+        await widget.depotModules.reglerContenu(module.id, documents: documents);
+      }
       await _charger();
-      // Un cours de langue : l'étape 2 est l'écran « Mots » (US-50 CA-2, US-49 CA-7), qui remplace l'assistant ;
+      // Un module de mots d'un cours de langue : l'étape 2 est l'écran « Mots » (US-50 CA-2, US-49 CA-7), qui remplace l'assistant ;
       // son « Générer » lance la génération des mots (US-51), suivie sur la ligne du module.
-      final cours = await DepotCours(widget.depotModules.base).lire(widget.coursId);
-      if (cours.deLangue && mounted) {
+      if (_module!.deMots && mounted) {
         await Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
             builder: (_) => EcranMots(
@@ -323,7 +334,8 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
     ),
   );
 
-  /// B1 : le nom, curseur dans le champ, clavier ouvert ; sa touche passe à l'étape 2 (CA-1, CA-9).
+  /// B1 : le nom, curseur dans le champ, clavier ouvert ; sa touche passe à l'étape 2 (CA-1, CA-9). Dans un cours de
+  /// langue, le contenu dessous (US-97 CA-1).
   List<Widget> _etapeNom() => [
     _question('Comment s’appelle ce module ?', aide: 'Par exemple le titre du chapitre du cours.'),
     BlocChamps(
@@ -342,22 +354,43 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
         ),
       ],
     ),
+    if (_cours?.deLangue ?? false) ...[
+      const SizedBox(height: 20),
+      const TitreSection('Que contient-il ?'),
+      CadresContenu(
+        choisi: _contenu,
+        choisir: _enCours || _contenuFixe
+            ? null
+            : (c) {
+                FocusScope.of(context).unfocus(); // le clavier fermé, « Suivant » se voit
+                setState(() => _contenu = c);
+              },
+      ),
+      if (_contenuFixe)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
+          child: Text(
+            'Fixé : le module a déjà un document.',
+            style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
+          ),
+        ),
+    ],
   ];
+
+  /// Revenu à l'étape 1 avec un document : le contenu ne change plus (US-97 CA-1).
+  bool get _contenuFixe => _module != null && (_ressources?.isNotEmpty ?? false);
 
   /// B2 et B3 : l'encart des ressources de la fiche (CA-2).
   List<Widget> _etapeRessources() => [
-    _question(
-      'Quelles ressources pour ce module ?',
-      aide: 'Un PDF ou un notebook du cours : les cartes seront tirées de leurs sections.',
-    ),
-    const TitreSection('Ressources'),
+    _question('Quels documents pour ce module ?', aide: 'Le cours à réviser : Strata en tire les cartes.'),
+    const TitreSection('Documents'),
     _listeRessources(),
   ];
 
   /// B4 à B6 : la page sert de confirmation (pas de fenêtre en plus), puis l'avancement, ou l'erreur (CA-3).
   List<Widget> _etapeGeneration() {
     final ressources = _ressources ?? const <Ressource>[];
-    final nbRessources = ressources.length == 1 ? '1 ressource' : '${ressources.length} ressources';
+    final nbRessources = ressources.length == 1 ? '1 document' : '${ressources.length} documents';
     if (_generation case final GenerationEnCours etat) {
       return [
         _Avancement(
@@ -396,7 +429,7 @@ class _EtatAssistant extends State<EcranAssistantModule> with _GestionRessources
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Après la génération, les ressources de ce module ne pourront plus changer.',
+                      'Après la génération, les documents de ce module ne pourront plus changer.',
                       style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
                     ),
                   ),
@@ -523,7 +556,7 @@ class _CadreCle extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Saisissez-la dans Paramètres, puis revenez ici : vos ressources restent en place.',
+                      'Saisissez-la dans Paramètres, puis revenez ici : vos documents restent en place.',
                       style: TextStyle(fontSize: 15, color: CouleursStrata.texte),
                     ),
                   ],

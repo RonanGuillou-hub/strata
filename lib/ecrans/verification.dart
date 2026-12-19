@@ -2,13 +2,18 @@ import 'navigation.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../donnees/depot_seances.dart' show CarteDeSeance;
 import '../donnees/depot_verification.dart';
+import '../donnees/langues.dart' show nomLangue;
+import '../regles/ecoute.dart';
 import '../theme/couleurs_strata.dart';
 import 'barre_seance.dart';
 import 'composants_carte.dart';
 import 'composants_fiche.dart' show ChoixEnLigne;
 import 'feu_artifice.dart';
+import 'lecture.dart' show PhraseALire;
 import 'notification.dart';
+import 'reponse_tapee.dart' show phraseCompletee;
 import 'titre_barre.dart';
 import 'volet.dart';
 import 'signalement.dart';
@@ -798,8 +803,8 @@ class _VueCarte extends StatelessWidget {
   final bool palierModifiable;
 
   Widget _etiquetteType() => EtiquetteCarte(
-    icone: typeDeCarte(carte.type, qcm: carte.qcm).$1,
-    libelle: typeDeCarte(carte.type, qcm: carte.qcm).$2,
+    icone: typeDeCarte(carte.type, qcm: carte.qcm, question: carte.question, deDocument: carte.sujet == null).$1,
+    libelle: typeDeCarte(carte.type, qcm: carte.qcm, question: carte.question, deDocument: carte.sujet == null).$2,
     fond: CouleursStrata.etatGris,
   );
 
@@ -817,9 +822,42 @@ class _VueCarte extends StatelessWidget {
     );
   }
 
+  /// La carte telle que la séance la montre.
+  CarteDeSeance get _enSeance => CarteDeSeance(
+    id: carte.id,
+    question: carte.enonce,
+    qcm: carte.qcm,
+    type: carte.type,
+    phrase: carte.phrase,
+    indice: carte.indice,
+    sujet: carte.sujet,
+    reponse: carte.reponseExacte,
+    propositions: carte.propositions,
+  );
+
+  /// Ce qui suit la consigne, comme en séance une fois la réponse donnée : l'indice à la place de la question d'une
+  /// phrase à trous ; rien pour un sujet de grammaire, déjà dans la ligne de contexte.
+  List<Widget> _question(CarteDeSeance c) {
+    final Widget? question = c.aVoixHaute
+        ? PhraseALire(carte: c)
+        : c.indice != null
+        ? QuestionCarte(c.indice!)
+        : c.aCompleter || (c.aReconstruire && c.sansTraduction)
+        ? null
+        : QuestionCarte(c.dictee ? 'Écrivez ce que vous entendez.' : questionAffichee(c.type, c.question));
+    return [?question, const SizedBox(height: 12)];
+  }
+
   @override
   Widget build(BuildContext context) {
     final (_, palier, _) = paliersCarte[carte.palierAffiche]!;
+    final c = _enSeance;
+    final consigne = consigneCarte(
+      c.type,
+      c.question,
+      carte.langue == null ? null : nomLangue(carte.langue!),
+      indice: c.indice != null,
+    );
     return Material(
       color: CouleursStrata.fond,
       elevation: 1,
@@ -860,8 +898,10 @@ class _VueCarte extends StatelessWidget {
             // sélection peut aller de la question à « En savoir plus » (US-79 CA-1).
             ZoneSelectionnable(
               texte: [
-                carte.question,
-                if (carte.qcm) ...carte.propositions else carte.reponse,
+                if (!c.aCompleter) questionAffichee(c.type, c.question),
+                ?c.indice,
+                if (carte.qcm) ...carte.propositions else c.texteComplet,
+                ...carte.autresReponses,
                 eclaircissement(carte.eclaircissement),
                 ?carte.approfondissement,
               ].join('\n'),
@@ -869,8 +909,8 @@ class _VueCarte extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  QuestionCarte(carte.question),
-                  const SizedBox(height: 12),
+                  if (consigne != null) RubriqueCarte(consigne),
+                  ..._question(c),
                   if (carte.qcm) ...[
                     const RubriqueCarte('Propositions'),
                     for (final p in carte.propositions)
@@ -878,9 +918,22 @@ class _VueCarte extends StatelessWidget {
                         texte: p,
                         etat: p == carte.reponse ? EtatProposition.juste : EtatProposition.neutre,
                       ),
-                  ] else ...[
+                  ] else if (!c.aVoixHaute) ...[
                     const RubriqueCarte('Réponse'),
-                    TexteAvecCode(carte.reponse),
+                    if (c.phrase == null)
+                      TexteAvecCode(c.reponse)
+                    else
+                      // Le verbe entre parenthèses d'un sujet de grammaire reste : il se vérifie aussi.
+                      Text.rich(phraseCompletee(c, phrase: c.phrase!, souligner: true)),
+                    if (carte.autresReponses.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text('Aussi admis : ${carte.autresReponses.join(', ')}'),
+                    ],
+                    if (c.dictee && !c.sansTraduction) ...[
+                      const SizedBox(height: 12),
+                      const RubriqueCarte('Traduction'),
+                      Text(c.question),
+                    ],
                   ],
                   const SizedBox(height: 12),
                   const RubriqueCarte('En savoir plus'),

@@ -20,6 +20,7 @@ import 'package:strata/regles/generation_sujet.dart';
 import 'package:strata/donnees/service_ia.dart';
 import 'package:strata/donnees/travail.dart';
 
+import '../aides/module_presque_plein.dart';
 import '../aides/cle.dart';
 import '../aides/service_ia.dart';
 
@@ -146,10 +147,8 @@ void main() {
   test('US-56 CA-1 : un module presque plein refuse un sujet ; vide, il en a toujours la place', () async {
     await mots.ajouter(module, 'un', sujet: true);
     await mots.ajouter(module, 'deux', sujet: true);
-    final plafond = await plafondDuModule(base, module);
-    expect(await mots.aDeLaPlace(module, sujet: true), 30 <= plafond);
-    await DepotCours(base)
-        .enregistrerReglages(coursId, (await DepotCours(base).lire(coursId)).copie(plafondChoisi: () => 10));
+    expect(await mots.aDeLaPlace(module, sujet: true), isTrue);
+    await laisserPlace(base, module, 25);
     final vide = (await DepotModules(base).creer(coursId: coursId, nom: 'Semaine 2')).id;
     expect(await mots.aDeLaPlace(vide, sujet: true), isTrue);
     expect(await mots.aDeLaPlace(module, sujet: true), isFalse);

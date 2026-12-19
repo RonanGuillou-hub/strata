@@ -43,7 +43,7 @@ void main() {
       m(1, EtatPreparation.valide, EtatProgression.debloque, cartes: 3, retention: r1),
       m(2, EtatPreparation.genere, EtatProgression.bloque, cartes: 5),
     ], duJour: 3);
-    expect(find.text('Aucune ressource · 2 modules · 8 cartes'), findsOneWidget);
+    expect(find.text('Aucun document · 2 modules · 8 cartes'), findsOneWidget);
     final etiquette = find.byKey(const ValueKey('a-faire'));
     expect(find.descendant(of: etiquette, matching: find.text('3 à réviser aujourd’hui')), findsOneWidget);
     final fond = tester.widget<Container>(find.descendant(of: etiquette, matching: find.byType(Container)));
@@ -57,7 +57,7 @@ void main() {
     expect(find.text('En préparation'), findsOneWidget);
     expect(find.byKey(const ValueKey('jauge-retention')), findsNothing, reason: 'pas de carte active : pas de jauge');
     await afficher(tester, const []);
-    expect(find.text('Aucune ressource · Aucun module'), findsOneWidget);
+    expect(find.text('Aucun document · Aucun module'), findsOneWidget);
   });
 
   testWidgets(
@@ -96,7 +96,7 @@ void main() {
     ], duJour: 4);
     expect(
       find.bySemanticsLabel(
-        'Machine learning, aucune ressource, 2 modules, 6 cartes, 4 à réviser aujourd’hui, rétention 25 %, cartes vues 62 %',
+        'Machine learning, aucun document, 2 modules, 6 cartes, 4 à réviser aujourd’hui, rétention 25 %, cartes vues 62 %',
       ),
       findsOneWidget,
     );

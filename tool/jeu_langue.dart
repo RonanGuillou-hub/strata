@@ -10,6 +10,7 @@ import 'package:strata/donnees/depot_modules.dart';
 import 'package:strata/donnees/depot_mots.dart';
 import 'package:strata/donnees/depot_verification.dart';
 import 'package:strata/donnees/valeurs_depart.dart' show typesCarteMot, typesDuMot;
+import 'package:strata/regles/ecoute.dart' show debutTraduction;
 
 const nomSeanceEssai = '1. Séance d’essai';
 const nomTypesAlternes = '2. Types alternés';
@@ -247,6 +248,16 @@ Future<void> _seanceEssai(Database base, DateTime maintenant, List<String> enTet
         palier: 'intermediaire',
         eclaircissement: explication,
       ),
+    // Une traduction (US-66 CA-8) : la question ouverte de la séance d'essai.
+    CarteGeneree(
+      motId: sujet,
+      type: 'question_ouverte',
+      question: '${debutTraduction}J’habite ici depuis trois ans.',
+      reponse: 'I have lived here for three years.',
+      propositions: null,
+      palier: 'intermediaire',
+      eclaircissement: '« for » + une durée : present perfect.',
+    ),
   ]);
   await _accepterTout(base, module);
   final verification = DepotVerification(base);

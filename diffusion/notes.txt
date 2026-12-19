@@ -1,9 +1,9 @@
-Strata 1.7.0 (12) : lire à voix haute, rappel du soir, rappels à l'heure pile.
-- Lire à voix haute : en séance d'un cours de langue, touchez le micro à côté du haut-parleur ; les étoiles disent ce que le téléphone a compris. Pour s'entraîner, sans effet sur la révision.
-- Rappel du soir : si la séance du jour n'est pas terminée, Strata vous le rappelle avec les flammes à gagner (Paramètres, « Apprentissage »).
-- Rappels à l'heure pile : Paramètres, « Heure pile », puis autorisez Strata dans « Alarmes et rappels ».
-- À la fin d'une séance, les flammes gagnées s'envolent vers le compteur.
-- « À propos » montre les nouveautés de la version.
-- Partager un cours : le courriel explique l'import en trois étapes.
-- Les mots s'ajoutent depuis un module ; un mot d'un module archivé peut revenir dans un autre.
+Strata 1.8.0 (13) : des cartes de langue à partir de vos cours, des consignes plus claires.
+- Cours de langue : un module peut maintenant se faire avec des documents (un fichier, ou des photos d'une fiche). À la création du module, choisissez « Des documents ».
+- Ses cartes : phrases à trous avec le sens du mot à trouver, choix entre des phrases proches, traductions, puis dictées et phrases à reconstruire.
+- Photos d'un cours : elles se lisent avec votre clé, Claude ou Mistral. Avec Mistral, choisissez « Large » dans Paramètres pour une page en colonnes, et relisez le texte avant de générer.
+- Chaque carte dit ce qu'il faut faire, et la vérification montre les cartes comme en séance.
+- Les traductions de grammaire s'écoutent.
+- « Document » remplace « ressource » dans toute l'application.
+- Nombre de cartes : le maximum de Paramètres vaut pour les modules avec des documents ; un module de mots en prend 100 au plus.
 - Installez-la par-dessus la version précédente, sans désinstaller Strata : vos cours, cartes et séances sont gardés.

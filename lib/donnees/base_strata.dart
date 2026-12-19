@@ -12,7 +12,7 @@ import 'schema.dart';
 import 'valeurs_depart.dart';
 
 /// Version actuelle du schéma de la base.
-const versionSchema = 42;
+const versionSchema = 44;
 
 /// Mises à jour du schéma : version visée → instructions SQL depuis la version précédente.
 final migrationsStrata = <int, List<String>>{
@@ -169,6 +169,13 @@ final migrationsStrata = <int, List<String>>{
   41: ["INSERT OR IGNORE INTO type_ressource (code, libelle, structure) VALUES ('photos', 'Photos', 1)"],
   // US-95 : l'heure du rappel du soir, 20 h au départ (vide : désactivé).
   42: ["ALTER TABLE parametres ADD COLUMN heure_rappel_soir TEXT DEFAULT '20:00'"],
+  // US-97 : ce que contient un module d'un cours de langue, des mots ou des documents (vide : selon le type du cours).
+  43: ["ALTER TABLE module ADD COLUMN contenu TEXT CHECK (contenu IN ('mots', 'documents'))"],
+  // US-97 : la consigne « langue », l'indice et la phrase d'exemple d'une carte.
+  44: [
+    ...migrationLangueV44,
+    "INSERT OR IGNORE INTO consigne (numero_version, contenu, sujet) VALUES ('langue 1.0', ${_texteSql(consigneLangueV1)}, 'langue')",
+  ],
 };
 
 /// Une instruction qui ajoute une colonne : la table, puis la colonne.

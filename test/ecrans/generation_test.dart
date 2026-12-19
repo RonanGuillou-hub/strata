@@ -127,14 +127,14 @@ void main() {
       expect(
         find.descendant(
           of: fenetre,
-          matching: find.text('Après la génération, les ressources de ce module ne pourront plus changer.'),
+          matching: find.text('Après la génération, les documents de ce module ne pourront plus changer.'),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: fenetre,
-          matching: find.text('1 ressource, 2 sections · 30 cartes au plus · une à deux minutes.'),
+          matching: find.text('1 document, 2 sections · 30 cartes au plus · une à deux minutes.'),
         ),
         findsOneWidget,
       );

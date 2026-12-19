@@ -52,8 +52,8 @@ void main() {
     final cours = await depot.creer(nom: 'Python');
     final id = await creerModuleValide(base, cours.id, 'Bases');
     await ouvrirModule(tester, cours.id, id);
-    expect(y(tester, find.byKey(const ValueKey('progression'))), lessThan(y(tester, bloc('Ressources'))));
-    expect(y(tester, bloc('Ressources')), lessThan(y(tester, bloc('Informations'))));
+    expect(y(tester, find.byKey(const ValueKey('progression'))), lessThan(y(tester, bloc('Documents'))));
+    expect(y(tester, bloc('Documents')), lessThan(y(tester, bloc('Informations'))));
     expect(find.text('Validé · Débloqué'), findsOneWidget, reason: 'le bloc replié dit l’essentiel');
     expect(find.text('Créé le'), findsNothing);
     await tester.tap(bloc('Informations'));

@@ -113,6 +113,21 @@ void main() {
     expect(lus().last['texte'], 'She wears a hat.');
   });
 
+  testWidgets('US-59 CA-6 : une carte de mot dit son exercice et ce qu’il faut faire', (tester) async {
+    voix(tester, presente: true);
+    await seance(tester, 'reconnaissance');
+    expect(find.text('Sens du mot'), findsOneWidget);
+    expect(find.text('Question ouverte'), findsNothing);
+    expect(find.text('QUE VEUT DIRE CE MOT ?'), findsOneWidget);
+  });
+
+  testWidgets('US-59 CA-6 : « Trouver le mot » demande le mot dans la langue apprise du cours', (tester) async {
+    voix(tester, presente: true);
+    await seance(tester, 'sens');
+    expect(find.text('Trouver le mot'), findsOneWidget);
+    expect(find.text('COMMENT LE DIT-ON EN ANGLAIS ?'), findsOneWidget);
+  });
+
   testWidgets('US-52 CA-2 : une réponse dans la langue apprise ne s’écoute qu’après avoir répondu', (tester) async {
     voix(tester, presente: true);
     await seance(tester, 'sens');

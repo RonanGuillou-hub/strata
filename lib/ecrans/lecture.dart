@@ -121,8 +121,10 @@ class PhraseALire extends StatelessWidget {
           if (ecouter != null) HautParleur(ecouter: ecouter!),
         ],
       ),
-      const SizedBox(height: 4),
-      Text(carte.question, style: TextStyle(fontSize: 15, color: CouleursStrata.texteSecondaire)),
+      if (!carte.sansTraduction) ...[
+        const SizedBox(height: 4),
+        Text(carte.question, style: TextStyle(fontSize: 15, color: CouleursStrata.texteSecondaire)),
+      ],
     ],
   );
 }

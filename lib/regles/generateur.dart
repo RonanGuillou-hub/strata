@@ -254,6 +254,7 @@ class Generateur {
       generationId = await _depot.commencer(
         moduleId: moduleId,
         serviceIa: cle.fournisseur == Fournisseur.claude ? 'claude' : 'mistral',
+        sujet: demande.sujet,
       );
 
       suivi.value = const GenerationEnCours(EtapeGeneration.redaction);
@@ -263,8 +264,9 @@ class Generateur {
         fournisseur: cle.fournisseur,
         consigne: demande.consigne,
         message: demande.message,
-        schema: schemaCartes,
+        schema: demande.schema,
         modele: demande.modele,
+        effort: demande.effort,
         annulation: annulation,
         progression: (recu) {
           final n = compterCartesRedigees(recu);
@@ -278,12 +280,7 @@ class Generateur {
       if (annulation.annulee) throw const GenerationArretee();
 
       suivi.value = GenerationEnCours(EtapeGeneration.controles, cartesRedigees: redigees);
-      final lues = lireCartes(
-        reponse.texte,
-        sections: demande.sections,
-        plafond: demande.plafond,
-        questionsDuCours: demande.questionsDuCours,
-      );
+      final lues = demande.lireReponse(reponse.texte);
       await _depot.terminer(
         generationId,
         cartes: lues.cartes,
@@ -342,13 +339,23 @@ class Generateur {
     int? generationId;
     try {
       final demande = await DemandeModule.lire(_base, moduleId, cle.fournisseur);
-      final id = generationId = await _depot.commencer(moduleId: moduleId, serviceIa: cle.fournisseur.code);
+      final id = generationId = await _depot.commencer(
+        moduleId: moduleId,
+        serviceIa: cle.fournisseur.code,
+        sujet: demande.sujet,
+      );
       final lotId = await lots.envoyer(
         cle: cle.cle,
         fournisseur: cle.fournisseur,
         modele: demande.modele,
         demandes: [
-          DemandeLot(id: idDemande(id), consigne: demande.consigne, message: demande.message, schema: schemaCartes),
+          DemandeLot(
+            id: idDemande(id),
+            consigne: demande.consigne,
+            message: demande.message,
+            schema: demande.schema,
+            effort: demande.effort,
+          ),
         ],
       );
       await _depot.attacherLot([id], lotId);

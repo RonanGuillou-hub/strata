@@ -102,7 +102,7 @@ void main() {
     ]);
   });
 
-  test('US-82 CA-6 : une clé refusée arrête tout ; sans clé d’Anthropic, rien ne part', () async {
+  test('US-82 CA-6 : une clé refusée arrête tout ; sans clé d’accès, rien ne part', () async {
     final fin = transcripteur.transcrire([photo1, photo2], moduleId: moduleId);
     await pumpEventQueue();
     service.echouer(const CleRefuseeParLeService());
@@ -111,10 +111,26 @@ void main() {
     depotCle = DepotCle(coffre: CoffreMemoire(), base: base, verificateur: VerificateurFactice());
     transcripteur = Transcripteur(base: base, service: service, depotCle: depotCle);
     await expectLater(transcripteur.transcrire([photo1], moduleId: moduleId), throwsA(isA<TranscriptionSansCle>()));
-    await depotCle.enregistrer('mstrl_cle-essai-1234');
-    expect(await transcripteur.fournisseur(), Fournisseur.mistral);
-    await expectLater(transcripteur.transcrire([photo1], moduleId: moduleId), throwsA(isA<TranscriptionSansCle>()));
     expect(service.appels, hasLength(1));
+  });
+
+  test('US-82 CA-3 : l’avertissement vaut pour Medium et Small, pas pour Large ni Claude', () {
+    expect(avertissementModele('mistral-medium-latest'), startsWith('Medium peut oublier'));
+    expect(avertissementModele('mistral-small-latest'), startsWith('Small peut oublier'));
+    expect(avertissementModele('mistral-large-latest'), isNull);
+    expect(avertissementModele('claude-haiku-5-5'), isNull);
+  });
+
+  test('US-82 CA-3 : avec une clé Mistral, le modèle Mistral choisi pour le cours transcrit', () async {
+    depotCle = DepotCle(coffre: CoffreMemoire(), base: base, verificateur: VerificateurFactice());
+    transcripteur = Transcripteur(base: base, service: service, depotCle: depotCle);
+    await depotCle.enregistrer('mstrl_cle-essai-1234');
+    expect(await transcripteur.modele(moduleId, Fournisseur.mistral), 'mistral-medium-latest');
+    await DepotCours(base).reglerModele(cours.id, GammeModele.qualite);
+    final fin = transcripteur.transcrire([photo1], moduleId: moduleId);
+    await repondre('# Page');
+    expect(await fin, ['# Page']);
+    expect(service.modeles.single, 'mistral-large-latest');
   });
 
   test('US-82 CA-5 : les pages forment une ressource « Photos », découpée d’après ses titres', () async {
@@ -158,11 +174,15 @@ void main() {
   test(
     'US-82 CA-3 : le modèle est celui du cours, sinon celui de Paramètres, sinon « Équilibré » ; l’effort est bas',
     () async {
-      expect(await transcripteur.modele(moduleId), 'claude-sonnet-5-5', reason: '« Équilibré » sans choix');
+      expect(
+        await transcripteur.modele(moduleId, Fournisseur.claude),
+        'claude-sonnet-5-5',
+        reason: '« Équilibré » sans choix',
+      );
       await DepotParametres(base).reglerModele(Fournisseur.claude, 'claude-haiku-5-5');
-      expect(await transcripteur.modele(moduleId), 'claude-haiku-5-5');
+      expect(await transcripteur.modele(moduleId, Fournisseur.claude), 'claude-haiku-5-5');
       await DepotCours(base).reglerModele(cours.id, GammeModele.qualite);
-      expect(await transcripteur.modele(moduleId), 'claude-opus-5-5');
+      expect(await transcripteur.modele(moduleId, Fournisseur.claude), 'claude-opus-5-5');
       final fin = transcripteur.transcrire([photo1], moduleId: moduleId);
       await repondre('# Page');
       await fin;
