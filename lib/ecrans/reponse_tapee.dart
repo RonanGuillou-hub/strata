@@ -85,7 +85,7 @@ class ZoneReponseTapee extends StatelessWidget {
           const SizedBox(height: 12),
           _champ(libelle: 'Phrase entendue'),
         ] else ...[
-          const RubriqueCarte('Complétez'),
+          const RubriqueCarte('Réponse'),
           _phraseACompleter(),
         ],
       ],
@@ -153,7 +153,7 @@ class ZoneReponseTapee extends StatelessWidget {
     final d = differences(s, carte.reponse);
     return [
       if (juste ?? false) ...[
-        RubriqueCarte(carte.dictee ? 'Votre réponse' : 'Complétez'),
+        RubriqueCarte(carte.dictee ? 'Votre réponse' : 'Réponse'),
         Row(
           children: [
             Expanded(child: Text.rich(_bonne(d.attendue, souligner: false))),

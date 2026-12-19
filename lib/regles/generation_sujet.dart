@@ -5,6 +5,7 @@ import 'dart:convert';
 import '../donnees/depot_generations.dart' show CarteGeneree;
 import '../donnees/depot_mots.dart' show Mot;
 import '../donnees/langues.dart';
+import 'ecoute.dart' show debutTraduction;
 import 'exercices_mot.dart' show trou;
 import 'generation.dart' show GenerationEchouee;
 
@@ -157,7 +158,7 @@ CarteGeneree? _traduction(Object? brute, int sujetId) {
   return CarteGeneree(
     motId: sujetId,
     type: 'question_ouverte',
-    question: 'Traduisez : ${phrase.trim()}',
+    question: '$debutTraduction${phrase.trim()}',
     reponse: reponse.trim(),
     propositions: null,
     palier: 'intermediaire',

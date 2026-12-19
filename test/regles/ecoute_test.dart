@@ -39,4 +39,34 @@ void main() {
     }
     expect(texteAEcouter(type: 'reconnaissance', question: 'to wear', reponse: 'porter').reponse, isNull);
   });
+
+  test('US-66 CA-8 : une traduction de grammaire fait entendre toute sa réponse, et elle seule', () {
+    final e = texteAEcouter(
+      type: 'question_ouverte',
+      question: 'Traduisez : Il est parti en vacances.',
+      reponse: 'He went on holiday.',
+    );
+    expect((e.question, e.reponse), (null, 'He went on holiday.'));
+    final autre = texteAEcouter(type: 'question_ouverte', question: 'Pourquoi ?', reponse: 'Parce que.');
+    expect((autre.question, autre.reponse), (null, null), reason: 'une autre question ouverte : langue inconnue');
+  });
+
+  test('US-59 CA-6 : chaque type de carte a sa consigne, avec la langue apprise', () {
+    expect(consigneCarte('reconnaissance', 'q', 'Anglais'), 'Que veut dire ce mot ?');
+    expect(consigneCarte('sens', 'q', 'Anglais'), 'Comment le dit-on en anglais ?');
+    expect(consigneCarte('definition', 'q', 'Espagnol'), 'Comment le dit-on en espagnol ? Donnez aussi sa définition.');
+    expect(consigneCarte('formes', 'q', null), 'Donnez les formes de ce verbe.');
+    expect(consigneCarte('sens', 'q', null), 'Comment le dit-on ?');
+    expect(consigneCarte('phrase_a_reconstruire', 'q', 'Anglais'), 'Reconstruisez cette phrase en anglais.');
+    expect(consigneCarte('phrase_a_trous', 'q', 'Anglais'), 'Complétez la phrase avec le bon mot.');
+    expect(consigneCarte('phrase_a_completer', 'q', 'Anglais'), 'Complétez la phrase.');
+    expect(consigneCarte('lecture', 'q', 'Anglais'), 'Lisez cette phrase à voix haute.');
+    expect(consigneCarte('question_ouverte', 'Traduisez : Oui.', 'Anglais'), 'Traduisez cette phrase en anglais.');
+    expect(consigneCarte('question_ouverte', 'Pourquoi ?', null), 'Répondez de tête, puis révélez la réponse.');
+    expect((consigneCarte('qcm', 'q', null), consigneCarte('dictee', 'q', null)), (null, null));
+    expect(questionAffichee('question_ouverte', 'Traduisez : Oui.'), 'Oui.');
+    expect(questionAffichee('definition', 'porter (définition)'), 'porter');
+    expect(questionAffichee('formes', 'to go (formes)'), 'to go');
+    expect(questionAffichee('reconnaissance', 'to wear (clothes)'), 'to wear (clothes)');
+  });
 }

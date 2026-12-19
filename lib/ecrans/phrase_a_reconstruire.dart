@@ -44,7 +44,7 @@ class ZonePhraseAReconstruire extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [const RubriqueCarte('Votre phrase'), if (saisie case final s?) ..._correction(s) else ..._aPlacer()],
+    children: [const RubriqueCarte('Réponse'), if (saisie case final s?) ..._correction(s) else ..._aPlacer()],
   );
 
   List<Widget> _aPlacer() {

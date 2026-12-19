@@ -7,6 +7,7 @@ import '../donnees/depot_cours.dart';
 import '../donnees/depot_parametres.dart' show ReglageVoix;
 import '../donnees/depot_seances.dart';
 import '../donnees/ecoute.dart';
+import '../donnees/langues.dart' show nomLangue;
 import '../donnees/voix.dart';
 import '../regles/approfondisseur.dart';
 import '../regles/ecoute.dart';
@@ -636,6 +637,10 @@ class _EtatSeance extends State<EcranSeance> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               VueCarteSeance(
+                                langue: switch (widget.cours.langueApprise) {
+                                  final code? => nomLangue(code),
+                                  null => null,
+                                },
                                 carte: _carte,
                                 choix: _choix,
                                 repondu: repondu,
@@ -1093,8 +1098,13 @@ class VueCarteSeance extends StatelessWidget {
     this.rejouer,
     this.lire,
     this.relire,
+    this.langue,
   });
   final CarteDeSeance carte;
+
+  /// Le nom de la langue apprise, pour la consigne d'une carte de mot (« Comment le dit-on en anglais ? ») ; null
+  /// s'il n'est pas connu.
+  final String? langue;
 
   /// La lecture à voix haute de la carte (US-65), et ses gestes ; null dans la séance revue.
   final ControleurLecture? lecture;
@@ -1191,8 +1201,8 @@ class VueCarteSeance extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       EtiquetteCarte(
-                        icone: typeDeCarte(carte.type, qcm: carte.qcm).$1,
-                        libelle: typeDeCarte(carte.type, qcm: carte.qcm).$2,
+                        icone: typeDeCarte(carte.type, qcm: carte.qcm, question: carte.question).$1,
+                        libelle: typeDeCarte(carte.type, qcm: carte.qcm, question: carte.question).$2,
                         fond: CouleursStrata.etatGris,
                       ),
                       Semantics(
@@ -1209,6 +1219,7 @@ class VueCarteSeance extends StatelessWidget {
             const SizedBox(height: 10),
             LigneContexte(module: carte.module, section: carte.section),
             const SizedBox(height: 6),
+            if (consigneCarte(carte.type, carte.question, langue) case final consigne?) RubriqueCarte(consigne),
             // La traduction d'une dictée ne se donne qu'après la réponse.
             if (carte.aVoixHaute)
               PhraseALire(
@@ -1218,16 +1229,17 @@ class VueCarteSeance extends StatelessWidget {
                     ? null
                     : () => ecouter!(carte.reponse),
               )
-            else
+            // Sans sujet, la consigne d'une phrase à compléter suffit.
+            else if (!carte.aCompleter || _enTete(carte.sujet) != null)
               _avecEcoute(
                 _selectionnable(
-                  carte.question,
+                  questionAffichee(carte.type, carte.question),
                   QuestionCarte(
                     carte.dictee
                         ? 'Écrivez ce que vous entendez.'
                         : carte.aCompleter
-                        ? _enTete(carte.sujet) ?? 'Complétez la phrase.'
-                        : carte.question,
+                        ? _enTete(carte.sujet)!
+                        : questionAffichee(carte.type, carte.question),
                   ),
                 ),
                 ecoute.question,
